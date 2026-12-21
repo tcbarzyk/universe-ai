@@ -15,6 +15,7 @@ class _Strict(BaseModel):
 class Place(_Strict):
     name: str
     description: str
+    aliases: list[str] = []  # other words people use for it
 
 
 class PathDef(_Strict):

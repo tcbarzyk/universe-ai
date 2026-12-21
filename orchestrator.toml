@@ -44,4 +44,6 @@ think = false             # skip the slow hidden reasoning pass in chat
 worker = ["local"]
 judge = ["local"]
 designer = ["local_big"]   # Control Room: design chat
-master = ["local_big"]     # Control Room: orchestration chat (coming)
+master = ["local_big"]     # Control Room: orchestration chat
+interpreter = ["local_big"]  # game: free text -> actions
+narrator = ["local_big"]     # game: describes what happened

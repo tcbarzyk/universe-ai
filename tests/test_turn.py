@@ -1,0 +1,168 @@
+"""Milestone 2: interpreter -> actions -> narrator, and the play API. MockLLM only."""
+
+import json
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from orchestrator.config import Config
+from orchestrator.llm import MockLLM
+from orchestrator.router import Router
+from play.app import create_app
+from rpg import actions
+from rpg.module import load_module
+from rpg.save import World
+from rpg.turn import play_turn
+
+PACK = Path(__file__).resolve().parents[1] / "packs" / "hollin_ford"
+
+
+def intent(*steps) -> str:
+    return json.dumps({"actions": [{"action": a, "target": t} for a, t in steps]})
+
+
+@pytest.fixture
+def world():
+    w = World.create(":memory:", load_module(PACK))
+    yield w
+    w.close()
+
+
+async def run(world, cid, interpreter, narrator, **kw):
+    return [e async for e in play_turn(world, cid, interpreter=interpreter, narrator=narrator, **kw)]
+
+
+async def test_multi_step_text_is_performed_and_narrated_without_secrets(world):
+    cid = actions.join(world, "Ada")
+    interp = MockLLM().script(intent(("move", "market"), ("move", "kettle")))
+    narr = MockLLM().script("You push into the Kettle.")
+    events = await run(world, cid, interp, narr, text="head to the inn")
+    assert world.state.characters[cid].place == "kettle"
+    assert "".join(e.get("t", "") for e in events) == "You push into the Kettle."
+    seen = json.dumps(narr.calls[0]) + interp.calls[0]["prompt"]
+    assert "Isa Tanner" in narr.calls[0]["messages"][0]["content"]
+    assert "poachers" not in seen and "brother" not in seen
+
+
+async def test_impossible_action_stops_and_changes_nothing_more(world):
+    cid = actions.join(world, "Ada")
+    narr = MockLLM()
+    events = await run(world, cid, MockLLM().script(intent(("move", "mill"), ("move", "market"))), narr,
+                       text="go to the mill then the market")
+    assert world.state.characters[cid].place == "bridge"
+    assert "notice" in events[0] and narr.calls == []  # nothing happened, nothing narrated
+
+
+async def test_talk_and_other_never_change_the_world(world):
+    cid = actions.join(world, "Ada")
+    before = world.state.model_dump()
+    events = await run(world, cid, MockLLM().script(intent(("talk", "Piers"))), MockLLM(), text="hi")
+    assert "milestone 3" in events[0]["notice"]
+    await run(world, cid, MockLLM().script(intent(("other", "burn the bridge"))), MockLLM(), text="burn it")
+    assert world.state.model_dump() == before
+
+
+async def test_direct_click_skips_interpreter_and_narrator_failure_falls_back(world):
+    cid = actions.join(world, "Ada")
+
+    class Broken(MockLLM):
+        async def stream(self, *a, **k):
+            raise ConnectionError("down")
+            yield  # pragma: no cover
+
+    interp = MockLLM()
+    events = await run(world, cid, interp, Broken(), direct={"action": "move", "target": "market"})
+    assert interp.calls == [] and world.state.characters[cid].place == "market"
+    assert any("Market square" in e.get("t", "") for e in events)
+
+
+async def test_bad_interpreter_output_is_safe(world):
+    cid = actions.join(world, "Ada")
+    events = await run(world, cid, MockLLM().script("not json"), MockLLM(), text="x")
+    assert "notice" in events[0] and len(world.history()) == 1
+
+
+def test_places_answer_to_common_names(world):
+    cid = actions.join(world, "Ada")
+    actions.move(world, cid, "square")
+    actions.move(world, cid, "the inn")
+    assert world.state.characters[cid].place == "kettle"
+
+
+async def test_close_up_is_focused_remembered_and_fed_back(world):
+    cid = actions.join(world, "Ada")
+    narr = MockLLM().script("A notch is cut near the pivot.", "The paint is flaking.")
+    look = MockLLM().script(intent(("examine", "pole")), intent(("look", "pole")))
+    await run(world, cid, look, narr, text="look at pole")
+    await run(world, cid, look, narr, text="what colour is it?")
+    assert world.state.details["barrier"] == ["A notch is cut near the pivot.", "The paint is flaking."]
+    second = narr.calls[1]["messages"][0]["content"]
+    assert "A notch is cut near the pivot." in second and "what colour is it?" in second
+    assert "toll notice" not in second  # only the thing asked about, not the whole scene
+
+
+async def test_the_place_itself_can_be_examined(world):
+    cid = actions.join(world, "Ada")
+    await run(world, cid, MockLLM().script(intent(("examine", "toll house"))), MockLLM(), text="the toll house?")
+    assert world.state.details["bridge"] == ["[mock reply]"]
+
+
+def found(name="forked branch", plausible=True) -> str:
+    return json.dumps({"plausible": plausible, "name": name, "description": "A dry, forked stick."})
+
+
+async def test_everyday_things_become_real_and_persist(world, tmp_path):
+    cid = actions.join(world, "Ada")
+    model = MockLLM().script(intent(("take", "branch")), found())
+    await run(world, cid, model, MockLLM(), text="pick up a branch")
+    assert [t.name for t in actions.observe(world, cid).carried] == ["forked branch"]
+    actions.move(world, cid, "market")
+    actions.drop(world, cid, "branch")
+    assert "forked branch" in [t.name for t in actions.observe(world, cid).items]
+    assert world.history()[1].type == "found"  # part of the save, so it replays
+
+
+async def test_implausible_or_valuable_things_are_not_conjured(world):
+    cid = actions.join(world, "Ada")
+    no = MockLLM().script(intent(("take", "crown")), found(plausible=False))
+    events = await run(world, cid, no, MockLLM(), text="take a crown")
+    assert "notice" in events[0] and world.state.found == {}
+    # even if the model says yes, code refuses valuables
+    greedy = MockLLM().script(intent(("take", "gold coin")), found("gold coin"))
+    await run(world, cid, greedy, MockLLM(), text="take a gold coin")
+    assert world.state.found == {}
+
+
+async def test_a_stone_does_not_mean_the_stone_well(world):
+    cid = actions.join(world, "Ada")
+    actions.move(world, cid, "market")
+    model = MockLLM().script(intent(("take", "stone")), found("grey stone"))
+    await run(world, cid, model, MockLLM(), text="pick up a stone")
+    assert [t.name for t in actions.observe(world, cid).carried] == ["grey stone"]
+
+
+async def test_another_word_for_a_listed_thing_does_not_invent_a_new_one(world):
+    cid = actions.join(world, "Ada")
+    same = json.dumps({"listed": "toll notice", "plausible": False, "name": "", "description": ""})
+    await run(world, cid, MockLLM().script(intent(("take", "board")), same), MockLLM(), text="take board")
+    assert [t.id for t in actions.observe(world, cid).carried] == ["notice"]
+    assert world.state.found == {}
+
+
+def test_play_api(tmp_path):
+    cfg = Config.from_dict({"models": {"m": {"provider": "ollama", "model": "fake"}},
+                            "roles": {"interpreter": ["m"], "narrator": ["m"]}})
+    llm = MockLLM().script(intent(("move", "market")), "You arrive.")
+    client = TestClient(create_app(Router(cfg, {"m": llm}), tmp_path, PACK))
+    assert client.post("/api/worlds", json={"name": "../x"}).status_code == 400
+    assert client.post("/api/worlds", json={"name": "w1"}).status_code == 200
+    assert client.post("/api/worlds", json={"name": "w1"}).status_code == 409
+    cid = client.post("/api/worlds/w1/characters", json={"name": "Ada"}).json()["id"]
+    r = client.post("/api/worlds/w1/turn", json={"character": cid, "text": "to market"})
+    events = [json.loads(line) for line in r.text.splitlines()]
+    assert events[-1]["scene"]["place"] == "Market square"
+    assert client.get(f"/api/worlds/w1/scene?character={cid}").json()["place"] == "Market square"
+    assert client.get("/api/worlds").json()[0]["characters"][0]["name"] == "Ada"
+    assert client.get("/api/worlds/w1/scene?character=nobody").status_code == 404
+    assert client.get("/").status_code == 200

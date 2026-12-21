@@ -25,6 +25,8 @@ class WorldState(BaseModel):
     people: dict[str, str]  # person id -> place id
     items: dict[str, str]  # item id -> place id, or "character:<id>"
     characters: dict[str, Character] = {}  # one world, many characters
+    found: dict[str, dict] = {}  # everyday things that became real in play: id -> {name, description}
+    details: dict[str, list[str]] = {}  # thing/person/place id -> close-up details now true in this world
 
     @classmethod
     def initial(cls, module: ModuleDef) -> "WorldState":
@@ -54,6 +56,11 @@ def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.items[d["item"]] = CARRIED + cid
     elif event.type == "dropped":
         state.items[d["item"]] = state.characters[cid].place
+    elif event.type == "found":
+        state.found[d["item"]] = {"name": d["name"], "description": d["description"]}
+        state.items[d["item"]] = state.characters[cid].place
+    elif event.type == "detailed":
+        state.details.setdefault(d["thing"], []).append(d["text"])
     else:
         raise ValueError(f"unknown event type {event.type!r}")
 

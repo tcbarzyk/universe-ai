@@ -33,7 +33,7 @@ player command ─▶ actions.py (validate) ─▶ Event ─▶ save.World.commi
 | `actions.py` | Validated actions and `observe` (what a character can perceive; no secrets) |
 | `cli.py` | Terminal play: `./play [world-name]` |
 
-Milestone 2 plugs in here: free text is interpreted into `actions` calls, and the narrator describes only the `Scene`.
+`turn.py` (milestone 2): the interpreter model turns free text into validated `actions` calls; the narrator model is given only the resulting facts and `Scene`. The narrator is instructed, not guaranteed, to add nothing: the side panel is the source of truth. `src/play/` serves the browser page.
 
 ## Orchestrator (`src/orchestrator/`)
 

@@ -11,7 +11,7 @@ The focus is the engine. Hollin Ford (FIRST_SLICE.md) is throwaway proof-of-conc
 | # | Milestone | You can |
 |---|---|---|
 | 1 (**done**) | World core, no AI | Walk around, look, wait, save and load, in a terminal |
-| 2 | Free text + narrator + basic play page with context panel | Type anything and get it narrated |
+| 2 (**done**) | Free text + narrator + basic play page with context panel | Type anything and get it narrated |
 | 3 | People and memory | Talk, walk off, come back and be remembered |
 | 4 | Actions, traits, character creation | Attempt risky things; make or pick a character |
 | 5 | Pressures, schedules, Director | Leave and find the town has moved on |

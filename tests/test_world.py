@@ -67,7 +67,7 @@ def test_scene_shows_only_what_is_here_and_no_secrets(world):
 def test_take_drop_and_fixed_items(world):
     cid = actions.join(world, "Ada")
     with pytest.raises(actions.ActionError, match="carry"):
-        actions.take(world, cid, "notice")
+        actions.take(world, cid, "river")
     actions.move(world, cid, "market")
     actions.move(world, cid, "smithy")
     actions.take(world, cid, "horseshoe")
@@ -94,7 +94,7 @@ def test_second_character_shares_the_world(world):
     assert actions.observe(world, b).time == actions.observe(world, a).time  # one clock
     actions.move(world, b, "market")
     actions.move(world, b, "smithy")
-    assert actions.observe(world, b).items == []  # Ada already took it
+    assert "horseshoe" not in [t.id for t in actions.observe(world, b).items]  # Ada already took it
     with pytest.raises(actions.ActionError):
         actions.join(world, "ada")
 

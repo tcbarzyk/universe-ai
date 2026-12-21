@@ -10,44 +10,53 @@ start_minute = 480   # day 1, 08:00
 # --- places -----------------------------------------------------------------
 
 [places.bridge]
+aliases = ["toll house"]
 name = "The bridge and toll house"
-description = "A narrow stone bridge with a squat toll house at the town end. Everything that crosses the river crosses here."
+description = "A narrow bridge of weathered stone arches over fast brown water. At the town end squats the toll house, timber on a stone footing, its shutter propped open. Deep wheel ruts run up to a painted barrier pole."
 
 [places.market]
+aliases = ["market", "square"]
 name = "Market square"
-description = "Stalls crowd a muddy square. The town crier's step is worn smooth."
+description = "An open square of trodden mud and loose cobbles, ringed by leaning timber houses. Canvas-covered stalls sell onions, rope and tallow. A stone well stands in the middle, and the crier's step beside it is worn smooth."
 
 [places.kettle]
+aliases = ["inn", "tavern", "alehouse"]
 name = "The Kettle"
-description = "A low-beamed inn that smells of smoke and barley. Travellers and hired hands share long benches."
+description = "A long, low room under smoke-black beams. A wide hearth takes up one wall, with an iron pot hung over the fire. Scarred trestle tables and benches fill the rest, and a ladder leads up to the sleeping loft."
 
 [places.smithy]
+aliases = ["smith", "forge"]
 name = "Smithy and craft row"
-description = "Hammering, the hiss of quenched iron, and a line of small workshops."
+description = "A lane of open-fronted workshops: a cooper's, a leatherworker's, and at the end the smithy, its forge glowing under a soot-black hood. Racks of tools and half-finished ironwork crowd the walls."
 
 [places.hall]
+aliases = ["reeve", "hall"]
 name = "Reeve's hall"
-description = "A timber hall where fines are paid and grievances written down."
+description = "A single tall room of oak posts and limewashed walls. A heavy table stands at the far end with ledgers stacked on it. Petitioners' benches line the sides, and an iron-bound chest sits beneath the window."
 
 [places.priory]
+aliases = ["priory", "abbey", "church"]
 name = "St. Aud's priory"
-description = "Grey walls, an infirmary, a barred grain store and a room of old charters."
+description = "Grey stone ranged around a small cloister garden of physic herbs. The infirmary door stands open. The grain store is barred with a great beam, and a narrow stair climbs to the room where the charters are kept."
 
 [places.mill]
 name = "The mill"
-description = "The lord's mill, upriver. The wheel turns; the queue of carts is long and sullen."
+description = "A tall stone mill astride a leat, its wheel turning with a steady wet knock. A line of carts waits in the yard. Sacks are stacked under the eaves beside a great beam scale."
 
 [places.camp]
+aliases = ["camp", "soldiers"]
 name = "Fallow field camp"
-description = "Patched tents and cook fires in an unplanted field. The soldiers here are waiting on something."
+description = "Patched tents in rough rows across an unplanted field. Cook fires smoulder, pikes lean together in stacks, and washing hangs from a guy rope. A torn company banner droops from a pole."
 
 [places.woods]
+aliases = ["woods", "forest"]
 name = "Ashwell woods"
-description = "Old trees, charcoal smoke, and paths the toll men don't watch."
+description = "Old ash and oak close overhead. A charcoal burner's turf mound smokes in a clearing, and narrow paths slip off between the trunks. A moss-covered boundary stone leans at the edge of the track."
 
 [places.tower]
+aliases = ["tower", "watchtower"]
 name = "The broken watchtower"
-description = "A roofless stump of a tower with a view over the river bend."
+description = "A roofless ring of fallen masonry on a rise above the river bend. A stair climbs the inner wall and stops in open air. Brambles choke the doorway, and there are old ashes on the floor."
 
 # --- paths (two-way) --------------------------------------------------------
 
@@ -88,56 +97,56 @@ minutes = 20
 [people.margery]
 name = "Margery Cole"
 place = "hall"
-description = "The reeve: brisk, ink-stained, counting something under her breath."
+description = "The reeve, a brisk woman of middle years with inky fingers and her keys on her belt. She is bent over a ledger, counting under her breath and starting again."
 want = "Order until harvest."
 private = "The toll money is short."
 
 [people.aldous]
 name = "Aldous Fenn"
 place = "mill"
-description = "The miller, broad and careful, floured to the elbows."
+description = "The miller, broad and careful, floured to the elbows. He stands by the scale with his thumbs in his belt, watching each sack weighed."
 want = "To keep the lord's favour."
 private = "He has been hoarding grain."
 
 [people.benet]
 name = "Prior Benet"
 place = "priory"
-description = "A thin, soft-spoken man who listens longer than is comfortable."
+description = "The prior, thin and soft-spoken, in a patched black habit. He is tying up bundles of herbs and listens longer than is comfortable."
 want = "The mill land back."
 private = "One of his charters is forged."
 
 [people.rooke]
 name = "Sergeant Rooke"
 place = "camp"
-description = "A grizzled soldier mending a strap, watching the road."
+description = "A grizzled sergeant with a broken nose and a soldier's faded coat. He sits on an upturned cask, mending a sword strap and watching the road."
 want = "Back pay for the company."
 private = "He can't hold them much longer."
 
 [people.isa]
 name = "Isa Tanner"
 place = "kettle"
-description = "The innkeeper, quick with a jug and quicker with a look."
+description = "The innkeeper, sleeves rolled, a jug on her hip. She is quick to fill a cup and quicker to size up whoever holds it."
 want = "Her brother home safe."
 private = "Her brother is with the poachers."
 
 [people.wat]
 name = "Wat"
 place = "smithy"
-description = "The smith's apprentice, restless, burn-scarred forearms."
+description = "The smith's apprentice, a lanky youth with burn-scarred forearms. He works the bellows and keeps glancing down the lane."
 want = "To leave town."
 private = "He owes money to the wrong man."
 
 [people.hawise]
 name = "Old Hawise"
 place = "woods"
-description = "A healer with a basket of roots and no patience for small talk."
+description = "A small, weathered old woman in a sacking apron, a basket of roots on her arm. She has no patience for small talk and looks it."
 want = "To be left alone."
 private = "Some of her remedies work when they shouldn't."
 
 [people.piers]
 name = "Piers"
 place = "market"
-description = "A pedlar with a heavy pack and an easy grin."
+description = "A pedlar with an easy grin and a pack taller than his head. Ribbons, needles and tin trinkets hang from its straps."
 want = "Profit."
 private = "He carries messages for whoever pays."
 
@@ -146,8 +155,8 @@ private = "He carries messages for whoever pays."
 [items.notice]
 name = "toll notice"
 place = "bridge"
-description = "A nailed board: the toll has doubled since spring."
-portable = false
+description = "A weathered board held by two iron nails. Painted on it: the toll has doubled since spring."
+portable = true
 
 [items.lantern]
 name = "tin lantern"
@@ -168,3 +177,129 @@ description = "Hard, but food."
 name = "bunch of dried herbs"
 place = "woods"
 description = "Tied with red thread and hung from a low branch."
+
+[items.barrier]
+name = "barrier pole"
+place = "bridge"
+description = "A red-and-white pole on a pivot, weighted with a stone. It is down."
+portable = false
+
+[items.river]
+name = "river"
+place = "bridge"
+description = "Brown and quick after the spring melt, too deep to wade here."
+portable = false
+
+[items.well]
+name = "stone well"
+place = "market"
+description = "A round kerb grooved by generations of ropes. The bucket is wet."
+portable = false
+
+[items.stalls]
+name = "market stalls"
+place = "market"
+description = "Onions, turnips, coils of rope, tallow candles. The prices are chalked up, rubbed out and chalked higher."
+portable = false
+
+[items.step]
+name = "crier's step"
+place = "market"
+description = "A block of stone where news and the lord's orders are read out."
+portable = false
+
+[items.hearth]
+name = "hearth"
+place = "kettle"
+description = "A broad fire with an iron pot of barley stew hung over it."
+portable = false
+
+[items.ladder]
+name = "loft ladder"
+place = "kettle"
+description = "Steep and polished by use, going up into the dark under the roof."
+portable = false
+
+[items.forge]
+name = "forge"
+place = "smithy"
+description = "A bed of charcoal that brightens with each breath of the bellows."
+portable = false
+
+[items.toolrack]
+name = "tool rack"
+place = "smithy"
+description = "Tongs, hammers and punches, each hung in its own place."
+portable = false
+
+[items.ledgers]
+name = "ledgers"
+place = "hall"
+description = "Fat books of fines, rents and tolls, their pages ruled by hand."
+portable = true
+
+[items.chest]
+name = "iron-bound chest"
+place = "hall"
+description = "Two locks, both sound."
+portable = false
+
+[items.grainstore]
+name = "grain store"
+place = "priory"
+description = "A barred oak door. Mice droppings and a few spilled husks lie at its foot."
+portable = false
+
+[items.garden]
+name = "physic garden"
+place = "priory"
+description = "Tidy beds of sage, comfrey, feverfew and others you may not know."
+portable = false
+
+[items.wheel]
+name = "mill wheel"
+place = "mill"
+description = "Taller than two men, streaming water, never quite silent."
+portable = false
+
+[items.scale]
+name = "beam scale"
+place = "mill"
+description = "An iron beam with pans big enough for a sack. The stone weights are stamped with the lord's mark."
+portable = false
+
+[items.banner]
+name = "company banner"
+place = "camp"
+description = "Faded blue, with a white tower half unpicked by weather."
+portable = true
+
+[items.pikes]
+name = "stacked pikes"
+place = "camp"
+description = "Long ash shafts, the heads oiled. Somebody still cares for them."
+portable = true
+
+[items.mound]
+name = "charcoal mound"
+place = "woods"
+description = "A turf-covered heap breathing thin blue smoke."
+portable = false
+
+[items.stone]
+name = "boundary stone"
+place = "woods"
+description = "Cut with a mark on one face. Moss hides most of it."
+portable = false
+
+[items.stair]
+name = "broken stair"
+place = "tower"
+description = "Stone treads that climb the wall and end in nothing. The river bend would show from the top."
+portable = false
+
+[items.ashes]
+name = "old ashes"
+place = "tower"
+description = "A cold ring of ash and a few gnawed bones. Someone has slept here."
+portable = false

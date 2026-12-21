@@ -1,0 +1,5 @@
+#!/bin/zsh
+# Play in the browser: ./play-web -> http://127.0.0.1:8095
+cd "$(dirname "$0")"
+pgrep -x ollama >/dev/null || (ollama serve >ollama.log 2>&1 &)
+PYTHONPATH=src exec uv run uvicorn play.app:build --factory --host 127.0.0.1 --port 8095

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hollin Ford</title>
+<style>
+  :root { --bg:#f5f2ea; --panel:#fffdf8; --ink:#24211c; --muted:#726c60; --line:#ded8c9; --accent:#7a4b2a; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#171512; --panel:#201d19; --ink:#e9e4d8; --muted:#9b9485; --line:#353029; --accent:#d29a6c; } }
+  * { box-sizing: border-box; } [hidden] { display:none !important; }
+  html, body { height:100%; margin:0; }
+  body { background:var(--bg); color:var(--ink); font:16px/1.6 Georgia, 'Iowan Old Style', serif; }
+  button, input, select { font:14px system-ui, sans-serif; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
+  button { cursor:pointer; }
+  #start { max-width:420px; margin:12vh auto; padding:16px; display:grid; gap:10px; }
+  #start .row { display:flex; gap:8px; flex-wrap:wrap; } #start input { flex:1; }
+  #game { height:100%; display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:12px; padding:12px; }
+  @media (max-width:760px) { #game { grid-template-columns:1fr; grid-template-rows:minmax(60vh,1fr) auto; height:auto; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; min-height:0; }
+  #story { display:flex; flex-direction:column; }
+  #log { flex:1; overflow-y:auto; padding:18px 22px; }
+  #log p { margin:0 0 12px; white-space:pre-wrap; max-width:65ch; }
+  #log p.you { color:var(--accent); font-style:italic; }
+  #log p.notice { color:var(--muted); font:13px system-ui, sans-serif; }
+  #form { display:flex; gap:8px; border-top:1px solid var(--line); padding:10px; }
+  #text { flex:1; }
+  aside { padding:14px; overflow-y:auto; font:14px system-ui, sans-serif; }
+  aside h2 { font:600 11px system-ui, sans-serif; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:14px 0 6px; }
+  .thing { display:flex; gap:6px; align-items:center; margin-bottom:5px; flex-wrap:wrap; }
+  .thing span { flex:1; } .thing button { padding:2px 8px; font-size:12px; }
+  .none { color:var(--muted); } .thing em { flex-basis:100%; font-style:normal; font-size:12px; color:var(--muted); line-height:1.4; }
+</style>
+</head>
+<body>
+<div id="start">
+  <h1>Hollin Ford</h1>
+  <div class="row"><select id="world"></select></div>
+  <div class="row"><input id="newworld" placeholder="or name a new world"></div>
+  <div class="row"><select id="char"></select></div>
+  <div class="row"><input id="newchar" placeholder="or name a new character"></div>
+  <div class="row"><button id="go">Begin</button></div>
+  <div id="err" style="color:var(--accent)"></div>
+</div>
+
+<div id="game" hidden>
+  <section class="card" id="story">
+    <div id="log"></div>
+    <form id="form"><input id="text" placeholder="What do you do?" autocomplete="off"><button>Do it</button></form>
+  </section>
+  <aside class="card">
+    <b id="place"></b><div class="none" id="time"></div>
+    <h2>Ways on</h2><div id="exits"></div>
+    <h2>People here</h2><div id="people"></div>
+    <h2>Things here</h2><div id="items"></div>
+    <h2>Carried</h2><div id="carried"></div>
+  </aside>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let worlds = [], world = '', cid = '', busy = false;
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) } : {});
+  if (!r.ok) { let d = r.statusText; try { d = (await r.json()).detail || d; } catch {} throw new Error(d); }
+  return r.json();
+}
+function fillChars() {
+  const w = worlds.find(w => w.name === $('#world').value);
+  $('#char').innerHTML = (w?.characters || []).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('') || '<option value="">no characters yet</option>';
+}
+async function init() {
+  worlds = await api('/api/worlds');
+  $('#world').innerHTML = worlds.map(w => `<option>${esc(w.name)}</option>`).join('') || '<option value="">no worlds yet</option>';
+  fillChars();
+}
+$('#world').onchange = fillChars;
+$('#go').onclick = async () => {
+  $('#err').textContent = '';
+  try {
+    const nw = $('#newworld').value.trim(), nc = $('#newchar').value.trim();
+    world = nw || $('#world').value;
+    if (nw) await api('/api/worlds', { name: nw });
+    if (!world) throw new Error('Name a world first.');
+    cid = nc ? (await api(`/api/worlds/${world}/characters`, { name: nc })).id : (nw ? '' : $('#char').value);
+    if (!cid) throw new Error('Name a character.');
+    const scene = await api(`/api/worlds/${world}/scene?character=${cid}`);
+    $('#start').hidden = true; $('#game').hidden = false;
+    renderScene(scene); say(scene.description);
+    const names = a => a.map(t => t.name).join(', ');
+    if (scene.people.length) say('Here: ' + names(scene.people), 'notice');
+    if (scene.items.length) say('You can see: ' + names(scene.items), 'notice');
+    $('#text').focus();
+  } catch (e) { $('#err').textContent = e.message; }
+};
+function say(text, cls = '') {
+  const p = document.createElement('p'); p.className = cls; p.textContent = text;
+  $('#log').appendChild(p); $('#log').scrollTop = 1e9; return p;
+}
+function list(id, things, buttons) {
+  $(id).innerHTML = things.map(t => `<div class="thing"><span>${esc(t.name)}${t.minutes ? ` <small class="none">${t.minutes} min</small>` : ''}</span>` +
+    buttons.map(([label, action]) => `<button data-a="${action}" data-t="${esc(t.id)}" data-n="${esc(t.name)}" data-l="${label}">${label}</button>`).join('') + (t.description ? `<em>${esc(t.description)}</em>` : '') + '</div>').join('')
+    || '<span class="none">none</span>';
+}
+function renderScene(s) {
+  $('#place').textContent = s.place; $('#time').textContent = s.time;
+  list('#exits', s.exits, [['Go', 'move']]);
+  list('#people', s.people, [['Look', 'examine']]);
+  list('#items', s.items, [['Look', 'examine'], ['Take', 'take']]);
+  list('#carried', s.carried, [['Drop', 'drop']]);
+}
+async function turn(body, shown) {
+  if (busy) return; busy = true;
+  say(shown, 'you');
+  const p = say('…'); let got = '';
+  try {
+    const r = await fetch(`/api/worlds/${world}/turn`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ character: cid, ...body }) });
+    if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+    const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i; while ((i = buf.indexOf('\n')) >= 0) {
+        const ev = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);
+        if (ev.t) { got += ev.t; p.textContent = got; $('#log').scrollTop = 1e9; }
+        if (ev.notice) { p.before(Object.assign(document.createElement('p'), { className:'notice', textContent: ev.notice })); }
+        if (ev.scene) renderScene(ev.scene);
+      }
+    }
+    if (!got) p.remove();
+  } catch (e) { p.className = 'notice'; p.textContent = 'Error: ' + e.message; }
+  busy = false;
+}
+$('#form').onsubmit = e => {
+  e.preventDefault(); const t = $('#text').value.trim(); if (!t || busy) return;
+  $('#text').value = ''; turn({ text: t }, t);
+};
+$('aside').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  turn({ direct: { action: b.dataset.a, target: b.dataset.t } }, `${b.dataset.l}: ${b.dataset.n}`);
+};
+init();
+</script>
+</body>
+</html>

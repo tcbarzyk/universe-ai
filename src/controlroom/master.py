@@ -15,7 +15,7 @@ from orchestrator.config import Config
 from .brain import Brain
 from .runs import RunManager
 
-RESERVED_ROLES = {"designer", "master"}  # chat roles, not task workers
+RESERVED_ROLES = {"designer", "master", "interpreter", "narrator"}  # not task workers
 MAX_ACTIONS = 50
 MAX_PROMPT = 4000
 
