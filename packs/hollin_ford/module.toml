@@ -1,0 +1,170 @@
+# Hollin Ford: throwaway proof-of-concept module (see design/FIRST_SLICE.md).
+# A module is pure data. The engine must work with any file of this shape.
+
+id = "hollin_ford"
+name = "Hollin Ford"
+intro = "A market town at the only good river crossing for two days in either direction."
+start = "bridge"
+start_minute = 480   # day 1, 08:00
+
+# --- places -----------------------------------------------------------------
+
+[places.bridge]
+name = "The bridge and toll house"
+description = "A narrow stone bridge with a squat toll house at the town end. Everything that crosses the river crosses here."
+
+[places.market]
+name = "Market square"
+description = "Stalls crowd a muddy square. The town crier's step is worn smooth."
+
+[places.kettle]
+name = "The Kettle"
+description = "A low-beamed inn that smells of smoke and barley. Travellers and hired hands share long benches."
+
+[places.smithy]
+name = "Smithy and craft row"
+description = "Hammering, the hiss of quenched iron, and a line of small workshops."
+
+[places.hall]
+name = "Reeve's hall"
+description = "A timber hall where fines are paid and grievances written down."
+
+[places.priory]
+name = "St. Aud's priory"
+description = "Grey walls, an infirmary, a barred grain store and a room of old charters."
+
+[places.mill]
+name = "The mill"
+description = "The lord's mill, upriver. The wheel turns; the queue of carts is long and sullen."
+
+[places.camp]
+name = "Fallow field camp"
+description = "Patched tents and cook fires in an unplanted field. The soldiers here are waiting on something."
+
+[places.woods]
+name = "Ashwell woods"
+description = "Old trees, charcoal smoke, and paths the toll men don't watch."
+
+[places.tower]
+name = "The broken watchtower"
+description = "A roofless stump of a tower with a view over the river bend."
+
+# --- paths (two-way) --------------------------------------------------------
+
+[[paths]]
+between = ["bridge", "market"]
+minutes = 3
+[[paths]]
+between = ["market", "kettle"]
+minutes = 2
+[[paths]]
+between = ["market", "smithy"]
+minutes = 3
+[[paths]]
+between = ["market", "hall"]
+minutes = 2
+[[paths]]
+between = ["market", "priory"]
+minutes = 8
+[[paths]]
+between = ["priory", "mill"]
+minutes = 15
+[[paths]]
+between = ["bridge", "camp"]
+minutes = 25
+[[paths]]
+between = ["camp", "woods"]
+minutes = 20
+[[paths]]
+between = ["mill", "woods"]
+minutes = 30
+[[paths]]
+between = ["mill", "tower"]
+minutes = 20
+
+# --- people -----------------------------------------------------------------
+# `private` is never shown to the player; later the Director and NPC voices use it.
+
+[people.margery]
+name = "Margery Cole"
+place = "hall"
+description = "The reeve: brisk, ink-stained, counting something under her breath."
+want = "Order until harvest."
+private = "The toll money is short."
+
+[people.aldous]
+name = "Aldous Fenn"
+place = "mill"
+description = "The miller, broad and careful, floured to the elbows."
+want = "To keep the lord's favour."
+private = "He has been hoarding grain."
+
+[people.benet]
+name = "Prior Benet"
+place = "priory"
+description = "A thin, soft-spoken man who listens longer than is comfortable."
+want = "The mill land back."
+private = "One of his charters is forged."
+
+[people.rooke]
+name = "Sergeant Rooke"
+place = "camp"
+description = "A grizzled soldier mending a strap, watching the road."
+want = "Back pay for the company."
+private = "He can't hold them much longer."
+
+[people.isa]
+name = "Isa Tanner"
+place = "kettle"
+description = "The innkeeper, quick with a jug and quicker with a look."
+want = "Her brother home safe."
+private = "Her brother is with the poachers."
+
+[people.wat]
+name = "Wat"
+place = "smithy"
+description = "The smith's apprentice, restless, burn-scarred forearms."
+want = "To leave town."
+private = "He owes money to the wrong man."
+
+[people.hawise]
+name = "Old Hawise"
+place = "woods"
+description = "A healer with a basket of roots and no patience for small talk."
+want = "To be left alone."
+private = "Some of her remedies work when they shouldn't."
+
+[people.piers]
+name = "Piers"
+place = "market"
+description = "A pedlar with a heavy pack and an easy grin."
+want = "Profit."
+private = "He carries messages for whoever pays."
+
+# --- items ------------------------------------------------------------------
+
+[items.notice]
+name = "toll notice"
+place = "bridge"
+description = "A nailed board: the toll has doubled since spring."
+portable = false
+
+[items.lantern]
+name = "tin lantern"
+place = "tower"
+description = "Dented, but the wick is good."
+
+[items.horseshoe]
+name = "bent horseshoe"
+place = "smithy"
+description = "A spoiled piece tossed aside."
+
+[items.loaf]
+name = "heel of bread"
+place = "kettle"
+description = "Hard, but food."
+
+[items.herbs]
+name = "bunch of dried herbs"
+place = "woods"
+description = "Tied with red thread and hung from a low branch."

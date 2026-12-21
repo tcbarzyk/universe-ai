@@ -1,0 +1,33 @@
+# Open questions
+
+Nothing below is decided. Work through them with Claude Code (or the Design chat).
+
+## Foundations
+- What is the core experience that leads: a world that remembers and reacts, conversation with persistent characters, rules-driven adventure, or emergent simulated stories?
+- "Open world": a large map to travel, or freedom in how you approach situations?
+- What does "immersive" mean concretely: depth of world, character memory, atmosphere, consequences?
+- Player's relationship to the world: one character, a party, or a god-like observer?
+
+## The "creative AI behind the scenes" (the Director)
+- A story starts as a human+AI co-written seed and the AI expands it during play. What happens to those expansions: do they stay in that playthrough only, or can you "promote" good ones back into the story?
+- How is a story seed made: a guided co-writing tool (e.g., a "story studio" chat that produces a structured seed), or free-form documents?
+- What is in a story seed (premise, themes, characters, starting point, secrets, tone, banned clichés)?
+- How does the Director stay interesting rather than generic (secrets, themes, banned clichés, specificity rules, surprise)?
+- How much should the Director steer versus follow the player? What does it do when the player ignores its plans?
+
+## Rules and freedom
+- What is the "rules dial" per module, and what does each setting actually mean (freeform narrative, light stats, full deterministic combat/skills)?
+- How much should be hard rules in code versus left to the language model?
+
+## Persistence
+- What happens when a story seed is started in a world where its events already happened or its characters are dead? (Likely the Director's job to adapt it.)
+- How long is "long-form": dozens of sessions, hundreds of hours? This sets how much memory the engine must manage.
+- Can a playthrough be exported, branched or rewound (save slots, "what if" forks)?
+- What counts as canon in a playthrough (what the player saw, what the Director privately planned, what the AI invented)?
+
+## Scope and practicalities
+- First module (open world, late medieval low fantasy): what is in the starting town and its surroundings, and what pressures are at work there?
+- Do NPCs move and live on their own schedules while the player is elsewhere?
+- Single-player only, or something multi-user later?
+- What is the smallest playable slice that proves the idea?
+- How should the game's parts map onto agent teams?

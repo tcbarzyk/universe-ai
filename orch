@@ -1,0 +1,3 @@
+#!/bin/zsh
+# Orchestrator CLI wrapper: ./orch [--db tasks.db] <status|add|run> ...
+cd "$(dirname "$0")" && PYTHONPATH=src exec uv run python -m orchestrator "$@"

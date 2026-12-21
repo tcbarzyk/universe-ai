@@ -1,0 +1,5 @@
+#!/bin/zsh
+# Starts the Control Room at http://127.0.0.1:8090  (needs Ollama running: `ollama serve`)
+cd "$(dirname "$0")"
+pgrep -x ollama >/dev/null || (ollama serve >ollama.log 2>&1 &)
+PYTHONPATH=src exec uv run uvicorn controlroom.app:build --factory --host 127.0.0.1 --port 8090

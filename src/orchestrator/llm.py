@@ -1,0 +1,231 @@
+"""LLM client contract + mock + Ollama + Anthropic providers.
+
+All model access in the project goes through LLMClient, so swapping a lane from
+local to Claude is a config change (see orchestrator.toml), not a code change.
+
+Two call styles:
+  complete(prompt, ...)  -> LLMResponse   (one-shot; supports a JSON schema)
+  stream(messages, ...)  -> async iterator of text chunks (chat UIs)
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from collections import deque
+from collections.abc import AsyncIterator
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+import httpx
+
+
+@dataclass
+class LLMResponse:
+    text: str
+    parsed: Any | None = None  # set when a schema was requested and output parsed
+    tokens_in: int = 0
+    tokens_out: int = 0
+    cost_usd: float = 0.0
+    model: str = ""
+
+
+class LLMClient(Protocol):
+    async def complete(
+        self,
+        prompt: str,
+        *,
+        system: str | None = None,
+        schema: dict | None = None,
+        max_tokens: int = 1024,
+    ) -> LLMResponse: ...
+
+    def stream(
+        self,
+        messages: list[dict],
+        *,
+        system: str | None = None,
+        max_tokens: int = 1024,
+    ) -> AsyncIterator[str]: ...
+
+
+def parse_json_text(text: str) -> Any:
+    """Parse JSON from model text, tolerating ```json fences and surrounding prose."""
+    t = text.strip()
+    fence = re.match(r"^```(?:json)?\s*(.*?)\s*```$", t, re.DOTALL)
+    if fence:
+        t = fence.group(1)
+    try:
+        return json.loads(t)
+    except json.JSONDecodeError:
+        start, end = t.find("{"), t.rfind("}")
+        if start != -1 and end > start:
+            return json.loads(t[start : end + 1])
+        raise
+
+
+# ----------------------------------------------------------------------------
+
+
+@dataclass
+class MockLLM:
+    """Deterministic fake. Queue scripted replies; falls back to `default`.
+
+    Used in every test so nothing depends on a live model.
+    """
+
+    replies: deque[str] = field(default_factory=deque)
+    default: str = "[mock reply]"
+    calls: list[dict] = field(default_factory=list)
+
+    def script(self, *texts: str) -> "MockLLM":
+        self.replies.extend(texts)
+        return self
+
+    def _next(self) -> str:
+        return self.replies.popleft() if self.replies else self.default
+
+    async def complete(self, prompt, *, system=None, schema=None, max_tokens=1024):
+        self.calls.append({"prompt": prompt, "system": system, "schema": schema})
+        text = self._next()
+        parsed = json.loads(text) if schema is not None else None
+        return LLMResponse(
+            text=text, parsed=parsed,
+            tokens_in=len(prompt) // 4, tokens_out=len(text) // 4, model="mock",
+        )
+
+    async def stream(self, messages, *, system=None, max_tokens=1024):
+        self.calls.append({"messages": messages, "system": system})
+        text = self._next()
+        for i in range(0, len(text), 8):
+            yield text[i : i + 8]
+
+
+# ----------------------------------------------------------------------------
+
+
+@dataclass
+class OllamaClient:
+    model: str = "dolphin3"
+    base_url: str = "http://127.0.0.1:11434"
+    timeout: float = 600.0
+    think: bool | None = None  # False disables thinking on reasoning models (e.g. qwen3)
+    transport: Any = None  # httpx transport override, for tests
+
+    def _body(self, messages, system, max_tokens, stream, schema=None) -> dict[str, Any]:
+        msgs = ([{"role": "system", "content": system}] if system else []) + list(messages)
+        body: dict[str, Any] = {
+            "model": self.model, "messages": msgs, "stream": stream,
+            "options": {"num_predict": max_tokens},
+        }
+        if self.think is not None:
+            body["think"] = self.think
+        if schema is not None:
+            body["format"] = schema  # Ollama constrains output to the JSON schema
+        return body
+
+    def _http(self) -> httpx.AsyncClient:
+        return httpx.AsyncClient(timeout=self.timeout, transport=self.transport)
+
+    async def complete(self, prompt, *, system=None, schema=None, max_tokens=1024):
+        body = self._body([{"role": "user", "content": prompt}], system, max_tokens, False, schema)
+        async with self._http() as http:
+            r = await http.post(f"{self.base_url}/api/chat", json=body)
+            r.raise_for_status()
+            data = r.json()
+        text = data["message"]["content"]
+        return LLMResponse(
+            text=text,
+            parsed=parse_json_text(text) if schema is not None else None,
+            tokens_in=data.get("prompt_eval_count", 0),
+            tokens_out=data.get("eval_count", 0),
+            cost_usd=0.0,  # local = free
+            model=self.model,
+        )
+
+    async def stream(self, messages, *, system=None, max_tokens=1024):
+        body = self._body(messages, system, max_tokens, True)
+        async with self._http() as http:
+            async with http.stream("POST", f"{self.base_url}/api/chat", json=body) as r:
+                if r.status_code >= 400:
+                    raise RuntimeError(f"ollama {r.status_code}: {(await r.aread()).decode()[:300]}")
+                async for line in r.aiter_lines():
+                    if not line:
+                        continue
+                    chunk = json.loads(line)
+                    piece = chunk.get("message", {}).get("content", "")
+                    if piece:
+                        yield piece
+                    if chunk.get("done"):
+                        break
+
+
+# ----------------------------------------------------------------------------
+
+
+@dataclass
+class AnthropicClient:
+    """Claude via the Messages API. Needs ANTHROPIC_API_KEY (or api_key=)."""
+
+    model: str = "claude-sonnet-5-5"
+    api_key: str | None = None
+    base_url: str = "https://api.anthropic.com"
+    timeout: float = 300.0
+    transport: Any = None  # httpx transport override, for tests
+
+    def _headers(self) -> dict[str, str]:
+        key = self.api_key or os.environ.get("ANTHROPIC_API_KEY")
+        if not key:
+            raise RuntimeError("ANTHROPIC_API_KEY is not set (add API credits, then export the key)")
+        return {"x-api-key": key, "anthropic-version": "2023-06-01",
+                "content-type": "application/json"}
+
+    def _http(self) -> httpx.AsyncClient:
+        return httpx.AsyncClient(timeout=self.timeout, transport=self.transport)
+
+    def _body(self, messages, system, max_tokens, stream) -> dict[str, Any]:
+        body: dict[str, Any] = {"model": self.model, "max_tokens": max_tokens,
+                                "messages": list(messages)}
+        if system:
+            body["system"] = system
+        if stream:
+            body["stream"] = True
+        return body
+
+    async def complete(self, prompt, *, system=None, schema=None, max_tokens=1024):
+        if schema is not None:
+            system = (system + "\n\n" if system else "") + (
+                "Respond with ONLY a JSON object matching this JSON schema, no prose:\n"
+                + json.dumps(schema))
+        body = self._body([{"role": "user", "content": prompt}], system, max_tokens, False)
+        async with self._http() as http:
+            r = await http.post(f"{self.base_url}/v1/messages", json=body, headers=self._headers())
+            if r.status_code >= 400:
+                raise RuntimeError(f"anthropic {r.status_code}: {r.text[:300]}")
+            data = r.json()
+        text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
+        usage = data.get("usage", {})
+        return LLMResponse(
+            text=text,
+            parsed=parse_json_text(text) if schema is not None else None,
+            tokens_in=usage.get("input_tokens", 0),
+            tokens_out=usage.get("output_tokens", 0),
+            model=self.model,
+        )
+
+    async def stream(self, messages, *, system=None, max_tokens=1024):
+        body = self._body(messages, system, max_tokens, True)
+        async with self._http() as http:
+            async with http.stream("POST", f"{self.base_url}/v1/messages", json=body,
+                                   headers=self._headers()) as r:
+                if r.status_code >= 400:
+                    raise RuntimeError(f"anthropic {r.status_code}: {(await r.aread()).decode()[:300]}")
+                async for line in r.aiter_lines():
+                    if not line.startswith("data:"):
+                        continue
+                    evt = json.loads(line[5:].strip())
+                    if evt.get("type") == "content_block_delta":
+                        delta = evt.get("delta", {})
+                        if delta.get("type") == "text_delta":
+                            yield delta.get("text", "")

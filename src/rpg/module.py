@@ -1,0 +1,93 @@
+"""Load a game module (a data package) and validate it. Nothing here is setting-specific."""
+
+from __future__ import annotations
+
+import tomllib
+from pathlib import Path
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # catch typos in module files
+
+
+class Place(_Strict):
+    name: str
+    description: str
+
+
+class PathDef(_Strict):
+    between: tuple[str, str]
+    minutes: int = Field(gt=0)
+
+
+class Person(_Strict):
+    name: str
+    place: str
+    description: str
+    want: str = ""
+    private: str = ""  # never shown to the player
+
+
+class Item(_Strict):
+    name: str
+    place: str
+    description: str
+    portable: bool = True
+
+
+class ModuleDef(_Strict):
+    id: str
+    name: str
+    intro: str
+    start: str
+    start_minute: int = 480
+    places: dict[str, Place]
+    paths: list[PathDef]
+    people: dict[str, Person] = {}
+    items: dict[str, Item] = {}
+
+    @model_validator(mode="after")
+    def _references_exist(self) -> "ModuleDef":
+        def need(place: str, what: str) -> None:
+            if place not in self.places:
+                raise ValueError(f"{what} refers to unknown place {place!r}")
+
+        need(self.start, "start")
+        for p in self.paths:
+            for end in p.between:
+                need(end, "path")
+        for pid, person in self.people.items():
+            need(person.place, f"person {pid!r}")
+        for iid, item in self.items.items():
+            need(item.place, f"item {iid!r}")
+
+        seen, frontier = {self.start}, [self.start]
+        while frontier:
+            here = frontier.pop()
+            for p in self.paths:
+                if here in p.between:
+                    other = p.between[1] if p.between[0] == here else p.between[0]
+                    if other not in seen:
+                        seen.add(other)
+                        frontier.append(other)
+        unreachable = set(self.places) - seen
+        if unreachable:
+            raise ValueError(f"places unreachable from start: {sorted(unreachable)}")
+        return self
+
+    def exits(self, place: str) -> dict[str, int]:
+        """destination place id -> travel minutes."""
+        out: dict[str, int] = {}
+        for p in self.paths:
+            a, b = p.between
+            if a == place:
+                out[b] = p.minutes
+            elif b == place:
+                out[a] = p.minutes
+        return out
+
+
+def load_module(directory: str | Path) -> ModuleDef:
+    return ModuleDef.model_validate(tomllib.loads((Path(directory) / "module.toml").read_text()))

@@ -1,0 +1,47 @@
+# Orchestrator + Control Room config. Prices are USD per million tokens (local = free).
+# Roles list lanes in escalation order: attempt 1 uses the first, retries move down the list.
+#
+# SWAPPING TO CLAUDE LATER: uncomment a Claude lane below, `export ANTHROPIC_API_KEY=...`,
+# then change a role's lane list, e.g.  designer = ["sonnet"]  or  worker = ["local", "haiku"].
+
+[budget]
+max_usd = 1.00        # hard cap per orchestrator run, including in-flight reservations
+
+[run]
+concurrency = 2       # parallel model calls; Ollama also needs OLLAMA_NUM_PARALLEL to truly parallelize
+max_attempts = 3
+max_tokens = 1024
+
+[models.local]            # small + fast: bulk worker tasks
+provider = "ollama"
+model = "dolphin3"
+
+[models.local_big]        # stronger reasoning: design chat, master chat
+provider = "ollama"
+model = "qwen3:14b"
+think = false             # skip the slow hidden reasoning pass in chat
+
+# --- Claude lanes (need API credits). Prices from the Claude docs, Dec 2026. ---
+# [models.haiku]
+# provider = "anthropic"
+# model = "claude-haiku-5-5"
+# price_in = 0.10
+# price_out = 0.50
+#
+# [models.sonnet]
+# provider = "anthropic"
+# model = "claude-sonnet-5-5"
+# price_in = 2.0
+# price_out = 10.0
+#
+# [models.opus]
+# provider = "anthropic"
+# model = "claude-opus-5-5"
+# price_in = 4.0
+# price_out = 20.0
+
+[roles]
+worker = ["local"]
+judge = ["local"]
+designer = ["local_big"]   # Control Room: design chat
+master = ["local_big"]     # Control Room: orchestration chat (coming)

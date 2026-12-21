@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+webui-data/
+*.log
+tasks.db
+.pytest_cache/
+.worktrees/
+control.db
+events.db
+tasks.db
+controlroom.log
+saves/
+.webui_secret_key

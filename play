@@ -1,0 +1,3 @@
+#!/bin/zsh
+# Play in the terminal: ./play [world-name]
+cd "$(dirname "$0")" && PYTHONPATH=src exec uv run python -m rpg.cli "$@"

@@ -1,0 +1,63 @@
+"""World state and the events that change it.
+
+The state of a world is *derived*: start from the module, apply every event in order.
+That is what makes saving simple and forking possible (copy events up to a point).
+`apply` is the only code that changes state. It trusts its events; validation
+happens in `rpg.actions` before an event is ever created.
+"""
+
+from __future__ import annotations
+
+from pydantic import BaseModel
+
+from .module import ModuleDef
+
+CARRIED = "character:"  # item location prefix when a character holds it
+
+
+class Character(BaseModel):
+    name: str
+    place: str
+
+
+class WorldState(BaseModel):
+    minute: int  # one forward clock per world
+    people: dict[str, str]  # person id -> place id
+    items: dict[str, str]  # item id -> place id, or "character:<id>"
+    characters: dict[str, Character] = {}  # one world, many characters
+
+    @classmethod
+    def initial(cls, module: ModuleDef) -> "WorldState":
+        return cls(
+            minute=module.start_minute,
+            people={pid: p.place for pid, p in module.people.items()},
+            items={iid: i.place for iid, i in module.items.items()},
+        )
+
+
+class Event(BaseModel):
+    type: str  # character_joined | moved | waited | took | dropped
+    character: str | None = None
+    data: dict = {}
+
+
+def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
+    d, cid = event.data, event.character
+    if event.type == "character_joined":
+        state.characters[cid] = Character(name=d["name"], place=module.start)
+    elif event.type == "moved":
+        state.characters[cid].place = d["to"]
+        state.minute += d["minutes"]
+    elif event.type == "waited":
+        state.minute += d["minutes"]
+    elif event.type == "took":
+        state.items[d["item"]] = CARRIED + cid
+    elif event.type == "dropped":
+        state.items[d["item"]] = state.characters[cid].place
+    else:
+        raise ValueError(f"unknown event type {event.type!r}")
+
+
+def clock_text(minute: int) -> str:
+    days, rest = divmod(minute, 24 * 60)
+    return f"Day {days + 1}, {rest // 60:02d}:{rest % 60:02d}"

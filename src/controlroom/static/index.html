@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control Room</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --panel: #ffffff; --ink: #1c1c1a; --muted: #6b6b66; --line: #e2e1dc;
+    --accent: #2f5fd0; --accent-ink: #ffffff; --user: #e9eefb; --ok: #1f7a4d; --bad: #b3372d; --warn: #8a6a12;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151513; --panel: #1e1e1b; --ink: #ecebe6; --muted: #9a9992; --line: #333330;
+            --accent: #6f95f2; --accent-ink: #0d1530; --user: #25304d; --ok: #5fc790; --bad: #ef8479; --warn: #d9b856; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, sans-serif;
+         display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--line);
+           background: var(--panel); flex-wrap: wrap; }
+  h1 { font-size: 16px; margin: 0; font-weight: 650; }
+  nav { display: flex; gap: 4px; }
+  nav button { background: none; border: 0; padding: 6px 12px; border-radius: 8px; color: var(--muted);
+               font: inherit; cursor: pointer; }
+  nav button.on { background: var(--user); color: var(--ink); font-weight: 600; }
+  nav button:disabled { opacity: .5; cursor: default; }
+  .badge { margin-left: auto; font-size: 12px; color: var(--muted); border: 1px solid var(--line);
+           padding: 2px 8px; border-radius: 99px; }
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 12px; padding: 12px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; overflow-y: auto; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; display: flex;
+          flex-direction: column; min-height: 0; }
+  .chat { min-height: 60vh; }
+  [hidden] { display: none !important; }
+  #msgs, #mmsgs { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .m { max-width: 85%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; word-wrap: break-word; }
+  .m.user { align-self: flex-end; background: var(--user); }
+  .m.assistant { align-self: flex-start; border: 1px solid var(--line); }
+  .m.err { color: var(--bad); border-color: var(--bad); }
+  .empty { color: var(--muted); text-align: center; margin: auto; max-width: 420px; }
+  .composer { border-top: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  textarea, input { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+                    border-radius: 8px; padding: 8px 10px; width: 100%; }
+  textarea { resize: vertical; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button.b { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+             padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+  button.b.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  button.b:disabled { opacity: .5; cursor: default; }
+  .side { overflow-y: auto; gap: 12px; background: none; border: 0; }
+  .sec { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .sec h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 8px; }
+  .prop { border: 1px solid var(--warn); border-radius: 10px; padding: 10px; margin-bottom: 10px; display: grid; gap: 6px; }
+  .prop label { font-size: 12px; color: var(--muted); }
+  .dec { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .dec:last-child { border: 0; }
+  .dec b { color: var(--ok); }
+  .dec small { color: var(--muted); display: block; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .soon { grid-column: 1 / -1; display: grid; place-items: center; color: var(--muted); text-align: center; padding: 40px; }
+  .full { grid-column: 1 / -1; }
+  .bar { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .stat b { font-size: 18px; display: block; line-height: 1.1; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); margin-right: 6px; }
+  .dot.on { background: var(--ok); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 6px; }
+  td { padding: 6px; border-top: 1px solid var(--line); vertical-align: top; }
+  tr.task { cursor: pointer; }
+  .chip { font-size: 11px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); white-space: nowrap; }
+  .chip.done { color: var(--ok); border-color: var(--ok); } .chip.failed { color: var(--bad); border-color: var(--bad); }
+  .chip.running { color: var(--accent); border-color: var(--accent); } .chip.pending { color: var(--muted); }
+  pre.res { white-space: pre-wrap; word-wrap: break-word; margin: 4px 0 0; font: 12px/1.45 ui-monospace, monospace;
+            background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; max-height: 260px; overflow: auto; }
+  #feed { max-height: 70vh; overflow-y: auto; }
+  .ev { border-top: 1px solid var(--line); padding: 6px 2px; font-size: 12px; cursor: pointer; }
+  .ev .k { font-weight: 600; margin-right: 6px; }
+  .k.call, .k.chat { color: var(--accent); } .k.task_done { color: var(--ok); }
+  .k.task_failed, .k.error, .k.budget_stop { color: var(--bad); } .k.task_retry { color: var(--warn); }
+  .acts { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; font-size: 13px; display: grid; gap: 4px; }
+  .act small { color: var(--muted); display: block; }
+  .ok { color: var(--ok); } .no { color: var(--bad); }
+  form.add { display: grid; gap: 6px; }
+  #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+           padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
+  #toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Control Room</h1>
+  <nav>
+    <button class="on" data-tab="design">Design</button>
+    <button data-tab="master">Master</button>
+    <button data-tab="dash">Dashboard</button>
+  </nav>
+  <span class="badge" id="model">model: …</span>
+</header>
+
+<main id="design">
+  <section class="card chat">
+    <div id="msgs"></div>
+    <div class="composer">
+      <textarea id="input" rows="3" placeholder="Talk about the game's vision, mechanics, architecture…  (Enter to send, Shift+Enter for newline)"></textarea>
+      <div class="row">
+        <button class="b primary" id="send">Send</button>
+        <button class="b" id="propose" title="Turn what you've agreed into a decision proposal for you to approve">Propose decision</button>
+        <button class="b" id="clear" style="margin-left:auto">Clear chat</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="card side">
+    <div class="sec"><h2>Pending proposals</h2><div id="props" class="muted">None yet.</div></div>
+    <div class="sec"><h2>Accepted decisions</h2><div id="decs" class="muted">Nothing decided yet.</div></div>
+    <div class="sec"><h2>Vision</h2>
+      <textarea id="vision" rows="7"></textarea>
+      <div class="row" style="margin-top:6px"><button class="b" data-save="VISION.md" data-from="vision">Save vision</button></div></div>
+    <div class="sec"><h2>Open questions</h2>
+      <textarea id="questions" rows="7"></textarea>
+      <div class="row" style="margin-top:6px"><button class="b" data-save="OPEN_QUESTIONS.md" data-from="questions">Save questions</button></div></div>
+  </aside>
+</main>
+
+<main id="master" hidden>
+  <section class="card chat">
+    <div id="mmsgs"></div>
+    <div class="composer">
+      <textarea id="minput" rows="3" placeholder="Tell the Master what to queue or check, e.g. “queue 5 tasks that each write a tavern description”  (Enter to send)"></textarea>
+      <div class="row">
+        <button class="b primary" id="msend">Send</button>
+        <button class="b" id="mclear" style="margin-left:auto">Clear chat</button>
+      </div>
+    </div>
+  </section>
+  <aside class="card side">
+    <div class="sec"><h2>How this works</h2>
+      <div class="muted">The Master proposes actions (queue tasks, run, stop, retry, change budget). Nothing happens until you click <b>Apply</b>. It only queues work you ask for or that follows from accepted decisions.</div></div>
+    <div class="sec"><h2>Run</h2><div id="mstatus" class="muted">…</div></div>
+  </aside>
+</main>
+
+<main id="dash" hidden>
+  <section class="sec full"><div class="bar" id="dbar"></div></section>
+  <div class="col">
+    <section class="sec"><h2>Tasks</h2><div id="tasks" class="muted">No tasks yet.</div></section>
+    <section class="sec"><h2>Add a task</h2>
+      <form class="add" id="addf">
+        <div class="row"><input name="id" placeholder="id (optional)" style="flex:1"><select name="role" id="role" style="flex:1"></select></div>
+        <input name="title" placeholder="Title" required>
+        <textarea name="prompt" rows="3" placeholder="Complete, self-contained instructions for the worker model" required></textarea>
+        <input name="depends" placeholder="Depends on (task ids, comma separated)">
+        <div class="row"><button class="b primary" type="submit">Add task</button></div>
+      </form></section>
+  </div>
+  <section class="sec" style="min-height:0"><h2>Live activity</h2><div id="feed" class="muted">Nothing yet.</div></section>
+</main>
+
+<div id="toast"></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let busy = false;
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3500);
+}
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: {'Content-Type': 'application/json'}, ...opts });
+  if (!r.ok) {
+    let d = r.statusText; try { d = (await r.json()).detail || d; } catch {}
+    throw new Error(d);
+  }
+  return r.json();
+}
+
+// ---- chat ----
+function addMsg(role, text, cls = '') {
+  const box = $('#msgs');
+  const e = box.querySelector('.empty'); if (e) e.remove();
+  const d = document.createElement('div');
+  d.className = 'm ' + role + ' ' + cls; d.textContent = text;
+  box.appendChild(d); box.scrollTop = box.scrollHeight;
+  return d;
+}
+function emptyState() {
+  $('#msgs').innerHTML = '<div class="empty"><b>Design chat</b><br>Nothing about the game is decided yet. ' +
+    'Talk it through here; when you agree on something, click <i>Propose decision</i> and approve it on the right.</div>';
+}
+async function loadMessages() {
+  const msgs = await api('/api/design/messages');
+  $('#msgs').innerHTML = '';
+  if (!msgs.length) emptyState();
+  msgs.forEach(m => addMsg(m.role, m.content));
+}
+async function send() {
+  const input = $('#input'), text = input.value.trim();
+  if (!text || busy) return;
+  busy = true; $('#send').disabled = true; input.value = '';
+  addMsg('user', text);
+  const bubble = addMsg('assistant', '…');
+  let got = '';
+  try {
+    const r = await fetch('/api/design/chat', { method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                body: JSON.stringify({ message: text }) });
+    if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+    const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i; while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 1); if (!line) continue;
+        const ev = JSON.parse(line);
+        if (ev.t) { got += ev.t; bubble.textContent = got; $('#msgs').scrollTop = $('#msgs').scrollHeight; }
+        if (ev.error) { bubble.classList.add('err'); bubble.textContent = (got ? got + '\n\n' : '') + 'Error: ' + ev.error; }
+      }
+    }
+  } catch (e) { bubble.classList.add('err'); bubble.textContent = 'Error: ' + e.message; }
+  busy = false; $('#send').disabled = false; input.focus();
+}
+$('#send').onclick = send;
+$('#input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+$('#clear').onclick = async () => {
+  if (!confirm('Clear the chat history? (Decisions and the design files are kept.)')) return;
+  await api('/api/design/messages', { method: 'DELETE' }); loadMessages();
+};
+$('#propose').onclick = async () => {
+  const b = $('#propose'); b.disabled = true; b.textContent = 'Thinking…';
+  try { await api('/api/design/propose', { method: 'POST' }); toast('Proposal added. Review it on the right.'); loadProposals(); }
+  catch (e) { toast(e.message); }
+  b.disabled = false; b.textContent = 'Propose decision';
+};
+
+// ---- proposals + decisions ----
+async function loadProposals() {
+  const list = await api('/api/proposals?status=pending'), el = $('#props');
+  if (!list.length) { el.className = 'muted'; el.textContent = 'None yet.'; return; }
+  el.className = ''; el.innerHTML = list.map(p => `
+    <div class="prop" data-id="${p.id}">
+      <label>Title</label><input data-f="title" value="${esc(p.title)}">
+      <label>Decision</label><textarea data-f="decision" rows="3">${esc(p.decision)}</textarea>
+      <label>Why</label><textarea data-f="why" rows="2">${esc(p.why)}</textarea>
+      <label>Alternatives considered</label><textarea data-f="alternatives" rows="2">${esc(p.alternatives)}</textarea>
+      <div class="row"><button class="b primary" data-act="accept">Accept</button>
+      <button class="b" data-act="reject">Reject</button></div>
+    </div>`).join('');
+}
+$('#props').addEventListener('click', async e => {
+  const act = e.target.dataset.act; if (!act) return;
+  const card = e.target.closest('.prop'), id = card.dataset.id;
+  try {
+    if (act === 'accept') {
+      const body = {}; card.querySelectorAll('[data-f]').forEach(f => body[f.dataset.f] = f.value);
+      const r = await api(`/api/proposals/${id}/accept`, { method: 'POST', body: JSON.stringify(body) });
+      toast('Recorded as ' + r.decision_id);
+    } else { await api(`/api/proposals/${id}/reject`, { method: 'POST' }); }
+    loadProposals(); loadBrain();
+  } catch (err) { toast(err.message); }
+});
+async function loadBrain() {
+  const b = await api('/api/brain');
+  if (document.activeElement !== $('#vision')) $('#vision').value = b.vision;
+  if (document.activeElement !== $('#questions')) $('#questions').value = b.open_questions;
+  const el = $('#decs');
+  if (!b.decisions.length) { el.className = 'muted'; el.textContent = 'Nothing decided yet.'; return; }
+  el.className = ''; el.innerHTML = b.decisions.map(d => `
+    <div class="dec"><b>${esc(d.id)}</b> ${esc(d.title)}
+      <div>${esc(d.decision)}</div><small>${esc(d.why ? 'Why: ' + d.why : '')} · ${esc(d.date || '')}</small></div>`).join('');
+}
+document.querySelectorAll('[data-save]').forEach(btn => btn.onclick = async () => {
+  try { await api('/api/brain/' + btn.dataset.save, { method: 'PUT', body: JSON.stringify({ text: $('#' + btn.dataset.from).value }) });
+        toast('Saved ' + btn.dataset.save); } catch (e) { toast(e.message); }
+});
+
+// ---- tabs + polling ----
+const VIEWS = { design: $('#design'), master: $('#master'), dash: $('#dash') };
+let pollT = null, lastEv = 0, lastRoles = '';
+const expanded = new Set();
+function show(t) {
+  for (const [k, v] of Object.entries(VIEWS)) v.hidden = k !== t;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  try { history.replaceState(null, '', '#' + t); } catch {}
+  clearInterval(pollT);
+  if (t === 'dash' || t === 'master') { poll(); pollT = setInterval(poll, 2000); }
+  if (t === 'master') loadMaster();
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.tab));
+
+const money = n => '$' + Number(n || 0).toFixed(4);
+async function poll() {
+  try { renderDash(await api('/api/dash')); await pollEvents(); } catch (e) {}
+}
+function renderDash(d) {
+  const r = d.run, c = d.counts;
+  const state = r.running ? (r.stopping ? 'Stopping…' : 'Running') : 'Idle';
+  $('#mstatus').innerHTML = `<span class="dot ${r.running ? 'on' : ''}"></span>${state} · spent ${money(r.spent)} / cap $${r.cap.toFixed(2)}<br>` +
+    `${c.pending} pending · ${c.running} running · ${c.done} done · ${c.failed} failed` +
+    (r.error ? `<br><span class="no">${esc(r.error)}</span>` : '');
+  const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+  $('#dbar').innerHTML =
+    `<div class="stat"><b><span class="dot ${r.running ? 'on' : ''}"></span>${state}</b><span>${r.stopped_reason ? 'last stop: ' + esc(r.stopped_reason) : 'orchestrator'}</span></div>` +
+    stat(money(r.spent) + ' / $' + r.cap.toFixed(2), 'this run / cap') + stat(money(d.total_cost), 'all-time task spend') +
+    stat(c.pending, 'pending') + stat(c.running, 'running') + stat(c.done, 'done') + stat(c.failed, 'failed') +
+    `<div class="row" style="margin-left:auto">` +
+    (r.running ? `<button class="b" id="stopBtn" ${r.stopping ? 'disabled' : ''}>Stop</button>`
+               : `<button class="b primary" id="startBtn" ${c.pending ? '' : 'disabled'}>Start run</button>`) + `</div>`;
+  const rs = d.roles.join(',');
+  if (rs !== lastRoles) { lastRoles = rs; $('#role').innerHTML = d.roles.map(x => `<option>${esc(x)}</option>`).join(''); }
+  const el = $('#tasks');
+  if (!d.tasks.length) { el.className = 'muted'; el.textContent = 'No tasks yet. Add one below, or ask the Master.'; return; }
+  el.className = '';
+  el.innerHTML = '<table><tr><th>Status</th><th>Task</th><th>Role</th><th>Tries</th><th>Cost</th><th></th></tr>' +
+    d.tasks.map(t => `<tr class="task" data-id="${esc(t.id)}"><td><span class="chip ${t.status}">${t.status}</span></td>` +
+      `<td><b>${esc(t.id)}</b> ${esc(t.title)}${t.depends_on.length ? `<br><span class="muted">after ${esc(t.depends_on.join(', '))}</span>` : ''}</td>` +
+      `<td>${esc(t.role)}</td><td>${t.attempts}</td><td>${money(t.cost_usd)}</td>` +
+      `<td>${t.status === 'failed' || t.status === 'done' ? `<button class="b" data-retry="${esc(t.id)}">Retry</button>` : ''}</td></tr>` +
+      (expanded.has(t.id) ? `<tr><td></td><td colspan="5"><pre class="res">${esc(t.result || '(no result yet)')}</pre></td></tr>` : '')).join('') + '</table>';
+}
+$('#tasks').addEventListener('click', async e => {
+  const rb = e.target.closest('[data-retry]');
+  if (rb) { try { await api(`/api/tasks/${encodeURIComponent(rb.dataset.retry)}/retry`, { method: 'POST' }); poll(); } catch (err) { toast(err.message); } return; }
+  const row = e.target.closest('tr.task'); if (!row) return;
+  const id = row.dataset.id; expanded.has(id) ? expanded.delete(id) : expanded.add(id); poll();
+});
+$('#dbar').addEventListener('click', async e => {
+  try {
+    if (e.target.id === 'startBtn') await api('/api/run/start', { method: 'POST' });
+    if (e.target.id === 'stopBtn') await api('/api/run/stop', { method: 'POST' });
+    poll();
+  } catch (err) { toast(err.message); }
+});
+$('#addf').addEventListener('submit', async e => {
+  e.preventDefault(); const f = new FormData(e.target);
+  const body = { id: f.get('id') || null, title: f.get('title'), role: f.get('role'), prompt: f.get('prompt'),
+                 depends_on: (f.get('depends') || '').split(',').map(s => s.trim()).filter(Boolean) };
+  try { await api('/api/tasks', { method: 'POST', body: JSON.stringify(body) }); e.target.reset(); toast('Task queued'); poll(); }
+  catch (err) { toast(err.message); }
+});
+function evEl(e) {
+  const d = document.createElement('div'); d.className = 'ev'; d.dataset.id = e.id;
+  const t = new Date(e.ts * 1000).toLocaleTimeString();
+  const bits = [e.task_id, e.model && (e.lane + '/' + e.model), (e.tokens_in || e.tokens_out) && `${e.tokens_in}→${e.tokens_out} tok`,
+                e.cost_usd ? money(e.cost_usd) : '', e.ms ? (e.ms / 1000).toFixed(1) + 's' : '', e.error || e.note].filter(Boolean);
+  d.innerHTML = `<span class="muted">${t}</span> <span class="k ${e.kind}">${e.kind}</span>${esc(bits.join(' · '))}`;
+  return d;
+}
+$('#feed').addEventListener('click', async e => {
+  const el = e.target.closest('.ev'); if (!el) return;
+  const old = el.querySelector('.det'); if (old) { old.remove(); return; }
+  const full = await api('/api/events/' + el.dataset.id);
+  if (!full.prompt && !full.output) return;
+  const det = document.createElement('div'); det.className = 'det';
+  det.innerHTML = (full.prompt ? `<pre class="res">PROMPT\n${esc(full.prompt)}</pre>` : '') + (full.output ? `<pre class="res">OUTPUT\n${esc(full.output)}</pre>` : '');
+  el.appendChild(det);
+});
+async function pollEvents() {
+  const evs = await api('/api/events?limit=100&since=' + lastEv);
+  if (!evs.length) return;
+  const feed = $('#feed'); if (feed.classList.contains('muted')) { feed.className = ''; feed.innerHTML = ''; }
+  for (const e of evs) { feed.prepend(evEl(e)); lastEv = Math.max(lastEv, e.id); }
+  while (feed.children.length > 300) feed.lastChild.remove();
+}
+
+// ---- master chat ----
+let mbusy = false;
+function actLine(a) {
+  const p = a.prompt || '';
+  switch (a.type) {
+    case 'add_task': return `<b>Add task</b> ${esc(a.id || '')} <span class="chip">${esc(a.role)}</span> ${esc(a.title || '')}` +
+      `<small>${esc(p.slice(0, 160))}${p.length > 160 ? '…' : ''}${(a.depends_on || []).length ? ' · after ' + esc(a.depends_on.join(', ')) : ''}</small>`;
+    case 'run': return '<b>Start a run</b> on all ready tasks';
+    case 'stop': return '<b>Stop</b> the current run';
+    case 'retry': return `<b>Retry</b> ${esc(a.id)}`;
+    case 'set_budget': return `<b>Set run budget cap</b> to $${esc(a.max_usd)}`;
+  }
+  return esc(JSON.stringify(a));
+}
+function renderMaster(m) {
+  const box = $('#mmsgs'); const em = box.querySelector('.empty'); if (em) em.remove();
+  const d = document.createElement('div');
+  if (m.role === 'user') { d.className = 'm user'; d.textContent = m.content; box.appendChild(d); return; }
+  let j; try { j = JSON.parse(m.content); } catch { j = { reply: m.content, actions: [], status: 'none', results: [] }; }
+  d.className = 'm assistant'; d.dataset.id = m.id;
+  let html = esc(j.reply);
+  if (j.actions.length) {
+    html += '<div class="acts">' + j.actions.map((a, i) => { const r = (j.results || [])[i];
+      return `<div class="act">${actLine(a)}${r ? `<small class="${r.ok ? 'ok' : 'no'}">${r.ok ? '✓' : '✗'} ${esc(r.msg)}</small>` : ''}</div>`; }).join('');
+    html += j.status === 'pending'
+      ? '<div class="row" style="margin-top:6px"><button class="b primary" data-m="apply">Apply all</button><button class="b" data-m="dismiss">Dismiss</button></div>'
+      : `<small class="muted">${esc(j.status)}</small>`;
+    html += '</div>';
+  }
+  d.innerHTML = html; box.appendChild(d);
+}
+async function loadMaster() {
+  const msgs = await api('/api/master/messages'), box = $('#mmsgs');
+  box.innerHTML = '';
+  if (!msgs.length) box.innerHTML = '<div class="empty"><b>Master chat</b><br>Ask it to queue work, check status, retry failures or change the budget. It proposes; you click Apply.</div>';
+  msgs.forEach(renderMaster); box.scrollTop = box.scrollHeight;
+}
+async function msend() {
+  const input = $('#minput'), text = input.value.trim(); if (!text || mbusy) return;
+  mbusy = true; $('#msend').disabled = true; input.value = '';
+  renderMaster({ role: 'user', content: text });
+  const wait = document.createElement('div'); wait.className = 'm assistant'; wait.textContent = 'Thinking…';
+  $('#mmsgs').appendChild(wait); $('#mmsgs').scrollTop = 1e9;
+  try { await api('/api/master/chat', { method: 'POST', body: JSON.stringify({ message: text }) }); await loadMaster(); }
+  catch (e) { wait.classList.add('err'); wait.textContent = 'Error: ' + e.message; }
+  mbusy = false; $('#msend').disabled = false; input.focus();
+}
+$('#msend').onclick = msend;
+$('#minput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); msend(); } });
+$('#mclear').onclick = async () => {
+  if (!confirm('Clear the Master chat history? (Tasks are kept.)')) return;
+  await api('/api/master/messages', { method: 'DELETE' }); loadMaster();
+};
+$('#mmsgs').addEventListener('click', async e => {
+  const act = e.target.dataset.m; if (!act) return;
+  const id = e.target.closest('.m').dataset.id;
+  try {
+    const r = await api(`/api/master/messages/${id}/${act}`, { method: 'POST' });
+    if (r.results) toast(r.results.every(x => x.ok) ? 'Applied' : 'Applied with some errors');
+    await loadMaster(); poll();
+  } catch (err) { toast(err.message); }
+});
+
+(async function init() {
+  try { const i = await api('/api/info'); $('#model').textContent = `designer: ${i.designer.model} (${i.designer.provider})`; } catch {}
+  loadMessages(); loadProposals(); loadBrain();
+  const t = (location.hash || '').slice(1); show(VIEWS[t] ? t : 'design');
+})();
+</script>
+</body>
+</html>
