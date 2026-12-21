@@ -5,45 +5,55 @@ id = "hollin_ford"
 name = "Hollin Ford"
 intro = "A market town at the only good river crossing for two days in either direction."
 start = "bridge"
-start_minute = 480   # day 1, 08:00
+start_minute = 480   
+threads = ["The toll has doubled since spring.", "The harvest was poor and bread is dear.", "Unpaid soldiers are camped outside town.", "The priory and the lord are quarrelling over the mill land."]
+#   # day 1, 08:00
 
 # --- places -----------------------------------------------------------------
 
 [places.bridge]
+crowd = "Carters and drovers queue at the barrier, grumbling."
 aliases = ["toll house"]
 name = "The bridge and toll house"
 description = "A narrow bridge of weathered stone arches over fast brown water. At the town end squats the toll house, timber on a stone footing, its shutter propped open. Deep wheel ruts run up to a painted barrier pole."
 
 [places.market]
+crowd = "Stallholders call their wares, women draw water at the well and a few children run between them."
 aliases = ["market", "square"]
 name = "Market square"
 description = "An open square of trodden mud and loose cobbles, ringed by leaning timber houses. Canvas-covered stalls sell onions, rope and tallow. A stone well stands in the middle, and the crier's step beside it is worn smooth."
 
 [places.kettle]
+crowd = "A handful of drovers and labourers sit over bowls at the long tables."
 aliases = ["inn", "tavern", "alehouse"]
 name = "The Kettle"
 description = "A long, low room under smoke-black beams. A wide hearth takes up one wall, with an iron pot hung over the fire. Scarred trestle tables and benches fill the rest, and a ladder leads up to the sleeping loft."
 
 [places.smithy]
+crowd = "A cooper, a leatherworker and their boys work in the open shopfronts."
 aliases = ["smith", "forge"]
 name = "Smithy and craft row"
 description = "A lane of open-fronted workshops: a cooper's, a leatherworker's, and at the end the smithy, its forge glowing under a soot-black hood. Racks of tools and half-finished ironwork crowd the walls."
 
 [places.hall]
+crowd = "Two petitioners wait on the benches."
 aliases = ["reeve", "hall"]
 name = "Reeve's hall"
 description = "A single tall room of oak posts and limewashed walls. A heavy table stands at the far end with ledgers stacked on it. Petitioners' benches line the sides, and an iron-bound chest sits beneath the window."
 
 [places.priory]
+crowd = "Lay brothers tend the garden and a few sick townsfolk wait by the infirmary."
 aliases = ["priory", "abbey", "church"]
 name = "St. Aud's priory"
 description = "Grey stone ranged around a small cloister garden of physic herbs. The infirmary door stands open. The grain store is barred with a great beam, and a narrow stair climbs to the room where the charters are kept."
 
 [places.mill]
+crowd = "Farmers wait with their carts, and mill hands shoulder sacks."
 name = "The mill"
 description = "A tall stone mill astride a leat, its wheel turning with a steady wet knock. A line of carts waits in the yard. Sacks are stacked under the eaves beside a great beam scale."
 
 [places.camp]
+crowd = "Soldiers dice, mend and doze around the fires."
 aliases = ["camp", "soldiers"]
 name = "Fallow field camp"
 description = "Patched tents in rough rows across an unplanted field. Cook fires smoulder, pikes lean together in stacks, and washing hangs from a guy rope. A torn company banner droops from a pole."
@@ -95,6 +105,8 @@ minutes = 20
 # `private` is never shown to the player; later the Director and NPC voices use it.
 
 [people.margery]
+knows = ["The toll was doubled on the lord's order to pay for bridge repairs that haven't started.", "You believe the soldiers will move on if they are ignored.", "Prior Benet has asked twice to see the hall's old land rolls."]
+aliases = ["reeve"]
 name = "Margery Cole"
 place = "hall"
 description = "The reeve, a brisk woman of middle years with inky fingers and her keys on her belt. She is bent over a ledger, counting under her breath and starting again."
@@ -102,6 +114,8 @@ want = "Order until harvest."
 private = "The toll money is short."
 
 [people.aldous]
+knows = ["The harvest was poor and you tell everyone your loft is nearly bare.", "You think the priory wants your mill out of pure greed.", "Poachers in Ashwell have been taking the lord's deer and someone should hang for it."]
+aliases = ["miller"]
 name = "Aldous Fenn"
 place = "mill"
 description = "The miller, broad and careful, floured to the elbows. He stands by the scale with his thumbs in his belt, watching each sack weighed."
@@ -109,6 +123,8 @@ want = "To keep the lord's favour."
 private = "He has been hoarding grain."
 
 [people.benet]
+knows = ["The priory held the mill land before the lord's grandfather, or so you maintain.", "The miller's carts have been heavier than a poor harvest would explain.", "Old Hawise's cures have outdone your infirmary more than once, and it troubles you."]
+aliases = ["prior"]
 name = "Prior Benet"
 place = "priory"
 description = "The prior, thin and soft-spoken, in a patched black habit. He is tying up bundles of herbs and listens longer than is comfortable."
@@ -116,6 +132,8 @@ want = "The mill land back."
 private = "One of his charters is forged."
 
 [people.rooke]
+knows = ["Your company is owed two seasons' pay by the lord.", "Some of your men have been eyeing the farms along the river.", "You have heard the reeve's strongbox is fat with toll money (you are wrong to think so)."]
+aliases = ["sergeant", "soldier"]
 name = "Sergeant Rooke"
 place = "camp"
 description = "A grizzled sergeant with a broken nose and a soldier's faded coat. He sits on an upturned cask, mending a sword strap and watching the road."
@@ -123,6 +141,8 @@ want = "Back pay for the company."
 private = "He can't hold them much longer."
 
 [people.isa]
+knows = ["Drovers complain nightly about the doubled toll, and some now go round by the woods.", "Wat drinks more than an apprentice can afford.", "Sergeant Rooke pays for his ale, but his men don't."]
+aliases = ["innkeeper"]
 name = "Isa Tanner"
 place = "kettle"
 description = "The innkeeper, sleeves rolled, a jug on her hip. She is quick to fill a cup and quicker to size up whoever holds it."
@@ -130,6 +150,8 @@ want = "Her brother home safe."
 private = "Her brother is with the poachers."
 
 [people.wat]
+knows = ["The smith has been asked to mend a great many blades for the soldiers lately.", "There's better work in the city downriver, if a person had the fare.", "You saw lantern light at the mill long after dark, two nights running."]
+aliases = ["apprentice"]
 name = "Wat"
 place = "smithy"
 description = "The smith's apprentice, a lanky youth with burn-scarred forearms. He works the bellows and keeps glancing down the lane."
@@ -137,6 +159,8 @@ want = "To leave town."
 private = "He owes money to the wrong man."
 
 [people.hawise]
+knows = ["There are snares and fresh ash in Ashwell; young folk from town are living rough there.", "The miller bought rat poison in quantity, and rats go where grain is.", "The prior's infirmary bleeds people who should be fed."]
+aliases = ["healer", "old woman"]
 name = "Old Hawise"
 place = "woods"
 description = "A small, weathered old woman in a sacking apron, a basket of roots on her arm. She has no patience for small talk and looks it."
@@ -144,6 +168,8 @@ want = "To be left alone."
 private = "Some of her remedies work when they shouldn't."
 
 [people.piers]
+knows = ["The miller sends a cart downriver some nights; you think it's flour, though you never saw inside.", "The toll is pushing traffic onto the woods paths.", "There's talk in other towns that the lord is deep in debt."]
+aliases = ["pedlar", "peddler"]
 name = "Piers"
 place = "market"
 description = "A pedlar with an easy grin and a pack taller than his head. Ribbons, needles and tin trinkets hang from its straps."

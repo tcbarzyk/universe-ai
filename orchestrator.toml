@@ -47,3 +47,4 @@ designer = ["local_big"]   # Control Room: design chat
 master = ["local_big"]     # Control Room: orchestration chat
 interpreter = ["local_big"]  # game: free text -> actions
 narrator = ["local_big"]     # game: describes what happened
+npc = ["local_big"]          # game: townspeople's voices

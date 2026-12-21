@@ -16,6 +16,7 @@ class Place(_Strict):
     name: str
     description: str
     aliases: list[str] = []  # other words people use for it
+    crowd: str = ""  # unnamed people visibly about; any of them can become a person
 
 
 class PathDef(_Strict):
@@ -29,6 +30,8 @@ class Person(_Strict):
     description: str
     want: str = ""
     private: str = ""  # never shown to the player
+    aliases: list[str] = []
+    knows: list[str] = []  # what they know or believe (not all of it true)
 
 
 class Item(_Strict):
@@ -44,6 +47,7 @@ class ModuleDef(_Strict):
     intro: str
     start: str
     start_minute: int = 480
+    threads: list[str] = []  # troubles everyone has heard of; new people are tied to them
     places: dict[str, Place]
     paths: list[PathDef]
     people: dict[str, Person] = {}

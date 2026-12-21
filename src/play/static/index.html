@@ -13,13 +13,14 @@
   button, input, select { font:14px system-ui, sans-serif; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
   button { cursor:pointer; }
   #start { max-width:420px; margin:12vh auto; padding:16px; display:grid; gap:10px; }
-  #start .row { display:flex; gap:8px; flex-wrap:wrap; } #start input { flex:1; }
+  #start .row { display:flex; gap:8px; flex-wrap:wrap; } #start input, #start select { flex:1; } #start label { width:80px; align-self:center; }
   #game { height:100%; display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:12px; padding:12px; }
   @media (max-width:760px) { #game { grid-template-columns:1fr; grid-template-rows:minmax(60vh,1fr) auto; height:auto; } }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; min-height:0; }
   #story { display:flex; flex-direction:column; }
   #log { flex:1; overflow-y:auto; padding:18px 22px; }
   #log p { margin:0 0 12px; white-space:pre-wrap; max-width:65ch; }
+  #log p.said { padding-left:14px; border-left:3px solid var(--accent); }
   #log p.you { color:var(--accent); font-style:italic; }
   #log p.notice { color:var(--muted); font:13px system-ui, sans-serif; }
   #form { display:flex; gap:8px; border-top:1px solid var(--line); padding:10px; }
@@ -32,15 +33,15 @@
 </style>
 </head>
 <body>
-<div id="start">
+<form id="start">
   <h1>Hollin Ford</h1>
-  <div class="row"><select id="world"></select></div>
-  <div class="row"><input id="newworld" placeholder="or name a new world"></div>
-  <div class="row"><select id="char"></select></div>
-  <div class="row"><input id="newchar" placeholder="or name a new character"></div>
+  <div class="row"><label for="world">World</label><select id="world"></select></div>
+  <div class="row"><input id="newworld" placeholder="name your new world" autocomplete="off"></div>
+  <div class="row"><label for="char">Character</label><select id="char"></select></div>
+  <div class="row"><input id="newchar" placeholder="name your new character" autocomplete="off"></div>
   <div class="row"><button id="go">Begin</button></div>
   <div id="err" style="color:var(--accent)"></div>
-</div>
+</form>
 
 <div id="game" hidden>
   <section class="card" id="story">
@@ -48,9 +49,9 @@
     <form id="form"><input id="text" placeholder="What do you do?" autocomplete="off"><button>Do it</button></form>
   </section>
   <aside class="card">
-    <b id="place"></b><div class="none" id="time"></div>
+    <button id="menu" type="button" style="float:right">Menu</button><b id="place"></b><div class="none" id="time"></div>
     <h2>Ways on</h2><div id="exits"></div>
-    <h2>People here</h2><div id="people"></div>
+    <h2>People here</h2><div id="people"></div><div class="none" id="crowd"></div>
     <h2>Things here</h2><div id="items"></div>
     <h2>Carried</h2><div id="carried"></div>
   </aside>
@@ -66,26 +67,43 @@ async function api(path, body) {
   if (!r.ok) { let d = r.statusText; try { d = (await r.json()).detail || d; } catch {} throw new Error(d); }
   return r.json();
 }
-function fillChars() {
-  const w = worlds.find(w => w.name === $('#world').value);
-  $('#char').innerHTML = (w?.characters || []).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('') || '<option value="">no characters yet</option>';
+const NEW = '+new';  // not a valid world name or character id, so it can't collide
+const option = (value, label) => `<option value="${esc(value)}">${esc(label)}</option>`;
+function showInputs() {
+  $('#newworld').hidden = $('#world').value !== NEW;
+  $('#newchar').hidden = $('#char').value !== NEW;
 }
-async function init() {
+function fillChars(selected) {
+  const chars = worlds.find(w => w.name === $('#world').value)?.characters || [];
+  $('#char').innerHTML = chars.map(c => option(c.id, c.name)).join('') + option(NEW, '+ New character');
+  $('#char').value = selected || chars[0]?.id || NEW;
+  showInputs();
+}
+async function refresh(selectedWorld, selectedChar) {
   worlds = await api('/api/worlds');
-  $('#world').innerHTML = worlds.map(w => `<option>${esc(w.name)}</option>`).join('') || '<option value="">no worlds yet</option>';
-  fillChars();
+  $('#world').innerHTML = worlds.map(w => option(w.name, w.name)).join('') + option(NEW, '+ New world');
+  $('#world').value = selectedWorld || worlds[0]?.name || NEW;
+  fillChars(selectedChar);
 }
-$('#world').onchange = fillChars;
-$('#go').onclick = async () => {
+$('#world').onchange = () => fillChars();
+$('#char').onchange = showInputs;
+$('#start').onsubmit = async e => {
+  e.preventDefault();
+  if (busy) return;
   $('#err').textContent = '';
+  const newWorld = $('#world').value === NEW, newChar = $('#char').value === NEW;
+  const nw = $('#newworld').value.trim().replace(/\s+/g, '-'), nc = $('#newchar').value.trim();
+  // check everything before creating anything
+  if (newWorld && !/^[\p{L}\p{N}_-]+$/u.test(nw)) { $('#err').textContent = 'Give your world a name (letters, numbers, - and _).'; return; }
+  if (newChar && !nc) { $('#err').textContent = 'Give your character a name.'; return; }
+  busy = true;
   try {
-    const nw = $('#newworld').value.trim(), nc = $('#newchar').value.trim();
-    world = nw || $('#world').value;
-    if (nw) await api('/api/worlds', { name: nw });
-    if (!world) throw new Error('Name a world first.');
-    cid = nc ? (await api(`/api/worlds/${world}/characters`, { name: nc })).id : (nw ? '' : $('#char').value);
-    if (!cid) throw new Error('Name a character.');
+    world = newWorld ? nw : $('#world').value;
+    if (newWorld) { await api('/api/worlds', { name: nw }); await refresh(nw); $('#newworld').value = ''; }
+    if (newChar) { cid = (await api(`/api/worlds/${world}/characters`, { name: nc })).id; await refresh(world, cid); $('#newchar').value = ''; }
+    else cid = $('#char').value;
     const scene = await api(`/api/worlds/${world}/scene?character=${cid}`);
+    $('#log').innerHTML = ''; $('#text').value = '';
     $('#start').hidden = true; $('#game').hidden = false;
     renderScene(scene); say(scene.description);
     const names = a => a.map(t => t.name).join(', ');
@@ -93,6 +111,12 @@ $('#go').onclick = async () => {
     if (scene.items.length) say('You can see: ' + names(scene.items), 'notice');
     $('#text').focus();
   } catch (e) { $('#err').textContent = e.message; }
+  finally { busy = false; }
+};
+$('#menu').onclick = async () => {
+  if (busy) return;
+  $('#game').hidden = true; $('#start').hidden = false; $('#err').textContent = '';
+  try { await refresh(world, cid); } catch (e) { $('#err').textContent = e.message; }
 };
 function say(text, cls = '') {
   const p = document.createElement('p'); p.className = cls; p.textContent = text;
@@ -106,14 +130,15 @@ function list(id, things, buttons) {
 function renderScene(s) {
   $('#place').textContent = s.place; $('#time').textContent = s.time;
   list('#exits', s.exits, [['Go', 'move']]);
-  list('#people', s.people, [['Look', 'examine']]);
+  list('#people', s.people, [['Talk', 'talk'], ['Look', 'examine']]);
+  $('#crowd').textContent = s.crowd || '';
   list('#items', s.items, [['Look', 'examine'], ['Take', 'take']]);
   list('#carried', s.carried, [['Drop', 'drop']]);
 }
 async function turn(body, shown) {
   if (busy) return; busy = true;
   say(shown, 'you');
-  const p = say('…'); let got = '';
+  const p = say('…'); let got = '', speech = null;
   try {
     const r = await fetch(`/api/worlds/${world}/turn`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ character: cid, ...body }) });
     if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
@@ -125,6 +150,8 @@ async function turn(body, shown) {
         const ev = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);
         if (ev.t) { got += ev.t; p.textContent = got; $('#log').scrollTop = 1e9; }
         if (ev.notice) { p.before(Object.assign(document.createElement('p'), { className:'notice', textContent: ev.notice })); }
+        if (ev.speaker) { speech = say(ev.speaker + ': '); }
+        if (ev.say && speech) { speech.className = 'said'; speech.textContent += ev.say; $('#log').scrollTop = 1e9; }
         if (ev.scene) renderScene(ev.scene);
       }
     }
@@ -137,10 +164,11 @@ $('#form').onsubmit = e => {
   $('#text').value = ''; turn({ text: t }, t);
 };
 $('aside').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return;
+  const b = e.target.closest('button'); if (!b || b.id === 'menu') return;
+  if (b.dataset.a === 'talk') { $('#text').value = `say to ${b.dataset.n}: `; $('#text').focus(); return; }
   turn({ direct: { action: b.dataset.a, target: b.dataset.t } }, `${b.dataset.l}: ${b.dataset.n}`);
 };
-init();
+refresh().catch(e => { $('#err').textContent = e.message; });
 </script>
 </body>
 </html>

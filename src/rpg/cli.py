@@ -28,6 +28,8 @@ def describe(scene: actions.Scene) -> str:
     out = [f"\n== {scene.place} ==  ({scene.time})", scene.description]
     if scene.people:
         out.append("Here: " + ", ".join(p.name for p in scene.people))
+    if scene.crowd:
+        out.append(scene.crowd)
     if scene.items:
         out.append("You notice: " + ", ".join(i.name for i in scene.items))
     out.append("Ways on: " + ", ".join(f"{e.name} ({e.minutes} min)" for e in scene.exits))

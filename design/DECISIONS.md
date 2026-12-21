@@ -82,3 +82,24 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Date:** 2026-12-21
 - **Decision:** Players can describe themselves and their backstory, or pick a pre-made character. The AI can help generate a backstory if the player wants.
 - **Why:** Lets players choose how much effort to put into a character without limiting who they can be.
+
+## D-013: People can be wrong or lie
+- **Status:** accepted
+- **Date:** 2026-12-21
+- **Decision:** What a person says is a claim, not automatically a fact. Townspeople may be mistaken, exaggerate or lie.
+- **Why:** Allows freedom and lots of people to talk to without everything said having to be true.
+- **Alternatives:** Restricting people to only true statements.
+
+## D-014: The world changes, but is not constantly simulated
+- **Status:** accepted
+- **Date:** 2026-12-21
+- **Decision:** Things generally change over time: for example, something you talked to someone about may stand differently when you return. Changes must not require tracking everything all the time.
+- **Why:** The world should feel alive without slowing the game down.
+- **Alternatives:** A frozen world that only changes through direct action; continuous simulation of everything.
+
+## D-015: The player has a simple journal of leads
+- **Status:** accepted
+- **Date:** 2026-12-21
+- **Decision:** The player gets a journal of things of interest: what they have heard or noticed, who said it, whether it is unverified, confirmed or disproved, and where they might look next. It stays simple and does not make the UI heavy.
+- **Why:** Gives the player guidance on where to investigate and explore without forcing a path.
+- **Alternatives:** No journal, relying on the player remembering; a full quest log.

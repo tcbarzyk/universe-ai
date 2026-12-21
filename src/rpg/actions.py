@@ -10,10 +10,12 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from .module import Person
 from .save import World
 from .world import CARRIED, Event, clock_text
 
 MAX_WAIT = 24 * 60
+MAX_STRANGERS = 4  # people met out of one place's crowd
 MAX_LOOSE_FINDS = 8  # found things left lying in one place
 # Backstop behind the model's judgement: things that would matter must be authored, not wished up.
 NEVER_FOUND = {"coin", "coins", "money", "gold", "silver", "purse", "jewel", "gem", "ring", "key",
@@ -33,12 +35,12 @@ class Thing:
     id: str
     name: str
     description: str
+    aliases: tuple[str, ...] = ()
 
 
 @dataclass
 class Exit(Thing):
     minutes: int = 0
-    aliases: tuple[str, ...] = ()
 
 
 @dataclass
@@ -53,6 +55,29 @@ class Scene:
     people: list[Thing]
     items: list[Thing]
     carried: list[Thing]
+    crowd: str = ""
+
+
+def person_of(world: World, pid: str) -> Person:
+    """An authored person, or one who became real in play."""
+    sheet = world.state.extras.get(pid)
+    return Person(**sheet) if sheet else world.module.people[pid]
+
+
+def add_person(world: World, cid: str, sheet: dict) -> str:
+    """Someone steps out of the crowd and is a permanent person from now on."""
+    here = world.state.characters[cid].place
+    if not world.module.places[here].crowd:
+        raise ActionError("There's nobody like that here.")
+    if sum(1 for p in world.state.extras if world.state.people[p] == here) >= MAX_STRANGERS:
+        raise ActionError("Nobody else here seems inclined to talk just now.")
+    sheet = Person(**{**sheet, "place": here}).model_dump()  # validates
+    taken = {person_of(world, p).name.lower() for p in world.state.people}
+    if not sheet["name"].strip() or sheet["name"].lower() in taken:
+        raise ActionError("You can't pick that person out.")
+    pid = f"extra{len(world.state.extras) + 1}"
+    world.commit(Event(type="met", character=cid, data={"person": pid, "sheet": sheet}))
+    return pid
 
 
 def observe(world: World, cid: str) -> Scene:
@@ -68,12 +93,14 @@ def observe(world: World, cid: str) -> Scene:
         place_id=here,
         place=m.places[here].name,
         description=m.places[here].description,
-        exits=[Exit(d, m.places[d].name, "", mins, tuple(m.places[d].aliases))
+        exits=[Exit(d, m.places[d].name, "", tuple(m.places[d].aliases), mins)
                for d, mins in m.exits(here).items()],
-        people=[Thing(p, m.people[p].name, m.people[p].description)
+        people=[Thing(p, person_of(world, p).name, person_of(world, p).description,
+                      tuple(person_of(world, p).aliases))
                 for p, at in s.people.items() if at == here],
         items=[item(i) for i, at in s.items.items() if at == here],
         carried=[item(i) for i, at in s.items.items() if at == CARRIED + cid],
+        crowd=m.places[here].crowd,
     )
 
 
@@ -113,6 +140,9 @@ def join(world: World, name: str) -> str:
 
 def move(world: World, cid: str, where: str) -> Exit:
     dest = match(where, observe(world, cid).exits, "way")
+    partner = world.state.characters[cid].talking_to
+    if partner and world.state.people.get(partner) == world.state.characters[cid].place:
+        remember(world, cid, partner, f"{world.state.characters[cid].name} ended your talk by walking away.")
     world.commit(Event(type="moved", character=cid, data={"to": dest.id, "minutes": dest.minutes}))
     return dest
 
@@ -177,3 +207,23 @@ def examine(world: World, cid: str, what: str) -> Thing:
 def add_detail(world: World, cid: str, thing_id: str, text: str) -> None:
     """Remember a close-up detail so it stays true in this world."""
     world.commit(Event(type="detailed", character=cid, data={"thing": thing_id, "text": text.strip()}))
+
+
+def remember(world: World, cid: str, person: str, text: str) -> None:
+    world.commit(Event(type="remembered", character=cid, data={"person": person, "text": text}))
+
+
+def witness(world: World, cid: str, deed: str) -> list[str]:
+    """Everyone present remembers what they saw. Returns their ids."""
+    seen_by = [p.id for p in observe(world, cid).people]
+    for pid in seen_by:
+        remember(world, cid, pid, f"You saw it: {deed}")
+    return seen_by
+
+
+def speak(world: World, cid: str, person: str, said: str, reply: str) -> None:
+    """Record an exchange with someone who is here."""
+    if world.state.people.get(person) != world.state.characters[cid].place:
+        raise ActionError("They aren't here.")
+    world.commit(Event(type="spoke", character=cid,
+                       data={"person": person, "said": said, "reply": reply, "minutes": 2}))

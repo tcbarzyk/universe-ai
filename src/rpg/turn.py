@@ -10,7 +10,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions
+from . import actions, npc
 from .save import World
 
 MAX_STEPS = 4
@@ -42,6 +42,33 @@ A new thing must be exactly the kind of thing they asked for, never a substitute
 Reply as JSON. If plausible, give a short lowercase name (for example "forked branch") and a one-sentence
 description. If not, set plausible to false and leave the others empty."""
 
+MEET_SCHEMA = {
+    "type": "object",
+    "properties": {"listed": {"type": "string"}, "plausible": {"type": "boolean"}, "name": {"type": "string"},
+                   "description": {"type": "string"}, "want": {"type": "string"}, "private": {"type": "string"},
+                   "knows": {"type": "array", "items": {"type": "string"}}},
+    "required": ["listed", "plausible", "name", "description", "want", "private", "knows"],
+}
+
+MEET = """A player wants to speak to someone in a late medieval market town.
+
+FIRST: do they mean one of the LISTED people by another word? If so put that exact name in "listed".
+OTHERWISE decide whether such a person could plausibly be among the crowd here. No nobles of high rank, \
+monsters or anyone who would not be there. If plausible, invent an ordinary individual.
+
+Place: {place}. Crowd: {crowd}
+LISTED people here: {listed}
+Town troubles: {threads}
+Player wants to speak to: {target}
+
+Reply as JSON. name: a plain first name, or first name and trade byname (not one already listed). description: one \
+sentence of appearance and what they are doing. want: an everyday want. private: a small personal worry. \
+knows: two short things they know or believe, at least one touching a town trouble from their own life."""
+
+# Backstop: never swap one of these for an ordinary stand-in from the crowd.
+NEVER_IN_CROWDS = {"king", "queen", "prince", "princess", "emperor", "duke", "duchess", "lord", "dragon",
+                   "wizard", "god"}
+
 KEEP_DETAILS = 8  # most recent close-up details per thing fed back to the model
 
 CLOSEUP = """You describe one thing up close in a text adventure, second person, present tense, 3 to 5 sentences.
@@ -72,7 +99,8 @@ Actions:
 - examine: look closely at, or ask about, one person, thing or feature (target = it)
 - look: look around in general (target = "")
 - wait: let time pass (target = "", minutes = how long)
-- talk: say something to someone (target = who)
+- talk: say or ask something to a person (target = who). Quoted speech and questions put to a person are talk. \
+If the player speaks without naming anyone, target the person they are talking with.
 - other: anything else (target = short summary of the attempt)
 
 Use several actions only if the player clearly asked for several, in order. Do not add actions they did not ask for.
@@ -82,6 +110,7 @@ Ways on: {exits}
 People here: {people}
 Things here: {items}
 Carried: {carried}
+Currently talking with: {partner}
 
 Player: {text}"""
 
@@ -106,10 +135,10 @@ def _names(things) -> str:
     return ", ".join(t.name for t in things) or "none"
 
 
-async def interpret(client: LLMClient, scene: actions.Scene, text: str) -> list[dict]:
+async def interpret(client: LLMClient, scene: actions.Scene, text: str, partner: str = "nobody") -> list[dict]:
     prompt = INTERPRET.format(exits=", ".join(e.name + (f" (also called: {', '.join(e.aliases)})" if e.aliases else "")
                                               for e in scene.exits), people=_names(scene.people),
-                              items=_names(scene.items), carried=_names(scene.carried), text=text)
+                              items=_names(scene.items), carried=_names(scene.carried), partner=partner, text=text)
     resp = await client.complete(prompt, schema=SCHEMA, max_tokens=300)
     found = resp.parsed.get("actions", []) if isinstance(resp.parsed, dict) else []
     return [a for a in found if isinstance(a, dict) and a.get("action") in VERBS][:MAX_STEPS]
@@ -129,6 +158,8 @@ async def find(world: World, cid: str, target: str, judge: LLMClient) -> str | N
         if isinstance(p, dict) and str(p.get("listed", "")).strip():
             try:
                 return actions.match(str(p["listed"]), scene.people + scene.items + scene.carried, "thing").id
+            except actions.NotHere:
+                pass
             except actions.ActionError:
                 return None
         if not (isinstance(p, dict) and p.get("plausible") is True):
@@ -153,13 +184,78 @@ async def reach_for(world: World, cid: str, target: str, judge: LLMClient) -> st
     return await find(world, cid, target, judge) or target
 
 
+async def find_person(world: World, cid: str, target: str, judge: LLMClient) -> str:
+    """Who is being addressed. Falls back to the current partner, or the only person here."""
+    scene = actions.observe(world, cid)
+    people = scene.people
+    vague = target.strip().lower() in ("", "them", "him", "her", "someone", "anyone")
+    if not people and (vague or not scene.crowd):
+        raise actions.ActionError("There's nobody here to talk to.")
+    partner = world.state.characters[cid].talking_to
+    if vague:
+        for p in people:
+            if p.id == partner:
+                return p.id
+        if len(people) == 1:
+            return people[0].id
+        raise actions.ActionError(f"Who do you mean: {', '.join(p.name for p in people)}?")
+    try:
+        return actions.match(target, people, "person").id
+    except actions.NotHere:
+        if not scene.crowd:
+            raise
+        return await meet(world, cid, target, judge)
+
+
+async def meet(world: World, cid: str, target: str, judge: LLMClient) -> str:
+    """Pick someone out of the crowd and make them a real, lasting person."""
+    scene = actions.observe(world, cid)
+    nobody = actions.ActionError(f"You don't see anyone like '{target}' here.")
+    # "the miller" or "Piers" means that particular person, never a stand-in from the crowd
+    elsewhere = []
+    for pid in world.state.people:
+        p_ = actions.person_of(world, pid)
+        elsewhere.append(actions.Thing(pid, p_.name, p_.description, tuple(p_.aliases)))
+    try:
+        raise actions.ActionError(f"{actions.match(target, elsewhere, 'person').name} isn't here.")
+    except actions.NotHere:
+        pass
+    if target.lower().split()[-1:] and target.lower().split()[-1] in NEVER_IN_CROWDS:
+        raise nobody
+    try:
+        resp = await judge.complete(
+            MEET.format(place=scene.place, crowd=scene.crowd, listed=_names(scene.people),
+                        threads=" ".join(world.module.threads) or "none", target=target),
+            schema=MEET_SCHEMA, max_tokens=350)
+        p = resp.parsed
+        if str(p.get("listed", "")).strip():
+            try:
+                return actions.match(str(p["listed"]), scene.people, "person").id
+            except actions.NotHere:
+                pass
+        if p.get("plausible") is not True:
+            raise nobody
+        words = [w for w in target.lower().split() if w not in ("a", "an", "the", "some")]
+        return actions.add_person(world, cid, {
+            "name": str(p["name"]).strip()[:40], "description": str(p["description"]).strip()[:300],
+            "want": str(p.get("want", ""))[:200], "private": str(p.get("private", ""))[:200],
+            "knows": [str(k)[:200] for k in p.get("knows", [])][:3],
+            "aliases": [" ".join(words)]})  # so "the onion seller" finds them again
+    except actions.ActionError:
+        raise
+    except Exception:  # model down or bad output
+        raise nobody from None
+
+
 async def perform(world: World, cid: str, steps: list[dict],
-                  judge: LLMClient) -> tuple[list[str], list[str]]:
+                  judge: LLMClient) -> tuple[list[str], list[str], list[str], str | None]:
     """Run steps in order, stopping at the first impossible one.
 
-    Returns (facts for the narrator, notices shown to the player as-is).
+    Returns (facts for the narrator, notices for the player, noteworthy deeds that were
+    witnessed, person id to talk to). Talking ends the chain.
     """
-    facts, notices = [], []
+    facts, notices, deeds, talk_to = [], [], [], None
+    name = world.state.characters[cid].name
     for step in steps:
         verb, target = step["action"], str(step.get("target") or "")
         try:
@@ -170,8 +266,14 @@ async def perform(world: World, cid: str, steps: list[dict],
                 target = await reach_for(world, cid, target, judge)
                 got = actions.take(world, cid, target)
                 facts.append(f"You pick up the {got.name}. It is: {got.description}")
+                if got.id not in world.state.found:  # someone's property, not a pebble
+                    deed = f"{name} took the {got.name}."
+                    if actions.witness(world, cid, deed):
+                        deeds.append(deed)
             elif verb == "drop":
-                facts.append(f"You put down the {actions.drop(world, cid, target).name}.")
+                left = actions.drop(world, cid, target)
+                facts.append(f"You put down the {left.name}.")
+                actions.witness(world, cid, f"{name} put down the {left.name}.")
             elif verb == "examine":
                 t = actions.examine(world, cid, target)
                 facts.append(f"You look closely at {t.name}: {t.description}")
@@ -183,24 +285,32 @@ async def perform(world: World, cid: str, steps: list[dict],
             elif verb == "look":
                 facts.append("You look around.")
             elif verb == "talk":
-                notices.append("People can't answer yet: conversation arrives in milestone 3.")
+                talk_to = await find_person(world, cid, target, judge)
                 break
             else:
                 facts.append(f"You try this: {target or 'something'}. Nothing in the world changes.")
+                deed = f"{name} did this: {target or 'something odd'}."
+                if actions.witness(world, cid, deed):
+                    deeds.append(deed)
         except actions.ActionError as e:
             notices.append(str(e))
             break
-    return facts, notices
+    return facts, notices, deeds, talk_to
 
 
 async def play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator: LLMClient,
-                    text: str = "", direct: dict | None = None) -> AsyncIterator[dict]:
-    """Yields {"notice": str} and {"t": narration chunk}. `direct` (a panel click) skips the interpreter."""
+                    speaker: LLMClient, text: str = "", direct: dict | None = None) -> AsyncIterator[dict]:
+    """Yields {"notice"}, {"t"} narration chunks, and {"speaker"} followed by {"say"} chunks.
+
+    `direct` (a panel click) skips the interpreter."""
     if direct is not None:
         steps = [direct] if direct.get("action") in VERBS else []
     else:
         try:
-            steps = await interpret(interpreter, actions.observe(world, cid), text)
+            scene = actions.observe(world, cid)
+            partner = world.state.characters[cid].talking_to
+            steps = await interpret(interpreter, scene, text,
+                                    next((p.name for p in scene.people if p.id == partner), "nobody"))
         except Exception as e:  # model down or bad output: say so, change nothing
             yield {"notice": f"Couldn't interpret that ({type(e).__name__}: {e})"}
             return
@@ -217,11 +327,24 @@ async def play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator:
                 yield ev
             return
 
-    facts, notices = await perform(world, cid, steps, interpreter)
+    facts, notices, deeds, talk_to = await perform(world, cid, steps, interpreter)
     for n in notices:
         yield {"notice": n}
-    if not facts:
-        return
+    if facts:
+        async for ev in narrate(world, cid, steps, facts, narrator):
+            yield ev
+    if talk_to:
+        async for ev in npc.converse(world, cid, talk_to, text, speaker):
+            yield ev
+    elif deeds:
+        watchers = actions.observe(world, cid).people
+        if watchers:  # one of those present may speak up
+            async for ev in npc.react(world, cid, watchers[0].id, " ".join(deeds), speaker):
+                yield ev
+
+
+async def narrate(world: World, cid: str, steps: list[dict], facts: list[str],
+                  narrator: LLMClient) -> AsyncIterator[dict]:
 
     s = actions.observe(world, cid)
     arrived = any(step["action"] in ("move", "look") for step in steps)
@@ -231,6 +354,7 @@ async def play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator:
     if arrived:
         prompt += (f"\n\nSCENE:\nPlace: {s.place}. {s.description}\nTime: {s.time}\n"
                    f"People here:{_detailed(s.people)}\nThings here:{_detailed(s.items)}\n"
+                   f"Others about (unnamed): {s.crowd or 'no one'}\n"
                    f"Ways on: {_names(s.exits)}")
     else:
         prompt += f"\n\nPlace (for context only, do not describe it): {s.place}"

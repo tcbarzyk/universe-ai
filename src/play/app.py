@@ -113,7 +113,8 @@ def create_app(router: Router, saves: Path, pack: Path) -> FastAPI:
                     async for ev in play_turn(
                             w, body.character, text=text, direct=body.direct,
                             interpreter=router.client(router.lane_for("interpreter", 0)),
-                            narrator=router.client(router.lane_for("narrator", 0))):
+                            narrator=router.client(router.lane_for("narrator", 0)),
+                            speaker=router.client(router.lane_for("npc", 0))):
                         yield json.dumps(ev) + "\n"
                     yield json.dumps({"scene": asdict(actions.observe(w, body.character))}) + "\n"
                 finally:

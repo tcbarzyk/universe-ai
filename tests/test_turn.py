@@ -30,6 +30,7 @@ def world():
 
 
 async def run(world, cid, interpreter, narrator, **kw):
+    kw.setdefault("speaker", MockLLM(default="SILENT"))
     return [e async for e in play_turn(world, cid, interpreter=interpreter, narrator=narrator, **kw)]
 
 
@@ -54,11 +55,11 @@ async def test_impossible_action_stops_and_changes_nothing_more(world):
     assert "notice" in events[0] and narr.calls == []  # nothing happened, nothing narrated
 
 
-async def test_talk_and_other_never_change_the_world(world):
+async def test_talk_to_absent_person_and_odd_actions_change_nothing(world):
     cid = actions.join(world, "Ada")
     before = world.state.model_dump()
     events = await run(world, cid, MockLLM().script(intent(("talk", "Piers"))), MockLLM(), text="hi")
-    assert "milestone 3" in events[0]["notice"]
+    assert "Piers isn't here" in events[0]["notice"] and world.state.extras == {}
     await run(world, cid, MockLLM().script(intent(("other", "burn the bridge"))), MockLLM(), text="burn it")
     assert world.state.model_dump() == before
 
@@ -152,7 +153,7 @@ async def test_another_word_for_a_listed_thing_does_not_invent_a_new_one(world):
 
 def test_play_api(tmp_path):
     cfg = Config.from_dict({"models": {"m": {"provider": "ollama", "model": "fake"}},
-                            "roles": {"interpreter": ["m"], "narrator": ["m"]}})
+                            "roles": {"interpreter": ["m"], "narrator": ["m"], "npc": ["m"]}})
     llm = MockLLM().script(intent(("move", "market")), "You arrive.")
     client = TestClient(create_app(Router(cfg, {"m": llm}), tmp_path, PACK))
     assert client.post("/api/worlds", json={"name": "../x"}).status_code == 400
