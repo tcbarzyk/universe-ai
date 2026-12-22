@@ -59,58 +59,86 @@ never_found = ["coin", "coins", "money", "gold", "silver", "purse", "jewel", "ge
 # --- places -----------------------------------------------------------------
 
 [places.bridge]
+known = true
+x = 4
+y = 1
 crowd = "Carters and drovers queue at the barrier, grumbling."
 aliases = ["toll house"]
 name = "The bridge and toll house"
 description = "A narrow bridge of weathered stone arches over fast brown water. At the town end squats the toll house, timber on a stone footing, its shutter propped open. Deep wheel ruts run up to a painted barrier pole."
 
 [places.market]
+known = true
+x = 4
+y = 4
 crowd = "Stallholders call their wares, women draw water at the well and a few children run between them."
 aliases = ["market", "square"]
 name = "Market square"
 description = "An open square of trodden mud and loose cobbles, ringed by leaning timber houses. Canvas-covered stalls sell onions, rope and tallow. A stone well stands in the middle, and the crier's step beside it is worn smooth."
 
 [places.kettle]
+known = true
+x = 1
+y = 3
 crowd = "A handful of drovers and labourers sit over bowls at the long tables."
 aliases = ["inn", "tavern", "alehouse"]
 name = "The Kettle"
 description = "A long, low room under smoke-black beams. A wide hearth takes up one wall, with an iron pot hung over the fire. Scarred trestle tables and benches fill the rest, and a ladder leads up to the sleeping loft."
 
 [places.smithy]
+known = true
+x = 1
+y = 5
 crowd = "A cooper, a leatherworker and their boys work in the open shopfronts."
 aliases = ["smith", "forge"]
 name = "Smithy and craft row"
 description = "A lane of open-fronted workshops: a cooper's, a leatherworker's, and at the end the smithy, its forge glowing under a soot-black hood. Racks of tools and half-finished ironwork crowd the walls."
 
 [places.hall]
+known = true
+x = 1
+y = 7
 crowd = "Two petitioners wait on the benches."
 aliases = ["reeve", "hall"]
 name = "Reeve's hall"
 description = "A single tall room of oak posts and limewashed walls. A heavy table stands at the far end with ledgers stacked on it. Petitioners' benches line the sides, and an iron-bound chest sits beneath the window."
 
 [places.priory]
+known = true
+x = 4
+y = 7
 crowd = "Lay brothers tend the garden and a few sick townsfolk wait by the infirmary."
 aliases = ["priory", "abbey", "church"]
 name = "St. Aud's priory"
 description = "Grey stone ranged around a small cloister garden of physic herbs. The infirmary door stands open. The grain store is barred with a great beam, and a narrow stair climbs to the room where the charters are kept."
 
 [places.mill]
+known = true
+x = 7
+y = 7
 crowd = "Farmers wait with their carts, and mill hands shoulder sacks."
 name = "The mill"
 description = "A tall stone mill astride a leat, its wheel turning with a steady wet knock. A line of carts waits in the yard. Sacks are stacked under the eaves beside a great beam scale."
 
 [places.camp]
+known = true
+x = 7
+y = 1
 crowd = "Soldiers dice, mend and doze around the fires."
 aliases = ["camp", "soldiers"]
 name = "Fallow field camp"
 description = "Patched tents in rough rows across an unplanted field. Cook fires smoulder, pikes lean together in stacks, and washing hangs from a guy rope. A torn company banner droops from a pole."
 
 [places.woods]
+x = 9
+y = 4
 aliases = ["woods", "forest"]
 name = "Ashwell woods"
 description = "Old ash and oak close overhead. A charcoal burner's turf mound smokes in a clearing, and narrow paths slip off between the trunks. A moss-covered boundary stone leans at the edge of the track."
 
 [places.tower]
+x = 7
+y = 9
 aliases = ["tower", "watchtower"]
 name = "The broken watchtower"
 description = "A roofless ring of fallen masonry on a rise above the river bend. A stair climbs the inner wall and stops in open air. Brambles choke the doorway, and there are old ashes on the floor."

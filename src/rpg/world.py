@@ -19,6 +19,7 @@ class Character(BaseModel):
     name: str
     place: str
     talking_to: str | None = None  # person id of the current conversation
+    visited: list[str] = []  # places this character has been to (the first visit gets the full description)
 
 
 class Entity(BaseModel):
@@ -118,9 +119,11 @@ class Event(BaseModel):
 def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     d, cid = event.data, event.character
     if event.type == "character_joined":
-        state.characters[cid] = Character(name=d["name"], place=module.start)
+        state.characters[cid] = Character(name=d["name"], place=module.start, visited=[module.start])
     elif event.type == "moved":
         state.characters[cid].place = d["to"]
+        if d["to"] not in state.characters[cid].visited:
+            state.characters[cid].visited.append(d["to"])
         state.characters[cid].talking_to = None
         state.minute += d["minutes"]
     elif event.type == "waited":

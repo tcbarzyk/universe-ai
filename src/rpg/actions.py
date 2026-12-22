@@ -7,6 +7,7 @@ narrator describes the resulting `Scene`. Neither one edits state directly.
 
 from __future__ import annotations
 
+import heapq
 import random
 import re
 from dataclasses import dataclass
@@ -44,6 +45,8 @@ class Thing:
 @dataclass
 class Exit(Thing):
     minutes: int = 0
+    first_visit: bool = True  # set by move(): has this character not been there before?
+    via: tuple[str, ...] = ()  # names of the places passed through on a longer trip
 
 
 @dataclass
@@ -59,6 +62,7 @@ class Scene:
     items: list[Thing]
     carried: list[Thing]
     crowd: str = ""
+    map: dict | None = None  # what this character knows of the world's layout
 
 
 def add_person(world: World, cid: str, sheet: dict) -> str:
@@ -75,6 +79,42 @@ def add_person(world: World, cid: str, sheet: dict) -> str:
     pid = f"extra{len(world.state.improvised('person')) + 1}"
     world.commit(Event(type="met", character=cid, data={"person": pid, "sheet": sheet}))
     return pid
+
+
+def known_places(world: World, cid: str) -> set[str]:
+    """Places this character knows of: the module's basic local layout, plus anywhere they have been."""
+    return {i for i, p in world.module.places.items() if p.known} | set(world.state.characters[cid].visited)
+
+
+def map_view(world: World, cid: str) -> dict:
+    """Known places by name, plus the unexplored places next to them as '?'. Nothing else is shown."""
+    m, c = world.module, world.state.characters[cid]
+    seen = known_places(world, cid)
+    near = {n for p in seen for n in m.exits(p)} - seen
+    pos = m.positions()
+    nodes = [{"id": i, "name": m.places[i].name if i in seen else None, "x": pos[i][0], "y": pos[i][1],
+              "state": "here" if i == c.place else "visited" if i in c.visited else "known" if i in seen else "unknown"}
+             for i in m.places if i in seen or i in near]
+    shown = {n["id"] for n in nodes}
+    return {"nodes": nodes, "edges": [list(p.between) for p in m.paths
+                                       if p.between[0] in shown and p.between[1] in shown
+                                       and (p.between[0] in seen or p.between[1] in seen)]}
+
+
+def route(world: World, cid: str, goal: str) -> tuple[int, list[str]]:
+    """Quickest way from where the character is to `goal`, walking only through places they know."""
+    m, start = world.module, world.state.characters[cid].place
+    seen = known_places(world, cid) | {start, goal}
+    best, queue = {start: (0, [])}, [(0, start, [])]
+    while queue:
+        cost, here, via = heapq.heappop(queue)
+        if here == goal:
+            return cost, via
+        for nxt, minutes in m.exits(here).items():
+            if nxt in seen and (nxt not in best or cost + minutes < best[nxt][0]):
+                best[nxt] = (cost + minutes, via + ([here] if here != start else []))
+                heapq.heappush(queue, (cost + minutes, nxt, best[nxt][1]))
+    raise ActionError("You don't know a way there.")
 
 
 def observe(world: World, cid: str) -> Scene:
@@ -96,6 +136,7 @@ def observe(world: World, cid: str) -> Scene:
         items=things("item", here),
         carried=things("item", CARRIED + cid),
         crowd=m.places[here].crowd,
+        map=map_view(world, cid),
     )
 
 
@@ -139,11 +180,22 @@ def join(world: World, name: str) -> str:
 
 
 def move(world: World, cid: str, where: str) -> Exit:
-    dest = match(where, observe(world, cid).exits, "way")
+    """Go to a place next to you, or to any place you know of, by the quickest known way."""
+    try:
+        dest = match(where, observe(world, cid).exits, "way")
+        via: list[str] = []
+    except NotHere:
+        c, m = world.state.characters[cid], world.module
+        known = [Thing(i, m.places[i].name, "", tuple(m.places[i].aliases)) for i in known_places(world, cid) if i != c.place]
+        target = match(where, known, "way")  # raises NotHere if it isn't somewhere you know
+        minutes, via = route(world, cid, target.id)
+        dest = Exit(target.id, target.name, "", target.aliases, minutes)
     partner = world.state.characters[cid].talking_to
     if partner and world.state.things[partner].at == world.state.characters[cid].place:
         remember(world, cid, partner, f"{world.state.characters[cid].name} ended your talk by walking away.")
-    world.commit(Event(type="moved", character=cid, data={"to": dest.id, "minutes": dest.minutes}))
+    dest.first_visit = dest.id not in world.state.characters[cid].visited
+    dest.via = tuple(world.module.places[p].name for p in via)
+    world.commit(Event(type="moved", character=cid, data={"to": dest.id, "minutes": dest.minutes, "via": via}))
     return dest
 
 

@@ -261,13 +261,13 @@ async def meet(world: World, cid: str, target: str, judge: LLMClient) -> str:
 
 
 async def perform(world: World, cid: str, steps: list[dict],
-                  judge: LLMClient) -> tuple[list[str], list[str], list[str], str | None]:
+                  judge: LLMClient) -> tuple[list[str], list[str], list[str], str | None, list[actions.Exit]]:
     """Run steps in order, stopping at the first impossible one.
 
     Returns (facts for the narrator, notices for the player, noteworthy deeds that were
-    witnessed, person id to talk to). Talking ends the chain.
+    witnessed, person id to talk to, places arrived at). Talking ends the chain.
     """
-    facts, notices, deeds, talk_to = [], [], [], None
+    facts, notices, deeds, talk_to, arrivals = [], [], [], None, []
     name = world.state.characters[cid].name
     for step in steps:
         verb, target = step["action"], str(step.get("target") or "")
@@ -276,7 +276,9 @@ async def perform(world: World, cid: str, steps: list[dict],
                 if actions.is_here(world, cid, target):
                     continue  # "wait at the mill" while standing in it: not a trip
                 dest = actions.move(world, cid, target)
-                facts.append(f"You walk to {dest.name} ({dest.minutes} minutes).")
+                facts.append(f"You walk to {dest.name} ({dest.minutes} minutes)"
+                             + (f", going by way of {', '.join(dest.via)}." if dest.via else "."))
+                arrivals.append(dest)
             elif verb == "take":
                 target = await reach_for(world, cid, target, judge)
                 got = actions.take(world, cid, target)
@@ -310,7 +312,7 @@ async def perform(world: World, cid: str, steps: list[dict],
         except actions.ActionError as e:
             notices.append(str(e))
             break
-    return facts, notices, deeds, talk_to
+    return facts, notices, deeds, talk_to, arrivals
 
 
 async def play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator: LLMClient,
@@ -349,12 +351,15 @@ async def play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator:
                     yield {"notice": note}
             return
 
-    facts, notices, deeds, talk_to = await perform(world, cid, steps, interpreter)
+    facts, notices, deeds, talk_to, arrivals = await perform(world, cid, steps, interpreter)
     for n in notices:
         yield {"notice": n}
     happened = (f"said: \"{text}\". " if text else "") + " ".join(facts)
-    if facts:
-        async for ev in narrate(world, cid, steps, facts, narrator):
+    full = any(step["action"] == "look" for step in steps) or any(a.first_visit for a in arrivals)
+    if facts and arrivals and not full and all(step["action"] == "move" for step in steps):
+        yield {"t": back_again(world, cid, arrivals)}  # been here before: a short line, no model call
+    elif facts:
+        async for ev in narrate(world, cid, facts, narrator, full):
             yield ev
     if talk_to:
         async for ev in npc.converse(world, cid, talk_to, text, speaker, interpreter):
@@ -371,11 +376,21 @@ async def play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator:
             yield {"notice": note}
 
 
-async def narrate(world: World, cid: str, steps: list[dict], facts: list[str],
-                  narrator: LLMClient) -> AsyncIterator[dict]:
-
+def back_again(world: World, cid: str, arrivals: list[actions.Exit]) -> str:
+    """The short line for returning somewhere familiar. The side panel still lists everything."""
     s = actions.observe(world, cid)
-    arrived = any(step["action"] in ("move", "look") for step in steps)
+    via = [v for a in arrivals for v in a.via]
+    text = f"You head back to {s.place}{' via ' + ', '.join(via) if via else ''} ({sum(a.minutes for a in arrivals)} minutes)."
+    if s.people:
+        names = ", ".join(p.name for p in s.people)
+        text += f" {names} {'is' if len(s.people) == 1 else 'are'} here."
+    return text
+
+
+async def narrate(world: World, cid: str, facts: list[str], narrator: LLMClient,
+                  arrived: bool) -> AsyncIterator[dict]:
+    """`arrived`: describe the whole place (first visit or an explicit look), not just what happened."""
+    s = actions.observe(world, cid)
     length = ("two short paragraphs describing the whole place, every person and every thing, and the ways on."
               if arrived else "1 or 2 sentences about only what just happened.")
     prompt = "FACTS:\n" + "\n".join(f"- {f}" for f in facts)

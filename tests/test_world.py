@@ -49,7 +49,7 @@ def test_move_advances_clock_and_only_along_paths(world):
     actions.move(world, cid, "market")
     assert world.state.characters[cid].place == "market" and world.state.minute == start + 3
     with pytest.raises(actions.ActionError):
-        actions.move(world, cid, "mill")  # not adjacent: no teleporting
+        actions.move(world, cid, "tower")  # unknown and not adjacent: no teleporting
     assert world.state.characters[cid].place == "market"
 
 
@@ -153,3 +153,47 @@ def test_names_match_despite_punctuation_case_and_plurals(world):
     assert actions.match("toll house", exits, "way").id == "bridge"
     with pytest.raises(actions.ActionError):
         actions.match("blacksmiths guild", exits, "way")
+
+
+def test_you_can_travel_to_anywhere_you_know_by_the_quickest_known_way(world):
+    cid = actions.join(world, "Ada")
+    for place in ("market", "priory", "mill"):
+        actions.move(world, cid, place)
+    actions.move(world, cid, "market")  # back by the known way
+    assert world.state.characters[cid].place == "market"
+    before = world.state.minute
+    dest = actions.move(world, cid, "mill")
+    assert world.state.characters[cid].place == "mill" and dest.via == ("St. Aud's priory",)
+    assert world.state.minute - before == dest.minutes > 0
+    assert world.history()[-1].data["via"] == ["priory"]  # stored, so replaying gives the same trip
+
+
+def test_you_cannot_travel_to_places_you_do_not_know(world):
+    cid = actions.join(world, "Ada")
+    with pytest.raises(actions.NotHere):
+        actions.move(world, cid, "woods")  # not common knowledge, and not next to you
+    with pytest.raises(actions.NotHere):
+        actions.move(world, cid, "tower")
+
+
+def test_the_basic_town_layout_is_known_from_the_start_and_the_unknown_is_a_question_mark(world):
+    cid = actions.join(world, "Ada")
+    nodes = {n["id"]: n for n in actions.observe(world, cid).map["nodes"]}
+    assert nodes["bridge"]["state"] == "here"
+    assert nodes["market"]["name"] == "Market square" and nodes["market"]["state"] == "known"  # not visited, but known
+    assert nodes["mill"]["name"] == "The mill" and nodes["kettle"]["name"] is not None
+    assert nodes["woods"]["name"] is None and nodes["woods"]["state"] == "unknown"  # beyond the town: just a '?'
+    assert nodes["tower"]["state"] == "unknown" and nodes["tower"]["name"] is None  # next to the known mill: a '?'
+    dest = actions.move(world, cid, "mill")  # known, so one command, by way of the town
+    assert dest.first_visit and dest.via and world.state.characters[cid].place == "mill"
+    nodes = {n["id"]: n for n in actions.observe(world, cid).map["nodes"]}
+    assert nodes["mill"]["state"] == "here" and nodes["market"]["state"] == "known" and nodes["tower"]["state"] == "unknown"
+
+
+def test_every_place_has_a_map_position_even_without_authored_ones(world):
+    pos = world.module.positions()
+    assert set(pos) == set(world.module.places)
+    stripped = world.module.model_copy(update={"places": {i: p.model_copy(update={"x": None, "y": None})
+                                                           for i, p in world.module.places.items()}})
+    auto = stripped.positions()
+    assert set(auto) == set(world.module.places) and len(set(auto.values())) == len(auto)  # no two stacked

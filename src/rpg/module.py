@@ -17,6 +17,9 @@ class Place(_Strict):
     description: str
     aliases: list[str] = []  # other words people use for it
     crowd: str = ""  # unnamed people visibly about; any of them can become a person
+    known: bool = False  # part of the basic local layout: every character knows it exists and where it is
+    x: float | None = None  # where it sits on the player's map (any units); all or none of the places need them
+    y: float | None = None
 
 
 class PathDef(_Strict):
@@ -111,6 +114,22 @@ class ModuleDef(_Strict):
         if unreachable:
             raise ValueError(f"places unreachable from start: {sorted(unreachable)}")
         return self
+
+    def positions(self) -> dict[str, tuple[float, float]]:
+        """Map positions: the author's x,y if every place has them, else a simple layout by distance from the start."""
+        if all(p.x is not None and p.y is not None for p in self.places.values()):
+            return {i: (p.x, p.y) for i, p in self.places.items()}
+        depth, frontier = {self.start: 0}, [self.start]
+        while frontier:
+            here = frontier.pop(0)
+            for nxt in self.exits(here):
+                if nxt not in depth:
+                    depth[nxt] = depth[here] + 1
+                    frontier.append(nxt)
+        rows: dict[int, list[str]] = {}
+        for i, d in depth.items():
+            rows.setdefault(d, []).append(i)
+        return {i: (k * 2.0, d * 2.0) for d, ids in rows.items() for k, i in enumerate(ids)}
 
     def exits(self, place: str) -> dict[str, int]:
         """destination place id -> travel minutes."""

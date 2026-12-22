@@ -49,8 +49,8 @@ async def test_multi_step_text_is_performed_and_narrated_without_secrets(world):
 async def test_impossible_action_stops_and_changes_nothing_more(world):
     cid = actions.join(world, "Ada")
     narr = MockLLM()
-    events = await run(world, cid, MockLLM().script(intent(("move", "mill"), ("move", "market"))), narr,
-                       text="go to the mill then the market")
+    events = await run(world, cid, MockLLM().script(intent(("move", "tower"), ("move", "market"))), narr,
+                       text="go to the tower then the market")
     assert world.state.characters[cid].place == "bridge"
     assert "notice" in events[0] and narr.calls == []  # nothing happened, nothing narrated
 
@@ -157,6 +157,22 @@ async def test_moving_to_where_you_already_are_is_ignored(world):
                                                      {"action": "wait", "target": "", "minutes": 30}]}))
     events = await run(world, cid, model, MockLLM(), text="wait at the bridge for half an hour")
     assert not any("notice" in e for e in events) and world.state.minute == 480 + 30
+
+
+async def test_first_visit_is_described_in_full_and_return_visits_are_short(world):
+    cid = actions.join(world, "Ada")
+    going = lambda place: MockLLM().script(intent(("move", place)))
+    first = await run(world, cid, going("market"), MockLLM(default="A long description of the square."), text="go")
+    assert "".join(e.get("t", "") for e in first) == "A long description of the square."
+    actions.move(world, cid, "bridge")
+    narrator = MockLLM(default="SHOULD NOT BE CALLED")
+    again = await run(world, cid, going("market"), narrator, text="go back")
+    text = "".join(e.get("t", "") for e in again)
+    assert narrator.calls == [] and text.startswith("You head back to Market square (3 minutes).") and "Piers is here." in text
+    looked = await run(world, cid, MockLLM().script(intent(("look", ""))), MockLLM(default="Full again."), text="look around")
+    assert "Full again." in "".join(e.get("t", "") for e in looked)  # asking to look still gives everything
+    mixed = await run(world, cid, MockLLM().script(intent(("move", "bridge"), ("take", "notice"))), MockLLM(default="Short."), text="go and grab the notice")
+    assert "Short." in "".join(e.get("t", "") for e in mixed)  # a revisit with other business goes to the narrator
 
 
 def test_play_api(tmp_path):
