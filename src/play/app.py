@@ -97,6 +97,14 @@ def create_app(router: Router, saves: Path, pack: Path) -> FastAPI:
         w.close()
         return data
 
+    @app.get("/api/worlds/{world}/journal")
+    async def journal(world: str, character: str):
+        w = open_world(world)
+        checked(w, character)
+        data = actions.journal(w, character)
+        w.close()
+        return data
+
     @app.post("/api/worlds/{world}/turn")
     async def turn(world: str, body: TurnIn):
         text = body.text.strip()
@@ -116,7 +124,8 @@ def create_app(router: Router, saves: Path, pack: Path) -> FastAPI:
                             narrator=router.client(router.lane_for("narrator", 0)),
                             speaker=router.client(router.lane_for("npc", 0))):
                         yield json.dumps(ev) + "\n"
-                    yield json.dumps({"scene": asdict(actions.observe(w, body.character))}) + "\n"
+                    yield json.dumps({"scene": asdict(actions.observe(w, body.character)),
+                                      "journal": actions.journal(w, body.character)}) + "\n"
                 finally:
                     w.close()
 

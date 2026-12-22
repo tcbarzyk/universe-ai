@@ -3,7 +3,10 @@
 **Built so far (step 1):** `WorldState.things` (every person and object, authored or improvised) and
 `WorldState.statements` (beliefs, memories, close-up details; each has holder, subject, status, source).
 Behaviour is unchanged and old saves replay into it. Personality built: each person has temperament, voice and sample lines (authored, or generated for strangers),
-plus a per-character `regard` (-3..3) that only events change. Not built: links between things, thin things made on
+plus a per-character `regard` (-3..3) that only events change. Links built: authored `[[links]]` between things (statements of kind `link`), and people may be off-stage (`place = ""`),
+real but not yet reachable (Rafe). Claims built: after each conversation a cheap pass extracts what the player was told
+into `claim` statements held by their character; shown in the play page's Journal as unverified. Not built: statuses
+changing, where-to-look hints, merging near-duplicate claims, thin things created on mention. Still not built: links between things, thin things made on
 mention, lazy catch-up, journal, extraction of statements from conversation.
 
 How the world represents people, objects, places, knowledge and change as play adds more. Nothing here is built.

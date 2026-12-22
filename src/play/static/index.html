@@ -54,6 +54,7 @@
     <h2>People here</h2><div id="people"></div><div class="none" id="crowd"></div>
     <h2>Things here</h2><div id="items"></div>
     <h2>Carried</h2><div id="carried"></div>
+    <h2>Journal</h2><div id="journal"></div>
   </aside>
 </div>
 
@@ -105,7 +106,7 @@ $('#start').onsubmit = async e => {
     const scene = await api(`/api/worlds/${world}/scene?character=${cid}`);
     $('#log').innerHTML = ''; $('#text').value = '';
     $('#start').hidden = true; $('#game').hidden = false;
-    renderScene(scene); say(scene.description);
+    renderScene(scene); renderJournal(await api(`/api/worlds/${world}/journal?character=${cid}`)); say(scene.description);
     const names = a => a.map(t => t.name).join(', ');
     if (scene.people.length) say('Here: ' + names(scene.people), 'notice');
     if (scene.items.length) say('You can see: ' + names(scene.items), 'notice');
@@ -126,6 +127,10 @@ function list(id, things, buttons) {
   $(id).innerHTML = things.map(t => `<div class="thing"><span>${esc(t.name)}${t.minutes ? ` <small class="none">${t.minutes} min</small>` : ''}</span>` +
     buttons.map(([label, action]) => `<button data-a="${action}" data-t="${esc(t.id)}" data-n="${esc(t.name)}" data-l="${label}">${label}</button>`).join('') + (t.description ? `<em>${esc(t.description)}</em>` : '') + '</div>').join('')
     || '<span class="none">none</span>';
+}
+function renderJournal(entries) {
+  $('#journal').innerHTML = entries.map(e => `<div class="thing"><span>${esc(e.text)}</span><em>${e.status === 'claim' ? 'unverified' : esc(e.status)} · from ${esc(e.from)}, ${esc(e.when)}</em></div>`).join('')
+    || '<span class="none">Nothing yet. Talk to people.</span>';
 }
 function renderScene(s) {
   $('#place').textContent = s.place; $('#time').textContent = s.time;
@@ -153,6 +158,7 @@ async function turn(body, shown) {
         if (ev.speaker) { speech = say(ev.speaker + ': '); }
         if (ev.say && speech) { speech.className = 'said'; speech.textContent += ev.say; $('#log').scrollTop = 1e9; }
         if (ev.scene) renderScene(ev.scene);
+        if (ev.journal) renderJournal(ev.journal);
       }
     }
     if (!got) p.remove();

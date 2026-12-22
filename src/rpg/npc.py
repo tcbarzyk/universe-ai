@@ -20,7 +20,12 @@ MEMORY_WINDOW = 14  # most recent memories put in the prompt (older ones are not
 SILENT = "SILENT"
 
 PERSONA = """You are {name}, a person in {setting}. {description}
+Your past (this is true of you; answer questions about yourself from it, briefly and in your own words, and add no \
+major facts beyond it):
+{background}
 What you want: {want}
+People and ties in your life:
+{ties}
 How you are: {temperament}
 How you talk: {voice}
 Samples of your style (never quote or echo them; say new things in this manner):
@@ -49,6 +54,16 @@ What you remember (oldest first):
 {memories}"""
 
 
+def ties(world: World, pid: str) -> str:
+    out = []
+    for text in world.state.ties(pid):
+        other = next((t for t in world.state.statements if t.kind == "link" and t.text == text), None)
+        absent = [world.state.things[o].name for o in (other.about if other else []) if o != pid
+                  and world.state.things[o].kind == "person" and not world.state.things[o].at]
+        out.append(f"- {text}" + (f" ({', '.join(absent)} is not here and out of reach for now.)" if absent else ""))
+    return "\n".join(out) or "- None that matter."
+
+
 def recent_exchanges(world: World, cid: str, pid: str):
     return [s for s in world.state.held(pid, "memory") if s.source == cid and s.reply][-TURNS:]
 
@@ -66,7 +81,9 @@ def persona(world: World, cid: str, pid: str) -> str:
     memories = [m for m in world.state.held(pid, "memory") if id(m) not in shown][-MEMORY_WINDOW:]
     beliefs = [s.text for s in world.state.held(pid, "belief")] + world.module.threads
     return PERSONA.format(
-        setting=world.module.setting.description, speech=world.module.setting.speech, name=person.name, description=person.description, want=person.want or "to get by",
+        setting=world.module.setting.description, speech=world.module.setting.speech, name=person.name, description=person.description,
+        ties=ties(world, pid),
+        background=person.background or "Nothing remarkable; say little about where you came from.", want=person.want or "to get by",
         private=person.private or "nothing in particular", place=scene.place,
         temperament=person.temperament or "ordinary", voice=person.voice or "plainly",
         lines="\n".join(f'- "{l}"' for l in person.lines) or "- (none)",
@@ -76,7 +93,8 @@ def persona(world: World, cid: str, pid: str) -> str:
         memories="\n".join(f"- {m.text}" for m in memories) or "- You have not met them before.")
 
 
-async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient) -> AsyncIterator[dict]:
+async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient,
+                   judge: LLMClient | None = None) -> AsyncIterator[dict]:
     """Stream the person's reply, then remember the exchange."""
     person = world.state.things[pid]
     name = world.state.characters[cid].name
@@ -96,6 +114,36 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
         return  # nothing is remembered for a failed exchange
     if reply.strip():
         actions.speak(world, cid, pid, said, reply.strip())
+        if judge is not None:
+            for text in await extract_claims(world, pid, said, reply, judge):
+                actions.claim(world, cid, pid, text)
+
+
+CLAIMS_SCHEMA = {"type": "object", "properties": {"claims": {"type": "array", "items": {"type": "string"}}},
+                 "required": ["claims"]}
+
+CLAIMS = """Below is what a person said in reply to someone. List up to {n} specific pieces of information the speaker \
+stated or implied that the listener could investigate or act on: facts, rumours, accusations, named places or people, \
+things they have seen. Skip greetings, small talk, vague remarks, feelings about the listener and anything the \
+listener said themselves. Only concrete, new information counts: who, what, where or when. Ignore anything that \
+is already common knowledge in town: {common}
+Combine points about the same thing into ONE sentence. Write each as one short third-person sentence beginning \
+with the speaker's name, such as "{name} says ...". If nothing qualifies, return an empty list.
+
+{name} was asked: {said}
+{name} replied: {reply}"""
+
+
+async def extract_claims(world: World, pid: str, said: str, reply: str, judge: LLMClient) -> list[str]:
+    """What the player has just been told that is worth remembering. Quietly returns nothing on any failure."""
+    try:
+        resp = await judge.complete(
+            CLAIMS.format(n=actions.MAX_CLAIMS_PER_REPLY, common=" ".join(world.module.threads) or "nothing", name=world.state.things[pid].name, said=said, reply=reply),
+            schema=CLAIMS_SCHEMA, max_tokens=200)
+        found = resp.parsed.get("claims", []) if isinstance(resp.parsed, dict) else []
+        return [c for c in found if isinstance(c, str)][:actions.MAX_CLAIMS_PER_REPLY]
+    except Exception:
+        return []
 
 
 async def react(world: World, cid: str, pid: str, deed: str, model: LLMClient) -> AsyncIterator[dict]:

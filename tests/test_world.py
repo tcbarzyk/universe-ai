@@ -29,7 +29,7 @@ def world():
 
 def test_hollin_ford_loads_and_is_consistent():
     m = load_module(PACK)
-    assert len(m.places) == 10 and len(m.people) == 8
+    assert len(m.places) == 10 and len(m.people) == 9
 
 
 @pytest.mark.parametrize("change", [
@@ -131,3 +131,25 @@ def test_terminal_session_and_resume(tmp_path):
     assert "Market square" in first and "pedlar" in first and "milestone 2" in first
     second = play("Ada", "look")
     assert "Characters in this world: Ada" in second and "Market square" in second and "08:33" in second
+
+
+def test_links_must_point_at_real_things():
+    import tomllib
+    from rpg.module import ModuleDef
+    d = tomllib.loads((PACK / "module.toml").read_text())
+    d["links"] = [{"a": "isa", "b": "nobody", "text": "Isa knows nobody."}]
+    with pytest.raises(ValueError, match="unknown thing"):
+        ModuleDef.model_validate(d)
+
+
+def test_names_match_despite_punctuation_case_and_plurals(world):
+    cid = actions.join(world, "Ada")
+    actions.move(world, cid, "market")
+    exits = actions.observe(world, cid).exits
+    for q in ["reeves hall", "Reeve's hall", "Reeve\u2019s Hall", "the reeve's hall", "REEVES HALL", "reeves"]:
+        assert actions.match(q, exits, "way").id == "hall", q
+    for q in ["st auds priory", "St. Aud's", "saint"[:0] + "st aud"]:
+        assert actions.match(q, exits, "way").id == "priory", q
+    assert actions.match("toll house", exits, "way").id == "bridge"
+    with pytest.raises(actions.ActionError):
+        actions.match("blacksmiths guild", exits, "way")

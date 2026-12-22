@@ -8,6 +8,16 @@ start = "bridge"
 start_minute = 480   
 threads = ["The toll has doubled since spring.", "The harvest was poor and bread is dear.", "Unpaid soldiers are camped outside town.", "The priory and the lord are quarrelling over the mill land."]
 
+[[links]]
+a = "isa"
+b = "rafe"
+text = "Rafe Tanner is Isa Tanner's younger brother."
+
+[[links]]
+a = "hawise"
+b = "rafe"
+text = "Old Hawise bound up Rafe Tanner's hurt hand in the woods last winter."
+
 [setting]
 description = "a late medieval, low-magic market town"
 speech = "Speak as an ordinary medieval working person would: short, concrete, everyday words, like someone busy with real work. No poetry, no similes or metaphors, no flattery, no grand phrases, no \"Ah,\" openers. Plain and a little blunt is right."
@@ -112,6 +122,7 @@ minutes = 20
 # `private` is never shown to the player; later the Director and NPC voices use it.
 
 [people.margery]
+background = "Born in Hollin Ford, a carter's daughter who learned her letters from the priory. Reeve for eleven years; widowed, with a grown daughter married in Ashwell."
 temperament = "Brisk, guarded and short of patience; treats strangers as one more demand on her time."
 voice = "Clipped, formal and numbers-minded; answers questions with questions about who is asking and why."
 lines = ["I haven't time for gossip. State your business.", "That is a matter for the ledger, not for the market."]
@@ -124,6 +135,7 @@ want = "Order until harvest."
 private = "The toll money is short."
 
 [people.aldous]
+background = "Born here and took over the mill from his father, who held it by the lord's grant. A widower; his daughter keeps his house."
 temperament = "Careful and slow to warm; smiling and agreeable on the surface, always watching what people look at."
 voice = "Unhurried and homely, full of farming talk; never answers a question about grain directly."
 lines = ["Poor year, poor year. Nobody's loft is full, mine least of all.", "Why do you ask after my sacks?"]
@@ -136,6 +148,7 @@ want = "To keep the lord's favour."
 private = "He has been hoarding grain."
 
 [people.benet]
+background = "Came nine years ago from the mother house at Stowe, a scholar's son who chose the cloister over the law. He has read the priory's old records more than anyone living."
 temperament = "Gentle, patient and a little too attentive; makes people feel they have already confessed."
 voice = "Soft-spoken and courteous; short plain sentences, an occasional blessing, never in a hurry."
 lines = ["Sit if you like. What troubles you?", "I'll pray on it. Tell me more."]
@@ -148,6 +161,7 @@ want = "The mill land back."
 private = "One of his charters is forged."
 
 [people.rooke]
+background = "Hill-country born, and twenty years a soldier in the lord's wars. He took command of the company when the captain died of fever two winters ago."
 temperament = "Weary, blunt and watchful; respects people who stand their ground and has no time for those who don't."
 voice = "Short, rough and dry; soldier's slang, swears mildly, ends his sentences hard."
 lines = ["Say it plain or don't say it.", "Pay's late again. Ask me how the lads feel about that."]
@@ -160,6 +174,7 @@ want = "Back pay for the company."
 private = "He can't hold them much longer."
 
 [people.isa]
+background = "Born at the Kettle, which her mother kept before her. Her brother Rafe left two winters ago and has not come home."
 temperament = "Warm on top, sharp underneath; chatty with customers while sizing them up."
 voice = "Quick, teasing and homely; blunt with customers who dawdle."
 lines = ["Drink or doorway, love. I'm not running a church.", "You'll hear plenty in here. Whether it's true is another matter."]
@@ -172,6 +187,7 @@ want = "Her brother home safe."
 private = "Her brother is with the poachers."
 
 [people.wat]
+background = "Born in Hollin Ford; both parents died of fever when he was ten. The smith took him on as an apprentice a year later."
 temperament = "Restless, anxious and eager to be liked; talks too much when nervous and keeps glancing at the door."
 voice = "Fast and tumbling, half-sentences and apologies; speaks of the smithy with pride and of the town with contempt."
 lines = ["Sorry, sorry, I've got to get back, he'll have my hide.", "You come from the city? What's it really like?"]
@@ -184,6 +200,7 @@ want = "To leave town."
 private = "He owes money to the wrong man."
 
 [people.hawise]
+background = "Has lived in the hut in the woods for forty years. She was the town's midwife until the prior's infirmary took the work."
 temperament = "Prickly, direct and unimpressed; helpful only to those who earn it."
 voice = "Gruff and plain, short sentences, country sayings and no softening."
 lines = ["Don't hover. Say what you want or let me get on.", "Bark's no good green. Ask a fool's question, get a fool's answer."]
@@ -196,6 +213,7 @@ want = "To be left alone."
 private = "Some of her remedies work when they shouldn't."
 
 [people.piers]
+background = "Born in Wexcombe, a river town two days downstream, the son of a ropemaker. He took to the road at fifteen and has worked this valley for six years, sleeping in the Kettle's loft when he has the coin."
 temperament = "Friendly, glib and always working an angle; remembers everyone's name and what they might pay for."
 voice = "Quick, cheerful and businesslike; talks goods and prices in short everyday sentences."
 lines = ["Ribbons a penny, needles two for a farthing.", "Depends who's asking. And who's paying."]
@@ -206,6 +224,18 @@ place = "market"
 description = "A pedlar with an easy grin and a pack taller than his head. Ribbons, needles and tin trinkets hang from its straps."
 want = "Profit."
 private = "He carries messages for whoever pays."
+
+[people.rafe]
+name = "Rafe Tanner"
+place = ""                # off-stage: part of the world, not yet anywhere you can walk to
+aliases = ["rafe", "isa's brother"]
+description = "Isa's younger brother, lean and quick, last seen heading for the woods."
+background = "Isa's younger brother. He left the Kettle two winters ago after a row over the toll and has not been home since."
+want = "To keep out of the lord's reach."
+private = "He has joined the poachers in Ashwell."
+temperament = "Wary and proud; trusts almost nobody."
+voice = "Low, short and guarded."
+lines = ["Who sent you?", "I'm not going back."]
 
 # --- items ------------------------------------------------------------------
 

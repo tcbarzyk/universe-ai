@@ -104,7 +104,7 @@ async def test_memory_survives_reload_and_is_visible_to_later_characters(tmp_pat
 
 def stranger(plausible=True, name="Mabel", listed="") -> str:
     return json.dumps({"listed": listed, "plausible": plausible, "name": name, "description": "Sells onions.",
-                       "want": "A good day's sales.", "private": "Her son is ill.", "knows": ["The toll hurts."], "temperament": "Brisk and tired.",
+                       "want": "A good day's sales.", "private": "Her son is ill.", "knows": ["The toll hurts."], "background": "Born in Millbrook; her mother sold onions before her.", "temperament": "Brisk and tired.",
                        "voice": "Calls everyone love.", "lines": ["Onions, love, penny a string."]})
 
 
@@ -115,6 +115,7 @@ async def test_anyone_in_the_crowd_becomes_a_lasting_person(world):
     voice = MockLLM().script("Onions, penny a string.", "You again.")
     events = [e async for e in play_turn(world, cid, interpreter=interp, narrator=MockLLM(), speaker=voice, text="hi")]
     assert {"speaker": "Mabel"} in events
+    assert "Born in Millbrook" in voice.calls[0]["system"]
     assert "The toll hurts." in voice.calls[0]["system"] and "son is ill" in voice.calls[0]["system"]
     again = await turn(world, cid, [("talk", "onion seller")], voice)  # no new generation
     assert {"speaker": "Mabel"} in again and len(world.state.improvised("person")) == 1
@@ -186,6 +187,45 @@ async def test_engine_prompts_take_their_setting_from_the_module(world):
     assert "drifting space station" in system and "clipped radio talk" in system and "medieval" not in system
     with pytest.raises(actions.ActionError):
         actions.add_found(world, cid, "rope", "A coil of rope.")
+
+
+async def test_people_have_a_past_to_answer_from(world):
+    cid = actions.join(world, "Ada")
+    actions.move(world, cid, "market")
+    system = npc.persona(world, cid, "piers")
+    assert "Wexcombe" in system and "ropemaker" in system
+    assert "Wexcombe" not in npc.persona(world, cid, "isa")
+
+
+async def test_ties_and_offstage_people(world):
+    cid = at_inn(world)
+    system = npc.persona(world, cid, "isa")
+    assert "Rafe Tanner is Isa Tanner's younger brother" in system and "not here" in system
+    assert "poachers" in system  # her own secret
+    assert "Rafe" not in " ".join(p.name for p in actions.observe(world, cid).people)  # off-stage: not in the room
+    assert "hurt hand" not in system and "hurt hand" in npc.persona(world, cid, "hawise")
+
+
+async def test_what_people_tell_you_becomes_journal_claims(world):
+    cid = at_inn(world)
+    claims = json.dumps({"claims": ["Isa says drovers are dodging the toll by the woods paths.", "hi"]})
+    interp = MockLLM().script(intent(("talk", "Isa")), claims)
+    voice = MockLLM().script("Drovers go round by the woods now.")
+    [e async for e in play_turn(world, cid, interpreter=interp, narrator=MockLLM(), speaker=voice, text="any news?")]
+    entries = actions.journal(world, cid)
+    assert [e["text"] for e in entries] == ["Isa says drovers are dodging the toll by the woods paths."]
+    assert entries[0]["from"] == "Isa Tanner" and entries[0]["status"] == "claim"
+    other = actions.join(world, "Bo")
+    assert actions.journal(world, other) == []  # a journal is personal
+    assert actions.claim(world, cid, "isa", "Isa says drovers are dodging the toll by the woods paths!") is False  # no duplicates
+
+
+async def test_bad_extraction_never_breaks_the_conversation(world):
+    cid = at_inn(world)
+    interp = MockLLM().script(intent(("talk", "Isa")), "not json at all")
+    events = [e async for e in play_turn(world, cid, interpreter=interp, narrator=MockLLM(),
+                                         speaker=MockLLM().script("Fine day."), text="hi")]
+    assert {"speaker": "Isa Tanner"} in events and actions.journal(world, cid) == []
 
 
 async def test_authored_people_get_their_knowledge(world):

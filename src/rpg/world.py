@@ -32,6 +32,7 @@ class Entity(BaseModel):
     portable: bool = True
     want: str = ""
     private: str = ""  # never shown to the player
+    background: str = ""
     temperament: str = ""
     voice: str = ""
     lines: list[str] = []
@@ -41,7 +42,7 @@ class Entity(BaseModel):
 class Statement(BaseModel):
     """One piece of knowledge, with who holds it and whether it is known to be so."""
 
-    kind: str  # "belief" (what a person holds) | "memory" (what they saw or heard) | "detail" (now true of a thing)
+    kind: str  # "link" (authored tie between things) | "claim" (something a character was told) | "belief" (what a person holds) | "memory" (what they saw or heard) | "detail" (now true of a thing)
     text: str
     holder: str  # entity id, or "world" for facts about the world itself
     about: list[str] = []  # entity ids it concerns
@@ -65,8 +66,10 @@ class WorldState(BaseModel):
         for pid, p in module.people.items():
             state.things[pid] = Entity(kind="person", name=p.name, description=p.description, aliases=p.aliases,
                                        at=p.place, want=p.want, private=p.private,
-                                       temperament=p.temperament, voice=p.voice, lines=p.lines)
+                                       background=p.background, temperament=p.temperament, voice=p.voice, lines=p.lines)
             state.statements += [Statement(kind="belief", text=k, holder=pid) for k in p.knows]
+        state.statements += [Statement(kind="link", text=l.text, holder="world", about=[l.a, l.b], status="true")
+                             for l in module.links]
         for iid, i in module.items.items():
             state.things[iid] = Entity(kind="item", name=i.name, description=i.description, at=i.place,
                                        portable=i.portable)
@@ -77,6 +80,9 @@ class WorldState(BaseModel):
 
     def held(self, holder: str, kind: str | None = None) -> list[Statement]:
         return [s for s in self.statements if s.holder == holder and (kind is None or s.kind == kind)]
+
+    def ties(self, thing: str) -> list[str]:
+        return [s.text for s in self.statements if s.kind == "link" and thing in s.about]
 
     def details(self, thing: str) -> list[str]:
         return [s.text for s in self.statements if s.kind == "detail" and thing in s.about]
@@ -119,6 +125,9 @@ def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             kind="memory", holder=d["person"], source=cid, status="true", minute=state.minute,
             said=d["said"], reply=d["reply"],
             text=f"{state.characters[cid].name} said (or did): {d['said']} -- you answered: {d['reply']}"))
+    elif event.type == "claimed":
+        state.statements.append(Statement(kind="claim", text=d["text"], holder=cid, about=[d["person"]],
+                                          source=d["person"], status="claim", minute=state.minute))
     elif event.type == "regarded":
         key = f"{d['person']}|{cid}"
         state.regard[key] = max(-3, min(3, state.regard.get(key, 0) + d["delta"]))
@@ -127,7 +136,8 @@ def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.things[d["person"]] = Entity(
             kind="person", name=sheet["name"], description=sheet.get("description", ""),
             aliases=sheet.get("aliases", []), at=state.characters[cid].place, want=sheet.get("want", ""),
-            private=sheet.get("private", ""), temperament=sheet.get("temperament", ""),
+            private=sheet.get("private", ""), background=sheet.get("background", ""),
+            temperament=sheet.get("temperament", ""),
             voice=sheet.get("voice", ""), lines=sheet.get("lines", []), origin="improvised")
         state.statements += [Statement(kind="belief", text=k, holder=d["person"]) for k in sheet.get("knows", [])]
     elif event.type == "found":

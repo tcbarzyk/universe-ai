@@ -15,6 +15,7 @@ from .save import World
 from .world import CARRIED, Event, clock_text
 
 MAX_WAIT = 24 * 60
+MAX_CLAIMS_PER_REPLY = 2
 MAX_STRANGERS = 4  # people met out of one place's crowd
 MAX_LOOSE_FINDS = 8  # found things left lying in one place
 
@@ -94,21 +95,26 @@ def observe(world: World, cid: str) -> Scene:
     )
 
 
+def norm(text: str) -> str:
+    """Compare names the way a person reads them: no case, punctuation, apostrophes, or plural/possessive 's'."""
+    words = re.sub(r"[^a-z0-9]+", " ", re.sub(r"['\u2019`]", "", text.lower())).split()
+    return " ".join(w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words)
+
+
 def match(query: str, things: list, what: str):
-    """Find one thing by id, name or a word of its name. Ambiguity is an error."""
-    q = re.sub(r"^(to |the |a |an |some )+", "", query.strip().lower())
+    """Find one thing by id, name, alias or a word of its name. Ambiguity is an error."""
+    q = re.sub(r"^(to |the |a |an |some )+", "", norm(query))
     if not q:
         raise ActionError(f"Which {what}?")
-    exact = [t for t in things if q in (t.id.lower(), t.name.lower(), t.name.lower().removeprefix("the "))]
+    exact = [t for t in things if q in (norm(t.id), norm(t.name), norm(t.name).removeprefix("the "))]
     if exact:
         return exact[0]
-    nick = [t for t in things if q in (a.lower() for a in getattr(t, "aliases", ()))]
+    nick = [t for t in things if q in (norm(a) for a in getattr(t, "aliases", ()))]
     if len(nick) == 1:
         return nick[0]
     words = q.split()
     found = [t for t in things
-             if all(any(w.startswith(x) for w in t.name.lower().replace(".", "").split()) or x == t.id
-                    for x in words)]
+             if all(any(w.startswith(x) for w in norm(t.name).split()) or x == norm(t.id) for x in words)]
     if len(found) == 1:
         return found[0]
     if found:
@@ -148,8 +154,8 @@ def portable(world: World, iid: str) -> bool:
 
 
 def names_it_exactly(what: str, thing: Thing) -> bool:
-    q = what.strip().lower().removeprefix("the ")
-    return q in (thing.id.lower(), thing.name.lower())
+    q = norm(what).removeprefix("the ")
+    return q in (norm(thing.id), norm(thing.name))
 
 
 def add_found(world: World, cid: str, name: str, description: str) -> str:
@@ -189,7 +195,7 @@ def examine(world: World, cid: str, what: str) -> Thing:
     s = observe(world, cid)
     place = Thing(s.place_id, s.place, s.description)  # the place itself can be looked at
     place_words = tuple(world.module.places[s.place_id].aliases)
-    if what.strip().lower().removeprefix("the ") in (s.place_id, s.place.lower(), *place_words, "here"):
+    if norm(what).removeprefix("the ") in (norm(s.place_id), norm(s.place), *map(norm, place_words), "here"):
         return place
     return match(what, s.people + s.items + s.carried, "person or thing")
 
@@ -224,3 +230,19 @@ def speak(world: World, cid: str, person: str, said: str, reply: str) -> None:
         raise ActionError("They aren't here.")
     world.commit(Event(type="spoke", character=cid,
                        data={"person": person, "said": said, "reply": reply, "minutes": 2}))
+
+
+def claim(world: World, cid: str, person: str, text: str) -> bool:
+    """Record something this character was told. Returns False if it was empty or already recorded."""
+    text = " ".join(text.split())[:200]
+    if len(text) < 12 or any(norm(s.text) == norm(text) for s in world.state.held(cid, "claim")):
+        return False
+    world.commit(Event(type="claimed", character=cid, data={"person": person, "text": text}))
+    return True
+
+
+def journal(world: World, cid: str) -> list[dict]:
+    """What this character has been told, newest first. Never the truth, only what they heard."""
+    s = world.state
+    return [{"text": c.text, "from": s.things[c.source].name, "when": clock_text(c.minute), "status": c.status}
+            for c in reversed(s.held(cid, "claim"))]

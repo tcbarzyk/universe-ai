@@ -47,10 +47,10 @@ MEET_SCHEMA = {
     "properties": {"listed": {"type": "string"}, "plausible": {"type": "boolean"}, "name": {"type": "string"},
                    "description": {"type": "string"}, "want": {"type": "string"}, "private": {"type": "string"},
                    "knows": {"type": "array", "items": {"type": "string"}},
-                   "temperament": {"type": "string"}, "voice": {"type": "string"},
+                   "background": {"type": "string"}, "temperament": {"type": "string"}, "voice": {"type": "string"},
                    "lines": {"type": "array", "items": {"type": "string"}}},
     "required": ["listed", "plausible", "name", "description", "want", "private", "knows",
-                 "temperament", "voice", "lines"],
+                 "background", "temperament", "voice", "lines"],
 }
 
 MEET = """A player wants to speak to someone in {setting}.
@@ -69,7 +69,8 @@ Player wants to speak to: {target}
 Reply as JSON. name: a plain first name, or first name and trade byname (not one already listed). description: one \
 sentence of appearance and what they are doing. want: an everyday want. private: a small personal worry. \
 knows: two short things they know or believe, at least one touching a town trouble from their own life. \
-temperament: one sentence on how they carry themselves and treat strangers (be specific: gruff, nervous, \
+background: two plain sentences of their past: where they were born or come from (a real-sounding \
+place), family, and how they ended up here. temperament: one sentence on how they carry themselves and treat strangers (be specific: gruff, nervous, \
 chatty, sly, tired, proud). voice: one sentence on how they talk (short, plain, everyday words, never poetic; habits), suited to their \
 trade and unlike the other people listed. lines: two short example lines in that voice."""
 
@@ -250,7 +251,7 @@ async def meet(world: World, cid: str, target: str, judge: LLMClient) -> str:
             "name": str(p["name"]).strip()[:40], "description": str(p["description"]).strip()[:300],
             "want": str(p.get("want", ""))[:200], "private": str(p.get("private", ""))[:200],
             "knows": [str(k)[:200] for k in p.get("knows", [])][:3],
-            "temperament": str(p.get("temperament", ""))[:200], "voice": str(p.get("voice", ""))[:200],
+            "background": str(p.get("background", ""))[:400], "temperament": str(p.get("temperament", ""))[:200], "voice": str(p.get("voice", ""))[:200],
             "lines": [str(k)[:160] for k in p.get("lines", [])][:3],
             "aliases": [" ".join(words)]})  # so "the onion seller" finds them again
     except actions.ActionError:
@@ -346,7 +347,7 @@ async def play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator:
         async for ev in narrate(world, cid, steps, facts, narrator):
             yield ev
     if talk_to:
-        async for ev in npc.converse(world, cid, talk_to, text, speaker):
+        async for ev in npc.converse(world, cid, talk_to, text, speaker, interpreter):
             yield ev
     elif deeds:
         watchers = actions.observe(world, cid).people

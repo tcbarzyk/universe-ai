@@ -32,6 +32,7 @@ class Person(_Strict):
     private: str = ""  # never shown to the player
     aliases: list[str] = []
     knows: list[str] = []  # what they know or believe (not all of it true)
+    background: str = ""  # their past as plain fact: origin, family, how they came to be here
     temperament: str = ""  # how they carry themselves and treat people
     voice: str = ""  # how they talk
     lines: list[str] = []  # two or three sample lines in their own voice
@@ -42,6 +43,14 @@ class Item(_Strict):
     place: str
     description: str
     portable: bool = True
+
+
+class Link(_Strict):
+    """An authored fact tying two people or things together, e.g. kinship."""
+
+    a: str
+    b: str
+    text: str  # one plain sentence naming both, e.g. "Rafe is Isa's younger brother."
 
 
 class Setting(_Strict):
@@ -61,6 +70,7 @@ class ModuleDef(_Strict):
     start: str
     start_minute: int = 480
     setting: Setting = Setting()
+    links: list[Link] = []
     threads: list[str] = []  # troubles everyone has heard of; new people are tied to them
     places: dict[str, Place]
     paths: list[PathDef]
@@ -78,9 +88,15 @@ class ModuleDef(_Strict):
             for end in p.between:
                 need(end, "path")
         for pid, person in self.people.items():
-            need(person.place, f"person {pid!r}")
+            if person.place:  # an empty place means off-stage: real, but not anywhere you can walk to yet
+                need(person.place, f"person {pid!r}")
         for iid, item in self.items.items():
             need(item.place, f"item {iid!r}")
+
+        for link in self.links:
+            for end in (link.a, link.b):
+                if end not in self.people and end not in self.items:
+                    raise ValueError(f"link refers to unknown thing {end!r}")
 
         seen, frontier = {self.start}, [self.start]
         while frontier:
