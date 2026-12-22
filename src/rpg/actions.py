@@ -48,6 +48,8 @@ class Exit(Thing):
     minutes: int = 0
     first_visit: bool = True  # set by move(): has this character not been there before?
     via: tuple[str, ...] = ()  # names of the places passed through on a longer trip
+    mishaps: tuple = ()  # hazards faced on the way: (hazard text, roll, notices)
+    stopped: bool = False  # the character died on the way and never arrived
 
 
 @dataclass
@@ -63,6 +65,7 @@ class Scene:
     items: list[Thing]
     carried: list[Thing]
     crowd: str = ""
+    offers: list = ()  # exchanges on offer here: {person, item, price}
     map: dict | None = None  # what this character knows of the world's layout
 
 
@@ -134,8 +137,10 @@ def observe(world: World, cid: str) -> Scene:
         exits=[Exit(d, m.places[d].name, "", tuple(m.places[d].aliases), mins)
                for d, mins in m.exits(here).items()],
         people=things("person", here),
-        items=things("item", here),
+        items=[t for t in things("item", here) if s.things[t.id].hidden is None],
         carried=things("item", CARRIED + cid),
+        offers=[{"person": p.name, "item": s.things[o.item].name, "price": _price(world, o)}
+                for p in things("person", here) for o in open_offers(world, p.id)],
         crowd=m.places[here].crowd,
         map=map_view(world, cid),
     )
@@ -158,6 +163,9 @@ def match(query: str, things: list, what: str):
     nick = [t for t in things if q in (norm(a) for a in getattr(t, "aliases", ()))]
     if len(nick) == 1:
         return nick[0]
+    inside = [t for t in things if any(f" {norm(a)} " in f" {q} " for a in getattr(t, "aliases", ()) if norm(a))]
+    if len(inside) == 1:  # "the stair to the top" contains the alias "top"
+        return inside[0]
     words = q.split()
     found = [t for t in things
              if all(any(w.startswith(x) for w in norm(t.name).split()) or x == norm(t.id) for x in words)]
@@ -297,8 +305,47 @@ def move(world: World, cid: str, where: str) -> Exit:
         remember(world, cid, partner, f"{world.state.characters[cid].name} ended your talk by walking away.")
     dest.first_visit = dest.id not in world.state.characters[cid].visited
     dest.via = tuple(world.module.places[p].name for p in via)
-    world.commit(Event(type="moved", character=cid, data={"to": dest.id, "minutes": dest.minutes, "via": via}))
+    crossed, mishaps = _hazards(world, cid, [world.state.characters[cid].place, *via, dest.id])
+    dest.mishaps = tuple(mishaps)
+    if any(n.endswith("dies.") for _, _, notes in mishaps for n in notes):
+        dest.stopped = True  # they never get there
+        return dest
+    world.commit(Event(type="moved", character=cid,
+                       data={"to": dest.id, "minutes": dest.minutes, "via": via, "crossed": crossed}))
     return dest
+
+
+def _hazards(world: World, cid: str, route: list[str]) -> tuple[list[str], list[tuple]]:
+    """Roll for each unfaced hazard on the route. Returns (hazards now faced, [(text, roll, notices)])."""
+    crossed, mishaps = [], []
+    for a, b in zip(route, route[1:]):
+        h = world.module.hazard_between(a, b)
+        key = "|".join(sorted((a, b)))
+        if h is None or key in world.state.characters[cid].crossed or key in crossed:
+            continue
+        result = _roll(world, cid, h.text, h.ability, h.skill, h.difficulty, 5)
+        steps = rules.harm_steps(h.danger, result["tier"])
+        notes = harm(world, cid, steps) if steps else []
+        mishaps.append((h.text, result, notes))
+        crossed.append(key)
+        if world.state.characters[cid].dead:
+            break
+    return crossed, mishaps
+
+
+def search(world: World, cid: str, skill: str = "") -> tuple[dict, list[Thing]]:
+    """Look carefully for what is hidden here. One roll; everything whose number it reaches is noticed."""
+    r = world.module.rules
+    skill = skill.strip().title()
+    skill = skill if skill in r.skills else ""
+    ability = "Wits" if "Wits" in r.abilities else r.abilities[0]
+    result = _roll(world, cid, "search carefully", ability, skill, "routine", 15)
+    here = world.state.characters[cid].place
+    found = [i for i, e in world.state.things.items()
+             if e.kind == "item" and e.at == here and e.hidden is not None and e.hidden <= result["total"]]
+    if found:
+        world.commit(Event(type="revealed", character=cid, data={"items": found, "minutes": 0}))
+    return result, [Thing(i, world.state.things[i].name, world.state.things[i].description) for i in found]
 
 
 def wait(world: World, cid: str, minutes: int = 60) -> None:
@@ -343,6 +390,47 @@ def take(world: World, cid: str, what: str) -> Thing:
     return thing
 
 
+def _price(world: World, o) -> str:
+    if o.wants == "work":
+        return f"{o.minutes // 60} hours of work" if o.minutes >= 120 else f"{o.minutes} minutes of work"
+    return f"the {world.module.items[o.wants].name}"
+
+
+def open_offers(world: World, pid: str) -> list:
+    """The person's exchanges that have not been taken up yet."""
+    return [o for o in world.module.people[pid].offers if world.state.things[o.item].at == pid] \
+        if pid in world.module.people else []
+
+
+def offer_lines(world: World, pid: str) -> list[str]:
+    return [f"{world.state.things[o.item].name} for {_price(world, o)}" for o in open_offers(world, pid)]
+
+
+def trade(world: World, cid: str, what: str) -> tuple[Thing, str, str]:
+    """Take up an offer from someone here. Returns (item, person name, what it cost)."""
+    scene = observe(world, cid)
+    c = world.state.characters[cid]
+    options = [(p.id, o) for p in scene.people for o in open_offers(world, p.id)]
+    if not options:
+        raise ActionError("Nobody here has anything to trade.")
+    item = match(what, [Thing(o.item, world.state.things[o.item].name, "") for _, o in options], "thing")
+    pid, offer = next((p, o) for p, o in options if o.item == item.id)
+    pay = ""
+    if offer.wants == "work":
+        if condition(world, cid)["wound"] >= 3:
+            raise ActionError("You are in no state to work.")
+        pay = f"{offer.minutes // 60} hours of work"
+        gave = None
+    else:
+        have = next((t for t in scene.carried if t.id == offer.wants), None)
+        if have is None:
+            raise ActionError(f"{world.state.things[pid].name} wants {_price(world, offer)} for that, and you don't have it.")
+        pay, gave = f"the {have.name}", offer.wants
+    world.commit(Event(type="traded", character=cid, data={"item": offer.item, "person": pid, "gave": gave,
+                                                            "minutes": offer.minutes if gave is None else 0}))
+    return item, world.state.things[pid].name, pay
+
+
 def drop(world: World, cid: str, what: str) -> Thing:
     thing = match(what, observe(world, cid).carried, "thing")
     world.commit(Event(type="dropped", character=cid, data={"item": thing.id}))
@@ -354,6 +442,18 @@ def is_here(world: World, cid: str, name: str) -> bool:
     s = observe(world, cid)
     place = world.module.places[s.place_id]
     return norm(name).removeprefix("the ") in (norm(s.place_id), norm(s.place), *map(norm, place.aliases), "here")
+
+
+def hides(world: World, cid: str, what: str) -> bool:
+    """Is there an unfound hidden thing here that this name would refer to?"""
+    here = world.state.characters[cid].place
+    hidden = [Thing(i, e.name, e.description) for i, e in world.state.things.items()
+              if e.kind == "item" and e.at == here and e.hidden is not None]
+    try:
+        match(what, hidden, "thing")
+        return True
+    except ActionError:
+        return False
 
 
 def examine(world: World, cid: str, what: str) -> Thing:
@@ -407,10 +507,46 @@ def claim(world: World, cid: str, person: str, text: str) -> bool:
 
 
 def journal(world: World, cid: str) -> list[dict]:
-    """What this character has been told, newest first. Never the truth, only what they heard."""
+    """Everything this character has been told, newest first. Never the truth, only what they heard."""
     s = world.state
     return [{"id": c.id, "text": c.text, "from": s.things[c.source].name, "when": clock_text(c.minute),
              "status": c.status, "note": c.note} for c in reversed(s.held(cid, "claim"))]
+
+
+def leads(world: World, cid: str) -> list[dict]:
+    """Leads: real places, people and things this character has been told about, with what was said.
+
+    Talk that points at nothing real in the world is not a lead and is left out. Never the truth, only what
+    was heard. `go` is a place id the character can travel to now, or "" ."""
+    s, m, c = world.state, world.module, world.state.characters[cid]
+    subjects = [(i, p.name, "place", [p.name, *p.aliases]) for i, p in m.places.items()]
+    subjects += [(i, p.name, "person", [p.name, *p.aliases]) for i, p in m.people.items() if p.place]
+    subjects += [(i, p.name, "thing", [p.name]) for i, p in m.items.items() if p.portable or p.place in m.places]
+    leads: dict[str, dict] = {}
+    for claim in reversed(s.held(cid, "claim")):  # oldest first
+        speaker = s.things[claim.source]
+        text = f" {norm(claim.text.replace(speaker.name, ' '))} "
+        for sid, name, kind, names in subjects:
+            if sid == claim.source:
+                continue
+            if not any(len(norm(n)) >= 4 and f" {norm(n)} " in text for n in names):
+                continue
+            lead = leads.setdefault(sid, {"id": sid, "name": name, "kind": kind, "go": "", "notes": [], "seen": set()})
+            key = norm(claim.text)
+            if key in lead["seen"]:
+                continue
+            lead["seen"].add(key)
+            lead["notes"].append({"id": claim.id, "text": claim.text, "from": speaker.name,
+                                  "when": clock_text(claim.minute), "status": claim.status, "note": claim.note})
+    out = []
+    for lead in leads.values():
+        lead.pop("seen")
+        place = lead["id"] if lead["kind"] == "place" else (m.people[lead["id"]].place if lead["kind"] == "person" else "")
+        if place and place != c.place and place in known_places(world, cid):
+            lead["go"] = place
+        lead["notes"].reverse()  # newest first
+        out.append(lead)
+    return sorted(out, key=lambda l: l["notes"][0]["id"], reverse=True)
 
 
 def verify(world: World, cid: str, claim_id: str, verdict: str, evidence: str) -> bool:

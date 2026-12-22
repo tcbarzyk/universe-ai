@@ -28,12 +28,12 @@ think = false
 temperature = 0.9
 
 # --- Claude lanes (need API credits). Prices from the Claude docs, Dec 2026. ---
-# [models.haiku]
-# provider = "anthropic"
-# model = "claude-haiku-5-5"
-# price_in = 0.10
-# price_out = 0.50
-#
+[models.haiku]           # needs ANTHROPIC_API_KEY; unused unless a role or PLAY_LANE points at it
+provider = "anthropic"
+model = "claude-haiku-5-5"
+price_in = 0.10
+price_out = 0.50
+
 # [models.sonnet]
 # provider = "anthropic"
 # model = "claude-sonnet-5-5"
@@ -47,6 +47,7 @@ temperature = 0.9
 # price_out = 20.0
 
 [roles]
+writer = ["local_big"]      # prose for module content (rooms, objects)
 worker = ["local"]
 judge = ["local"]
 designer = ["local_big"]   # Control Room: design chat

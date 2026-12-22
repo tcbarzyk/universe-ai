@@ -29,7 +29,7 @@ def world():
 
 def test_hollin_ford_loads_and_is_consistent():
     m = load_module(PACK)
-    assert len(m.places) == 10 and len(m.people) == 9
+    assert len(m.places) == 12 and len(m.people) == 10
 
 
 @pytest.mark.parametrize("change", [
@@ -197,3 +197,62 @@ def test_every_place_has_a_map_position_even_without_authored_ones(world):
                                                            for i, p in world.module.places.items()}})
     auto = stripped.positions()
     assert set(auto) == set(world.module.places) and len(set(auto.values())) == len(auto)  # no two stacked
+
+
+def hazard_world(world, ability="Nimble", danger="high"):
+    from rpg.module import Hazard
+    paths = [p.model_copy(update={"hazard": Hazard(text="the rotten stair gives way", ability=ability, difficulty="extreme",
+                                                    danger=danger)}) if set(p.between) == {"bridge", "market"} else p
+             for p in world.module.paths]
+    world.module = world.module.model_copy(update={"paths": paths})
+
+
+def test_hazards_roll_once_per_character_and_can_hurt(world, monkeypatch):
+    hazard_world(world)
+    cid = actions.join(world, "Ada")
+    from rpg import rules
+    real = rules.roll
+    monkeypatch.setattr(rules, "roll", lambda *a, **k: {**real(*a, **k), "total": 3, "tier": "bad failure"})
+    dest = actions.move(world, cid, "market")
+    assert [m[0] for m in dest.mishaps] == ["the rotten stair gives way"] and actions.condition(world, cid)["name"] == "Wounded"
+    assert world.state.characters[cid].place == "market"  # hurt, but got across
+    again = actions.move(world, cid, "bridge")
+    assert again.mishaps == ()  # you learn the way: no second roll
+    other = actions.join(world, "Bo")
+    assert len(actions.move(world, other, "market").mishaps) == 1  # each character faces it
+
+
+def test_dying_on_a_hazard_means_never_arriving(world, monkeypatch):
+    hazard_world(world)
+    cid = actions.join(world, "Ada")
+    world.commit(actions.Event(type="harmed", character=cid, data={"from": 0, "to": 4, "dead": False}))
+    from rpg import rules
+    real = rules.roll
+    monkeypatch.setattr(rules, "roll", lambda *a, **k: {**real(*a, **k), "total": 3, "tier": "bad failure"})
+    dest = actions.move(world, cid, "market")
+    assert dest.stopped and world.state.characters[cid].dead and world.state.characters[cid].place == "bridge"
+
+
+def test_search_reveals_hidden_things_only_when_the_roll_is_high_enough(world, monkeypatch):
+    cid = actions.join(world, "Ada")
+    world.state.things["lantern"].at = "bridge"  # put a hidden thing where we stand
+    world.state.things["lantern"].hidden = 9
+    assert "tin lantern" not in [t.name for t in actions.observe(world, cid).items]
+    from rpg import rules
+    real = rules.roll
+    monkeypatch.setattr(rules, "roll", lambda *a, **k: {**real(*a, **k), "total": 8, "tier": "failure with a cost"})
+    assert actions.search(world, cid)[1] == []
+    monkeypatch.setattr(rules, "roll", lambda *a, **k: {**real(*a, **k), "total": 9, "tier": "success"})
+    result, found = actions.search(world, cid)
+    assert [t.name for t in found] == ["tin lantern"] and "tin lantern" in [t.name for t in actions.observe(world, cid).items]
+    assert actions.search(world, cid)[1] == []  # already found
+    assert world.history()[-2].type == "revealed" or world.history()[-1].type == "attempted"
+
+
+def test_a_module_cannot_put_a_hazard_the_rules_do_not_know():
+    import tomllib
+    from rpg.module import ModuleDef
+    d = tomllib.loads((PACK / "module.toml").read_text())
+    d["paths"][0]["hazard"] = {"text": "x", "ability": "Luck"}
+    with pytest.raises(ValueError, match="hazard"):
+        ModuleDef.model_validate(d)

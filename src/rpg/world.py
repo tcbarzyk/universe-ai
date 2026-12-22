@@ -22,6 +22,7 @@ class Character(BaseModel):
     wound: int = 0  # index into the module's rules.wounds
     dead: bool = False
     treated_at: int = -10**9  # world minute of the last time wounds were tended
+    crossed: list[str] = []  # hazards already faced ("a|b"); you learn the way
     traits: list[str] = []  # chosen at creation; abilities and skills are derived from these and the module's rules
     visited: list[str] = []  # places this character has been to (the first visit gets the full description)
 
@@ -35,6 +36,7 @@ class Entity(BaseModel):
     aliases: list[str] = []
     at: str  # place id, or CARRIED + character id (items only)
     portable: bool = True
+    hidden: int | None = None  # None = in plain view
     want: str = ""
     private: str = ""  # never shown to the player
     background: str = ""
@@ -92,7 +94,7 @@ class WorldState(BaseModel):
                              for l in module.links]
         for iid, i in module.items.items():
             state.things[iid] = Entity(kind="item", name=i.name, description=i.description, at=i.place,
-                                       portable=i.portable)
+                                       portable=i.portable, hidden=i.hidden)
         return state
 
     def regard_of(self, person: str, character: str) -> int:
@@ -128,6 +130,7 @@ def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
                                           traits=d.get("traits", []))
     elif event.type == "moved":
         state.characters[cid].place = d["to"]
+        state.characters[cid].crossed += [p for p in d.get("crossed", []) if p not in state.characters[cid].crossed]
         if d["to"] not in state.characters[cid].visited:
             state.characters[cid].visited.append(d["to"])
         state.characters[cid].talking_to = None
@@ -136,6 +139,11 @@ def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.minute += d["minutes"]
     elif event.type == "took":
         state.things[d["item"]].at = CARRIED + cid
+    elif event.type == "traded":
+        state.things[d["item"]].at = CARRIED + cid
+        if d.get("gave"):
+            state.things[d["gave"]].at = d["person"]
+        state.minute += d.get("minutes", 0)
     elif event.type == "dropped":
         state.things[d["item"]].at = state.characters[cid].place
     elif event.type == "remembered":
@@ -151,6 +159,10 @@ def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "attempted":
         state.rolls.append({"character": cid, "minute": state.minute, **d})
         state.minute += d.get("minutes", 5)
+    elif event.type == "revealed":
+        for iid in d["items"]:
+            state.things[iid].hidden = None
+        state.minute += d.get("minutes", 15)
     elif event.type == "harmed":
         state.characters[cid].wound = d["to"]
         state.characters[cid].dead = d["dead"]

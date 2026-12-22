@@ -180,7 +180,21 @@ x = 7
 y = 9
 aliases = ["tower", "watchtower"]
 name = "The broken watchtower"
-description = "A roofless ring of fallen masonry on a rise above the river bend. A stair climbs the inner wall and stops in open air. Brambles choke the doorway, and there are old ashes on the floor."
+description = "A roofless ring of fallen masonry encircles the ground floor. A stone stair climbs the inner wall, ending in open air. Brambles choke the doorway, and old ashes lie scattered on the floor. An iron-ringed hatch is set in the floor flags."
+
+[places.tower_top]
+x = 9
+y = 9
+aliases = ["top", "top of the tower", "roof", "upstairs", "platform"]
+name = "The top of the tower"
+description = "The stair ends on a ragged platform of stone at the top of the wall. A low stone seat is built into the wall. Wind moves through the broken stones, and the river bend and the road lie wide below."
+
+[places.tower_cellar]
+x = 7
+y = 11
+aliases = ["cellar", "hatch", "below", "downstairs", "vault"]
+name = "The tower cellar"
+description = "A low vaulted room lies beneath the tower, reached by a rusty hatch and a short, crooked ladder. The air is thick with damp and the musty scent of old grain. Sacks are stacked tightly along the walls, their surfaces rough and worn."
 
 # --- paths (two-way) --------------------------------------------------------
 
@@ -214,6 +228,16 @@ minutes = 30
 [[paths]]
 between = ["mill", "tower"]
 minutes = 20
+
+[[paths]]
+between = ["tower", "tower_top"]
+minutes = 6
+hazard = { text = "the broken stair crumbles underfoot", ability = "Nimble", difficulty = "hard", danger = "high" }
+
+[[paths]]
+between = ["tower", "tower_cellar"]
+minutes = 3
+hazard = { text = "foul air hangs in the sealed cellar", ability = "Grit", difficulty = "routine", danger = "low" }
 
 # --- people -----------------------------------------------------------------
 # `private` is never shown to the player; later the Director and NPC voices use it.
@@ -262,7 +286,7 @@ background = "Hill-country born, and twenty years a soldier in the lord's wars. 
 temperament = "Weary, blunt and watchful; respects people who stand their ground and has no time for those who don't."
 voice = "Short, rough and dry; soldier's slang, swears mildly, ends his sentences hard."
 lines = ["Say it plain or don't say it.", "Pay's late again. Ask me how the lads feel about that."]
-knows = ["Your company is owed two seasons' pay by the lord.", "Some of your men have been eyeing the farms along the river.", "You have heard the reeve's strongbox is fat with toll money (you are wrong to think so)."]
+knows = ["The smith at the smithy will part with a knife for a day's honest work, and a hatchet for a longer one.", "Your company is owed two seasons' pay by the lord.", "Some of your men have been eyeing the farms along the river.", "You have heard the reeve's strongbox is fat with toll money (you are wrong to think so)."]
 aliases = ["sergeant", "soldier"]
 name = "Sergeant Rooke"
 place = "camp"
@@ -295,6 +319,20 @@ place = "smithy"
 description = "The smith's apprentice, a lanky youth with burn-scarred forearms. He works the bellows and keeps glancing down the lane."
 want = "To leave town."
 private = "He owes money to the wrong man."
+
+[people.osric]
+background = "Born in Hollin Ford, forty-five years at the forge. Took Wat on when the boy's parents died, and has never said he was glad to."
+temperament = "Gruff and blunt; no patience for chatter, but fair, and he respects anyone who works."
+voice = "Short flat sentences. Says what he means and stops."
+lines = ["Work's work. Do it right or don't.", "Mind the iron."]
+knows = ["You will hand over a knife for a day's work at the forge, or a hatchet for a longer day: hauling, bellows, sweeping, whatever is needed.", "Soldiers from the camp keep bringing blades to be mended and rarely pay on time.", "Nobody else in town sells weapons."]
+aliases = ["smith", "the smith", "blacksmith", "master smith"]
+name = "Osric"
+place = "smithy"
+description = "The smith, a thick-armed man in a scorched leather apron, hammering at the forge."
+want = "Reliable hands, and to be paid for the soldiers' repairs."
+private = "He is going deaf in one ear and hides it."
+offers = [{ item = "knife", wants = "work", minutes = 480 }, { item = "hatchet", wants = "work", minutes = 720 }]
 
 [people.hawise]
 background = "Has lived in the hut in the woods for forty years. She was the town's midwife until the prior's infirmary took the work."
@@ -346,6 +384,16 @@ portable = true
 name = "tin lantern"
 place = "tower"
 description = "Dented, but the wick is good."
+
+[items.knife]
+name = "plain knife"
+place = "osric"
+description = "A sturdy belt knife with a bone handle and an edge fresh off the stone."
+
+[items.hatchet]
+name = "hatchet"
+place = "osric"
+description = "A short-hafted wood axe with a good edge. It would split kindling or open a door, and hurt a man."
 
 [items.horseshoe]
 name = "bent horseshoe"
@@ -487,3 +535,35 @@ name = "old ashes"
 place = "tower"
 description = "A cold ring of ash and a few gnawed bones. Someone has slept here."
 portable = false
+
+[items.snarewire]
+name = "snare wire"
+place = "tower"
+description = "A thin brass wire, twisted into a tight coil, lies in a corner, its ends secured with splintered wooden pegs, the metal dull and pitted from rain and time."
+hidden = 7
+
+[items.blanket]
+name = "blanket roll"
+place = "tower"
+description = "A grey wool blanket, rolled tight and tied with cord, lies tucked behind fallen stones."
+hidden = 7
+
+[items.tallies]
+name = "scratched tallies"
+place = "tower_top"
+description = "Rows of short, deep scratches are cut into the stone seat, grouped in fives, with a crude wheel scratched beside them."
+portable = false
+hidden = 9
+
+[items.grainsacks]
+name = "grain sacks"
+place = "tower_cellar"
+description = "Stacks of coarse grain fill the cellar, packed in rough sacking, each sack tied tight at the neck. A few kernels are spilled across the stone floor."
+portable = false
+
+[items.markedsack]
+name = "marked sack"
+place = "tower_cellar"
+description = "One sack in the stack has a black wheel stencilled on its side, faded to dull grey."
+portable = false
+hidden = 8

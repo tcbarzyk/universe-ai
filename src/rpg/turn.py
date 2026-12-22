@@ -84,7 +84,7 @@ Do not introduce any new person, creature or object that could be picked up or t
 The player has not moved or touched anything: describe only what can be perceived from where they stand (no touching, entering or wading). \
 Nothing happens or changes. If the player cannot tell something just by looking, say so."""
 
-VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "other"]
+VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "other"]
 
 SCHEMA = {
     "type": "object",
@@ -101,7 +101,8 @@ SCHEMA = {
 INTERPRET = """You translate a player's words in a text adventure into engine actions. Reply as JSON only.
 
 Actions:
-- move: go somewhere (target = the place the player named)
+- move: go somewhere (target = the place the player named). Climbing up or down, crossing or heading into one of the \
+listed ways on is a move, never an attempt.
 - take / drop: pick up, grab, collect or put down ANY thing, listed or not, e.g. a rock or stick off the ground (target = just the thing)
 - examine: look closely at, or ask about, one person, thing or feature (target = it)
 - look: look around in general (target = "")
@@ -112,6 +113,10 @@ If the player speaks without naming anyone, target the person they are talking w
 persuading under pressure (target = short summary; ability = one of: {abilities}; skill = one of: {skills}, or ""; \
 difficulty = one of: {difficulties}; danger = what a failure could cost you physically: none, low (bruises, \
 scrapes), high (a fall, a blade, fire, drowning)). Things that cannot fail are not attempts.
+- search: look carefully for hidden or overlooked things in the place you are standing in ("search the cellar" while \
+in it, "look for anything hidden"); not a move (skill = one of: {skills}, or "")
+- trade: take up one of the listed Offers here: the player agrees to, accepts or asks for what someone offers \
+(target = the thing offered). Words like "deal" or "I'll do it" after an offer are a trade.
 - treat: tend your own wounds (bandage, clean, set a limb)
 - other: anything else (target = short summary of the attempt)
 
@@ -122,6 +127,7 @@ Ways on: {exits}
 People here: {people}
 Things here: {items}
 Carried: {carried}
+Offers here: {offers}
 Currently talking with: {partner}
 
 Player: {text}"""
@@ -143,7 +149,7 @@ the outcome you describe must match it exactly.
 OUTCOME = {
     "full success": "It goes very well: cleanly, with room to spare.",
     "success": "You manage it.",
-    "failure with a cost": "It does not work, and something small goes wrong or is lost because of the attempt.",
+    "failure with a cost": "It does not work, and something small goes wrong: a delay, a stumble, a scrape. Nothing is lost, broken or found.",
     "bad failure": "It goes badly wrong: describe a real setback, but nobody is killed and nothing is destroyed.",
 }
 
@@ -174,7 +180,8 @@ async def interpret(client: LLMClient, scene: actions.Scene, text: str, partner:
     prompt = INTERPRET.format(abilities=", ".join(rules.abilities) if rules else "", skills=", ".join(rules.skills) if rules else "",
                               difficulties=", ".join(rules.difficulties) if rules else "", exits=", ".join(e.name + (f" (also called: {', '.join(e.aliases)})" if e.aliases else "")
                                               for e in scene.exits), people=_names(scene.people),
-                              items=_names(scene.items), carried=_names(scene.carried), partner=partner, text=text)
+                              items=_names(scene.items), carried=_names(scene.carried), offers="; ".join(f"{o['person']} will give {o['item']} for {o['price']}" for o in scene.offers) or "none",
+                              partner=partner, text=text)
     resp = await client.complete(prompt, schema=SCHEMA, max_tokens=300)
     found = resp.parsed.get("actions", []) if isinstance(resp.parsed, dict) else []
     return [a for a in found if isinstance(a, dict) and a.get("action") in VERBS][:MAX_STEPS]
@@ -185,6 +192,8 @@ async def find(world: World, cid: str, target: str, judge: LLMClient) -> str | N
 
     Returns its id, or None if there's nothing to find."""
     scene = actions.observe(world, cid)
+    if actions.hides(world, cid, target):
+        return None  # something authored is hidden here under that name: not ours to make up
     try:
         resp = await judge.complete(
             FIND.format(setting=world.module.setting.description, place=scene.place, description=scene.description, target=target,
@@ -301,6 +310,14 @@ async def perform(world: World, cid: str, steps: list[dict],
                 if actions.is_here(world, cid, target):
                     continue  # "wait at the mill" while standing in it: not a trip
                 dest = actions.move(world, cid, target)
+                for text, got, hurt in dest.mishaps:
+                    notices.append(f"Hazard: {text}. " + roll_line(got))
+                    notices += hurt
+                    facts.append(f"On the way, {text}. Result: {got['tier']}. {OUTCOME[got['tier']]}"
+                                 + (f" You are hurt: {hurt[0]}" if hurt else ""))
+                if dest.stopped:
+                    facts.append(f"You never reach {dest.name}.")
+                    break
                 facts.append(f"You walk to {dest.name} ({dest.minutes} minutes)"
                              + (f", going by way of {', '.join(dest.via)}." if dest.via else "."))
                 arrivals.append(dest)
@@ -327,6 +344,15 @@ async def perform(world: World, cid: str, steps: list[dict],
                 if actions.rest(world, cid, min(minutes, actions.MAX_WAIT)):
                     notices.append(f"Rested: you are now {actions.condition(world, cid)['name'].lower()}.")
                     facts.append("The rest does you good.")
+            elif verb == "search":
+                got, found = actions.search(world, cid, str(step.get("skill") or ""))
+                notices.append(roll_line(got))
+                facts.append("You search carefully. " + (f"You find: {', '.join(f.name for f in found)}." if found
+                                                          else "You find nothing you had not already seen."))
+            elif verb == "trade":
+                got, who, paid = actions.trade(world, cid, target)
+                facts.append(f"You agree with {who}: you give {paid}, and you are handed the {got.name}. It is: {got.description}")
+                actions.witness(world, cid, f"{name} traded with {who} for the {got.name}.")
             elif verb == "treat":
                 got, healed = actions.treat(world, cid)
                 notices.append(roll_line(got))
@@ -402,6 +428,9 @@ async def play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator:
     facts, notices, deeds, talk_to, arrivals = await perform(world, cid, steps, interpreter)
     for n in notices:
         yield {"notice": n}
+    if not facts and not notices and not talk_to:
+        yield {"notice": "You are already here."}
+        return
     happened = (f"said: \"{text}\". " if text else "") + " ".join(facts)
     full = any(step["action"] == "look" for step in steps) or any(a.first_visit for a in arrivals)
     if facts and arrivals and not full and all(step["action"] == "move" for step in steps):

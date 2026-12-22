@@ -44,5 +44,16 @@ visible for now), D-019 (tower, then poachers). Each module may change any of th
    costs wound levels; a single mishap never jumps past Badly wounded; death needs harm while Dying; rest heals one level per
    8 hours except from Dying; `treat` is a Healing roll, once per 8 hours; wound levels and penalties are module data)
 3. COMBAT: parked, undecided.
-4. The watchtower (dangers, finds, loot). Then the poachers.
+4. The watchtower (dangers, finds, loot). Then the poachers. (tower built: three places, a `hazard` on paths rolls once per
+   character and can wound; `hidden` items need a `search` roll at least their number; prose drafted by the `writer` swarm
+   role and hand-corrected. Poachers not started; no creatures because combat is parked.)
 5. Character creation flow. Progression.
+
+## Exchanges and leads (added after the first real playtest)
+- A person can hold items and `offers` them (`[[people.x.offers]]`: item, `wants` = "work" or an item id, minutes). The
+  `trade` action checks and carries out the deal; the voice prompt lists only real offers, so talk cannot promise
+  what the game will not do. Voices also get a directory of the real places and people, and are told not to invent more.
+- The journal shows **leads**: only claims that mention a real place, person or thing, grouped under it, with a "go there"
+  button. Chatter about nothing real is not shown.
+- Open (not decided): what a weapon does. Nothing uses one yet. Money is not built.
+- `scripts/compare.py <lane>` replays one scripted playthrough on a model lane; `PLAY_LANE=haiku` runs the play page on Claude.

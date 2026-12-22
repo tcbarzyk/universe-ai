@@ -41,10 +41,14 @@ if the other person has real evidence or has earned deep trust.
 (no stage directions, no actions in asterisks). Answer what you were asked. Let your feelings about this person and anything you remember \
 about them show in how you answer, and never repeat an earlier reply of yours. You may hold opinions, repeat \
 hearsay as hearsay, be wrong, or lie if it serves you. Beyond what is written here, don't make up new events; say you haven't heard. \
-Never claim to have seen or done anything with this person that is not in your memories. You cannot give or take \
-items, follow anyone or leave; don't claim to. Never mention being an AI or a game.
+Never claim to have seen or done anything with this person that is not in your memories. You cannot hand \
+over, take or fetch anything yourself, follow anyone or leave; don't claim to. {deals} Never mention being an AI or a game.
 You don't know whether the person before you is a man or a woman unless they have said, so avoid gendered \
 forms of address. Use their name if you know it, or a neutral word suited to your world.
+
+The whole town (only these exist; never send anyone to a shop, trade, person or road not on this list, and if asked \
+for something not here, say you know of nowhere that has it):
+{directory}
 
 Where you are: {place}. It is {time}.
 You are talking with {speaker}{carrying}. They may describe what they say rather than quote it
@@ -73,6 +77,21 @@ def _regard(world: World, cid: str, pid: str) -> str:
     return f"Right now you are {actions.regard_label(world.state.regard_of(pid, cid))} {name}."
 
 
+def directory(world: World) -> str:
+    m = world.module
+    places = ", ".join(p.name for p in m.places.values())
+    people = "; ".join(f"{p.name} ({m.places[p.place].name})" for p in m.people.values() if p.place)
+    return f"Places: {places}. People: {people}."
+
+
+def deals(world: World, pid: str) -> str:
+    lines = actions.offer_lines(world, pid)
+    if not lines:
+        return "You have nothing to trade or give."
+    return ("The only exchanges you will make are: " + "; ".join(lines) + ". Say so plainly if asked or if it suits you; "
+            "nothing else can be bought, bartered or earned from you, and the player agrees by saying they accept.")
+
+
 def persona(world: World, cid: str, pid: str) -> str:
     person = world.state.things[pid]
     scene = actions.observe(world, cid)
@@ -82,7 +101,7 @@ def persona(world: World, cid: str, pid: str) -> str:
     beliefs = [s.text for s in world.state.held(pid, "belief")] + world.module.threads
     return PERSONA.format(
         setting=world.module.setting.description, speech=world.module.setting.speech, name=person.name, description=person.description,
-        ties=ties(world, pid),
+        ties=ties(world, pid), directory=directory(world), deals=deals(world, pid),
         background=person.background or "Nothing remarkable; say little about where you came from.", want=person.want or "to get by",
         private=person.private or "nothing in particular", place=scene.place,
         temperament=person.temperament or "ordinary", voice=person.voice or "plainly",

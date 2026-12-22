@@ -121,7 +121,7 @@ def create_app(router: Router, saves: Path, pack: Path) -> FastAPI:
     async def journal(world: str, character: str):
         w = open_world(world)
         checked(w, character)
-        data = actions.journal(w, character)
+        data = actions.leads(w, character)
         w.close()
         return data
 
@@ -145,7 +145,7 @@ def create_app(router: Router, saves: Path, pack: Path) -> FastAPI:
                             speaker=router.client(router.lane_for("npc", 0))):
                         yield json.dumps(ev) + "\n"
                     yield json.dumps({"scene": asdict(actions.observe(w, body.character)),
-                                      "journal": actions.journal(w, body.character),
+                                      "journal": actions.leads(w, body.character),
                                       "sheet": actions.sheet(w, body.character)}) + "\n"
                 finally:
                     w.close()
@@ -157,5 +157,8 @@ def create_app(router: Router, saves: Path, pack: Path) -> FastAPI:
 
 def build() -> FastAPI:
     cfg = Config.load(os.environ.get("CR_CONFIG", ROOT / "orchestrator.toml"))
+    lane = os.environ.get("PLAY_LANE")  # run every in-game role on one lane, e.g. PLAY_LANE=haiku
+    if lane:
+        cfg.roles.update({r: [lane] for r in ("interpreter", "narrator", "npc", "judge")})
     return create_app(Router(cfg), Path(os.environ.get("PLAY_SAVES", ROOT / "saves")),
                       ROOT / "packs" / "hollin_ford")

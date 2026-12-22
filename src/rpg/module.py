@@ -22,9 +22,28 @@ class Place(_Strict):
     y: float | None = None
 
 
+class Hazard(_Strict):
+    """Something dangerous on a path. Crossing it for the first time makes a roll; failing costs wounds."""
+
+    text: str  # what the danger is, in a few words
+    ability: str
+    skill: str = ""
+    difficulty: str = "hard"
+    danger: str = "high"  # "low" or "high": how badly a failure can hurt
+
+
 class PathDef(_Strict):
     between: tuple[str, str]
     minutes: int = Field(gt=0)
+    hazard: Hazard | None = None
+
+
+class Offer(_Strict):
+    """Something a person will hand over, and what they want for it. The engine keeps the deal, not the talk."""
+
+    item: str  # an item id the person holds (the item's `place` is the person's id)
+    wants: str = "work"  # "work" (a stretch of labour) or the id of an item the buyer must give up
+    minutes: int = 480  # how long the work takes
 
 
 class Person(_Strict):
@@ -39,6 +58,7 @@ class Person(_Strict):
     temperament: str = ""  # how they carry themselves and treat people
     voice: str = ""  # how they talk
     lines: list[str] = []  # two or three sample lines in their own voice
+    offers: list[Offer] = []
 
 
 class Item(_Strict):
@@ -46,6 +66,7 @@ class Item(_Strict):
     place: str
     description: str
     portable: bool = True
+    hidden: int | None = None  # unseen until a search roll reaches this number
 
 
 class Rules(_Strict):
@@ -115,7 +136,14 @@ class ModuleDef(_Strict):
             if person.place:  # an empty place means off-stage: real, but not anywhere you can walk to yet
                 need(person.place, f"person {pid!r}")
         for iid, item in self.items.items():
-            need(item.place, f"item {iid!r}")
+            if item.place not in self.people:  # held by a person, or lying somewhere
+                need(item.place, f"item {iid!r}")
+        for pid, person in self.people.items():
+            for o in person.offers:
+                if o.item not in self.items or self.items[o.item].place != pid:
+                    raise ValueError(f"person {pid!r} offers {o.item!r}, which they do not hold")
+                if o.wants != "work" and o.wants not in self.items:
+                    raise ValueError(f"person {pid!r} wants {o.wants!r}, which is not an item")
 
         if len(self.rules.wounds) != len(self.rules.wound_penalties) or len(self.rules.wounds) < 3:
             raise ValueError("rules.wounds and rules.wound_penalties must match and have at least three levels")
@@ -124,6 +152,11 @@ class ModuleDef(_Strict):
             for name in trait.bonuses:
                 if name not in known:
                     raise ValueError(f"trait {tid!r} gives a bonus to unknown ability or skill {name!r}")
+        for p in self.paths:
+            h = p.hazard
+            if h and (h.ability not in self.rules.abilities or h.difficulty not in self.rules.difficulties
+                      or (h.skill and h.skill not in self.rules.skills) or h.danger not in ("low", "high")):
+                raise ValueError(f"path {p.between} has a hazard that does not fit the module's rules")
         for link in self.links:
             for end in (link.a, link.b):
                 if end not in self.people and end not in self.items:
@@ -158,6 +191,9 @@ class ModuleDef(_Strict):
         for i, d in depth.items():
             rows.setdefault(d, []).append(i)
         return {i: (k * 2.0, d * 2.0) for d, ids in rows.items() for k, i in enumerate(ids)}
+
+    def hazard_between(self, a: str, b: str) -> Hazard | None:
+        return next((p.hazard for p in self.paths if set(p.between) == {a, b}), None)
 
     def exits(self, place: str) -> dict[str, int]:
         """destination place id -> travel minutes."""
