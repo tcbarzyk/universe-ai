@@ -347,6 +347,21 @@ async def test_what_you_were_just_told_is_never_its_own_proof(world):
     assert len(interp.calls) == 2  # interpreter + extraction only: nothing was put to the judge
 
 
+async def test_a_person_repeating_themselves_never_settles_their_own_earlier_claim(world):
+    cid = at_inn(world)
+    claims = json.dumps({"claims": ["Isa says the drovers dodge the toll by the woods paths."], "told": []})
+    first = MockLLM().script(intent(("talk", "Isa")), claims)
+    async for _ in play_turn(world, cid, interpreter=first, narrator=MockLLM(),
+                             speaker=MockLLM().script("Drovers go round by the woods paths."), text="any news?"):
+        pass
+    eager = verdict("pc1-1", "true", "You hear Isa say it again, so it is true.")
+    second = MockLLM().script(intent(("talk", "Isa")), json.dumps({"claims": [], "told": []}), eager)
+    events = [e async for e in play_turn(world, cid, interpreter=second, narrator=MockLLM(),
+                                         speaker=MockLLM().script("Aye, the woods paths, like I said."), text="the woods paths again?")]
+    assert not any("Journal:" in e.get("notice", "") for e in events)
+    assert actions.journal(world, cid)[0]["status"] == "claim" and len(second.calls) == 2
+
+
 async def test_checking_happens_during_play_and_replays(tmp_path):
     path = tmp_path / "w.world"
     w = World.create(path, load_module(PACK))

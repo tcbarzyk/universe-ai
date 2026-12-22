@@ -47,24 +47,25 @@ def related(a: set[str], b: set[str]) -> bool:
     return any(x.startswith(y[:4]) or y.startswith(x[:4]) for x in a for y in b)
 
 
-def candidates(world: World, cid: str, context: str, only: set[str] | None = None) -> list:
+def candidates(world: World, cid: str, context: str, only: set[str] | None = None, not_from: set[str] = frozenset()) -> list:
     """Unsettled claims that share a content word with what is going on now."""
     scene = actions.observe(world, cid)
     here = words(" ".join([context, scene.place, scene.description, scene.crowd,
                            *(f"{t.name} {t.description}" for t in scene.people + scene.items)]))
     out = []
     for c in world.state.held(cid, "claim"):
-        if c.status == "claim" and (only is None or c.id in only) and related(words(c.text) - words(world.state.things[c.source].name), here):
+        if c.status == "claim" and c.source not in not_from and (only is None or c.id in only) and related(words(c.text) - words(world.state.things[c.source].name), here):
             out.append(c)
     return out[:MAX_CHECKED]
 
 
 async def check_claims(world: World, cid: str, happened: str, judge: LLMClient,
-                       only: set[str] | None = None) -> list[str]:
+                       only: set[str] | None = None, not_from: set[str] = frozenset()) -> list[str]:
     """Returns journal notices for claims that were settled. Quietly nothing on any failure.
 
-    `only` limits this to claims heard before the current turn: what you were just told is never its own proof."""
-    picked = candidates(world, cid, happened, only)
+    `only` limits this to claims heard before the current turn: what you were just told is never its own proof.
+    `not_from` skips claims made by people the player is talking to right now: someone repeating themselves proves nothing."""
+    picked = candidates(world, cid, happened, only, not_from)
     if not picked:
         return []
     scene = actions.observe(world, cid)

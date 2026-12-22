@@ -450,7 +450,8 @@ async def play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator:
             async for ev in npc.react(world, cid, watchers[0].id, " ".join(deeds), speaker):
                 yield ev
     if happened.strip():
-        for note in await check.check_claims(world, cid, happened, interpreter, heard_before):
+        for note in await check.check_claims(world, cid, happened, interpreter, heard_before,
+                                             {talk_to} if talk_to else frozenset()):
             yield {"notice": note}
 
 
