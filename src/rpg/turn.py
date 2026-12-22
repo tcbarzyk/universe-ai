@@ -115,8 +115,9 @@ difficulty = one of: {difficulties}; danger = what a failure could cost you phys
 scrapes), high (a fall, a blade, fire, drowning)). Things that cannot fail are not attempts.
 - search: look carefully for hidden or overlooked things in the place you are standing in ("search the cellar" while \
 in it, "look for anything hidden"); not a move (skill = one of: {skills}, or "")
-- trade: take up one of the listed Offers here: the player agrees to, accepts or asks for what someone offers \
-(target = the thing offered). Words like "deal" or "I'll do it" after an offer are a trade.
+- trade: ONLY when the player clearly accepts a listed Offer here ("I accept", "deal", "I'll do it", "give me the \
+knife, I'll work for it"); target = the thing offered. Asking about an offer or whether something is possible is talk, \
+not a trade.
 - treat: tend your own wounds (bandage, clean, set a limb)
 - other: anything else (target = short summary of the attempt)
 

@@ -11,6 +11,8 @@ Two call styles:
 from __future__ import annotations
 
 import json
+import time
+import subprocess
 import os
 import re
 from collections import deque
@@ -167,21 +169,44 @@ class OllamaClient:
 # ----------------------------------------------------------------------------
 
 
+_TOKEN: tuple[float, str] = (0.0, "")
+
+
+def cli_access_token() -> str:
+    """The sign-in token from `ant auth login` (the CLI refreshes it). Empty if the CLI or sign-in is missing."""
+    global _TOKEN
+    if _TOKEN[1] and time.time() - _TOKEN[0] < 300:
+        return _TOKEN[1]
+    try:
+        out = subprocess.run(["ant", "auth", "print-credentials", "--access-token"], capture_output=True,
+                             text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    token = out.stdout.strip() if out.returncode == 0 else ""
+    _TOKEN = (time.time(), token) if token else (0.0, "")
+    return token
+
+
 @dataclass
 class AnthropicClient:
-    """Claude via the Messages API. Needs ANTHROPIC_API_KEY (or api_key=)."""
+    """Claude via the Messages API. Uses ANTHROPIC_API_KEY (or api_key=), else the `ant auth login` sign-in."""
 
     model: str = "claude-sonnet-5-5"
     api_key: str | None = None
     base_url: str = "https://api.anthropic.com"
     timeout: float = 300.0
     transport: Any = None  # httpx transport override, for tests
+    thinking: bool = False  # Haiku only: leave its hidden reasoning off so small max_tokens limits still leave an answer
 
     def _headers(self) -> dict[str, str]:
         key = self.api_key or os.environ.get("ANTHROPIC_API_KEY")
-        if not key:
-            raise RuntimeError("ANTHROPIC_API_KEY is not set (add API credits, then export the key)")
-        return {"x-api-key": key, "anthropic-version": "2023-06-01",
+        if key:
+            return {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"}
+        token = cli_access_token()
+        if not token:
+            raise RuntimeError("No Claude credentials: export ANTHROPIC_API_KEY, or install the `ant` CLI and run "
+                               "`ant auth login`")
+        return {"authorization": f"Bearer {token}", "anthropic-version": "2023-06-01",
                 "content-type": "application/json"}
 
     def _http(self) -> httpx.AsyncClient:
@@ -194,6 +219,8 @@ class AnthropicClient:
             body["system"] = system
         if stream:
             body["stream"] = True
+        if not self.thinking and "haiku" in self.model:
+            body["thinking"] = {"type": "disabled"}  # Haiku's hidden thinking can use the whole token budget; Sonnet and Opus 5.5 do not think by default and reject this
         return body
 
     async def complete(self, prompt, *, system=None, schema=None, max_tokens=1024):

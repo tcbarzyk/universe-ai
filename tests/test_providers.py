@@ -57,7 +57,9 @@ async def test_anthropic_stream_parses_sse():
 
 
 async def test_anthropic_errors_are_readable(monkeypatch):
+    from orchestrator import llm
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(llm, "cli_access_token", lambda: "")  # no sign-in either: never touch the real one
     with pytest.raises(RuntimeError, match="ANTHROPIC_API_KEY"):
         await AnthropicClient().complete("x")
     c = AnthropicClient(api_key="k", transport=httpx.MockTransport(
@@ -92,3 +94,28 @@ def test_swapping_a_role_to_claude_is_config_only():
     })
     client = Router(cfg).client(Router(cfg).lane_for("designer", 0))
     assert isinstance(client, AnthropicClient) and client.model == "claude-sonnet-5-5"
+
+
+def test_without_a_key_the_ant_sign_in_token_is_used(monkeypatch):
+    from orchestrator import llm
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(llm, "_TOKEN", (0.0, ""))
+    monkeypatch.setattr(llm.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 0, "stdout": "tok123\n"})())
+    h = llm.AnthropicClient()._headers()
+    assert h["authorization"] == "Bearer tok123" and "x-api-key" not in h
+
+
+def test_no_key_and_no_cli_is_a_clear_error(monkeypatch):
+    from orchestrator import llm
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(llm, "_TOKEN", (0.0, ""))
+    def missing(*a, **k): raise FileNotFoundError("ant")
+    monkeypatch.setattr(llm.subprocess, "run", missing)
+    with pytest.raises(RuntimeError, match="ant auth login"):
+        llm.AnthropicClient()._headers()
+
+
+def test_only_haiku_gets_thinking_switched_off():
+    msg = [{"role": "user", "content": "x"}]
+    assert AnthropicClient(model="claude-haiku-5-5")._body(msg, None, 10, False)["thinking"] == {"type": "disabled"}
+    assert "thinking" not in AnthropicClient(model="claude-sonnet-5-5")._body(msg, None, 10, False)
