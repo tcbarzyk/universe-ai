@@ -84,14 +84,15 @@ Do not introduce any new person, creature or object that could be picked up or t
 The player has not moved or touched anything: describe only what can be perceived from where they stand (no touching, entering or wading). \
 Nothing happens or changes. If the player cannot tell something just by looking, say so."""
 
-VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "other"]
+VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "other"]
 
 SCHEMA = {
     "type": "object",
     "properties": {"actions": {"type": "array", "items": {
         "type": "object",
         "properties": {"action": {"type": "string", "enum": VERBS},
-                       "target": {"type": "string"}, "minutes": {"type": "integer"}},
+                       "target": {"type": "string"}, "minutes": {"type": "integer"},
+                       "ability": {"type": "string"}, "skill": {"type": "string"}, "difficulty": {"type": "string"}},
         "required": ["action", "target"]}}},
     "required": ["actions"],
 }
@@ -106,6 +107,9 @@ Actions:
 - wait: let time pass (target = "", minutes = how long)
 - talk: say or ask something to a person (target = who). Quoted speech and questions put to a person are talk. \
 If the player speaks without naming anyone, target the person they are talking with.
+- attempt: try something risky or uncertain that could fail or hurt, such as climbing, forcing, sneaking, lifting, \
+persuading under pressure (target = short summary; ability = one of: {abilities}; skill = one of: {skills}, or ""; \
+difficulty = one of: {difficulties}). Things that cannot fail are not attempts.
 - other: anything else (target = short summary of the attempt)
 
 Use several actions only if the player clearly asked for several, in order. Do not add actions they did not ask for.
@@ -128,8 +132,23 @@ Strict rules:
 - There is no compass: never say north, south, east, west, left or right.
 - No sounds, animals or crowds unless stated. End after describing what is there; no closing flourish.
 - Nobody speaks. Do not invent dialogue, motives or secrets.
-- Do not decide that an attempt succeeded or had consequences unless FACTS say so.
+- Do not decide that an attempt succeeded or had consequences unless FACTS say so. When FACTS give a result, \
+the outcome you describe must match it exactly.
 - No purple prose, no questions to the player, no list of options."""
+
+
+OUTCOME = {
+    "full success": "It goes very well: cleanly, with room to spare.",
+    "success": "You manage it.",
+    "failure with a cost": "It does not work, and something small goes wrong or is lost because of the attempt.",
+    "bad failure": "It goes badly wrong: describe a real setback, but nobody is killed and nothing is destroyed.",
+}
+
+
+def roll_line(r: dict) -> str:
+    skill = f" + {r['skill']} {r['skill_value']}" if r["skill"] else ""
+    return (f"Roll: {r['dice'][0]} + {r['dice'][1]} + {r['ability']} {r['ability_value']}{skill} = {r['total']} "
+            f"vs {r['target']} ({r['difficulty']}): {r['tier']}.")
 
 
 def _roles(world: World) -> str:
@@ -146,8 +165,10 @@ def _names(things) -> str:
     return ", ".join(t.name for t in things) or "none"
 
 
-async def interpret(client: LLMClient, scene: actions.Scene, text: str, partner: str = "nobody") -> list[dict]:
-    prompt = INTERPRET.format(exits=", ".join(e.name + (f" (also called: {', '.join(e.aliases)})" if e.aliases else "")
+async def interpret(client: LLMClient, scene: actions.Scene, text: str, partner: str = "nobody",
+                    rules=None) -> list[dict]:
+    prompt = INTERPRET.format(abilities=", ".join(rules.abilities) if rules else "", skills=", ".join(rules.skills) if rules else "",
+                              difficulties=", ".join(rules.difficulties) if rules else "", exits=", ".join(e.name + (f" (also called: {', '.join(e.aliases)})" if e.aliases else "")
                                               for e in scene.exits), people=_names(scene.people),
                               items=_names(scene.items), carried=_names(scene.carried), partner=partner, text=text)
     resp = await client.complete(prompt, schema=SCHEMA, max_tokens=300)
@@ -304,6 +325,14 @@ async def perform(world: World, cid: str, steps: list[dict],
             elif verb == "talk":
                 talk_to = await find_person(world, cid, target, judge)
                 break
+            elif verb == "attempt" and world.module.rules.abilities:
+                got = actions.attempt(world, cid, target, str(step.get("ability") or ""),
+                                      str(step.get("skill") or ""), str(step.get("difficulty") or ""))
+                notices.append(roll_line(got))  # the numbers are shown for now (D-018)
+                facts.append(f"You attempt this: {target}. Result: {got['tier']}. {OUTCOME[got['tier']]}")
+                deed = f"{name} tried this: {target}."
+                if actions.witness(world, cid, deed):
+                    deeds.append(deed)
             else:
                 facts.append(f"You try this: {target or 'something'}. Nothing in the world changes.")
                 deed = f"{name} did this: {target or 'something odd'}."
@@ -329,7 +358,8 @@ async def play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator:
             scene = actions.observe(world, cid)
             partner = world.state.characters[cid].talking_to
             steps = await interpret(interpreter, scene, text,
-                                    next((p.name for p in scene.people if p.id == partner), "nobody"))
+                                    next((p.name for p in scene.people if p.id == partner), "nobody"),
+                                    world.module.rules)
         except Exception as e:  # model down or bad output: say so, change nothing
             yield {"notice": f"Couldn't interpret that ({type(e).__name__}: {e})"}
             return

@@ -12,6 +12,7 @@ import random
 import re
 from dataclasses import dataclass
 
+from . import rules
 from .module import Person
 from .save import World
 from .world import CARRIED, Event, clock_text
@@ -167,16 +168,44 @@ def match(query: str, things: list, what: str):
     raise NotHere(f"There's no {what} like '{query}' here.")
 
 
-def join(world: World, name: str) -> str:
+def join(world: World, name: str, traits: list[str] | None = None) -> str:
     """Add a character to the world. Returns the character id."""
-    name = name.strip()
+    name, traits = name.strip(), list(traits or [])
+    for t in traits:
+        if t not in world.module.traits:
+            raise ActionError(f"There is no trait {t!r}.")
+    if len(set(traits)) != len(traits) or len(traits) > world.module.rules.max_traits:
+        raise ActionError(f"Choose up to {world.module.rules.max_traits} different traits.")
     if not name:
         raise ActionError("A character needs a name.")
     if any(c.name.lower() == name.lower() for c in world.state.characters.values()):
         raise ActionError(f"There is already a character called {name}.")
     cid = f"pc{len(world.state.characters) + 1}"
-    world.commit(Event(type="character_joined", character=cid, data={"name": name}))
+    world.commit(Event(type="character_joined", character=cid, data={"name": name, "traits": traits}))
     return cid
+
+
+def sheet(world: World, cid: str) -> dict:
+    c = world.state.characters[cid]
+    return {**rules.sheet(world.module, c.traits), "rolls": [r for r in world.state.rolls if r["character"] == cid][-5:]}
+
+
+def attempt(world: World, cid: str, what: str, ability: str, skill: str, difficulty: str) -> dict:
+    """Try something risky. Validates the choices against the module's rules, rolls once, stores the result."""
+    r = world.module.rules
+    ability, skill, difficulty = ability.strip().title(), skill.strip().title(), difficulty.strip().lower()
+    if ability not in r.abilities:
+        raise ActionError(f"There is no ability called {ability!r}.")
+    if skill and skill not in r.skills:
+        skill = ""  # an unknown skill just means untrained
+    if difficulty not in r.difficulties:
+        difficulty = "routine"
+    state = world.state
+    seed = f"{cid}:{state.minute}:{len(state.rolls)}:{what}"
+    result = rules.roll(world.module, state.characters[cid].traits, ability, skill, difficulty, seed)
+    result.update(what=" ".join(what.split())[:120], minutes=5)
+    world.commit(Event(type="attempted", character=cid, data=result))
+    return result
 
 
 def move(world: World, cid: str, where: str) -> Exit:

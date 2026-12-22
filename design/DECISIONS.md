@@ -110,3 +110,24 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Decision:** A claim the player has heard can be confirmed, partly true or disproved when the player does something that could settle it. Where nothing is authored, the game chooses the outcome at that moment, leaning on what is already established about the people involved, and the result is then fixed. Some invention is accepted as part of the experience.
 - **Why:** Gives the player real leads to investigate while keeping rumours open to being exaggerated, wrong or lies, without authoring every rumour.
 - **Alternatives:** Only authored claims can be checked, leaving other rumours permanently unverifiable.
+
+## D-017: Hollin Ford fights are gritty, but death is rare and warned
+- **Status:** accepted
+- **Date:** 2026-12-22
+- **Decision:** Serious injuries and near-deaths are common in Hollin Ford. Death only follows from ignoring clear warnings, such as pressing on while badly wounded. Each module may set its own level of lethality.
+- **Why:** Keeps real risk and tension in persistent worlds without arbitrary character loss.
+- **Alternatives:** Fully lethal; forgiving (never killed).
+
+## D-018: RPG numbers and rules are fully visible for now
+- **Status:** accepted
+- **Date:** 2026-12-22
+- **Decision:** While the rules are being built, characters' stats, rolls and odds are shown to the player for debugging. This is a temporary setting; the hidden-rules direction of D-011 still stands and visibility can be reduced later per module.
+- **Why:** Makes the mechanics easy to inspect and tune while they are new.
+- **Alternatives:** Hidden from the start; a light set of indicators.
+
+## D-019: First adventures: the broken watchtower, then the poachers in the woods
+- **Status:** accepted
+- **Date:** 2026-12-22
+- **Decision:** The test town gets two adventures to prove out danger, combat and loot: first the broken watchtower reached from the mill, as a small self-contained ruin; then the poachers in the woods, which ties into Rafe, Isa and Hawise and mixes combat with the social story.
+- **Why:** The tower tests combat, danger and loot in isolation; the poachers then test mixing them with the existing story.
+- **Alternatives:** Only one of them.

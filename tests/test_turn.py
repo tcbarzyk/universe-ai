@@ -175,6 +175,60 @@ async def test_first_visit_is_described_in_full_and_return_visits_are_short(worl
     assert "Short." in "".join(e.get("t", "") for e in mixed)  # a revisit with other business goes to the narrator
 
 
+ATTEMPT = json.dumps({"actions": [{"action": "attempt", "target": "force the barrier pole up",
+                                    "ability": "Might", "skill": "", "difficulty": "hard"}]})
+
+
+async def test_risky_actions_roll_visibly_and_the_outcome_is_stored(world):
+    cid = actions.join(world, "Ada", ["strong_back"])
+    narrator = MockLLM(default="You heave at the pole.")
+    events = await run(world, cid, MockLLM().script(ATTEMPT), narrator, text="force the barrier pole up")
+    line = next(e["notice"] for e in events if "notice" in e)
+    r = world.state.rolls[0]
+    assert line.startswith("Roll:") and f"= {r['total']} vs 10 (hard): {r['tier']}" in line
+    assert r["ability_value"] == 3 and r["dice"][0] in range(1, 7)  # base 2 + Strong back
+    assert f"Result: {r['tier']}" in narrator.calls[0]["messages"][0]["content"]
+    assert world.state.minute == 480 + 5  # trying takes a few minutes
+
+
+async def test_the_same_history_rolls_the_same_dice(tmp_path):
+    totals = []
+    for n in range(2):
+        w = World.create(tmp_path / f"{n}.world", load_module(PACK))
+        cid = actions.join(w, "Ada")
+        await run(w, cid, MockLLM().script(ATTEMPT), MockLLM(), text="force the barrier pole up")
+        totals.append(w.state.rolls[0]["dice"])
+        w.close()
+    assert totals[0] == totals[1]
+    w = World.load(tmp_path / "0.world")  # and replaying the stored event does not roll again
+    assert w.state.rolls[0]["dice"] == totals[0]
+    w.close()
+
+
+def test_the_sheet_comes_from_traits_and_choices_are_validated(world):
+    cid = actions.join(world, "Ada", ["old_soldier", "silver_tongue"])
+    s = actions.sheet(world, cid)
+    assert s["abilities"]["Grit"] == 3 and s["skills"]["Fighting"] == 1 and s["skills"]["Persuasion"] == 2
+    assert [t["name"] for t in s["traits"]] == ["Old soldier", "Silver tongue"]
+    with pytest.raises(actions.ActionError):
+        actions.join(world, "Bo", ["old_soldier", "quick", "scholar"])  # too many
+    with pytest.raises(actions.ActionError):
+        actions.join(world, "Cy", ["dragon_blood"])  # not a trait of this module
+
+
+def test_tiers_follow_the_margin():
+    from rpg import rules
+    assert [rules.tier(t, 10) for t in (5, 6, 7, 9, 10, 13, 14)] == [
+        "bad failure", "bad failure", "failure with a cost", "failure with a cost", "success", "success", "full success"]
+
+
+async def test_unknown_ability_or_missing_rules_changes_nothing_wild(world):
+    cid = actions.join(world, "Ada")
+    bad = json.dumps({"actions": [{"action": "attempt", "target": "x", "ability": "Luck", "difficulty": "hard"}]})
+    events = await run(world, cid, MockLLM().script(bad), MockLLM(), text="try")
+    assert any("no ability" in e.get("notice", "") for e in events) and world.state.rolls == []
+
+
 def test_play_api(tmp_path):
     cfg = Config.from_dict({"models": {"m": {"provider": "ollama", "model": "fake"}},
                             "roles": {"interpreter": ["m"], "narrator": ["m"], "npc": ["m"]}})

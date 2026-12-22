@@ -48,6 +48,45 @@ a = "hawise"
 b = "benet"
 text = "Old Hawise and Prior Benet quarrel over whose cures work."
 
+[rules]
+abilities = ["Might", "Nimble", "Wits", "Presence", "Grit"]
+skills = ["Fighting", "Sneaking", "Lore", "Persuasion", "Healing", "Survival", "Craft"]
+
+[traits.old_soldier]
+name = "Old soldier"
+description = "Years in the lord's wars: hard to rattle and good with a blade."
+bonuses = { Fighting = 1, Grit = 1 }
+
+[traits.silver_tongue]
+name = "Silver tongue"
+description = "People tend to listen to you, and to believe you."
+bonuses = { Persuasion = 2 }
+
+[traits.woodsman]
+name = "Woodsman"
+description = "You grew up in forests and know how to move and live in them."
+bonuses = { Survival = 1, Sneaking = 1 }
+
+[traits.herbwise]
+name = "Herb-wise"
+description = "You were taught which roots and leaves heal and which harm."
+bonuses = { Healing = 2 }
+
+[traits.scholar]
+name = "Scholar"
+description = "You can read and write and remember what you read."
+bonuses = { Lore = 2, Wits = 1 }
+
+[traits.strong_back]
+name = "Strong back"
+description = "Built for heavy labour."
+bonuses = { Might = 1, Craft = 1 }
+
+[traits.quick]
+name = "Quick"
+description = "Light on your feet, quick to react."
+bonuses = { Nimble = 2 }
+
 [setting]
 description = "a late medieval, low-magic market town"
 speech = "Speak as an ordinary medieval working person would: short, concrete, everyday words, like someone busy with real work. No poetry, no similes or metaphors, no flattery, no grand phrases, no \"Ah,\" openers. Plain and a little blunt is right."

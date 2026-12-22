@@ -44,6 +44,7 @@
   <div class="row"><input id="newworld" placeholder="name your new world" autocomplete="off"></div>
   <div class="row"><label for="char">Character</label><select id="char"></select></div>
   <div class="row"><input id="newchar" placeholder="name your new character" autocomplete="off"></div>
+  <div class="row" id="traitrow"><label>Traits</label><select class="trait"></select><select class="trait"></select></div>
   <div class="row"><button id="go">Begin</button></div>
   <div id="err" style="color:var(--accent)"></div>
 </form>
@@ -60,6 +61,7 @@
     <h2>People here</h2><div id="people"></div><div class="none" id="crowd"></div>
     <h2>Things here</h2><div id="items"></div>
     <h2>Carried</h2><div id="carried"></div>
+    <h2>Character</h2><div id="sheet"></div>
     <h2>Journal</h2><div id="journal"></div>
   </aside>
 </div>
@@ -67,7 +69,7 @@
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let worlds = [], world = '', cid = '', busy = false;
+let worlds = [], world = '', cid = '', busy = false, rules = { traits: [], max_traits: 0 };
 
 async function api(path, body) {
   const r = await fetch(path, body ? { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) } : {});
@@ -79,6 +81,7 @@ const option = (value, label) => `<option value="${esc(value)}">${esc(label)}</o
 function showInputs() {
   $('#newworld').hidden = $('#world').value !== NEW;
   $('#newchar').hidden = $('#char').value !== NEW;
+  $('#traitrow').hidden = $('#char').value !== NEW;
 }
 function fillChars(selected) {
   const chars = worlds.find(w => w.name === $('#world').value)?.characters || [];
@@ -102,16 +105,18 @@ $('#start').onsubmit = async e => {
   const nw = $('#newworld').value.trim().replace(/\s+/g, '-'), nc = $('#newchar').value.trim();
   // check everything before creating anything
   if (newWorld && !/^[\p{L}\p{N}_-]+$/u.test(nw)) { $('#err').textContent = 'Give your world a name (letters, numbers, - and _).'; return; }
+  const traits = [...new Set([...document.querySelectorAll('.trait')].map(s => s.value).filter(Boolean))];
   if (newChar && !nc) { $('#err').textContent = 'Give your character a name.'; return; }
   busy = true;
   try {
     world = newWorld ? nw : $('#world').value;
     if (newWorld) { await api('/api/worlds', { name: nw }); await refresh(nw); $('#newworld').value = ''; }
-    if (newChar) { cid = (await api(`/api/worlds/${world}/characters`, { name: nc })).id; await refresh(world, cid); $('#newchar').value = ''; }
+    if (newChar) { cid = (await api(`/api/worlds/${world}/characters`, { name: nc, traits })).id; await refresh(world, cid); $('#newchar').value = ''; }
     else cid = $('#char').value;
     const scene = await api(`/api/worlds/${world}/scene?character=${cid}`);
     $('#log').innerHTML = ''; $('#text').value = '';
     $('#start').hidden = true; $('#game').hidden = false;
+    renderSheet(await api(`/api/worlds/${world}/sheet?character=${cid}`));
     renderScene(scene); renderJournal(await api(`/api/worlds/${world}/journal?character=${cid}`)); say(scene.description);
     const names = a => a.map(t => t.name).join(', ');
     if (scene.people.length) say('Here: ' + names(scene.people), 'notice');
@@ -133,6 +138,14 @@ function list(id, things, buttons) {
   $(id).innerHTML = things.map(t => `<div class="thing"><span>${esc(t.name)}${t.minutes ? ` <small class="none">${t.minutes} min</small>` : ''}</span>` +
     buttons.map(([label, action]) => `<button data-a="${action}" data-t="${esc(t.id)}" data-n="${esc(t.name)}" data-l="${label}">${label}</button>`).join('') + (t.description ? `<em>${esc(t.description)}</em>` : '') + '</div>').join('')
     || '<span class="none">none</span>';
+}
+function renderSheet(s) {
+  const row = (o, hide0) => Object.entries(o).filter(([, v]) => !hide0 || v).map(([k, v]) => `${esc(k)} ${v}`).join(' · ');
+  const r = s.rolls.length ? s.rolls[s.rolls.length - 1] : null;
+  $('#sheet').innerHTML = `<div class="thing"><span>${row(s.abilities)}</span></div>`
+    + `<div class="thing"><span class="none">${row(s.skills, true) || 'No trained skills'}</span></div>`
+    + s.traits.map(t => `<div class="thing"><span>${esc(t.name)}</span><em>${esc(t.description)}</em></div>`).join('')
+    + (r ? `<div class="thing"><em>Last roll: ${r.dice[0]}+${r.dice[1]} + ${esc(r.ability)} ${r.ability_value}${r.skill ? ' + ' + esc(r.skill) + ' ' + r.skill_value : ''} = ${r.total} vs ${r.target} (${esc(r.difficulty)}): ${esc(r.tier)}</em></div>` : '');
 }
 function renderJournal(entries) {
   $('#journal').innerHTML = entries.map(e => `<div class="thing"><span>${esc(e.text)}</span><em>${({claim:'unverified',true:'confirmed',partly:'partly true',disproved:'disproved'})[e.status] || esc(e.status)} · from ${esc(e.from)}, ${esc(e.when)}${e.note ? '. ' + esc(e.note) : ''}</em></div>`).join('')
@@ -183,6 +196,7 @@ async function turn(body, shown) {
         if (ev.say && speech) { speech.className = 'said'; speech.textContent += ev.say; $('#log').scrollTop = 1e9; }
         if (ev.scene) renderScene(ev.scene);
         if (ev.journal) renderJournal(ev.journal);
+        if (ev.sheet) renderSheet(ev.sheet);
       }
     }
     if (!got) p.remove();
@@ -199,6 +213,13 @@ $('aside').onclick = e => {
   turn({ direct: { action: b.dataset.a, target: b.dataset.t } }, `${b.dataset.l}: ${b.dataset.n}`);
 };
 refresh().catch(e => { $('#err').textContent = e.message; });
+api('/api/rules').then(r => {
+  rules = r;
+  document.querySelectorAll('.trait').forEach((sel, i) => {
+    sel.innerHTML = '<option value="">(no trait)</option>' + r.traits.map(t => `<option value="${esc(t.id)}" title="${esc(t.description)}">${esc(t.name)}</option>`).join('');
+    sel.hidden = i >= r.max_traits;
+  });
+});
 </script>
 </body>
 </html>

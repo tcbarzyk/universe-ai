@@ -19,6 +19,7 @@ class Character(BaseModel):
     name: str
     place: str
     talking_to: str | None = None  # person id of the current conversation
+    traits: list[str] = []  # chosen at creation; abilities and skills are derived from these and the module's rules
     visited: list[str] = []  # places this character has been to (the first visit gets the full description)
 
 
@@ -72,6 +73,7 @@ class WorldState(BaseModel):
     things: dict[str, Entity] = {}  # every person and object, by id
     statements: list[Statement] = []  # all knowledge and memory
     loose_ends: list[LooseEnd] = []
+    rolls: list[dict] = []  # every dice roll, in order
     regard: dict[str, int] = {}  # "person|character" -> -3 (hostile) .. 3 (devoted); changed only by events
     characters: dict[str, Character] = {}  # one world, many characters
 
@@ -119,7 +121,8 @@ class Event(BaseModel):
 def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     d, cid = event.data, event.character
     if event.type == "character_joined":
-        state.characters[cid] = Character(name=d["name"], place=module.start, visited=[module.start])
+        state.characters[cid] = Character(name=d["name"], place=module.start, visited=[module.start],
+                                          traits=d.get("traits", []))
     elif event.type == "moved":
         state.characters[cid].place = d["to"]
         if d["to"] not in state.characters[cid].visited:
@@ -142,6 +145,9 @@ def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             kind="memory", holder=d["person"], source=cid, status="true", minute=state.minute,
             said=d["said"], reply=d["reply"],
             text=f"{state.characters[cid].name} said (or did): {d['said']} -- you answered: {d['reply']}"))
+    elif event.type == "attempted":
+        state.rolls.append({"character": cid, "minute": state.minute, **d})
+        state.minute += d.get("minutes", 5)
     elif event.type == "disclosed":
         state.loose_ends.append(LooseEnd(id=f"le{len(state.loose_ends) + 1}", person=d["person"], text=d["text"],
                                          source=cid, due=state.minute + d["delay"]))

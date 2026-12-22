@@ -29,6 +29,11 @@ class NameIn(BaseModel):
     name: str
 
 
+class CharIn(BaseModel):
+    name: str
+    traits: list[str] = []
+
+
 class TurnIn(BaseModel):
     character: str
     text: str = ""
@@ -54,6 +59,13 @@ def create_app(router: Router, saves: Path, pack: Path) -> FastAPI:
     def index():
         return FileResponse(STATIC / "index.html")
 
+    @app.get("/api/rules")
+    def rules():
+        m = load_module(pack)
+        return {"max_traits": m.rules.max_traits,
+                "traits": [{"id": i, "name": t.name, "description": t.description, "bonuses": t.bonuses}
+                           for i, t in m.traits.items()]}
+
     @app.get("/api/worlds")
     async def worlds():
         out = []
@@ -74,11 +86,11 @@ def create_app(router: Router, saves: Path, pack: Path) -> FastAPI:
         return {"name": body.name}
 
     @app.post("/api/worlds/{world}/characters")
-    async def new_character(world: str, body: NameIn):
+    async def new_character(world: str, body: CharIn):
         async with locks[world]:
             w = open_world(world)
             try:
-                return {"id": actions.join(w, body.name)}
+                return {"id": actions.join(w, body.name, body.traits)}
             except actions.ActionError as e:
                 raise HTTPException(422, str(e)) from e
             finally:
@@ -94,6 +106,14 @@ def create_app(router: Router, saves: Path, pack: Path) -> FastAPI:
         w = open_world(world)
         checked(w, character)
         data = asdict(actions.observe(w, character))
+        w.close()
+        return data
+
+    @app.get("/api/worlds/{world}/sheet")
+    async def sheet(world: str, character: str):
+        w = open_world(world)
+        checked(w, character)
+        data = actions.sheet(w, character)
         w.close()
         return data
 
@@ -125,7 +145,8 @@ def create_app(router: Router, saves: Path, pack: Path) -> FastAPI:
                             speaker=router.client(router.lane_for("npc", 0))):
                         yield json.dumps(ev) + "\n"
                     yield json.dumps({"scene": asdict(actions.observe(w, body.character)),
-                                      "journal": actions.journal(w, body.character)}) + "\n"
+                                      "journal": actions.journal(w, body.character),
+                                      "sheet": actions.sheet(w, body.character)}) + "\n"
                 finally:
                     w.close()
 

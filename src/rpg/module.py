@@ -48,6 +48,22 @@ class Item(_Strict):
     portable: bool = True
 
 
+class Rules(_Strict):
+    """The dice rules a module uses. The roll itself (2d6 + ability + skill vs a difficulty) lives in the engine."""
+
+    abilities: list[str] = []
+    skills: list[str] = []
+    base: int = 2  # every ability starts here
+    max_traits: int = 2
+    difficulties: dict[str, int] = {"easy": 6, "routine": 8, "hard": 10, "extreme": 12}
+
+
+class Trait(_Strict):
+    name: str
+    description: str
+    bonuses: dict[str, int] = {}  # ability or skill name -> bonus
+
+
 class Link(_Strict):
     """An authored fact tying two people or things together, e.g. kinship."""
 
@@ -73,6 +89,8 @@ class ModuleDef(_Strict):
     start: str
     start_minute: int = 480
     setting: Setting = Setting()
+    rules: Rules = Rules()
+    traits: dict[str, Trait] = {}
     links: list[Link] = []
     threads: list[str] = []  # troubles everyone has heard of; new people are tied to them
     places: dict[str, Place]
@@ -96,6 +114,11 @@ class ModuleDef(_Strict):
         for iid, item in self.items.items():
             need(item.place, f"item {iid!r}")
 
+        known = set(self.rules.abilities) | set(self.rules.skills)
+        for tid, trait in self.traits.items():
+            for name in trait.bonuses:
+                if name not in known:
+                    raise ValueError(f"trait {tid!r} gives a bonus to unknown ability or skill {name!r}")
         for link in self.links:
             for end in (link.a, link.b):
                 if end not in self.people and end not in self.items:

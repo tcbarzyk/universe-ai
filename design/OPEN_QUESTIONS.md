@@ -31,3 +31,15 @@ Nothing below is decided. Work through them with Claude Code (or the Design chat
 - Single-player only, or something multi-user later?
 - What is the smallest playable slice that proves the idea?
 - How should the game's parts map onto agent teams?
+
+## Combat (parked by the user, not decided)
+- How heavy should combat lean on traditional RPG rules (rounds, stat blocks, dice) versus AI free-flow narration?
+- Do fights get their own mode and panel, or are they ordinary risky actions with consequences?
+- Until decided: no creatures, no combat rounds. `design/RPG_RULES.md` describes one possible shape only.
+
+## Picking up and using items (flagged by the user for later discussion)
+- What can items do beyond being carried? Tools giving bonuses to rolls, weapons, armour, food, keys, things that open or break other things?
+- How free-form is use: does "use the rope on the well" work for any item and any target, with the model judging, or only for uses the module defines?
+- Do improvised things (a found branch, a rock) have any use, and who decides what it does?
+- Can people take, give, trade or steal items, and what do they notice?
+- Today: items can only be taken, dropped and examined. `design/RPG_RULES.md` suggests weapons, armour and tools modify rolls; that is a sketch, not a decision.
