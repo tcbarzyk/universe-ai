@@ -21,23 +21,72 @@ class Character(BaseModel):
     talking_to: str | None = None  # person id of the current conversation
 
 
+class Entity(BaseModel):
+    """A person or object that exists in this world, authored or made up in play."""
+
+    kind: str  # "person" | "item"
+    name: str
+    description: str = ""
+    aliases: list[str] = []
+    at: str  # place id, or CARRIED + character id (items only)
+    portable: bool = True
+    want: str = ""
+    private: str = ""  # never shown to the player
+    temperament: str = ""
+    voice: str = ""
+    lines: list[str] = []
+    origin: str = "authored"  # "authored" | "improvised" (came into being in play)
+
+
+class Statement(BaseModel):
+    """One piece of knowledge, with who holds it and whether it is known to be so."""
+
+    kind: str  # "belief" (what a person holds) | "memory" (what they saw or heard) | "detail" (now true of a thing)
+    text: str
+    holder: str  # entity id, or "world" for facts about the world itself
+    about: list[str] = []  # entity ids it concerns
+    status: str = "claim"  # "true" | "claim" | "disproved"
+    source: str = ""  # who told them, or the character who did it
+    minute: int = 0
+    said: str = ""  # for a spoken exchange: what the character said...
+    reply: str = ""  # ...and what the person answered
+
+
 class WorldState(BaseModel):
     minute: int  # one forward clock per world
-    people: dict[str, str]  # person id -> place id
-    items: dict[str, str]  # item id -> place id, or "character:<id>"
+    things: dict[str, Entity] = {}  # every person and object, by id
+    statements: list[Statement] = []  # all knowledge and memory
+    regard: dict[str, int] = {}  # "person|character" -> -3 (hostile) .. 3 (devoted); changed only by events
     characters: dict[str, Character] = {}  # one world, many characters
-    memories: dict[str, list[dict]] = {}  # person id -> [{minute, text}], only what they saw or heard
-    extras: dict[str, dict] = {}  # people who became real by being spoken to
-    found: dict[str, dict] = {}  # everyday things that became real in play: id -> {name, description}
-    details: dict[str, list[str]] = {}  # thing/person/place id -> close-up details now true in this world
 
     @classmethod
     def initial(cls, module: ModuleDef) -> "WorldState":
-        return cls(
-            minute=module.start_minute,
-            people={pid: p.place for pid, p in module.people.items()},
-            items={iid: i.place for iid, i in module.items.items()},
-        )
+        state = cls(minute=module.start_minute)
+        for pid, p in module.people.items():
+            state.things[pid] = Entity(kind="person", name=p.name, description=p.description, aliases=p.aliases,
+                                       at=p.place, want=p.want, private=p.private,
+                                       temperament=p.temperament, voice=p.voice, lines=p.lines)
+            state.statements += [Statement(kind="belief", text=k, holder=pid) for k in p.knows]
+        for iid, i in module.items.items():
+            state.things[iid] = Entity(kind="item", name=i.name, description=i.description, at=i.place,
+                                       portable=i.portable)
+        return state
+
+    def regard_of(self, person: str, character: str) -> int:
+        return self.regard.get(f"{person}|{character}", 0)
+
+    def held(self, holder: str, kind: str | None = None) -> list[Statement]:
+        return [s for s in self.statements if s.holder == holder and (kind is None or s.kind == kind)]
+
+    def details(self, thing: str) -> list[str]:
+        return [s.text for s in self.statements if s.kind == "detail" and thing in s.about]
+
+    def people_at(self, place: str) -> list[str]:
+        return [i for i, e in self.things.items() if e.kind == "person" and e.at == place]
+
+    def improvised(self, kind: str, at: str | None = None) -> list[str]:
+        return [i for i, e in self.things.items()
+                if e.kind == kind and e.origin == "improvised" and (at is None or e.at == at)]
 
 
 class Event(BaseModel):
@@ -57,25 +106,36 @@ def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "waited":
         state.minute += d["minutes"]
     elif event.type == "took":
-        state.items[d["item"]] = CARRIED + cid
+        state.things[d["item"]].at = CARRIED + cid
     elif event.type == "dropped":
-        state.items[d["item"]] = state.characters[cid].place
+        state.things[d["item"]].at = state.characters[cid].place
     elif event.type == "remembered":
-        state.memories.setdefault(d["person"], []).append({"minute": state.minute, "text": d["text"]})
+        state.statements.append(Statement(kind="memory", text=d["text"], holder=d["person"],
+                                          source=cid, status="true", minute=state.minute))
     elif event.type == "spoke":
         state.characters[cid].talking_to = d["person"]
         state.minute += d["minutes"]
-        state.memories.setdefault(d["person"], []).append({
-            "minute": state.minute,
-            "text": f"{state.characters[cid].name} said (or did): {d['said']} -- you answered: {d['reply']}"})
+        state.statements.append(Statement(
+            kind="memory", holder=d["person"], source=cid, status="true", minute=state.minute,
+            said=d["said"], reply=d["reply"],
+            text=f"{state.characters[cid].name} said (or did): {d['said']} -- you answered: {d['reply']}"))
+    elif event.type == "regarded":
+        key = f"{d['person']}|{cid}"
+        state.regard[key] = max(-3, min(3, state.regard.get(key, 0) + d["delta"]))
     elif event.type == "met":
-        state.extras[d["person"]] = d["sheet"]
-        state.people[d["person"]] = state.characters[cid].place
+        sheet = d["sheet"]
+        state.things[d["person"]] = Entity(
+            kind="person", name=sheet["name"], description=sheet.get("description", ""),
+            aliases=sheet.get("aliases", []), at=state.characters[cid].place, want=sheet.get("want", ""),
+            private=sheet.get("private", ""), temperament=sheet.get("temperament", ""),
+            voice=sheet.get("voice", ""), lines=sheet.get("lines", []), origin="improvised")
+        state.statements += [Statement(kind="belief", text=k, holder=d["person"]) for k in sheet.get("knows", [])]
     elif event.type == "found":
-        state.found[d["item"]] = {"name": d["name"], "description": d["description"]}
-        state.items[d["item"]] = state.characters[cid].place
+        state.things[d["item"]] = Entity(kind="item", name=d["name"], description=d["description"],
+                                         at=state.characters[cid].place, origin="improvised")
     elif event.type == "detailed":
-        state.details.setdefault(d["thing"], []).append(d["text"])
+        state.statements.append(Statement(kind="detail", text=d["text"], holder="world", about=[d["thing"]],
+                                          status="true", minute=state.minute))
     else:
         raise ValueError(f"unknown event type {event.type!r}")
 

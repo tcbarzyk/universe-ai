@@ -10,6 +10,12 @@ from orchestrator.llm import AnthropicClient, OllamaClient, parse_json_text
 from orchestrator.router import Router
 
 
+def test_temperature_is_sent_only_when_set():
+    from orchestrator.llm import OllamaClient
+    assert "temperature" not in OllamaClient()._body([], None, 10, False)["options"]
+    assert OllamaClient(temperature=0.9)._body([], None, 10, False)["options"]["temperature"] == 0.9
+
+
 def test_parse_json_text_tolerates_fences_and_prose():
     assert parse_json_text('{"a": 1}') == {"a": 1}
     assert parse_json_text('```json\n{"a": 1}\n```') == {"a": 1}

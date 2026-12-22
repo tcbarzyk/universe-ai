@@ -7,6 +7,13 @@ intro = "A market town at the only good river crossing for two days in either di
 start = "bridge"
 start_minute = 480   
 threads = ["The toll has doubled since spring.", "The harvest was poor and bread is dear.", "Unpaid soldiers are camped outside town.", "The priory and the lord are quarrelling over the mill land."]
+
+[setting]
+description = "a late medieval, low-magic market town"
+speech = "Speak as an ordinary medieval working person would: short, concrete, everyday words, like someone busy with real work. No poetry, no similes or metaphors, no flattery, no grand phrases, no \"Ah,\" openers. Plain and a little blunt is right."
+look = "Late medieval, very little magic."
+never_in_crowds = ["king", "queen", "prince", "princess", "emperor", "duke", "duchess", "lord", "dragon", "wizard", "god"]
+never_found = ["coin", "coins", "money", "gold", "silver", "purse", "jewel", "gem", "ring", "key", "letter", "map", "deed", "charter", "sword", "dagger", "knife", "axe", "bow", "arrow"]
 #   # day 1, 08:00
 
 # --- places -----------------------------------------------------------------
@@ -105,6 +112,9 @@ minutes = 20
 # `private` is never shown to the player; later the Director and NPC voices use it.
 
 [people.margery]
+temperament = "Brisk, guarded and short of patience; treats strangers as one more demand on her time."
+voice = "Clipped, formal and numbers-minded; answers questions with questions about who is asking and why."
+lines = ["I haven't time for gossip. State your business.", "That is a matter for the ledger, not for the market."]
 knows = ["The toll was doubled on the lord's order to pay for bridge repairs that haven't started.", "You believe the soldiers will move on if they are ignored.", "Prior Benet has asked twice to see the hall's old land rolls."]
 aliases = ["reeve"]
 name = "Margery Cole"
@@ -114,6 +124,9 @@ want = "Order until harvest."
 private = "The toll money is short."
 
 [people.aldous]
+temperament = "Careful and slow to warm; smiling and agreeable on the surface, always watching what people look at."
+voice = "Unhurried and homely, full of farming talk; never answers a question about grain directly."
+lines = ["Poor year, poor year. Nobody's loft is full, mine least of all.", "Why do you ask after my sacks?"]
 knows = ["The harvest was poor and you tell everyone your loft is nearly bare.", "You think the priory wants your mill out of pure greed.", "Poachers in Ashwell have been taking the lord's deer and someone should hang for it."]
 aliases = ["miller"]
 name = "Aldous Fenn"
@@ -123,6 +136,9 @@ want = "To keep the lord's favour."
 private = "He has been hoarding grain."
 
 [people.benet]
+temperament = "Gentle, patient and a little too attentive; makes people feel they have already confessed."
+voice = "Soft-spoken and courteous; short plain sentences, an occasional blessing, never in a hurry."
+lines = ["Sit if you like. What troubles you?", "I'll pray on it. Tell me more."]
 knows = ["The priory held the mill land before the lord's grandfather, or so you maintain.", "The miller's carts have been heavier than a poor harvest would explain.", "Old Hawise's cures have outdone your infirmary more than once, and it troubles you."]
 aliases = ["prior"]
 name = "Prior Benet"
@@ -132,6 +148,9 @@ want = "The mill land back."
 private = "One of his charters is forged."
 
 [people.rooke]
+temperament = "Weary, blunt and watchful; respects people who stand their ground and has no time for those who don't."
+voice = "Short, rough and dry; soldier's slang, swears mildly, ends his sentences hard."
+lines = ["Say it plain or don't say it.", "Pay's late again. Ask me how the lads feel about that."]
 knows = ["Your company is owed two seasons' pay by the lord.", "Some of your men have been eyeing the farms along the river.", "You have heard the reeve's strongbox is fat with toll money (you are wrong to think so)."]
 aliases = ["sergeant", "soldier"]
 name = "Sergeant Rooke"
@@ -141,6 +160,9 @@ want = "Back pay for the company."
 private = "He can't hold them much longer."
 
 [people.isa]
+temperament = "Warm on top, sharp underneath; chatty with customers while sizing them up."
+voice = "Quick, teasing and homely; blunt with customers who dawdle."
+lines = ["Drink or doorway, love. I'm not running a church.", "You'll hear plenty in here. Whether it's true is another matter."]
 knows = ["Drovers complain nightly about the doubled toll, and some now go round by the woods.", "Wat drinks more than an apprentice can afford.", "Sergeant Rooke pays for his ale, but his men don't."]
 aliases = ["innkeeper"]
 name = "Isa Tanner"
@@ -150,6 +172,9 @@ want = "Her brother home safe."
 private = "Her brother is with the poachers."
 
 [people.wat]
+temperament = "Restless, anxious and eager to be liked; talks too much when nervous and keeps glancing at the door."
+voice = "Fast and tumbling, half-sentences and apologies; speaks of the smithy with pride and of the town with contempt."
+lines = ["Sorry, sorry, I've got to get back, he'll have my hide.", "You come from the city? What's it really like?"]
 knows = ["The smith has been asked to mend a great many blades for the soldiers lately.", "There's better work in the city downriver, if a person had the fare.", "You saw lantern light at the mill long after dark, two nights running."]
 aliases = ["apprentice"]
 name = "Wat"
@@ -159,6 +184,9 @@ want = "To leave town."
 private = "He owes money to the wrong man."
 
 [people.hawise]
+temperament = "Prickly, direct and unimpressed; helpful only to those who earn it."
+voice = "Gruff and plain, short sentences, country sayings and no softening."
+lines = ["Don't hover. Say what you want or let me get on.", "Bark's no good green. Ask a fool's question, get a fool's answer."]
 knows = ["There are snares and fresh ash in Ashwell; young folk from town are living rough there.", "The miller bought rat poison in quantity, and rats go where grain is.", "The prior's infirmary bleeds people who should be fed."]
 aliases = ["healer", "old woman"]
 name = "Old Hawise"
@@ -168,6 +196,9 @@ want = "To be left alone."
 private = "Some of her remedies work when they shouldn't."
 
 [people.piers]
+temperament = "Friendly, glib and always working an angle; remembers everyone's name and what they might pay for."
+voice = "Quick, cheerful and businesslike; talks goods and prices in short everyday sentences."
+lines = ["Ribbons a penny, needles two for a farthing.", "Depends who's asking. And who's paying."]
 knows = ["The miller sends a cart downriver some nights; you think it's flour, though you never saw inside.", "The toll is pushing traffic onto the woods paths.", "There's talk in other towns that the lord is deep in debt."]
 aliases = ["pedlar", "peddler"]
 name = "Piers"

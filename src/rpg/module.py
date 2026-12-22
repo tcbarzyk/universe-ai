@@ -32,6 +32,9 @@ class Person(_Strict):
     private: str = ""  # never shown to the player
     aliases: list[str] = []
     knows: list[str] = []  # what they know or believe (not all of it true)
+    temperament: str = ""  # how they carry themselves and treat people
+    voice: str = ""  # how they talk
+    lines: list[str] = []  # two or three sample lines in their own voice
 
 
 class Item(_Strict):
@@ -41,12 +44,23 @@ class Item(_Strict):
     portable: bool = True
 
 
+class Setting(_Strict):
+    """What the engine's prompts need to know about this module's world. All wording lives here, not in the engine."""
+
+    description: str = "a place in a story world"  # completes "a person in ..."
+    speech: str = "Speak plainly and naturally, in the way this person and their world would."
+    look: str = ""  # extra guidance for describing things up close (era, tone, magic level)
+    never_in_crowds: list[str] = []  # last words of people who must never be picked out of a crowd
+    never_found: list[str] = []  # words for things that must be authored, never improvised
+
+
 class ModuleDef(_Strict):
     id: str
     name: str
     intro: str
     start: str
     start_minute: int = 480
+    setting: Setting = Setting()
     threads: list[str] = []  # troubles everyone has heard of; new people are tied to them
     places: dict[str, Place]
     paths: list[PathDef]

@@ -1,4 +1,10 @@
-# World model (DRAFT, not a decision)
+# World model (DRAFT; step 1 built)
+
+**Built so far (step 1):** `WorldState.things` (every person and object, authored or improvised) and
+`WorldState.statements` (beliefs, memories, close-up details; each has holder, subject, status, source).
+Behaviour is unchanged and old saves replay into it. Personality built: each person has temperament, voice and sample lines (authored, or generated for strangers),
+plus a per-character `regard` (-3..3) that only events change. Not built: links between things, thin things made on
+mention, lazy catch-up, journal, extraction of statements from conversation.
 
 How the world represents people, objects, places, knowledge and change as play adds more. Nothing here is built.
 Grounded in D-002 (stories grow in play), D-011 (hidden rules), D-013 (people can be wrong or lie), D-014 (the world changes, lazily).

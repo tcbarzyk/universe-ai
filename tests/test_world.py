@@ -73,7 +73,7 @@ def test_take_drop_and_fixed_items(world):
     actions.take(world, cid, "horseshoe")
     actions.move(world, cid, "market")
     actions.drop(world, cid, "horseshoe")
-    assert world.state.items["horseshoe"] == "market"
+    assert world.state.things["horseshoe"].at == "market"
 
 
 def test_ambiguous_names_ask_instead_of_guessing():

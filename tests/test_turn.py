@@ -59,7 +59,7 @@ async def test_talk_to_absent_person_and_odd_actions_change_nothing(world):
     cid = actions.join(world, "Ada")
     before = world.state.model_dump()
     events = await run(world, cid, MockLLM().script(intent(("talk", "Piers"))), MockLLM(), text="hi")
-    assert "Piers isn't here" in events[0]["notice"] and world.state.extras == {}
+    assert "Piers isn't here" in events[0]["notice"] and world.state.improvised("person") == []
     await run(world, cid, MockLLM().script(intent(("other", "burn the bridge"))), MockLLM(), text="burn it")
     assert world.state.model_dump() == before
 
@@ -97,7 +97,7 @@ async def test_close_up_is_focused_remembered_and_fed_back(world):
     look = MockLLM().script(intent(("examine", "pole")), intent(("look", "pole")))
     await run(world, cid, look, narr, text="look at pole")
     await run(world, cid, look, narr, text="what colour is it?")
-    assert world.state.details["barrier"] == ["A notch is cut near the pivot.", "The paint is flaking."]
+    assert world.state.details("barrier") == ["A notch is cut near the pivot.", "The paint is flaking."]
     second = narr.calls[1]["messages"][0]["content"]
     assert "A notch is cut near the pivot." in second and "what colour is it?" in second
     assert "toll notice" not in second  # only the thing asked about, not the whole scene
@@ -106,7 +106,7 @@ async def test_close_up_is_focused_remembered_and_fed_back(world):
 async def test_the_place_itself_can_be_examined(world):
     cid = actions.join(world, "Ada")
     await run(world, cid, MockLLM().script(intent(("examine", "toll house"))), MockLLM(), text="the toll house?")
-    assert world.state.details["bridge"] == ["[mock reply]"]
+    assert world.state.details("bridge") == ["[mock reply]"]
 
 
 def found(name="forked branch", plausible=True) -> str:
@@ -128,11 +128,11 @@ async def test_implausible_or_valuable_things_are_not_conjured(world):
     cid = actions.join(world, "Ada")
     no = MockLLM().script(intent(("take", "crown")), found(plausible=False))
     events = await run(world, cid, no, MockLLM(), text="take a crown")
-    assert "notice" in events[0] and world.state.found == {}
+    assert "notice" in events[0] and world.state.improvised("item") == []
     # even if the model says yes, code refuses valuables
     greedy = MockLLM().script(intent(("take", "gold coin")), found("gold coin"))
     await run(world, cid, greedy, MockLLM(), text="take a gold coin")
-    assert world.state.found == {}
+    assert world.state.improvised("item") == []
 
 
 async def test_a_stone_does_not_mean_the_stone_well(world):
@@ -148,7 +148,7 @@ async def test_another_word_for_a_listed_thing_does_not_invent_a_new_one(world):
     same = json.dumps({"listed": "toll notice", "plausible": False, "name": "", "description": ""})
     await run(world, cid, MockLLM().script(intent(("take", "board")), same), MockLLM(), text="take board")
     assert [t.id for t in actions.observe(world, cid).carried] == ["notice"]
-    assert world.state.found == {}
+    assert world.state.improvised("item") == []
 
 
 def test_play_api(tmp_path):

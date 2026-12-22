@@ -9,7 +9,7 @@ from .llm import AnthropicClient, LLMClient, OllamaClient
 def make_client(spec: ModelSpec) -> LLMClient:
     if spec.provider == "ollama":
         kwargs = {"base_url": spec.base_url} if spec.base_url else {}
-        return OllamaClient(model=spec.model, think=spec.think, **kwargs)
+        return OllamaClient(model=spec.model, think=spec.think, temperature=spec.temperature, **kwargs)
     if spec.provider == "anthropic":
         kwargs = {"base_url": spec.base_url} if spec.base_url else {}
         return AnthropicClient(model=spec.model, **kwargs)  # key from ANTHROPIC_API_KEY

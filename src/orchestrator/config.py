@@ -21,6 +21,7 @@ class ModelSpec:
     price_out: float = 0.0
     base_url: str | None = None
     think: bool | None = None  # ollama only: False turns off thinking for reasoning models
+    temperature: float | None = None  # ollama only: higher = more varied wording; None = the model's default
 
 
 @dataclass

@@ -111,6 +111,7 @@ class OllamaClient:
     base_url: str = "http://127.0.0.1:11434"
     timeout: float = 600.0
     think: bool | None = None  # False disables thinking on reasoning models (e.g. qwen3)
+    temperature: float | None = None  # None = the model's own default
     transport: Any = None  # httpx transport override, for tests
 
     def _body(self, messages, system, max_tokens, stream, schema=None) -> dict[str, Any]:
@@ -119,6 +120,8 @@ class OllamaClient:
             "model": self.model, "messages": msgs, "stream": stream,
             "options": {"num_predict": max_tokens},
         }
+        if self.temperature is not None:
+            body["options"]["temperature"] = self.temperature
         if self.think is not None:
             body["think"] = self.think
         if schema is not None:

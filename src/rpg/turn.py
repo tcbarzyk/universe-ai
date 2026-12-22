@@ -21,10 +21,10 @@ FIND_SCHEMA = {
     "required": ["listed", "plausible", "name", "description"],
 }
 
-FIND = """A player in a late medieval world reaches for something by a name the game doesn't recognise.
+FIND = """A player in {setting} reaches for something by a name the game doesn't recognise.
 
 FIRST: are they referring to one of the LISTED things, using another word for it or naming a part of it \
-(for example "board" or "sign" for a posted notice)? If so, put its exact listed name in "listed" and set \
+(a shorter or different word, a synonym, or a part of it)? If so, put its exact listed name in "listed" and set \
 plausible to false. Otherwise leave "listed" empty.
 
 OTHERWISE decide whether an ordinary example of it would plausibly be lying around at this place, free for anyone, and
@@ -46,13 +46,18 @@ MEET_SCHEMA = {
     "type": "object",
     "properties": {"listed": {"type": "string"}, "plausible": {"type": "boolean"}, "name": {"type": "string"},
                    "description": {"type": "string"}, "want": {"type": "string"}, "private": {"type": "string"},
-                   "knows": {"type": "array", "items": {"type": "string"}}},
-    "required": ["listed", "plausible", "name", "description", "want", "private", "knows"],
+                   "knows": {"type": "array", "items": {"type": "string"}},
+                   "temperament": {"type": "string"}, "voice": {"type": "string"},
+                   "lines": {"type": "array", "items": {"type": "string"}}},
+    "required": ["listed", "plausible", "name", "description", "want", "private", "knows",
+                 "temperament", "voice", "lines"],
 }
 
-MEET = """A player wants to speak to someone in a late medieval market town.
+MEET = """A player wants to speak to someone in {setting}.
 
-FIRST: do they mean one of the LISTED people by another word? If so put that exact name in "listed".
+FIRST: did the player name one of the LISTED people, or a role that only that person has (such as {roles})? \
+A general word such as stallholder, woman, man, child, drover or stranger is NOT a listed person: leave \"listed\" empty. \
+If it is a listed person, put that exact name in \"listed\".
 OTHERWISE decide whether such a person could plausibly be among the crowd here. No nobles of high rank, \
 monsters or anyone who would not be there. If plausible, invent an ordinary individual.
 
@@ -63,17 +68,16 @@ Player wants to speak to: {target}
 
 Reply as JSON. name: a plain first name, or first name and trade byname (not one already listed). description: one \
 sentence of appearance and what they are doing. want: an everyday want. private: a small personal worry. \
-knows: two short things they know or believe, at least one touching a town trouble from their own life."""
-
-# Backstop: never swap one of these for an ordinary stand-in from the crowd.
-NEVER_IN_CROWDS = {"king", "queen", "prince", "princess", "emperor", "duke", "duchess", "lord", "dragon",
-                   "wizard", "god"}
+knows: two short things they know or believe, at least one touching a town trouble from their own life. \
+temperament: one sentence on how they carry themselves and treat strangers (be specific: gruff, nervous, \
+chatty, sly, tired, proud). voice: one sentence on how they talk (short, plain, everyday words, never poetic; habits), suited to their \
+trade and unlike the other people listed. lines: two short example lines in that voice."""
 
 KEEP_DETAILS = 8  # most recent close-up details per thing fed back to the model
 
 CLOSEUP = """You describe one thing up close in a text adventure, second person, present tense, 3 to 5 sentences.
 Answer what the player actually asked. Add new, specific, grounded sensory detail about THIS thing only: material, \
-wear, marks, smell, how it was made, what it suggests. Setting: late medieval, very little magic.
+wear, marks, smell, how it was made, what it suggests. {look}
 Rules: stay consistent with KNOWN details and do not repeat them back. Do not describe the rest of the scene. \
 Do not introduce any new person, creature or object that could be picked up or talked to. Nobody speaks. \
 The player has not moved or touched anything: describe only what can be perceived from where they stand (no touching, entering or wading). \
@@ -127,6 +131,12 @@ Strict rules:
 - No purple prose, no questions to the player, no list of options."""
 
 
+def _roles(world: World) -> str:
+    """Examples of role words, taken from the module's own people."""
+    words = [f'"the {p.aliases[0]}"' for p in world.module.people.values() if p.aliases][:2]
+    return " or ".join(words) or '"the keeper"'
+
+
 def _detailed(things) -> str:
     return "".join(f"\n  * {t.name}: {t.description}" for t in things) or " none"
 
@@ -151,7 +161,7 @@ async def find(world: World, cid: str, target: str, judge: LLMClient) -> str | N
     scene = actions.observe(world, cid)
     try:
         resp = await judge.complete(
-            FIND.format(place=scene.place, description=scene.description, target=target,
+            FIND.format(setting=world.module.setting.description, place=scene.place, description=scene.description, target=target,
                         listed=_detailed(scene.people + scene.items + scene.carried)),
             schema=FIND_SCHEMA, max_tokens=200)
         p = resp.parsed
@@ -213,18 +223,18 @@ async def meet(world: World, cid: str, target: str, judge: LLMClient) -> str:
     nobody = actions.ActionError(f"You don't see anyone like '{target}' here.")
     # "the miller" or "Piers" means that particular person, never a stand-in from the crowd
     elsewhere = []
-    for pid in world.state.people:
-        p_ = actions.person_of(world, pid)
-        elsewhere.append(actions.Thing(pid, p_.name, p_.description, tuple(p_.aliases)))
+    for pid, p_ in world.state.things.items():
+        if p_.kind == "person":
+            elsewhere.append(actions.Thing(pid, p_.name, p_.description, tuple(p_.aliases)))
     try:
         raise actions.ActionError(f"{actions.match(target, elsewhere, 'person').name} isn't here.")
     except actions.NotHere:
         pass
-    if target.lower().split()[-1:] and target.lower().split()[-1] in NEVER_IN_CROWDS:
+    if target.lower().split()[-1:] and target.lower().split()[-1] in world.module.setting.never_in_crowds:
         raise nobody
     try:
         resp = await judge.complete(
-            MEET.format(place=scene.place, crowd=scene.crowd, listed=_names(scene.people),
+            MEET.format(setting=world.module.setting.description, roles=_roles(world), place=scene.place, crowd=scene.crowd, listed=_names(scene.people),
                         threads=" ".join(world.module.threads) or "none", target=target),
             schema=MEET_SCHEMA, max_tokens=350)
         p = resp.parsed
@@ -240,6 +250,8 @@ async def meet(world: World, cid: str, target: str, judge: LLMClient) -> str:
             "name": str(p["name"]).strip()[:40], "description": str(p["description"]).strip()[:300],
             "want": str(p.get("want", ""))[:200], "private": str(p.get("private", ""))[:200],
             "knows": [str(k)[:200] for k in p.get("knows", [])][:3],
+            "temperament": str(p.get("temperament", ""))[:200], "voice": str(p.get("voice", ""))[:200],
+            "lines": [str(k)[:160] for k in p.get("lines", [])][:3],
             "aliases": [" ".join(words)]})  # so "the onion seller" finds them again
     except actions.ActionError:
         raise
@@ -266,9 +278,9 @@ async def perform(world: World, cid: str, steps: list[dict],
                 target = await reach_for(world, cid, target, judge)
                 got = actions.take(world, cid, target)
                 facts.append(f"You pick up the {got.name}. It is: {got.description}")
-                if got.id not in world.state.found:  # someone's property, not a pebble
+                if world.state.things[got.id].origin == "authored":  # someone's property, not a pebble
                     deed = f"{name} took the {got.name}."
-                    if actions.witness(world, cid, deed):
+                    if actions.witness(world, cid, deed, regard=-1):
                         deeds.append(deed)
             elif verb == "drop":
                 left = actions.drop(world, cid, target)
@@ -385,13 +397,13 @@ async def close_up(world: World, cid: str, target: str, asked: str,
     except actions.ActionError as e:
         yield {"notice": str(e)}
         return
-    known = [thing.description, *world.state.details.get(thing.id, [])[-KEEP_DETAILS:]]
+    known = [thing.description, *world.state.details(thing.id)[-KEEP_DETAILS:]]
     prompt = (f"PLAYER IS AT: {actions.observe(world, cid).place}\nTHING: {thing.name}\nKNOWN:\n" + "\n".join(f"- {k}" for k in known)
               + f"\n\nPLAYER ASKED: {asked or 'look closely at ' + thing.name}")
     said = ""
     try:
         async for chunk in narrator.stream([{"role": "user", "content": prompt}],
-                                           system=CLOSEUP, max_tokens=350):
+                                           system=CLOSEUP.format(look=world.module.setting.look), max_tokens=350):
             said += chunk
             yield {"t": chunk}
     except Exception as e:

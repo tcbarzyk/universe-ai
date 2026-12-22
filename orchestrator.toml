@@ -21,6 +21,12 @@ provider = "ollama"
 model = "qwen3:14b"
 think = false             # skip the slow hidden reasoning pass in chat
 
+[models.local_voice]      # same model, warmer sampling so townspeople don't all phrase things alike
+provider = "ollama"
+model = "qwen3:14b"
+think = false
+temperature = 0.9
+
 # --- Claude lanes (need API credits). Prices from the Claude docs, Dec 2026. ---
 # [models.haiku]
 # provider = "anthropic"
@@ -47,4 +53,4 @@ designer = ["local_big"]   # Control Room: design chat
 master = ["local_big"]     # Control Room: orchestration chat
 interpreter = ["local_big"]  # game: free text -> actions
 narrator = ["local_big"]     # game: describes what happened
-npc = ["local_big"]          # game: townspeople's voices
+npc = ["local_voice"]          # game: townspeople's voices
