@@ -84,7 +84,7 @@ Do not introduce any new person, creature or object that could be picked up or t
 The player has not moved or touched anything: describe only what can be perceived from where they stand (no touching, entering or wading). \
 Nothing happens or changes. If the player cannot tell something just by looking, say so."""
 
-VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "other"]
+VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "other"]
 
 SCHEMA = {
     "type": "object",
@@ -92,7 +92,8 @@ SCHEMA = {
         "type": "object",
         "properties": {"action": {"type": "string", "enum": VERBS},
                        "target": {"type": "string"}, "minutes": {"type": "integer"},
-                       "ability": {"type": "string"}, "skill": {"type": "string"}, "difficulty": {"type": "string"}},
+                       "ability": {"type": "string"}, "skill": {"type": "string"}, "difficulty": {"type": "string"},
+                       "danger": {"type": "string", "enum": ["none", "low", "high"]}},
         "required": ["action", "target"]}}},
     "required": ["actions"],
 }
@@ -109,7 +110,9 @@ Actions:
 If the player speaks without naming anyone, target the person they are talking with.
 - attempt: try something risky or uncertain that could fail or hurt, such as climbing, forcing, sneaking, lifting, \
 persuading under pressure (target = short summary; ability = one of: {abilities}; skill = one of: {skills}, or ""; \
-difficulty = one of: {difficulties}). Things that cannot fail are not attempts.
+difficulty = one of: {difficulties}; danger = what a failure could cost you physically: none, low (bruises, \
+scrapes), high (a fall, a blade, fire, drowning)). Things that cannot fail are not attempts.
+- treat: tend your own wounds (bandage, clean, set a limb)
 - other: anything else (target = short summary of the attempt)
 
 Use several actions only if the player clearly asked for several, in order. Do not add actions they did not ask for.
@@ -147,7 +150,8 @@ OUTCOME = {
 
 def roll_line(r: dict) -> str:
     skill = f" + {r['skill']} {r['skill_value']}" if r["skill"] else ""
-    return (f"Roll: {r['dice'][0]} + {r['dice'][1]} + {r['ability']} {r['ability_value']}{skill} = {r['total']} "
+    hurt = f" - {abs(r['modifier'])} wounds" if r.get("modifier", 0) < 0 else ""
+    return (f"Roll: {r['dice'][0]} + {r['dice'][1]} + {r['ability']} {r['ability_value']}{skill}{hurt} = {r['total']} "
             f"vs {r['target']} ({r['difficulty']}): {r['tier']}.")
 
 
@@ -320,6 +324,13 @@ async def perform(world: World, cid: str, steps: list[dict],
                 minutes = minutes if isinstance(minutes, int) and minutes > 0 else 60
                 actions.wait(world, cid, min(minutes, actions.MAX_WAIT))
                 facts.append(f"You wait. {minutes} minutes pass.")
+                if actions.rest(world, cid, min(minutes, actions.MAX_WAIT)):
+                    notices.append(f"Rested: you are now {actions.condition(world, cid)['name'].lower()}.")
+                    facts.append("The rest does you good.")
+            elif verb == "treat":
+                got, healed = actions.treat(world, cid)
+                notices.append(roll_line(got))
+                facts.append("You tend your wounds. " + ("They are easier for it." if healed else "It does little good."))
             elif verb == "look":
                 facts.append("You look around.")
             elif verb == "talk":
@@ -327,9 +338,13 @@ async def perform(world: World, cid: str, steps: list[dict],
                 break
             elif verb == "attempt" and world.module.rules.abilities:
                 got = actions.attempt(world, cid, target, str(step.get("ability") or ""),
-                                      str(step.get("skill") or ""), str(step.get("difficulty") or ""))
+                                      str(step.get("skill") or ""), str(step.get("difficulty") or ""),
+                                      str(step.get("danger") or "none"))
                 notices.append(roll_line(got))  # the numbers are shown for now (D-018)
-                facts.append(f"You attempt this: {target}. Result: {got['tier']}. {OUTCOME[got['tier']]}")
+                hurt = actions.harm(world, cid, got["harm"]) if got["harm"] else []
+                notices += hurt
+                facts.append(f"You attempt this: {target}. Result: {got['tier']}. {OUTCOME[got['tier']]}"
+                             + (f" You are hurt in the attempt: {hurt[0]}" if hurt else ""))
                 deed = f"{name} tried this: {target}."
                 if actions.witness(world, cid, deed):
                     deeds.append(deed)
@@ -349,6 +364,9 @@ async def play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator:
     """Yields {"notice"}, {"t"} narration chunks, and {"speaker"} followed by {"say"} chunks.
 
     `direct` (a panel click) skips the interpreter."""
+    if world.state.characters[cid].dead:
+        yield {"notice": f"{world.state.characters[cid].name} is dead. Begin again with a new character."}
+        return
     heard_before = {c.id for c in world.state.held(cid, "claim")}
     actions.catch_up(world)  # whatever fell due while time passed is worked out now, once
     if direct is not None:

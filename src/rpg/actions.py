@@ -185,12 +185,88 @@ def join(world: World, name: str, traits: list[str] | None = None) -> str:
     return cid
 
 
+def condition(world: World, cid: str) -> dict:
+    r, c = world.module.rules, world.state.characters[cid]
+    return {"wound": c.wound, "name": r.wounds[c.wound], "penalty": r.wound_penalties[c.wound], "dead": c.dead}
+
+
 def sheet(world: World, cid: str) -> dict:
     c = world.state.characters[cid]
-    return {**rules.sheet(world.module, c.traits), "rolls": [r for r in world.state.rolls if r["character"] == cid][-5:]}
+    return {**rules.sheet(world.module, c.traits), "condition": condition(world, cid),
+            "rolls": [r for r in world.state.rolls if r["character"] == cid][-5:]}
 
 
-def attempt(world: World, cid: str, what: str, ability: str, skill: str, difficulty: str) -> dict:
+def alive(world: World, cid: str) -> None:
+    if world.state.characters[cid].dead:
+        raise ActionError(f"{world.state.characters[cid].name} is dead. Begin again with a new character.")
+
+
+def _roll(world: World, cid: str, what: str, ability: str, skill: str, difficulty: str, minutes: int) -> dict:
+    alive(world, cid)
+    state = world.state
+    seed = f"{cid}:{state.minute}:{len(state.rolls)}:{what}"
+    result = rules.roll(world.module, state.characters[cid].traits, ability, skill, difficulty, seed,
+                        condition(world, cid)["penalty"])
+    result.update(what=" ".join(what.split())[:120], minutes=minutes)
+    world.commit(Event(type="attempted", character=cid, data=result))
+    return result
+
+
+def harm(world: World, cid: str, steps: int) -> list[str]:
+    """Hurt the character by up to `steps` levels. Returns the notices to show, including any warning."""
+    r, c = world.module.rules, world.state.characters[cid]
+    new, dead = rules.settle(c.wound, steps, len(r.wounds) - 1)
+    if new == c.wound and not dead:
+        return []
+    world.commit(Event(type="harmed", character=cid, data={"from": c.wound, "to": new, "dead": dead}))
+    if dead:
+        return [f"{c.name} dies."]
+    out = [f"You are now {r.wounds[new].lower()} ({r.wound_penalties[new]:+d} to rolls)."]
+    if new == len(r.wounds) - 2:
+        out.append("WARNING: you are badly hurt. One more serious injury will leave you dying.")
+    elif new == len(r.wounds) - 1:
+        out.append("WARNING: you are dying. Any further injury will kill you. Rest, or tend your wounds.")
+    return out
+
+
+def heal(world: World, cid: str, steps: int, treated: bool = False) -> bool:
+    r, c = world.module.rules, world.state.characters[cid]
+    new = max(0, c.wound - steps)
+    if c.dead or new == c.wound:
+        return False
+    world.commit(Event(type="healed", character=cid, data={"from": c.wound, "to": new, "treated": treated}))
+    return True
+
+
+def rest(world: World, cid: str, minutes: int) -> bool:
+    """Long rest mends wounds one level per `rest_minutes`, except that someone dying cannot just sleep it off."""
+    r, c = world.module.rules, world.state.characters[cid]
+    if c.dead or c.wound == 0 or c.wound >= len(r.wounds) - 1:
+        return False
+    return heal(world, cid, minutes // r.rest_minutes)
+
+
+def treat(world: World, cid: str) -> tuple[dict, bool]:
+    """Tend your own wounds: a Healing roll, harder the worse you are. Returns (roll, healed)."""
+    r, c = world.module.rules, world.state.characters[cid]
+    alive(world, cid)
+    if c.wound == 0:
+        raise ActionError("You have no wounds to tend.")
+    if world.state.minute - c.treated_at < r.rest_minutes:
+        raise ActionError("You have tended your wounds recently; give it time.")
+    levels = len(r.wounds) - 1
+    difficulty = "routine" if c.wound < levels - 1 else "hard" if c.wound == levels - 1 else "extreme"
+    ability = "Wits" if "Wits" in r.abilities else r.abilities[0]
+    result = _roll(world, cid, "tend your wounds", ability, "Healing" if "Healing" in r.skills else "", difficulty, 30)
+    steps = {"success": 1, "full success": 2}.get(result["tier"], 0)
+    healed = heal(world, cid, steps, treated=True) if steps else False
+    if not healed:  # a failed attempt still counts as having tried
+        world.commit(Event(type="healed", character=cid, data={"from": c.wound, "to": c.wound, "treated": True}))
+    return result, healed
+
+
+def attempt(world: World, cid: str, what: str, ability: str, skill: str, difficulty: str,
+            danger: str = "none") -> dict:
     """Try something risky. Validates the choices against the module's rules, rolls once, stores the result."""
     r = world.module.rules
     ability, skill, difficulty = ability.strip().title(), skill.strip().title(), difficulty.strip().lower()
@@ -200,11 +276,8 @@ def attempt(world: World, cid: str, what: str, ability: str, skill: str, difficu
         skill = ""  # an unknown skill just means untrained
     if difficulty not in r.difficulties:
         difficulty = "routine"
-    state = world.state
-    seed = f"{cid}:{state.minute}:{len(state.rolls)}:{what}"
-    result = rules.roll(world.module, state.characters[cid].traits, ability, skill, difficulty, seed)
-    result.update(what=" ".join(what.split())[:120], minutes=5)
-    world.commit(Event(type="attempted", character=cid, data=result))
+    result = _roll(world, cid, what, ability, skill, difficulty, 5)
+    result["harm"] = rules.harm_steps(danger.strip().lower(), result["tier"])
     return result
 
 

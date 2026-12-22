@@ -40,7 +40,9 @@ visible for now), D-019 (tower, then poachers). Each module may change any of th
 
 ## Build order
 1. Character sheet, traits, visible stats panel, resolution for risky actions. (step 1 built)
-2. Harm and wounds from failed risky actions.
+2. Harm and wounds from failed risky actions. (built: the interpreter judges danger none/low/high; failing a dangerous attempt
+   costs wound levels; a single mishap never jumps past Badly wounded; death needs harm while Dying; rest heals one level per
+   8 hours except from Dying; `treat` is a Healing roll, once per 8 hours; wound levels and penalties are module data)
 3. COMBAT: parked, undecided.
 4. The watchtower (dangers, finds, loot). Then the poachers.
 5. Character creation flow. Progression.

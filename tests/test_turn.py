@@ -229,6 +229,77 @@ async def test_unknown_ability_or_missing_rules_changes_nothing_wild(world):
     assert any("no ability" in e.get("notice", "") for e in events) and world.state.rolls == []
 
 
+def test_harm_never_jumps_past_the_warning_level_and_death_needs_a_second_blow():
+    from rpg import rules
+    last = 4  # Fine .. Dying
+    assert rules.settle(0, 2, last) == (2, False)
+    assert rules.settle(2, 2, last) == (3, False)  # would reach dying, stops at badly wounded
+    assert rules.settle(3, 1, last) == (4, False)  # warned, now dying
+    assert rules.settle(4, 1, last) == (4, True)  # only further harm while dying kills
+    assert rules.settle(1, 0, last) == (1, False)
+    assert [rules.harm_steps(d, t) for d, t in [("none", "bad failure"), ("low", "failure with a cost"),
+                                                 ("low", "bad failure"), ("high", "failure with a cost"),
+                                                 ("high", "bad failure")]] == [0, 0, 1, 1, 2]
+
+
+def force_roll(world, monkeypatch, tier_total):
+    """Make the dice give a chosen total, whatever the seed."""
+    from rpg import rules
+    real = rules.roll
+    def fixed(module, traits, ability, skill, difficulty, seed, modifier=0):
+        out = real(module, traits, ability, skill, difficulty, seed, modifier)
+        out["total"] = tier_total
+        out["tier"] = rules.tier(tier_total, out["target"])
+        return out
+    monkeypatch.setattr(rules, "roll", fixed)
+
+
+async def test_a_dangerous_failure_hurts_with_a_warning_then_penalises_rolls(world, monkeypatch):
+    cid = actions.join(world, "Ada")
+    force_roll(world, monkeypatch, 3)  # a bad failure against anything
+    risky = json.dumps({"actions": [{"action": "attempt", "target": "leap the gap", "ability": "Nimble",
+                                      "difficulty": "hard", "danger": "high"}]})
+    seen = []
+    for _ in range(3):
+        events = await run(world, cid, MockLLM().script(risky), MockLLM(), text="leap")
+        seen += [e["notice"] for e in events if "notice" in e]
+    c = actions.condition(world, cid)
+    assert c["name"] == "Dying" and not c["dead"]  # 2 steps (Wounded), then clamped at Badly, then Dying
+    assert sum("WARNING: you are badly hurt" in n for n in seen) == 1 and sum("WARNING: you are dying" in n for n in seen) == 1
+    again = await run(world, cid, MockLLM().script(risky), MockLLM(), text="leap again")  # ignored every warning
+    assert actions.condition(world, cid)["dead"] and any("dies" in e.get("notice", "") for e in again)
+    blocked = await run(world, cid, MockLLM().script(ATTEMPT), MockLLM(), text="anything")
+    assert "is dead" in blocked[0]["notice"]
+
+
+async def test_wounds_penalise_rolls_and_low_danger_failures_barely_hurt(world, monkeypatch):
+    cid = actions.join(world, "Ada")
+    world.commit(actions.Event(type="harmed", character=cid, data={"from": 0, "to": 2, "dead": False}))
+    r = actions.attempt(world, cid, "lift", "Might", "", "easy")
+    assert r["modifier"] == -1 and r["total"] == r["dice"][0] + r["dice"][1] + 2 - 1
+    force_roll(world, monkeypatch, 5)
+    low = actions.attempt(world, cid, "scramble", "Nimble", "", "hard", "low")
+    assert low["tier"] == "bad failure" and low["harm"] == 1
+    none = actions.attempt(world, cid, "scramble", "Nimble", "", "hard", "none")
+    assert none["harm"] == 0
+
+
+async def test_rest_and_tending_heal_but_dying_cannot_sleep_it_off(world, monkeypatch):
+    cid = actions.join(world, "Ada")
+    world.commit(actions.Event(type="harmed", character=cid, data={"from": 0, "to": 3, "dead": False}))
+    actions.wait(world, cid, 480)
+    assert actions.rest(world, cid, 480) and actions.condition(world, cid)["wound"] == 2
+    force_roll(world, monkeypatch, 14)
+    result, healed = actions.treat(world, cid)
+    assert healed and actions.condition(world, cid)["wound"] == 0  # full success mends two levels
+    with pytest.raises(actions.ActionError):
+        actions.treat(world, cid)  # nothing left to tend
+    world.commit(actions.Event(type="harmed", character=cid, data={"from": 0, "to": 4, "dead": False}))
+    assert not actions.rest(world, cid, 5000)  # dying: resting alone is not enough
+    with pytest.raises(actions.ActionError, match="recently"):
+        actions.treat(world, cid)  # tended a moment ago
+
+
 def test_play_api(tmp_path):
     cfg = Config.from_dict({"models": {"m": {"provider": "ollama", "model": "fake"}},
                             "roles": {"interpreter": ["m"], "narrator": ["m"], "npc": ["m"]}})

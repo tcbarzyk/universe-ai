@@ -56,6 +56,9 @@ class Rules(_Strict):
     base: int = 2  # every ability starts here
     max_traits: int = 2
     difficulties: dict[str, int] = {"easy": 6, "routine": 8, "hard": 10, "extreme": 12}
+    wounds: list[str] = ["Fine", "Scratched", "Wounded", "Badly wounded", "Dying"]  # last one is "dying", then death
+    wound_penalties: list[int] = [0, 0, -1, -2, -3]  # added to every roll at that level
+    rest_minutes: int = 480  # rest this long to recover one level; also the wait between tending attempts
 
 
 class Trait(_Strict):
@@ -114,6 +117,8 @@ class ModuleDef(_Strict):
         for iid, item in self.items.items():
             need(item.place, f"item {iid!r}")
 
+        if len(self.rules.wounds) != len(self.rules.wound_penalties) or len(self.rules.wounds) < 3:
+            raise ValueError("rules.wounds and rules.wound_penalties must match and have at least three levels")
         known = set(self.rules.abilities) | set(self.rules.skills)
         for tid, trait in self.traits.items():
             for name in trait.bonuses:

@@ -141,8 +141,9 @@ function list(id, things, buttons) {
 }
 function renderSheet(s) {
   const row = (o, hide0) => Object.entries(o).filter(([, v]) => !hide0 || v).map(([k, v]) => `${esc(k)} ${v}`).join(' · ');
-  const r = s.rolls.length ? s.rolls[s.rolls.length - 1] : null;
-  $('#sheet').innerHTML = `<div class="thing"><span>${row(s.abilities)}</span></div>`
+  const r = s.rolls.length ? s.rolls[s.rolls.length - 1] : null, c = s.condition;
+  $('#sheet').innerHTML = `<div class="thing"><span>${c.dead ? 'Dead' : esc(c.name)}${c.penalty ? ' (' + c.penalty + ' to rolls)' : ''}</span></div>`
+    + `<div class="thing"><span>${row(s.abilities)}</span></div>`
     + `<div class="thing"><span class="none">${row(s.skills, true) || 'No trained skills'}</span></div>`
     + s.traits.map(t => `<div class="thing"><span>${esc(t.name)}</span><em>${esc(t.description)}</em></div>`).join('')
     + (r ? `<div class="thing"><em>Last roll: ${r.dice[0]}+${r.dice[1]} + ${esc(r.ability)} ${r.ability_value}${r.skill ? ' + ' + esc(r.skill) + ' ' + r.skill_value : ''} = ${r.total} vs ${r.target} (${esc(r.difficulty)}): ${esc(r.tier)}</em></div>` : '');

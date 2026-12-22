@@ -19,6 +19,9 @@ class Character(BaseModel):
     name: str
     place: str
     talking_to: str | None = None  # person id of the current conversation
+    wound: int = 0  # index into the module's rules.wounds
+    dead: bool = False
+    treated_at: int = -10**9  # world minute of the last time wounds were tended
     traits: list[str] = []  # chosen at creation; abilities and skills are derived from these and the module's rules
     visited: list[str] = []  # places this character has been to (the first visit gets the full description)
 
@@ -148,6 +151,13 @@ def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "attempted":
         state.rolls.append({"character": cid, "minute": state.minute, **d})
         state.minute += d.get("minutes", 5)
+    elif event.type == "harmed":
+        state.characters[cid].wound = d["to"]
+        state.characters[cid].dead = d["dead"]
+    elif event.type == "healed":
+        state.characters[cid].wound = d["to"]
+        if d.get("treated"):
+            state.characters[cid].treated_at = state.minute
     elif event.type == "disclosed":
         state.loose_ends.append(LooseEnd(id=f"le{len(state.loose_ends) + 1}", person=d["person"], text=d["text"],
                                          source=cid, due=state.minute + d["delay"]))
