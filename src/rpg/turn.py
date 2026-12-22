@@ -10,7 +10,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, npc
+from . import actions, check, npc
 from .save import World
 
 MAX_STEPS = 4
@@ -273,6 +273,8 @@ async def perform(world: World, cid: str, steps: list[dict],
         verb, target = step["action"], str(step.get("target") or "")
         try:
             if verb == "move":
+                if actions.is_here(world, cid, target):
+                    continue  # "wait at the mill" while standing in it: not a trip
                 dest = actions.move(world, cid, target)
                 facts.append(f"You walk to {dest.name} ({dest.minutes} minutes).")
             elif verb == "take":
@@ -316,6 +318,8 @@ async def play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator:
     """Yields {"notice"}, {"t"} narration chunks, and {"speaker"} followed by {"say"} chunks.
 
     `direct` (a panel click) skips the interpreter."""
+    heard_before = {c.id for c in world.state.held(cid, "claim")}
+    actions.catch_up(world)  # whatever fell due while time passed is worked out now, once
     if direct is not None:
         steps = [direct] if direct.get("action") in VERBS else []
     else:
@@ -336,24 +340,35 @@ async def play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator:
         if step["action"] == "look" and str(step.get("target") or "").strip():
             step = {**step, "action": "examine"}
         if step["action"] == "examine":
+            said = ""
             async for ev in close_up(world, cid, str(step.get("target") or ""), text, narrator, interpreter):
+                said += ev.get("t", "")
                 yield ev
+            if said:
+                for note in await check.check_claims(world, cid, f"looked closely at {step.get('target')}: {said}", interpreter, heard_before):
+                    yield {"notice": note}
             return
 
     facts, notices, deeds, talk_to = await perform(world, cid, steps, interpreter)
     for n in notices:
         yield {"notice": n}
+    happened = (f"said: \"{text}\". " if text else "") + " ".join(facts)
     if facts:
         async for ev in narrate(world, cid, steps, facts, narrator):
             yield ev
     if talk_to:
         async for ev in npc.converse(world, cid, talk_to, text, speaker, interpreter):
+            happened += " " + ev.get("say", "")
             yield ev
+        happened = f"spoke with {world.state.things[talk_to].name}. {happened}"
     elif deeds:
         watchers = actions.observe(world, cid).people
         if watchers:  # one of those present may speak up
             async for ev in npc.react(world, cid, watchers[0].id, " ".join(deeds), speaker):
                 yield ev
+    if happened.strip():
+        for note in await check.check_claims(world, cid, happened, interpreter, heard_before):
+            yield {"notice": note}
 
 
 async def narrate(world: World, cid: str, steps: list[dict], facts: list[str],

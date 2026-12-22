@@ -115,12 +115,17 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
     if reply.strip():
         actions.speak(world, cid, pid, said, reply.strip())
         if judge is not None:
-            for text in await extract_claims(world, pid, said, reply, judge):
+            claims, told = await extract_claims(world, pid, said, reply, judge)
+            for text in claims:
                 actions.claim(world, cid, pid, text)
+            for text in told:
+                actions.disclose(world, cid, pid, text)
 
 
-CLAIMS_SCHEMA = {"type": "object", "properties": {"claims": {"type": "array", "items": {"type": "string"}}},
-                 "required": ["claims"]}
+CLAIMS_SCHEMA = {"type": "object",
+                 "properties": {"claims": {"type": "array", "items": {"type": "string"}},
+                                "told": {"type": "array", "items": {"type": "string"}}},
+                 "required": ["claims", "told"]}
 
 CLAIMS = """Below is what a person said in reply to someone. List up to {n} specific pieces of information the speaker \
 stated or implied that the listener could investigate or act on: facts, rumours, accusations, named places or people, \
@@ -130,20 +135,27 @@ is already common knowledge in town: {common}
 Combine points about the same thing into ONE sentence. Write each as one short third-person sentence beginning \
 with the speaker's name, such as "{name} says ...". If nothing qualifies, return an empty list.
 
+Also list, under "told", up to {n} specific pieces of new information that the LISTENER gave the speaker in what they \
+said (something they saw, did, know or accuse someone of). Write each as one short sentence about the listener, \
+for example "saw lantern light at the mill". Not questions, greetings or opinions. Empty if none.
+
 {name} was asked: {said}
 {name} replied: {reply}"""
 
 
-async def extract_claims(world: World, pid: str, said: str, reply: str, judge: LLMClient) -> list[str]:
-    """What the player has just been told that is worth remembering. Quietly returns nothing on any failure."""
+async def extract_claims(world: World, pid: str, said: str, reply: str,
+                         judge: LLMClient) -> tuple[list[str], list[str]]:
+    """(what the player was just told, what the player just told them). Quietly empty on any failure."""
     try:
         resp = await judge.complete(
-            CLAIMS.format(n=actions.MAX_CLAIMS_PER_REPLY, common=" ".join(world.module.threads) or "nothing", name=world.state.things[pid].name, said=said, reply=reply),
-            schema=CLAIMS_SCHEMA, max_tokens=200)
-        found = resp.parsed.get("claims", []) if isinstance(resp.parsed, dict) else []
-        return [c for c in found if isinstance(c, str)][:actions.MAX_CLAIMS_PER_REPLY]
+            CLAIMS.format(n=actions.MAX_CLAIMS_PER_REPLY, common=" ".join(world.module.threads) or "nothing",
+                          name=world.state.things[pid].name, said=said, reply=reply),
+            schema=CLAIMS_SCHEMA, max_tokens=250)
+        p = resp.parsed if isinstance(resp.parsed, dict) else {}
+        pick = lambda k: [c for c in p.get(k, []) if isinstance(c, str)][:actions.MAX_CLAIMS_PER_REPLY]
+        return pick("claims"), pick("told")
     except Exception:
-        return []
+        return [], []
 
 
 async def react(world: World, cid: str, pid: str, deed: str, model: LLMClient) -> AsyncIterator[dict]:

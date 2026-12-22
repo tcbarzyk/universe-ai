@@ -129,7 +129,7 @@ function list(id, things, buttons) {
     || '<span class="none">none</span>';
 }
 function renderJournal(entries) {
-  $('#journal').innerHTML = entries.map(e => `<div class="thing"><span>${esc(e.text)}</span><em>${e.status === 'claim' ? 'unverified' : esc(e.status)} · from ${esc(e.from)}, ${esc(e.when)}</em></div>`).join('')
+  $('#journal').innerHTML = entries.map(e => `<div class="thing"><span>${esc(e.text)}</span><em>${({claim:'unverified',true:'confirmed',partly:'partly true',disproved:'disproved'})[e.status] || esc(e.status)} · from ${esc(e.from)}, ${esc(e.when)}${e.note ? '. ' + esc(e.note) : ''}</em></div>`).join('')
     || '<span class="none">Nothing yet. Talk to people.</span>';
 }
 function renderScene(s) {

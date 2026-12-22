@@ -5,7 +5,14 @@
 Behaviour is unchanged and old saves replay into it. Personality built: each person has temperament, voice and sample lines (authored, or generated for strangers),
 plus a per-character `regard` (-3..3) that only events change. Links built: authored `[[links]]` between things (statements of kind `link`), and people may be off-stage (`place = ""`),
 real but not yet reachable (Rafe). Claims built: after each conversation a cheap pass extracts what the player was told
-into `claim` statements held by their character; shown in the play page's Journal as unverified. Not built: statuses
+into `claim` statements held by their character; shown in the play page's Journal as unverified. Catch-up built (first slice): what the player tells someone becomes a loose end (`LooseEnd`, due 2-12 hours later,
+at most 12 open); at the start of each turn `actions.catch_up` resolves any that fell due with a seeded roll
+(60% pass it on, to someone tied to the holder) and stores the outcome as an event. Only gossip so far; no schedules,
+no people moving, no big-trouble stages. Claim checking built (D-016): after a turn, unsettled claims heard before that turn which share a content word with
+what is happening go to a judge model with the established facts and the secrets of the people concerned; it may
+settle them as true / partly / disproved with one sentence of evidence, stored as a `verified` event plus a `fact`
+statement. Hearing a claim repeated never settles it. Not built: effects of a settled claim on people (a liar caught),
+where-to-look hints. Not built: statuses
 changing, where-to-look hints, merging near-duplicate claims, thin things created on mention. Still not built: links between things, thin things made on
 mention, lazy catch-up, journal, extraction of statements from conversation.
 

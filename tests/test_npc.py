@@ -228,6 +228,141 @@ async def test_bad_extraction_never_breaks_the_conversation(world):
     assert {"speaker": "Isa Tanner"} in events and actions.journal(world, cid) == []
 
 
+async def tell(world, cid, who, said, told):
+    reply = json.dumps({"claims": [], "told": told})
+    interp = MockLLM().script(intent(("talk", who)), reply)
+    voice = MockLLM().script("I'll think on that.")
+    [e async for e in play_turn(world, cid, interpreter=interp, narrator=MockLLM(), speaker=voice, text=said)]
+
+
+async def test_what_you_tell_someone_can_spread_once_it_falls_due(world):
+    cid = at_inn(world)
+    await tell(world, cid, "Isa", "I saw lantern light at the mill", ["Ada saw lantern light at the mill."])
+    end = world.state.loose_ends[0]
+    assert not end.resolved and end.due > world.state.minute
+    assert actions.catch_up(world) == []  # nothing is worked out before it is due
+    actions.wait(world, cid, 1000)
+    outcome = actions.catch_up(world)
+    assert [o[0] for o in outcome] == ["isa"] and world.state.loose_ends[0].resolved
+    assert actions.catch_up(world) == []  # only once
+    to = outcome[0][1]
+    if to:
+        assert any("Ada said: Ada saw lantern light" in b.text for b in world.state.held(to, "belief"))
+
+
+async def test_the_same_history_gives_the_same_outcome(tmp_path):
+    outcomes = []
+    for n in range(2):
+        w = World.create(tmp_path / f"{n}.world", load_module(PACK))
+        cid = at_inn(w)
+        await tell(w, cid, "Isa", "I saw lantern light", ["Ada saw lantern light at the mill."])
+        actions.wait(w, cid, 1000)
+        outcomes.append((w.state.loose_ends[0].due, actions.catch_up(w)))
+        w.close()
+    assert outcomes[0] == outcomes[1]
+    w = World.load(tmp_path / "0.world")  # and replaying the saved events rebuilds the same state
+    assert w.state.loose_ends[0].resolved
+    w.close()
+
+
+async def test_gossip_reaches_people_who_are_tied_and_can_be_overheard_in_talk(world):
+    cid = at_inn(world)
+    world.state.loose_ends.append(__import__("rpg.world", fromlist=["LooseEnd"]).LooseEnd(
+        id="le1", person="isa", text="Ada saw lantern light.", source=cid, due=0))
+    found = set()
+    for n in range(40):  # many different loose ends: with 60% pass-on, some must reach Wat or Piers
+        world.state.loose_ends[0].id, world.state.loose_ends[0].resolved = f"x{n}", False
+        found |= {to for _, to in actions.catch_up(world) if to}
+    assert found <= {"wat", "piers", "rafe"} and found  # only people Isa is tied to
+
+
+async def test_open_loose_ends_are_capped(world):
+    cid = at_inn(world)
+    for n in range(20):
+        actions.disclose(world, cid, "isa", f"Ada saw something odd number {n} at the mill.")
+    assert len([e for e in world.state.loose_ends if not e.resolved]) == actions.MAX_OPEN_ENDS
+
+
+def verdict(claim_id, v="true", evidence="You see sacks stacked high behind the scale.") -> str:
+    return json.dumps({"verdicts": [{"id": claim_id, "verdict": v, "evidence": evidence}]})
+
+
+def told_claim(world, cid, text="Piers says the miller sends a cart downriver at night."):
+    assert actions.claim(world, cid, "piers", text)
+    return actions.journal(world, cid)[0]["id"]
+
+
+async def test_a_claim_is_settled_when_the_player_sees_something_relevant(world):
+    from rpg import check
+    cid = actions.join(world, "Ada")
+    claim_id = told_claim(world, cid)
+    judge = MockLLM().script(verdict(claim_id))
+    for place in ("market", "priory", "mill"):
+        actions.move(world, cid, place)
+    notes = await check.check_claims(world, cid, "You walk to the mill and see the miller's cart.", judge)
+    assert notes and notes[0].startswith("Journal: Confirmed")
+    entry = actions.journal(world, cid)[0]
+    assert entry["status"] == "true" and "sacks" in entry["note"]
+    assert any(s.kind == "fact" and s.status == "true" for s in world.state.statements)  # now an established truth
+    assert "Piers says the miller" not in repr(await check.check_claims(world, cid, "the miller's cart", MockLLM()))
+    assert not actions.verify(world, cid, claim_id, "disproved", "You see nothing of the sort at all.")  # stays settled
+
+
+async def test_unrelated_moments_cost_no_model_call_and_unknown_changes_nothing(world):
+    from rpg import check
+    cid = actions.join(world, "Ada")
+    told_claim(world, cid, "Hawise says snares were found near Ashwell.")  # nothing like it on the bridge
+    judge = MockLLM()
+    assert [c.id for c in check.candidates(world, cid, "You wait.")] == []
+    assert await check.check_claims(world, cid, "You wait.", judge) == [] and judge.calls == []
+    claim_id = told_claim(world, cid)
+    for place in ("market", "priory", "mill"):
+        actions.move(world, cid, place)
+    vague = MockLLM().script(verdict(claim_id, "unknown", ""))
+    assert await check.check_claims(world, cid, "the miller's cart", vague) == []
+    assert actions.journal(world, cid)[0]["status"] == "claim"
+    assert await check.check_claims(world, cid, "the miller's cart", MockLLM().script("garbage")) == []
+
+
+async def test_the_judge_sees_the_secret_of_whoever_a_claim_is_about_by_role_or_name(world):
+    from rpg import check
+    cid = actions.join(world, "Ada")
+    told_claim(world, cid)  # "the miller", never "Aldous"
+    for place in ("market", "priory", "mill"):
+        actions.move(world, cid, place)
+    judge = MockLLM()
+    await check.check_claims(world, cid, "the miller's cart", judge)
+    assert "hoarding grain" in judge.calls[0]["prompt"] and "forged" not in judge.calls[0]["prompt"]
+
+
+async def test_what_you_were_just_told_is_never_its_own_proof(world):
+    cid = at_inn(world)
+    claims = json.dumps({"claims": ["Isa says the drovers dodge the toll by the woods paths."], "told": []})
+    judge_would_confirm = verdict("pc1-1", "true", "You hear Isa say it herself.")
+    interp = MockLLM().script(intent(("talk", "Isa")), claims, judge_would_confirm)
+    events = [e async for e in play_turn(world, cid, interpreter=interp, narrator=MockLLM(),
+                                         speaker=MockLLM().script("Drovers go round by the woods paths now."), text="any news?")]
+    assert not any("Journal:" in e.get("notice", "") for e in events)
+    assert actions.journal(world, cid)[0]["status"] == "claim"
+    assert len(interp.calls) == 2  # interpreter + extraction only: nothing was put to the judge
+
+
+async def test_checking_happens_during_play_and_replays(tmp_path):
+    path = tmp_path / "w.world"
+    w = World.create(path, load_module(PACK))
+    cid = actions.join(w, "Ada")
+    claim_id = told_claim(w, cid)
+    actions.move(w, cid, "market")
+    actions.move(w, cid, "priory")
+    interp = MockLLM().script(intent(("move", "mill")), verdict(claim_id, "disproved", "The cart in the yard is empty and rotting."))
+    events = [e async for e in play_turn(w, cid, interpreter=interp, narrator=MockLLM(), speaker=MockLLM(), text="go to the mill")]
+    assert any("Disproved" in e.get("notice", "") for e in events)
+    w.close()
+    w = World.load(path)
+    assert actions.journal(w, cid)[0]["status"] == "disproved"
+    w.close()
+
+
 async def test_authored_people_get_their_knowledge(world):
     cid = at_inn(world)
     assert "Wat drinks more" in npc.persona(world, cid, "isa")

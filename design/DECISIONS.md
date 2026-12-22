@@ -103,3 +103,10 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Decision:** The player gets a journal of things of interest: what they have heard or noticed, who said it, whether it is unverified, confirmed or disproved, and where they might look next. It stays simple and does not make the UI heavy.
 - **Why:** Gives the player guidance on where to investigate and explore without forcing a path.
 - **Alternatives:** No journal, relying on the player remembering; a full quest log.
+
+## D-016: Claims are checked by the game picking an outcome
+- **Status:** accepted
+- **Date:** 2026-12-22
+- **Decision:** A claim the player has heard can be confirmed, partly true or disproved when the player does something that could settle it. Where nothing is authored, the game chooses the outcome at that moment, leaning on what is already established about the people involved, and the result is then fixed. Some invention is accepted as part of the experience.
+- **Why:** Gives the player real leads to investigate while keeping rumours open to being exaggerated, wrong or lies, without authoring every rumour.
+- **Alternatives:** Only authored claims can be checked, leaving other rumours permanently unverifiable.

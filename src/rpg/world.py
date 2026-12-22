@@ -49,14 +49,28 @@ class Statement(BaseModel):
     status: str = "claim"  # "true" | "claim" | "disproved"
     source: str = ""  # who told them, or the character who did it
     minute: int = 0
+    id: str = ""  # claims only: stable handle for the journal
+    note: str = ""  # claims only: what the player found when it was checked
     said: str = ""  # for a spoken exchange: what the character said...
     reply: str = ""  # ...and what the person answered
+
+
+class LooseEnd(BaseModel):
+    """Something set in motion that will be worked out once, when it falls due and someone is looking."""
+
+    id: str
+    person: str  # who holds it
+    text: str  # what they now know
+    source: str  # the character who told them
+    due: int  # world minute
+    resolved: bool = False
 
 
 class WorldState(BaseModel):
     minute: int  # one forward clock per world
     things: dict[str, Entity] = {}  # every person and object, by id
     statements: list[Statement] = []  # all knowledge and memory
+    loose_ends: list[LooseEnd] = []
     regard: dict[str, int] = {}  # "person|character" -> -3 (hostile) .. 3 (devoted); changed only by events
     characters: dict[str, Character] = {}  # one world, many characters
 
@@ -125,9 +139,25 @@ def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             kind="memory", holder=d["person"], source=cid, status="true", minute=state.minute,
             said=d["said"], reply=d["reply"],
             text=f"{state.characters[cid].name} said (or did): {d['said']} -- you answered: {d['reply']}"))
+    elif event.type == "disclosed":
+        state.loose_ends.append(LooseEnd(id=f"le{len(state.loose_ends) + 1}", person=d["person"], text=d["text"],
+                                         source=cid, due=state.minute + d["delay"]))
+    elif event.type == "gossiped":
+        end = next(e for e in state.loose_ends if e.id == d["end"])
+        end.resolved = True
+        if d["to"]:
+            state.statements.append(Statement(
+                kind="belief", holder=d["to"], about=[end.person], source=end.person, status="claim",
+                minute=state.minute, text=d["text"]))
     elif event.type == "claimed":
         state.statements.append(Statement(kind="claim", text=d["text"], holder=cid, about=[d["person"]],
-                                          source=d["person"], status="claim", minute=state.minute))
+                                          source=d["person"], status="claim", minute=state.minute,
+                                          id=f"{cid}-{len(state.held(cid, 'claim')) + 1}"))
+    elif event.type == "verified":
+        claim = next(s for s in state.statements if s.kind == "claim" and s.holder == cid and s.id == d["claim"])
+        claim.status, claim.note = d["verdict"], d["evidence"]
+        state.statements.append(Statement(kind="fact", text=d["evidence"], holder="world", about=claim.about,
+                                          status=d["verdict"], source=claim.id, minute=state.minute))
     elif event.type == "regarded":
         key = f"{d['person']}|{cid}"
         state.regard[key] = max(-3, min(3, state.regard.get(key, 0) + d["delta"]))

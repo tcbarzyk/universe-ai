@@ -18,6 +18,36 @@ a = "hawise"
 b = "rafe"
 text = "Old Hawise bound up Rafe Tanner's hurt hand in the woods last winter."
 
+[[links]]
+a = "margery"
+b = "aldous"
+text = "Margery Cole, the reeve, collects dues from Aldous Fenn's mill and thinks he underpays."
+
+[[links]]
+a = "benet"
+b = "aldous"
+text = "Prior Benet and Aldous Fenn are on opposite sides of the quarrel over the mill land."
+
+[[links]]
+a = "rooke"
+b = "margery"
+text = "Sergeant Rooke has asked Margery Cole for the company's back pay and been put off."
+
+[[links]]
+a = "isa"
+b = "wat"
+text = "Wat drinks at Isa Tanner's inn more than he can afford."
+
+[[links]]
+a = "isa"
+b = "piers"
+text = "Piers sleeps in the Kettle's loft when he can pay, and Isa Tanner lets him."
+
+[[links]]
+a = "hawise"
+b = "benet"
+text = "Old Hawise and Prior Benet quarrel over whose cures work."
+
 [setting]
 description = "a late medieval, low-magic market town"
 speech = "Speak as an ordinary medieval working person would: short, concrete, everyday words, like someone busy with real work. No poetry, no similes or metaphors, no flattery, no grand phrases, no \"Ah,\" openers. Plain and a little blunt is right."

@@ -151,6 +151,14 @@ async def test_another_word_for_a_listed_thing_does_not_invent_a_new_one(world):
     assert world.state.improvised("item") == []
 
 
+async def test_moving_to_where_you_already_are_is_ignored(world):
+    cid = actions.join(world, "Ada")
+    model = MockLLM().script(json.dumps({"actions": [{"action": "move", "target": "the bridge"},
+                                                     {"action": "wait", "target": "", "minutes": 30}]}))
+    events = await run(world, cid, model, MockLLM(), text="wait at the bridge for half an hour")
+    assert not any("notice" in e for e in events) and world.state.minute == 480 + 30
+
+
 def test_play_api(tmp_path):
     cfg = Config.from_dict({"models": {"m": {"provider": "ollama", "model": "fake"}},
                             "roles": {"interpreter": ["m"], "narrator": ["m"], "npc": ["m"]}})

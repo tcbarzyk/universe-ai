@@ -7,6 +7,7 @@ narrator describes the resulting `Scene`. Neither one edits state directly.
 
 from __future__ import annotations
 
+import random
 import re
 from dataclasses import dataclass
 
@@ -16,6 +17,9 @@ from .world import CARRIED, Event, clock_text
 
 MAX_WAIT = 24 * 60
 MAX_CLAIMS_PER_REPLY = 2
+VERDICTS = ('true', 'partly', 'disproved')
+MAX_OPEN_ENDS = 12  # loose ends open per world; beyond this, new ones are dropped
+PASS_ON_CHANCE = 0.6
 MAX_STRANGERS = 4  # people met out of one place's crowd
 MAX_LOOSE_FINDS = 8  # found things left lying in one place
 
@@ -191,6 +195,13 @@ def drop(world: World, cid: str, what: str) -> Thing:
     return thing
 
 
+def is_here(world: World, cid: str, name: str) -> bool:
+    """Does `name` refer to the place the character is standing in?"""
+    s = observe(world, cid)
+    place = world.module.places[s.place_id]
+    return norm(name).removeprefix("the ") in (norm(s.place_id), norm(s.place), *map(norm, place.aliases), "here")
+
+
 def examine(world: World, cid: str, what: str) -> Thing:
     s = observe(world, cid)
     place = Thing(s.place_id, s.place, s.description)  # the place itself can be looked at
@@ -244,5 +255,43 @@ def claim(world: World, cid: str, person: str, text: str) -> bool:
 def journal(world: World, cid: str) -> list[dict]:
     """What this character has been told, newest first. Never the truth, only what they heard."""
     s = world.state
-    return [{"text": c.text, "from": s.things[c.source].name, "when": clock_text(c.minute), "status": c.status}
-            for c in reversed(s.held(cid, "claim"))]
+    return [{"id": c.id, "text": c.text, "from": s.things[c.source].name, "when": clock_text(c.minute),
+             "status": c.status, "note": c.note} for c in reversed(s.held(cid, "claim"))]
+
+
+def verify(world: World, cid: str, claim_id: str, verdict: str, evidence: str) -> bool:
+    """Settle a claim the character has heard. Settled claims stay settled."""
+    claim = next((c for c in world.state.held(cid, "claim") if c.id == claim_id), None)
+    evidence = " ".join(evidence.split())[:240]
+    if claim is None or claim.status != "claim" or verdict not in VERDICTS or len(evidence) < 8:
+        return False
+    world.commit(Event(type="verified", character=cid, data={"claim": claim_id, "verdict": verdict,
+                                                              "evidence": evidence}))
+    return True
+
+
+def disclose(world: World, cid: str, person: str, text: str) -> bool:
+    """The character told someone something. It may spread; that is worked out later, once."""
+    text = " ".join(text.split())[:200]
+    open_ends = [e for e in world.state.loose_ends if not e.resolved]
+    if len(text) < 12 or len(open_ends) >= MAX_OPEN_ENDS or any(
+            e.person == person and norm(e.text) == norm(text) for e in world.state.loose_ends):
+        return False
+    delay = random.Random(f"{len(world.state.loose_ends)}:{person}:{text}").randint(120, 720)
+    world.commit(Event(type="disclosed", character=cid, data={"person": person, "text": text, "delay": delay}))
+    return True
+
+
+def catch_up(world: World) -> list[tuple[str, str | None]]:
+    """Work out every loose end that has fallen due. Returns (holder, recipient or None) for each."""
+    s, out = world.state, []
+    for end in [e for e in s.loose_ends if not e.resolved and e.due <= s.minute]:
+        rng = random.Random(f"{end.id}:{end.person}:{end.due}")  # same history, same outcome
+        candidates = sorted({o for t in s.statements if t.kind == "link" and end.person in t.about
+                             for o in t.about if o != end.person and s.things[o].kind == "person"})
+        to = rng.choice(candidates) if candidates and rng.random() < PASS_ON_CHANCE else None
+        teller = s.characters[end.source].name
+        text = f"{s.things[end.person].name} told you that {teller} said: {end.text}" if to else ""
+        world.commit(Event(type="gossiped", character=end.source, data={"end": end.id, "to": to, "text": text}))
+        out.append((end.person, to))
+    return out
