@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import heapq
 
+from orchestrator.llm import LLMClient
+
 from . import actions, rules
 from .save import World
 from .world import Event
@@ -184,6 +186,53 @@ def detain(world: World, cid: str, by: str) -> str:
     actions.remember(world, cid, by, f"You locked {s.characters[cid].name} up until morning.")
     return (f"{s.things[by].name} takes you by the arm. You are shut in {world.module.places[lockup].name} "
             f"until morning. You can wait it out, or try to break out.")
+
+
+ARMS = {"type": "object", "properties": {"weapons": {"type": "array", "items": {"type": "string"}}},
+        "required": ["weapons"]}
+ARMS_JUDGE = """A prisoner is being searched. Which of these would be taken from them as a weapon? Only things made or
+plainly fit for hurting people. Things: {things}
+Reply as JSON: {{"weapons": ["<name>"]}}"""
+
+
+async def disarm(world: World, cid: str, judge: LLMClient) -> str:
+    """Whoever locked you up takes your weapons and keeps them."""
+    s = world.state
+    by = s.locked_by.get(cid)
+    if cid not in s.held_until or not by:
+        return ""
+    carried = actions.observe(world, cid).carried
+    flagged = [t for t in carried if getattr(world.module.items.get(t.id), "weapon", False)]
+    unsure = [t for t in carried if t.id not in world.module.items]
+    if unsure:
+        try:
+            resp = await judge.complete(ARMS_JUDGE.format(things=", ".join(t.name for t in unsure)),
+                                        schema=ARMS, max_tokens=80)
+            named = {actions.norm(str(x)) for x in resp.parsed.get("weapons", [])}
+        except Exception:
+            named = set()
+        flagged += [t for t in unsure if actions.norm(t.name) in named]
+    if not flagged:
+        return ""
+    victims = sorted({g["who"] for g in s.grudges if g["by"] == cid})
+    world.commit(Event(type="confiscated", character=cid,
+                       data={"by": by, "items": [t.id for t in flagged], "victims": victims}))
+    what = ", ".join(t.name for t in flagged)
+    actions.remember(world, cid, by, f"You took the {what} off {s.characters[cid].name} and are keeping it.")
+    return f"{s.things[by].name} searches you and keeps your {what}."
+
+
+def reclaim(world: World, cid: str) -> str:
+    """Asked for them back: yes, once nobody who was wronged still turns you away."""
+    s = world.state
+    held = s.seized[cid]
+    keeper = s.things[held["by"]].name
+    sore = [s.things[p].name for p in held["victims"] if actions.barred(world, cid, p)]
+    if sore:
+        return f"{keeper} will not hand them back while {' and '.join(sore)} {'holds' if len(sore) == 1 else 'hold'} it against you."
+    names = ", ".join(s.things[i].name for i in held["items"] if s.things[i].at == held["by"])
+    world.commit(Event(type="reclaimed", character=cid, data={"by": held["by"]}))
+    return f"{keeper} gives you back your {names}." if names else f"{keeper} no longer has them."
 
 
 def plead(world: World, cid: str, who: str) -> tuple[dict, bool]:

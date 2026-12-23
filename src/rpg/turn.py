@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, check, deeds as wrongs, npc, sway
+from . import actions, agency, check, deeds as wrongs, needs, npc, sway
 from .resolve import _detailed, _names, find
 from .save import World
 from .verbs import perform
@@ -330,6 +330,8 @@ async def deeds_of_others(world: World, cid: str, speaker: LLMClient,
     """People carry out what they decided on. Seen and heard only by someone who is there."""
     here = world.state.characters[cid].place
     wrongs.lost_things(world)
+    for line in needs.expose(world, cid):
+        yield {"notice": line}
     if agency.release(world, cid):
         yield {"notice": "Morning comes. You are let out."}
     for done in agency.run_against_you(world):
@@ -399,6 +401,8 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
         else:
             world.commit(actions.Event(type="warned", character=cid, data={}))
             yield {"notice": f"{world.state.things[demand['by']].name} will not ask again."}
+    if line := await agency.disarm(world, cid, kwargs["interpreter"]):
+        yield {"notice": line}
     lingering = []  # set when a turn was spent on the scene itself
     if running and world.state.characters[cid].place == place:
         lingering = [e for e in world.history()[happened:] if e.type != "waited"]
@@ -420,6 +424,10 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
             yield event
     async for event in deeds_of_others(world, cid, kwargs["speaker"], kwargs.get("teller")):
         yield event
+    for line in needs.come_about(world, cid):
+        yield {"notice": line}
+    for line in needs.notice(world, cid):
+        yield {"notice": line}
     for line in _departures(world, cid):  # anyone who has just arrived and been sent on again
         yield line
     if ending := actions.end_due(world):

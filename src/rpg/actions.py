@@ -17,6 +17,7 @@ from .module import Person
 from .save import World
 from .world import CARRIED, Event, clock_text
 
+BARRED = 2  # a grudge this heavy and they will not have you, or deal with you
 MAX_WAIT = 14 * 24 * 60
 MAX_CLAIMS_PER_REPLY = 2
 VERDICTS = ('true', 'partly', 'disproved')
@@ -48,6 +49,7 @@ class Exit(Thing):
     via: tuple[str, ...] = ()  # names of the places passed through on a longer trip
     mishaps: tuple = ()  # hazards faced on the way: (hazard text, roll, notices)
     stopped: bool = False  # the character died on the way and never arrived
+    door: str = ""  # why they got no further than the doorstep
 
 
 @dataclass
@@ -108,7 +110,7 @@ def map_view(world: World, cid: str) -> dict:
 def route(world: World, cid: str, goal: str) -> tuple[int, list[str]]:
     """Quickest way from where the character is to `goal`, walking only through places they know."""
     m, start = world.module, world.state.characters[cid].place
-    seen = known_places(world, cid) | {start, goal}
+    seen = known_places(world, cid) | {start, goal, *m.exits(start)}
     best, queue = {start: (0, [])}, [(0, start, [])]
     while queue:
         cost, here, via = heapq.heappop(queue)
@@ -122,6 +124,15 @@ def route(world: World, cid: str, goal: str) -> tuple[int, list[str]]:
 
 
 def observe(world: World, cid: str) -> Scene:
+    scene = _observe(world, cid)
+    if keeper := doorkeeper(world, cid):  # only the doorway, and whoever fills it
+        name = world.state.things[keeper].name
+        scene = replace(scene, items=[], people=[p for p in scene.people if p.id == keeper], crowd="",
+                        description=f"You are on the doorstep of {scene.place}. {name} stands in the doorway.")
+    return scene
+
+
+def _observe(world: World, cid: str) -> Scene:
     m, s = world.module, world.state
     here = s.characters[cid].place
 
@@ -150,7 +161,7 @@ def observe(world: World, cid: str) -> Scene:
         busy=[p.id for p in things("person", here) if (b := current_block(world, p.id)) and b.state != "free"],
         offers=[{"person": p.name, "item": s.things[o.item].name, "price": _price(world, o)}
                 for p in things("person", here) for o in open_offers(world, p.id)
-                if s.regard_of(p.id, cid) > -2 and s.standing.get(cid, 0) < 8],
+                if not barred(world, cid, p.id)],
         crowd=m.places[here].crowd,
         map=map_view(world, cid),
     )
@@ -313,9 +324,11 @@ def move(world: World, cid: str, where: str) -> Exit:
     if cid in world.state.held_until:
         raise ActionError("You are shut in. You can wait to be let out, or try to break out.")
     keeper = world.module.places[dest.id].keeper
-    if keeper and world.state.things[keeper].at == dest.id and (
-            world.state.regard_of(keeper, cid) <= -2 or world.state.standing.get(cid, 0) >= 8):
-        raise ActionError(f"{world.state.things[keeper].name} will not have you in {world.module.places[dest.id].name}.")
+    door = ""
+    if keeper and world.state.things[keeper].at == dest.id and (why := barred(world, cid, keeper)):
+        who = world.state.things[keeper].name
+        door = (f"{who} comes to the door and will not let you into {world.module.places[dest.id].name}: "
+                f"{why.replace('them', who)}. You can still speak to them, or hand something over, from the doorstep.")
     partner = world.state.characters[cid].talking_to
     if partner and world.state.things[partner].at == world.state.characters[cid].place:
         remember(world, cid, partner, f"{world.state.characters[cid].name} ended your talk by walking away.")
@@ -326,9 +339,20 @@ def move(world: World, cid: str, where: str) -> Exit:
     if any(n.endswith("dies.") for _, _, notes in mishaps for n in notes):
         dest.stopped = True  # they never get there
         return dest
-    world.commit(Event(type="moved", character=cid,
-                       data={"to": dest.id, "minutes": dest.minutes, "via": via, "crossed": crossed}))
+    world.commit(Event(type="moved", character=cid, data={"to": dest.id, "minutes": dest.minutes, "via": via,
+                                                          "crossed": crossed, "door": bool(door)}))
+    dest.door = door
     return dest
+
+
+def doorkeeper(world: World, cid: str) -> str:
+    """Who is holding you on their doorstep, if anyone."""
+    here = world.state.characters[cid].place
+    keeper = world.module.places[here].keeper
+    if world.state.doors.get(cid) == here and keeper and world.state.things[keeper].at == here \
+            and barred(world, cid, keeper):
+        return keeper
+    return ""
 
 
 def _hazards(world: World, cid: str, route: list[str]) -> tuple[list[str], list[tuple]]:
@@ -458,7 +482,7 @@ def trade(world: World, cid: str, what: str) -> tuple[Thing, str, str]:
     if not options:
         raise ActionError("Nobody here has anything to trade.")
     willing = [(p, o) for p, o in options
-               if world.state.regard_of(p, cid) > -2 and world.state.standing.get(cid, 0) < 8]
+               if not barred(world, cid, p)]
     if not willing:
         raise ActionError(f"{world.state.things[options[0][0]].name} will not deal with you.")
     options = willing
@@ -531,6 +555,14 @@ def witness(world: World, cid: str, deed: str, regard: int = 0) -> list[str]:
         if regard:
             world.commit(Event(type="regarded", character=cid, data={"person": pid, "delta": regard}))
     return seen_by
+
+
+def barred(world: World, cid: str, pid: str) -> str:
+    """Why this person will have nothing to do with you, or ""."""
+    against = [g for g in world.state.grudges if g["who"] == pid and g["by"] == cid]
+    if sum(g["weight"] for g in against) >= BARRED:
+        return f"you {max(against, key=lambda g: g['weight'])['what']}"
+    return "of what the whole town says about you" if world.state.standing.get(cid, 0) >= 8 else ""
 
 
 def regard_label(n: int) -> str:
@@ -842,6 +874,13 @@ def leads(world: World, cid: str) -> list[dict]:
             lead["seen"].add(key)
             lead["notes"].append({"id": claim.id, "text": claim.text, "from": speaker.name,
                                   "when": clock_text(claim.minute), "status": claim.status, "note": claim.note})
+    for nid, at in s.noted.items():
+        need = m.needs[nid]
+        done = nid in s.needs_met
+        leads[f"need:{nid}"] = {"id": need.who, "name": s.things[need.who].name, "kind": "trouble", "go": "",
+                                "seen": set(), "notes": [{"id": nid, "text": need.title, "from": "", "when": "",
+                                                          "status": "true" if done else "claim",
+                                                          "note": "settled" if done else ""}]}
     out = []
     for lead in leads.values():
         lead.pop("seen")

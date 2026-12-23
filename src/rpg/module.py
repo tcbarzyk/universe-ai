@@ -150,6 +150,28 @@ class Move(_Strict):
     news: str  # what everyone knows afterwards
 
 
+class Phase(_Strict):
+    """How an unfilled need looks and sounds from a given day on."""
+
+    day: int = Field(ge=0)
+    seen: str
+    heard: str = ""  # what troubles them, in their own terms; kept from the last phase that says
+
+
+class Need(_Strict):
+    """A real lack. It names what would settle it, not what anyone must do."""
+
+    who: str
+    title: str
+    gift: str = ""  # handing them this item, or part of it, fills it
+    stake: dict[str, str] = {}  # or this coming to be so
+    matters: dict[str, bool] = {}  # or their believing one of these; False marks a comforting untruth
+    deny: str = ""  # who would know it for one
+    phases: list[Phase] = Field(min_length=1)
+    reward: list[str] = []
+    thanks: str = ""
+
+
 class Ending(_Strict):
     title: str
     when: dict[str, str] = {}  # stake id -> state; all must hold
@@ -206,6 +228,7 @@ class Item(_Strict):
     owner: str = ""  # person whose it is; taking or breaking it wrongs them
     breakable: bool | None = None  # None: judged once, when someone tries
     portion: str = ""  # what a takeable part of it is called
+    weapon: bool = False  # taken off you if you are locked up
 
 
 class Rules(_Strict):
@@ -271,6 +294,7 @@ class ModuleDef(_Strict):
     lockup: str = ""  # where the seized are shut
     matters: dict[str, str] = {}  # id -> a fact that would move people, in plain words
     moves: dict[str, Move] = {}
+    needs: dict[str, Need] = {}
 
     @model_validator(mode="after")
     def _stakes_make_sense(self) -> "ModuleDef":
@@ -305,6 +329,13 @@ class ModuleDef(_Strict):
         for what, who in named:
             if who and who not in self.people:
                 raise ValueError(f"{what} is an unknown person {who!r}")
+        for k, need in self.needs.items():
+            unknown = [x for x in (need.who, need.deny) if x and x not in self.people]
+            unknown += [x for x in [need.gift, *need.reward] if x and x not in self.items]
+            unknown += [x for x in need.matters if x not in self.matters]
+            unknown += [f"{s}={v}" for s, v in need.stake.items() if v not in states.get(s, ())]
+            if unknown:
+                raise ValueError(f"need {k!r} names unknown things: {unknown}")
         conditions = [(f"move {k!r}", mv.when) for k, mv in self.moves.items()]
         conditions += [(f"happening {k!r}", h.when) for k, h in self.happenings.items()]
         conditions += [(f"a stage of {k!r}", s.when) for k, h in self.happenings.items() for s in h.stages]

@@ -267,7 +267,7 @@ background = "Born in Hollin Ford, a carter's daughter who learned her letters f
 temperament = "Brisk, guarded and short of patience; treats strangers as one more demand on her time."
 voice = "Clipped, formal and numbers-minded; answers questions with questions about who is asking and why."
 lines = ["I haven't time for gossip. State your business.", "That is a matter for the ledger, not for the market."]
-knows = ["The toll was doubled on the lord's order to pay for bridge repairs that haven't started.", "You believe the soldiers will move on if they are ignored.", "Prior Benet has asked twice to see the hall's old land rolls."]
+knows = ["Rafe Tanner, Isa's brother, left two winters ago. There is talk he poaches in Ashwell, but nothing you could write down.", "The toll was doubled on the lord's order to pay for bridge repairs that haven't started.", "You believe the soldiers will move on if they are ignored.", "Prior Benet has asked twice to see the hall's old land rolls."]
 aliases = ["reeve"]
 name = "Margery Cole"
 place = "hall"
@@ -292,7 +292,7 @@ background = "Born here and took over the mill from his father, who held it by t
 temperament = "Careful and slow to warm; smiling and agreeable on the surface, always watching what people look at."
 voice = "Unhurried and homely, full of farming talk; never answers a question about grain directly."
 lines = ["Poor year, poor year. Nobody's loft is full, mine least of all.", "Why do you ask after my sacks?"]
-knows = ["The harvest was poor and you tell everyone your loft is nearly bare.", "You think the priory wants your mill out of pure greed.", "Poachers in Ashwell have been taking the lord's deer and someone should hang for it."]
+knows = ["Isa's brother Rafe went off to the woods, people say. The old herb woman out there sees more of those lads than anyone.", "The harvest was poor and you tell everyone your loft is nearly bare.", "You think the priory wants your mill out of pure greed.", "Poachers in Ashwell have been taking the lord's deer and someone should hang for it."]
 aliases = ["miller"]
 name = "Aldous Fenn"
 place = "mill"
@@ -310,6 +310,7 @@ You came nine years ago from the mother house at Stowe. You have read this prior
 - The miller's carts have been heavier than a poor harvest would explain.
 - The old priory rolls are in your charge. There is one for the year the Watchman failed.
 - Old Hawise's cures have outdone your infirmary more than once, and it troubles you.
+- Isa's brother Rafe stopped coming to the priory two winters ago. Hawise in the woods tends those who hide there, and would know if any had died.
 """
 schedule = [
   { at = "05:00", place = "priory", doing = "at morning prayers", state = "busy" },
@@ -346,7 +347,7 @@ background = "Hill-country born, and twenty years a soldier in the lord's wars. 
 temperament = "Weary, blunt and watchful; respects people who stand their ground and has no time for those who don't."
 voice = "Short, rough and dry; soldier's slang, swears mildly, ends his sentences hard."
 lines = ["Say it plain or don't say it.", "Pay's late again. Ask me how the lads feel about that."]
-knows = ["The smith at the smithy will part with a knife for a day's honest work, and a hatchet for a longer one.", "Your company is owed two seasons' pay by the lord.", "Some of your men have been eyeing the farms along the river.", "You have heard the reeve's strongbox is fat with toll money (you are wrong to think so)."]
+knows = ["There are poachers in Ashwell woods, and the old herb woman there deals with them. Isa at the Kettle is said to have a brother gone missing.", "Your company has not paid the smith for mending its pikes.", "Your company is owed two seasons' pay by the lord.", "Some of your men have been eyeing the farms along the river.", "You have heard the reeve's strongbox is fat with toll money (you are wrong to think so)."]
 aliases = ["sergeant"]
 name = "Sergeant Rooke"
 place = "camp"
@@ -382,7 +383,7 @@ name = "Isa Tanner"
 place = "kettle"
 description = "The innkeeper, sleeves rolled, a jug on her hip. She is quick to fill a cup and quicker to size up whoever holds it."
 want = "Her brother home safe."
-private = "Her brother is with the poachers."
+private = "You fear your brother has gone to join the poachers, and have told nobody."
 
 [people.wat]
 bold = -1
@@ -399,7 +400,7 @@ background = "Born in Hollin Ford; both parents died of fever when he was ten. T
 temperament = "Restless, anxious and eager to be liked; talks too much when nervous and keeps glancing at the door."
 voice = "Fast and tumbling, half-sentences and apologies; speaks of the smithy with pride and of the town with contempt."
 lines = ["Sorry, sorry, I've got to get back, he'll have my hide.", "You come from the city? What's it really like?"]
-knows = ["The smith has been asked to mend a great many blades for the soldiers lately.", "There's better work in the city downriver, if a person had the fare.", "You saw lantern light at the mill long after dark, two nights running."]
+knows = ["You knew Isa's brother Rafe. You have heard he lives rough in Ashwell, and that the woman Hawise feeds and doctors that sort.", "The smith has been asked to mend a great many blades for the soldiers lately.", "There's better work in the city downriver, if a person had the fare.", "You saw lantern light at the mill long after dark, two nights running."]
 aliases = ["apprentice"]
 name = "Wat"
 place = "smithy"
@@ -421,14 +422,13 @@ background = "Born in Hollin Ford, forty-five years at the forge. Took Wat on wh
 temperament = "Gruff and blunt; no patience for chatter, but fair, and he respects anyone who works."
 voice = "Short flat sentences. Says what he means and stops."
 lines = ["Work's work. Do it right or don't.", "Mind the iron."]
-knows = ["You will hand over a knife for a day's work at the forge, or a hatchet for a longer day: hauling, bellows, sweeping, whatever is needed.", "Soldiers from the camp keep bringing blades to be mended and rarely pay on time.", "Nobody else in town sells weapons."]
+knows = ["Isa's brother Rafe was a lean lad who left two winters ago. Drovers say he runs with the poachers in Ashwell; Old Hawise in the woods would know.", "The company owes you for a season of mending.", "Soldiers from the camp keep bringing blades to be mended and rarely pay on time.", "Nobody else in town sells weapons."]
 aliases = ["smith", "the smith", "blacksmith", "master smith"]
 name = "Osric"
 place = "smithy"
 description = "The smith, a thick-armed man in a scorched leather apron, hammering at the forge."
 want = "Reliable hands, and to be paid for the soldiers' repairs."
 private = "He is going deaf in one ear and hides it."
-offers = [{ item = "knife", wants = "work", minutes = 480 }, { item = "hatchet", wants = "work", minutes = 720 }]
 
 [people.hawise]
 bold = 1
@@ -471,7 +471,7 @@ background = "Born in Wexcombe, a river town two days downstream, the son of a r
 temperament = "Friendly, glib and always working an angle; remembers everyone's name and what they might pay for."
 voice = "Quick, cheerful and businesslike; talks goods and prices in short everyday sentences."
 lines = ["Ribbons a penny, needles two for a farthing.", "Depends who's asking. And who's paying."]
-knows = ["The miller sends a cart downriver some nights; you think it's flour, though you never saw inside.", "The toll is pushing traffic onto the woods paths.", "There's talk in other towns that the lord is deep in debt."]
+knows = ["Road talk has it that Isa Tanner's brother Rafe took to Ashwell woods, and that Old Hawise sees to the lads who hide out there.", "The miller sends a cart downriver some nights; you think it's flour, though you never saw inside.", "The toll is pushing traffic onto the woods paths.", "There's talk in other towns that the lord is deep in debt."]
 aliases = ["pedlar", "peddler"]
 name = "Piers"
 place = "market"
@@ -508,12 +508,14 @@ description = "Dented, but the wick is good, there is oil in it, and a flint is 
 gives = ["fire"]
 
 [items.knife]
+weapon = true
 owner = "osric"
 name = "plain knife"
 place = "osric"
 description = "A sturdy belt knife with a bone handle and an edge fresh off the stone."
 
 [items.hatchet]
+weapon = true
 owner = "osric"
 name = "hatchet"
 place = "osric"
@@ -1054,6 +1056,10 @@ present = ["isa", "benet", "aldous", "rooke"]
 lines = [{ who = "rooke", cue = "Your company is paid. Say your last word to the town before you march." }, { who = "aldous", cue = "You watch your own sacks carried past you." }]
 
 [matters]
+debt = "The company owes the smith for mending its pikes, and has not paid."
+smith_paid = "The smith's money from the company has been paid, or is on its way."
+rafe_alive = "Rafe Tanner, Isa's brother, is alive and well."
+rafe_home = "Rafe Tanner, Isa's brother, is coming home."
 hoard = "There is grain hidden under the old watchtower, or the miller is hoarding grain."
 
 [moves.rooke_takes]
@@ -1062,7 +1068,7 @@ matter = "hoard"
 at = "tower_cellar"
 delay = 30
 when = { grain = "stored" }
-sets = { grain = "taken", company = "paid" }
+sets = { grain = "taken", company = "paid", smithdebt = "paid" }
 seen = "Boots on the ladder. Sergeant Rooke drops into the cellar with two of his men, looks about him once, and they begin carrying the sacks up."
 news = "Sergeant Rooke took his men to the old watchtower, found grain hidden under it, and has paid his company out of it."
 
@@ -1085,3 +1091,84 @@ when = { grain = "stored" }
 sets = { grain = "moved" }
 seen = "Aldous Fenn scrambles down into the cellar, sweating, and starts hauling sacks up to a waiting cart as fast as he can lift them."
 news = "A loaded cart was seen leaving the old watchtower in a great hurry, and the cellar under it is empty."
+
+[stakes.smithdebt]
+name = "the smith's unpaid work"
+initial = "owed"
+others = ["paid"]
+changes = []
+
+[moves.rooke_pays]
+who = "rooke"
+matter = "debt"
+at = "smithy"
+delay = 20
+when = { smithdebt = "owed" }
+sets = { smithdebt = "paid" }
+seen = "Sergeant Rooke comes up the lane, counts coins one at a time on to Osric's bench, and does not look pleased about it."
+news = "Sergeant Rooke has paid the smith what the company owed him."
+
+[needs.osric_pay]
+who = "osric"
+title = "Osric has not been paid for mending the company's pikes."
+stake = { smithdebt = "paid" }
+matters = { smith_paid = false }
+deny = "rooke"
+reward = ["knife", "hatchet"]
+thanks = "Osric weighs the news, and the set of his shoulders eases."
+
+[[needs.osric_pay.phases]]
+day = 0
+seen = "A stack of mended pikes stands by the smithy door, uncollected."
+heard = "the company has not paid you for mending its pikes; you have a knife and a hatchet put by for whoever gets you your money"
+
+[[needs.osric_pay.phases]]
+day = 2
+seen = "The forge is burning low, banked hard to save charcoal."
+heard = "the company still has not paid and you can hardly afford charcoal; the knife and hatchet are still put by for whoever gets you your money"
+
+[[needs.osric_pay.phases]]
+day = 4
+seen = "The forge is cold. Unmended blades lie where the soldiers dropped them."
+heard = "you have let the forge go out until you are paid; the knife and hatchet are still put by for whoever gets you your money"
+
+[needs.benet_herbs]
+who = "benet"
+title = "Prior Benet has no herbs left for the fever."
+gift = "herbs"
+thanks = "Benet takes the herbs straight to the sickbeds."
+
+[[needs.benet_herbs.phases]]
+day = 0
+seen = "Two of the priory's sickbeds are taken, and the herb shelf is bare."
+heard = "your herbs for fever are all gone and you have sick to tend; the old woman in the woods dries such things"
+
+[[needs.benet_herbs.phases]]
+day = 2
+seen = "Every sickbed at the priory is full, and someone coughs without stopping."
+
+[[needs.benet_herbs.phases]]
+day = 4
+seen = "One of the priory's beds has been stripped bare, and a candle burns beside it."
+heard = "you lost one of your sick last night for want of herbs, and more are failing"
+
+[needs.isa_brother]
+who = "isa"
+title = "Isa has had no word of her brother Rafe."
+matters = { rafe_alive = true, rafe_home = false }
+deny = "hawise"
+thanks = "Isa shuts her eyes for a moment, and breathes out."
+
+[[needs.isa_brother.phases]]
+day = 0
+seen = "Isa keeps glancing at the door of the Kettle whenever it opens."
+heard = "you have had no word of your brother Rafe since the cold came, and you lie awake over it"
+
+[[needs.isa_brother.phases]]
+day = 3
+seen = "A second bowl is laid on the Kettle's end table, and left to go cold."
+
+[[needs.isa_brother.phases]]
+day = 5
+seen = "Half the Kettle's shutters are still closed."
+heard = "you can barely keep the house going for thinking your brother is dead"

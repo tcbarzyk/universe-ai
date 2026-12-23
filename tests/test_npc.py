@@ -31,7 +31,7 @@ def quiet_module():
     """The pack without its mystery: these tests are about talk and claims, and clues would add model calls."""
     m = load_module(PACK)
     people = {k: p.model_copy(update={"account": ""}) for k, p in m.people.items()}
-    return m.model_copy(update={"clues": {}, "stakes": {}, "moves": {}, "happenings": {}, "endings": [], "people": people, "setting": m.setting.model_copy(update={"rumours": True})})
+    return m.model_copy(update={"clues": {}, "stakes": {}, "moves": {}, "needs": {}, "happenings": {}, "endings": [], "people": people, "setting": m.setting.model_copy(update={"rumours": True})})
 
 
 @pytest.fixture
@@ -72,7 +72,7 @@ async def test_a_person_gets_only_their_own_secret_and_memories(world):
     narrator = MockLLM()
     await turn(world, cid, [("talk", "Isa")], voice, narrator)
     system = voice.calls[0]["system"]
-    assert "brother is with the poachers" in system
+    assert "brother has gone to join the poachers" in system
     assert "hoarding" not in system and "forged" not in system and "PIERS-ONLY" not in system
     assert "poachers" not in actions.observe(world, cid).__repr__()
 

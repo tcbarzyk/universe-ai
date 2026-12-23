@@ -92,6 +92,14 @@ class WorldState(BaseModel):
     news: str = ""  # what everyone knows has happened
     judged: dict[str, dict] = {}  # item -> what a model said it is like
     broken: list[str] = []
+    doors: dict[str, str] = {}  # character -> a place whose doorstep is as far as they got
+    seized: dict[str, dict] = {}  # character -> {"by", "items", "victims"}
+    grudges: list[dict] = []  # {"id", "who", "by", "kind", "what", "item", "weight", "sorry"}
+    grudge_count: int = 0
+    needs_met: dict[str, str] = {}  # need -> how
+    noted: dict[str, int] = {}  # need -> the phase the player has seen
+    lies: list[dict] = []  # not yet found out
+    lie_count: int = 0
     burnt: list[str] = []
     woken: dict[str, int] = {}  # sleeper -> the minute they settle again
     aimed: dict[str, str] = {}  # character -> the last person they went for
@@ -212,6 +220,10 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.characters[cid] = Character(name=d["name"], place=module.start, visited=[module.start],
                                           traits=d.get("traits", []))
     elif event.type == "moved":
+        if d.get("door"):
+            state.doors[cid] = d["to"]
+        else:
+            state.doors.pop(cid, None)
         state.characters[cid].place = d["to"]
         state.characters[cid].crossed += [p for p in d.get("crossed", []) if p not in state.characters[cid].crossed]
         if d["to"] not in state.characters[cid].visited:
@@ -369,6 +381,44 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         _forgo(state, d["person"])
         if d["act"] != "shun" and d["at"]:
             _send(state, d["person"], d["at"], d["until"])
+    elif event.type == "confiscated":
+        held = state.seized.get(cid, {"items": [], "victims": []})
+        state.seized[cid] = {"by": d["by"], "items": held["items"] + d["items"],
+                             "victims": sorted(set(held["victims"] + d["victims"]))}
+        for iid in d["items"]:
+            state.things[iid].at = d["by"]
+    elif event.type == "reclaimed":
+        for iid in state.seized.pop(cid, {}).get("items", []):
+            if state.things[iid].at == d["by"]:
+                state.things[iid].at = CARRIED + cid
+    elif event.type == "grudged":
+        state.grudge_count += 1
+        state.grudges.append({"id": state.grudge_count, "who": d["person"], "by": cid, "kind": d["kind"],
+                              "what": d["what"], "item": d["item"], "weight": d["weight"], "sorry": False})
+    elif event.type == "apologised":
+        for g in state.grudges:
+            if g["id"] == d["id"]:
+                g["sorry"] = True
+    elif event.type == "eased":
+        for g in state.grudges:
+            if g["id"] == d["id"]:
+                g["weight"] -= d["weight"]
+        state.grudges = [g for g in state.grudges if g["weight"] > 0]
+    elif event.type == "mended":
+        state.broken = [i for i in state.broken if i != d["item"]]
+    elif event.type == "fulfilled":
+        state.needs_met[d["need"]] = d["how"]
+        for iid in d["reward"]:
+            state.things[iid].at = CARRIED + cid
+    elif event.type == "unmet":
+        state.needs_met.pop(d["need"], None)
+    elif event.type == "noted":
+        state.noted[d["need"]] = d["phase"]
+    elif event.type == "lied":
+        state.lie_count += 1
+        state.lies.append({**d, "id": state.lie_count, "by": cid})
+    elif event.type == "exposed":
+        state.lies = [x for x in state.lies if x["id"] != d["id"]]
     elif event.type == "planned":
         state.plans.append(d)
     elif event.type == "departed":  # said their piece, and gone

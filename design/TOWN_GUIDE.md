@@ -41,3 +41,16 @@ liking whom.
 ## Not yet covered
 Timed events (the night cart), how towns connect, how much of a town may be generated, and character
 tiers (see OPEN_QUESTIONS).
+
+## Needs (D-032)
+
+Give a town two to four real lacks, each `[needs.<id>]`:
+
+- `who`, and `title` (the journal line).
+- What fills it, any of: `gift` (handing them that item), `stake` (that state coming about), `matters` (their believing
+  one; `false` marks a comforting untruth, and `deny` names who knows better).
+- `phases`: from a `day`, what is `seen` there and what they would say is `heard`. Make each step visibly worse.
+- `reward` items and a `thanks` line.
+
+Name results, not chores: a need should be fillable by fetching, buying, persuading, stealing or lying. Never ask for
+hours of work or waiting.

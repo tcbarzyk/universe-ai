@@ -10,14 +10,13 @@ import re
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, rules
+from . import actions, agency, needs, rules
 from .save import World
 from .world import Event
 
 # how much a thing done in front of people adds to your name in the town
 WEIGHT = {"theft": 1, "damage": 1, "violence": 4}
 KNOWN_FOR, OUTLAW = 4, 8
-SHUT_OUT = -2  # someone who thinks this badly of you will not trade or let you in
 NOTICED_AFTER = 240  # minutes before an unseen loss is found
 HURT_FOR = 24 * 60
 
@@ -103,10 +102,11 @@ def rouse(world: World, cid: str) -> list[str]:
 
 
 def shut_out(world: World, cid: str, pid: str) -> bool:
-    return world.state.regard_of(pid, cid) <= SHUT_OUT or world.state.standing.get(cid, 0) >= OUTLAW
+    return bool(actions.barred(world, cid, pid))
 
 
-def offence(world: World, cid: str, kind: str, what: str, victim: str = "") -> list[tuple[str, str]]:
+def offence(world: World, cid: str, kind: str, what: str, victim: str = "",
+            item: str = "") -> list[tuple[str, str]]:
     """Record a wrong. Returns what each witness does about it: (person, "object"|"demand"|"call"|"flee"|"ignore")."""
     s, name = world.state, world.state.characters[cid].name
     if kind != "theft":  # blows and breakage are loud
@@ -126,6 +126,8 @@ def offence(world: World, cid: str, kind: str, what: str, victim: str = "") -> l
         reactions.append((pid, act))
     if any(act != "ignore" for _, act in reactions):
         _tally(world, cid, kind, what)
+        if victim:  # seen done: word of it reaches whoever it was done to
+            needs.grudge(world, cid, victim, kind, what, world.state.parts.get(item, item))
         agency.respond(world, cid, kind, what, victim, seen_by)
     elif victim and victim not in seen_by and kind != "violence":
         world.commit(Event(type="missed", data={"person": victim, "who": cid, "what": what,
@@ -184,7 +186,7 @@ async def take(world: World, cid: str, what: str, judge: LLMClient) -> tuple[str
     theirs = owner(world, got_id)
     if not theirs:
         return f"You take {got_name}.", []
-    return f"You take {got_name}.", offence(world, cid, "theft", f"took {got_name}", theirs)
+    return f"You take {got_name}.", offence(world, cid, "theft", f"took {got_name}", theirs, got_id)
 
 
 async def smash(world: World, cid: str, what: str, judge: LLMClient, using: str = "") -> tuple[str, list[tuple[str, str]], dict | None]:
@@ -201,7 +203,7 @@ async def smash(world: World, cid: str, what: str, judge: LLMClient, using: str 
     world.commit(Event(type="broke", character=cid, data={"item": thing.id}))
     # what is nobody's in particular still matters to whoever keeps the place
     theirs = owner(world, thing.id) or world.module.places[world.state.characters[cid].place].keeper
-    wrong = offence(world, cid, "damage", f"broke the {thing.name}", theirs) if theirs else []
+    wrong = offence(world, cid, "damage", f"broke the {thing.name}", theirs, thing.id) if theirs else []
     tool = next((t for t in actions.observe(world, cid).carried
                  if using and using.lower().removeprefix("the ") in t.name.lower()), None)
     return f"You break the {thing.name}{f' with the {tool.name}' if tool else ''}, and only that.", wrong, got

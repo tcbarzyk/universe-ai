@@ -7,11 +7,11 @@ from dataclasses import dataclass, field
 
 from orchestrator.llm import LLMClient
 
-from . import actions, deeds, rules
+from . import actions, deeds, needs, rules
 from .save import World
 from .world import Event
 
-KINDS = ["take", "move", "break", "burn", "consume", "hurt", "heard", "opinion"]
+KINDS = ["take", "move", "break", "burn", "consume", "mend", "hurt", "heard", "opinion"]
 SIDE_EFFECTS = ("heard", "opinion")  # these count only when nothing else was to happen
 MAX_EFFECTS = 3
 
@@ -31,6 +31,7 @@ off or out of; person = whom it is taken from, if anyone)
 - move: a thing carried or lying here ends up elsewhere (thing; to = "here", "gone" if lost for good, or a person)
 - break: a thing is visibly damaged (thing)
 - burn: a thing is set alight (thing)
+- mend: something broken is put back together (thing)
 - consume: a thing is eaten, drunk or used up, so that none of it is left (thing)
 - hurt: a person is struck or injured (person; thing = what it is done with, if anything)
 - heard: the people here see or hear it, and nothing else comes of it
@@ -128,7 +129,7 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
                 continue
             if not person and not actions.portable(world, thing.id) and name.strip().lower() not in thing.name.lower():
                 e = {**e, "off": thing.id}  # a hammer off the rack, not the rack
-        elif kind in ("move", "break", "burn", "consume") and thing is None:
+        elif kind in ("move", "break", "burn", "consume", "mend") and thing is None:
             out.notices.append(f"There is no {name or 'such thing'} here.")
             continue
         elif kind in ("hurt", "opinion") and person is None:
@@ -142,9 +143,10 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
     if not plans:
         return out
 
+    mending = [x for x in plans if x[0]["kind"] == "mend"]
     stealing = any(e["kind"] == "take" and p for e, _, p in plans)
     won, full = True, False
-    if got.get("risky") or stealing:
+    if got.get("risky") or stealing or mending:  # a repair can always be botched
         ability = "Nimble" if stealing else str(step.get("ability") or "") or world.module.rules.abilities[0]
         skill = "Sneaking" if stealing else str(step.get("skill") or "")
         roll = actions.attempt(world, cid, text, ability, skill, str(step.get("difficulty") or ""),
@@ -166,7 +168,17 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
     quiet = bool(got.get("unseen")) and full
     for e, thing, person in plans:
         kind = e["kind"]
-        if kind == "consume":
+        if kind == "mend":
+            if thing.id not in world.state.broken or thing.id in world.state.burnt:
+                out.notices.append(f"There is no mending the {thing.name}." if thing.id in world.state.burnt
+                                   else f"The {thing.name} is not broken.")
+                continue
+            world.commit(Event(type="mended", character=cid, data={"item": thing.id}))
+            out.facts.append(f"You put the {thing.name} back together.")
+            for g in [g for g in world.state.grudges if g["by"] == cid and g["item"] == thing.id]:
+                needs.ease(world, cid, g["who"], g["weight"], ("damage",), thing.id)
+                out.notices.append(f"{world.state.things[g['who']].name} will see that it is mended.")
+        elif kind == "consume":
             if thing not in scene.carried and not actions.portable(world, thing.id):
                 out.notices.append(f"You cannot make away with the {thing.name} like that.")
                 continue

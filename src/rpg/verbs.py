@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, deeds as wrongs, improv, sway
+from . import actions, agency, deeds as wrongs, improv, needs, sway
 from .resolve import find, find_person, reach_for
 from .save import World
 
@@ -24,6 +24,11 @@ def roll_line(r: dict) -> str:
     hurt = f" - {abs(r['modifier'])} wounds" if r.get("modifier", 0) < 0 else ""
     return (f"Roll: {r['dice'][0]} + {r['dice'][1]} + {r['ability']} {r['ability_value']}{skill}{hurt} = {r['total']} "
             f"vs {r['target']} ({r['difficulty']}): {r['tier']}.")
+
+
+AT_THE_DOOR = ("move", "talk", "plead", "give", "hit", "wait", "look", "examine", "yield", "flee", "drop", "follow")
+RECLAIM = re.compile(r"(?i)\b(back|return|have)\b.*\b(weapons?|blades?|things|belongings)\b|\b(weapons?|things|belongings)\b.*\bback\b")
+SORRY = re.compile(r"(?i)\b(sorry|apologi[sz]e|forgive me|my apologies)\b")
 
 
 @dataclass
@@ -186,6 +191,11 @@ async def _move(t: Doing) -> None:
         return
     t.facts.append(f"You walk to {dest.name} ({dest.minutes} minutes)"
                  + (f", going by way of {', '.join(dest.via)}." if dest.via else "."))
+    if dest.door:
+        t.facts.append("You are stopped on the doorstep and do not go in.")
+        t.notices.append(dest.door)
+        t.stop = True
+        return
     t.arrivals.append(dest)
 
 async def _take(t: Doing) -> None:
@@ -238,8 +248,11 @@ async def _give(t: Doing) -> None:
     judge = t.judge
     target = t.target
     lifted = _lifted(world, cid, target)
+    gave = actions.match(target, actions.observe(world, cid).carried, "thing").id
     said, who, how = await wrongs.give(world, cid, target, str(t.step.get("to") or ""), judge)
     t.facts.append(said)
+    took = next(k for k, words in wrongs.TAKEN.items() if words == how)
+    t.notices += needs.gift(world, cid, who, gave, took, lifted)
     if world.state.demands.get(cid, {}).get("by") == who:
         if how == wrongs.TAKEN["wanted"] and not lifted:
             world.commit(actions.Event(type="settled", character=cid, data={}))
@@ -326,6 +339,9 @@ async def _trade(t: Doing) -> None:
     actions.witness(world, cid, f"{name} traded with {who} for the {got.name}.")
 
 async def _change(t: Doing) -> None:
+    if actions.norm(t.target) not in map(actions.norm, actions.deeds_here(t.world, t.cid)):
+        await _freeform(t)  # not one of the deeds the story turns on: something else they want to do
+        return
     world = t.world
     cid = t.cid
     target = t.target
@@ -490,10 +506,21 @@ async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, t
         try:
             if t.verb == "hit":  # "hit the straw man": if it is a thing and not somebody, that is breaking it
                 t.verb, t.target = await _person_or_thing(world, cid, t.target, judge)
+            if t.verb not in AT_THE_DOOR and (keeper := actions.doorkeeper(world, cid)):
+                raise actions.ActionError(f"{world.state.things[keeper].name} is in the doorway. You are not let in.")
             await HANDLERS.get(t.verb, _weird)(t)
         except actions.ActionError as e:
             t.notices.append(str(e))
             break
         if t.stop:
             break
+    if t.talk_to:
+        if SORRY.search(text) and needs.held(world, cid, t.talk_to):
+            t.notices.append(needs.apologise(world, cid, t.talk_to))
+        needs.hear(world, cid, t.talk_to)
+        if held := world.state.seized.get(cid):
+            names = "|".join(re.escape(world.state.things[i].name.split()[-1]) for i in held["items"])
+            if held["by"] == t.talk_to and (RECLAIM.search(text) or re.search(rf"(?i)\b({names})\b.*\bback\b|"
+                                                                             rf"\bback\b.*\b({names})\b", text)):
+                t.notices.append(agency.reclaim(world, cid))
     return t

@@ -76,8 +76,9 @@ async def test_striking_people_makes_an_outlaw_who_is_shut_out(world, monkeypatc
     assert deeds.standing_text(world, cid) == "outlaw" and "not to be traded with" in world.state.news
     actions.move(world, cid, "the market square")
     world.commit(actions.Event(type="forgone", character=cid, data={"who": "isa"}))  # home again, to bar the door
-    with pytest.raises(actions.ActionError, match="will not have you"):
-        actions.move(world, cid, "the kettle")
+    assert "will not let you into" in actions.move(world, cid, "the kettle").door
+    scene = actions.observe(world, cid)
+    assert [p.id for p in scene.people] == ["isa"] and not scene.items
 
 
 async def test_breaking_sticks_and_is_judged_only_once(world, monkeypatch):

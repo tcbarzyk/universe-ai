@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, sway
+from . import actions, needs, sway
 from .save import World
 
 TURNS = 2  # recent exchanges fed back as dialogue turns. More makes the model imitate and copy its own replies (6: half copied one, tested)
@@ -268,7 +268,8 @@ async def conveyed(world: World, offered: list[str], reply: str, judge: LLMClien
 NOT_A_HELPER = ("\n\nYou are a person with your own day to get on with, not a helper. Say your piece and stop. Do not end "
                 "by asking them something back or inviting them to say more; ask a question only when you cannot answer "
                 "or act without knowing, which is rare. A statement, an opinion, a refusal or saying nothing about the "
-                "rest are all good ways to finish. Give only the words you speak: never narrate what you do, and use no "
+                "rest are all good ways to finish. Do not name a price, offer work or set terms for anything unless what "
+                "is written above says you do. Give only the words you speak: never narrate what you do, and use no "
                 "asterisks.")
 
 
@@ -296,7 +297,7 @@ def persona(world: World, cid: str, pid: str) -> str:
     else:
         news_so_far = ""
     news = world.state.news  # last, and overriding: small models otherwise go on as if it had not happened
-    return _persona(world, cid, pid) + news_so_far + _right_now(world, pid) + NOT_A_HELPER + (f"\n\nWhat has happened lately, which everyone here knows. It overrides "
+    return _persona(world, cid, pid) + news_so_far + _right_now(world, pid) + needs.on_their_mind(world, cid, pid) + NOT_A_HELPER + (f"\n\nWhat has happened lately, which everyone here knows. It overrides "
                                         f"anything above that says otherwise: {news}" if news else "")
 
 

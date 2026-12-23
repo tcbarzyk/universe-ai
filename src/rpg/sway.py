@@ -10,7 +10,7 @@ import random
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency
+from . import actions, agency, needs
 from .save import World
 from .world import Event
 
@@ -30,9 +30,9 @@ SCHEMA = {
         "act": {"type": "string", "enum": ["none", *ACTS]}, "target": {"type": "string"},
         "fits": {"type": "string", "enum": list(FITS)}, "suits": {"type": "string", "enum": list(SUITS)},
         "same_as": {"type": "string"}, "corrects": {"type": "boolean"},
-        "proof": {"type": "array", "items": {"type": "integer"}}, "matter": {"type": "string"}},
+        "proof": {"type": "array", "items": {"type": "integer"}}, "matter": {"type": "string"}, "blames": {"type": "string"}},
     "required": ["trying", "claim", "about", "harms", "threat", "act", "target", "fits", "suits", "same_as",
-                 "corrects", "proof", "matter"],
+                 "corrects", "proof", "matter", "blames"],
 }
 
 READ = """A player in a story says something to {listener}. Work out whether their LATEST line is trying to change \
@@ -74,7 +74,8 @@ suits: would accepting it help what {listener} wants or hides, hurt it, or neith
 same_as: the number of an item already put to them, if the claim is that same one again, else "".
 corrects: true if they are taking back or putting right who or what they meant a moment ago.
 proof: the numbers of the things the player has found out that back the claim up ([] if none do).
-matter: the name of the matter above that the claim asserts, else ""."""
+matter: the name of the matter above that the claim asserts, else "".
+blames: if they say that someone else, not the player, did something, that person's name, else ""."""
 
 
 def _people(world: World) -> dict[str, str]:
@@ -202,6 +203,10 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
                                                   "matter": matter}))
         if held_as == "believe" or accused:
             notices += stir(world, pid, matter)
+    if claim and held_as == "believe":
+        notices += needs.told(world, cid, pid, matter)
+        if culprit := _find(world, str(got.get("blames") or "")):
+            notices += needs.blamed(world, cid, pid, culprit)
     willing = total >= BELIEVES and (held_as == "believe" or threat or not claim)
     if not act and held_as == "believe" and harms and about and about != pid:
         if feeling(world, pid, about) <= -2:

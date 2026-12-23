@@ -91,7 +91,18 @@ def test_secrets_need_searching(world, monkeypatch):
     assert [t.name for t in actions.search(world, cid)[1]] == ["marked sack"]
 
 
+def smith_deals(world):
+    """The trading mechanism, whatever this module happens to offer."""
+    from rpg.module import Offer
+    m = world.module
+    people = dict(m.people)
+    people["osric"] = people["osric"].model_copy(update={"offers": [
+        Offer(item="knife", wants="work", minutes=480), Offer(item="hatchet", wants="work", minutes=720)]})
+    world.module = m.model_copy(update={"people": people})
+
+
 def test_a_smith_trades_for_work_and_the_game_keeps_the_deal(world):
+    smith_deals(world)
     cid = actions.join(world, "Ada")
     actions.move(world, cid, "smithy")
     assert actions.observe(world, cid).offers[0] == {"person": "Osric", "item": "plain knife", "price": "8 hours of work"}
@@ -133,6 +144,7 @@ def test_an_offer_must_name_something_the_person_holds():
 
 def test_the_voice_prompt_lists_only_the_real_town_and_real_deals(world):
     from rpg import npc
+    smith_deals(world)
     cid = actions.join(world, "Ada")
     actions.move(world, cid, "smithy")
     text = npc.persona(world, cid, "osric")
