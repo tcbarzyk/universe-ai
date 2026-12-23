@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, check, npc, sway
+from . import actions, agency, check, deeds as wrongs, npc, sway
 from .save import World
 
 MAX_STEPS = 4
@@ -85,14 +85,15 @@ Do not introduce any new person, creature or object that could be picked up or t
 The player has not moved or touched anything: describe only what can be perceived from where they stand (no touching, entering or wading). \
 Nothing happens or changes. If the player cannot tell something just by looking, say so."""
 
-VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "change", "other"]
+VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "change", "give", "break", "hit", "yield", "plead", "other"]
 
 SCHEMA = {
     "type": "object",
     "properties": {"actions": {"type": "array", "items": {
         "type": "object",
         "properties": {"action": {"type": "string", "enum": VERBS},
-                       "target": {"type": "string"}, "minutes": {"type": "integer"}, "until": {"type": "string"},
+                       "target": {"type": "string"}, "minutes": {"type": "integer"}, "until": {"type": "string"}, "to": {"type": "string"},
+                       "uses": {"type": "string"}, "thrown": {"type": "boolean"},
                        "ability": {"type": "string"}, "skill": {"type": "string"}, "difficulty": {"type": "string"},
                        "danger": {"type": "string", "enum": ["none", "low", "high"]}},
         "required": ["action", "target"]}}},
@@ -128,8 +129,16 @@ not a trade.
 - change: do one of the listed Deeds, in any words that mean the same (target = the deed, exactly as listed). Choose this \
 over attempt or talk whenever what they say or do carries out a listed deed, even if they address one person while \
 doing it. Only asking about it is talk.
+- give: hand something carried to a person (target = the thing; to = who)
+- break: smash, kick over, cut or damage a thing on purpose (target = the thing)
+- hit: strike, punch, kick, stab or attack a person, or throw something at them (target = who; uses = the weapon or \
+thing thrown, if any; thrown = true if it leaves their hand). "Him", "them" or "again" means the one being talked with
+- yield: give yourself up to someone who has come for you
+- plead: apologise, explain, beg or argue so that someone will not act against you (target = who)
 - treat: tend your own wounds (bandage, clean, set a limb)
 - other: anything else (target = short summary of the attempt)
+For attempt and other, if it is done with an object (thrown, shown, poured, swung), name that object in uses. Parts of \
+the body are not objects.
 
 Use several actions only if the player clearly asked for several, in order. Do not add actions they did not ask for.
 If the player names a place that is not listed, keep their word as the target.
@@ -142,6 +151,7 @@ Carried: {carried}
 Offers here: {offers}
 Deeds possible here: {deeds}
 Currently talking with: {partner}
+Demanding that the player come with them: {demand}
 
 Player: {text}"""
 
@@ -189,12 +199,12 @@ def _names(things) -> str:
 
 
 async def interpret(client: LLMClient, scene: actions.Scene, text: str, partner: str = "nobody",
-                    rules=None, deeds: list[str] = []) -> list[dict]:
+                    rules=None, deeds: list[str] = [], demand: str = "nobody") -> list[dict]:
     prompt = INTERPRET.format(abilities=", ".join(rules.abilities) if rules else "", skills=", ".join(rules.skills) if rules else "",
                               difficulties=", ".join(rules.difficulties) if rules else "", exits=", ".join(e.name + (f" (also called: {', '.join(e.aliases)})" if e.aliases else "")
                                               for e in scene.exits), people=_names(scene.people), crowd=scene.crowd or "none",
                               items=_names(scene.items), carried=_names(scene.carried), offers="; ".join(f"{o['person']} will give {o['item']} for {o['price']}" for o in scene.offers) or "none",
-                              partner=partner, text=text, deeds="; ".join(deeds) or "none")
+                              partner=partner, text=text, deeds="; ".join(deeds) or "none", demand=demand)
     resp = await client.complete(prompt, schema=SCHEMA, max_tokens=300)
     found = resp.parsed.get("actions", []) if isinstance(resp.parsed, dict) else []
     return [a for a in found if isinstance(a, dict) and a.get("action") in VERBS][:MAX_STEPS]
@@ -318,8 +328,59 @@ async def meet(world: World, cid: str, target: str, judge: LLMClient, anyone: bo
         raise actions.ActionError(f"Nobody answered; try again. ({type(e).__name__})") from None
 
 
+def pass_time(world: World, cid: str, minutes: int) -> tuple[int, list[str]]:
+    """Wait, while others get on with what they meant to do. Returns (minutes waited, what you hear of)."""
+    s, goal, notices, morning = world.state, world.module.goal, [], None
+    if goal and s.ending is None:  # no single wait skips the last day
+        morning = (goal.deadline_day - 1) * 24 * 60 + 8 * 60
+        if s.minute < morning < s.minute + minutes:
+            minutes = morning - s.minute
+        else:
+            morning = None
+    waited = 0
+    while waited < minutes:
+        here = world.state.characters[cid].place
+        when, seen = agency.next_due(world, here)
+        step = minutes - waited if when is None else min(minutes - waited, when - world.state.minute)
+        got = actions.wait(world, cid, step)
+        waited += got
+        if got < step or seen and waited < minutes:
+            break  # something is about to happen in front of you
+        if waited < minutes:
+            wrongs.lost_things(world)
+            notices += [f"Word reaches you: {world.module.moves[k].news}" for k, done in sway.moves_due(world) if done]
+            sway.act_due(world)
+            agency.run_against_you(world)
+            if agency.release(world, cid):
+                notices.append("The hatch is opened. You are free to go.")
+                break
+    if morning and world.state.minute == morning:  # only if nothing stopped the wait first
+        notices.append(f"The day of {goal.deadline} has come. There is still time to act.")
+    return waited, notices
+
+
+def _lacking(world: World, cid: str, step: dict) -> str:
+    """A thing the action is done with that is neither carried nor here, else empty."""
+    wanted = str(step.get("uses") or "").strip()
+    if not wanted:
+        return ""
+    scene = actions.observe(world, cid)
+    try:
+        actions.match(wanted, scene.items + scene.carried, "thing")
+    except actions.NotHere:
+        return wanted
+    except actions.ActionError:
+        pass  # more than one would do
+    return ""
+
+
+def _demander(world: World, cid: str) -> str:
+    demand = world.state.demands.get(cid)
+    return world.state.things[demand["by"]].name if demand else "nobody"
+
+
 async def perform(world: World, cid: str, steps: list[dict],
-                  judge: LLMClient) -> tuple[list[str], list[str], list[str], str | None, list[actions.Exit]]:
+                  judge: LLMClient, wronged: list | None = None) -> tuple[list[str], list[str], list[str], str | None, list[actions.Exit]]:
     """Run steps in order, stopping at the first impossible one.
 
     Returns (facts for the narrator, notices for the player, noteworthy deeds that were
@@ -327,6 +388,7 @@ async def perform(world: World, cid: str, steps: list[dict],
     """
     facts, notices, deeds, talk_to, arrivals = [], [], [], None, []
     authored: list[str] = []
+    wronged = [] if wronged is None else wronged
     name = world.state.characters[cid].name
     for step in steps:
         verb, target = step["action"], str(step.get("target") or "")
@@ -334,6 +396,18 @@ async def perform(world: World, cid: str, steps: list[dict],
             if verb == "move":
                 if actions.is_here(world, cid, target):
                     continue  # "wait at the mill" while standing in it: not a trip
+                if cid in world.state.held_until or cid in world.state.demands:
+                    locked = cid in world.state.held_until
+                    got, ran = agency.slip_away(world, cid, "break out" if locked else "run for it",
+                                                "hard" if locked else "routine")
+                    notices.append(roll_line(got))
+                    if not ran:
+                        if locked:
+                            notices.append("The way out holds. You are still shut in.")
+                        else:
+                            notices.append(agency.detain(world, cid, world.state.demands[cid]["by"]))
+                        break
+                    notices.append("You are out, and wanted." if locked else "You get clear, and are now wanted.")
                 dest = actions.move(world, cid, target)
                 for text, got, hurt in dest.mishaps:
                     notices.append(f"Hazard: {text}. " + roll_line(got))
@@ -347,13 +421,41 @@ async def perform(world: World, cid: str, steps: list[dict],
                              + (f", going by way of {', '.join(dest.via)}." if dest.via else "."))
                 arrivals.append(dest)
             elif verb == "take":
-                target = await reach_for(world, cid, target, judge)
-                got = actions.take(world, cid, target)
-                facts.append(f"You pick up the {got.name}. It is: {got.description}")
-                if world.state.things[got.id].origin == "authored":  # someone's property, not a pebble
-                    deed = f"{name} took the {got.name}."
-                    if actions.witness(world, cid, deed, regard=-1):
-                        deeds.append(deed)
+                if not re.match(r"(?i)(a |an |some )?(handful|piece|bit|chunk|part|sample) ", target):
+                    target = await reach_for(world, cid, target, judge)
+                said, reactions = await wrongs.take(world, cid, target, judge)
+                facts.append(said)
+                wronged += reactions
+            elif verb == "break":
+                here_now = actions.observe(world, cid)
+                try:
+                    actions.match(target, here_now.items + here_now.carried, "thing")
+                except actions.NotHere:  # an everyday thing nobody listed: a stool, a jug
+                    target = await find(world, cid, target, judge) or target
+                said, reactions, got = await wrongs.smash(world, cid, target, judge)
+                notices += [roll_line(got)] if got else []
+                facts.append(said)
+                wronged += reactions
+            elif verb == "give":
+                said, who, how = await wrongs.give(world, cid, target, str(step.get("to") or ""), judge)
+                facts.append(said)
+                if world.state.demands.get(cid, {}).get("by") == who and "better" in said:
+                    world.commit(actions.Event(type="settled", character=cid, data={}))
+                    notices.append(f"{world.state.things[who].name} takes it, and lets the matter drop.")
+                if "think" in said:
+                    name_ = world.state.things[who].name
+                    notices.append(f"{name_} thinks {'better' if 'better' in said else 'worse'} of you.")
+                wronged.append((who, f"given:{how}"))
+            elif verb == "hit":
+                pid = await find_person(world, cid, target, judge)
+                using = str(step.get("uses") or "")
+                if step.get("thrown") and (lacking := _lacking(world, cid, step)):
+                    notices.append(f"You have no {lacking} to throw.")
+                    break
+                said, reactions, got, hurts = wrongs.strike(world, cid, pid, using, bool(step.get("thrown")))
+                notices += [roll_line(got), *hurts]
+                facts.append(said)
+                wronged += reactions
             elif verb == "drop":
                 left = actions.drop(world, cid, target)
                 facts.append(f"You put down the {left.name}.")
@@ -372,7 +474,8 @@ async def perform(world: World, cid: str, steps: list[dict],
                     minutes = until or step.get("minutes")
                     minutes = minutes if isinstance(minutes, int) and minutes > 0 else 60
                     minutes = min(minutes, actions.MAX_WAIT)
-                    minutes = actions.wait(world, cid, minutes)
+                    minutes, heard = pass_time(world, cid, minutes)
+                    notices += heard
                     ending = ""
                 scene = actions.observe(world, cid)
                 here = ", ".join(p.name for p in scene.people) or "nobody you know"
@@ -407,10 +510,38 @@ async def perform(world: World, cid: str, steps: list[dict],
                 got, healed = actions.treat(world, cid)
                 notices.append(roll_line(got))
                 facts.append("You tend your wounds. " + ("They are easier for it." if healed else "It does little good."))
+            elif verb == "yield":
+                by = world.state.demands.get(cid, {}).get("by")
+                if not by:
+                    notices.append("Nobody is asking you to give yourself up.")
+                    break
+                notices.append(agency.detain(world, cid, by))
+                break
+            elif verb == "plead":
+                who = world.state.demands.get(cid, {}).get("by") or await find_person(world, cid, target, judge)
+                if cid not in world.state.demands and not any(
+                        p["who"] == who and p.get("target") == cid for p in world.state.plans):
+                    talk_to = who  # nothing to talk them out of: it is just talk
+                    break
+                got, won = agency.plead(world, cid, who)
+                notices.append(roll_line(got))
+                who_name = world.state.things[who].name
+                facts.append(f"You plead with {who_name}. " + ("They let it go." if won else "They are unmoved."))
+                wronged.append((who, "relent" if won else "refuse"))
             elif verb == "look":
                 facts.append("You look around.")
             elif verb == "talk":
                 talk_to = await find_person(world, cid, target, judge)
+                if world.state.demands.get(cid, {}).get("by") == talk_to or any(
+                        p["who"] == talk_to and p.get("target") == cid and p["do"] in agency.AGAINST_YOU
+                        for p in world.state.plans):  # talking to someone about to act on you is pleading
+                    got, won = agency.plead(world, cid, talk_to)
+                    notices.append(roll_line(got))
+                    notices.append(f"{world.state.things[talk_to].name} " +
+                                   ("lets it go." if won else "is not to be talked round."))
+                break
+            elif verb in ("attempt", "other") and (lacking := _lacking(world, cid, step)):
+                notices.append(f"You have no {lacking} to do that with.")
                 break
             elif verb == "attempt" and world.module.rules.abilities:
                 got = actions.attempt(world, cid, target, str(step.get("ability") or ""),
@@ -450,10 +581,11 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     else:
         try:
             scene = actions.observe(world, cid)
-            partner = world.state.characters[cid].talking_to
+            partner = world.state.characters[cid].talking_to or world.state.aimed.get(cid)
             steps = await interpret(interpreter, scene, text,
                                     next((p.name for p in scene.people if p.id == partner), "nobody"),
-                                    world.module.rules, actions.deeds_here(world, cid))
+                                    world.module.rules, actions.deeds_here(world, cid),
+                                    _demander(world, cid))
         except Exception as e:  # model down or bad output: say so, change nothing
             yield {"notice": f"Couldn't interpret that ({type(e).__name__}: {e})"}
             return
@@ -486,7 +618,8 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             return
         actions.wait(world, cid, 5)  # waiting mid-scene just lets it go on
         return
-    facts, notices, deeds, talk_to, arrivals, authored = await perform(world, cid, steps, interpreter)
+    wronged: list = []
+    facts, notices, deeds, talk_to, arrivals, authored = await perform(world, cid, steps, interpreter, wronged)
     for n in notices:
         yield {"notice": n}
     for line in authored:
@@ -501,6 +634,25 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     elif facts:
         async for ev in narrate(world, cid, facts, narrator, full):
             yield ev
+    for pid, act in wronged[:3]:  # those it touches speak up
+        if act == "ignore":
+            continue
+        woke = "You were asleep and this has woken you. " if wrongs.asleep(world, pid) else ""
+        said_back = {"relent": "You have been talked round and will let it go. Say so, grudging or not.",
+                     "refuse": "You are not talked round. Say so."}
+        cue = woke + said_back.get(act, "") if act in said_back else woke + (f"{world.state.characters[cid].name} has just handed you something. {act[6:]}" if act.startswith("given:")
+               else wrongs.REACTION[act])
+        voice = teller if teller and npc.has_account(world, pid) else speaker
+        yield {"speaker": world.state.things[pid].name}
+        said = ""
+        try:
+            async for chunk in npc.line(world, cid, pid, " ".join(facts), cue, voice):
+                said += chunk
+                yield {"say": chunk}
+        except Exception as e:
+            yield {"notice": f"({type(e).__name__})"}
+        if said.strip():
+            actions.remember(world, cid, pid, f"You said to them: {said.strip()}")
     if talk_to:
         voice = teller if teller and npc.has_account(world, talk_to) else speaker
         async for ev in npc.converse(world, cid, talk_to, text, voice, interpreter):
@@ -591,6 +743,30 @@ async def deeds_of_others(world: World, cid: str, speaker: LLMClient,
                           teller: LLMClient | None) -> AsyncIterator[dict]:
     """People carry out what they decided on. Seen and heard only by someone who is there."""
     here = world.state.characters[cid].place
+    wrongs.lost_things(world)
+    if agency.release(world, cid):
+        yield {"notice": "Morning comes. You are let out."}
+    for done in agency.run_against_you(world):
+        if not done["seen"]:
+            continue
+        actor = world.state.things[done["who"]].name
+        if done["do"] != "arrest":
+            yield {"t": f"\n\n{actor} finds {world.state.things[done['to']].name} and speaks low and fast, "
+                        "pointing your way."}
+            continue
+        yield {"t": f"\n\n{actor} comes for you."}
+        voice = teller if teller and npc.has_account(world, done["who"]) else speaker
+        yield {"speaker": actor}
+        player = world.state.characters[cid].name
+        cue = (f"You have come to take {player} in hand because they {done['text']}. Tell them so, and that they "
+               "come quietly, explain themselves, or make it worth your while.")
+        try:
+            async for chunk in npc.line(world, cid, done["who"], f"{actor} has come for {player}.", cue, voice):
+                yield {"say": chunk}
+        except Exception as e:
+            yield {"notice": f"({type(e).__name__})"}
+        yield {"notice": f"{actor} is waiting for your answer. You can go quietly, talk your way out, offer "
+                         "something, run, or fight."}
     for key, happened in sway.moves_due(world):
         if happened:
             move = world.module.moves[key]
@@ -621,8 +797,17 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     place = world.state.characters[cid].place
     before = set(world.state.people_at(place))
     happened, minute, running = len(world.history()), world.state.minute, world.state.running
+    demand = world.state.demands.get(cid)
+    plans = len(world.state.plans)
+    answered = False  # a turn that did anything at all, not one that was only refused
     async for event in _play_turn(world, cid, **kwargs):
+        answered = answered or "t" in event or "say" in event
         yield event
+    if demand and world.state.demands.get(cid) == demand and answered:
+        yield {"notice": agency.detain(world, cid, demand["by"])}  # no answer that served: they take you
+    for p in world.state.plans[plans:]:  # someone has set off because of what you did
+        if p["do"] in agency.AGAINST_YOU and p.get("target") == cid:
+            yield {"notice": f"{world.state.things[p['who']].name} means to {agency.intention(world, p)}."}
     lingering = []  # set when a turn was spent on the scene itself
     if running and world.state.characters[cid].place == place:
         lingering = [e for e in world.history()[happened:] if e.type != "waited"]

@@ -19,7 +19,7 @@ from orchestrator.config import Config
 from orchestrator.events import EventLog
 from orchestrator.meter import Metered
 from orchestrator.router import Router
-from rpg import actions
+from rpg import actions, deeds
 from rpg.module import load_module
 from rpg.save import World
 from rpg.turn import play_turn
@@ -153,18 +153,22 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
                         lane = router.lane_for(lane_role or role, 0)
                         return Metered(router.client(lane), router.cfg.models[lane], log, role, task)
 
+                    shown: list[dict] = []
                     try:
                         async for ev in play_turn(
                                 w, body.character, text=text, direct=body.direct,
                                 interpreter=model("interpreter"), narrator=model("narrator"), speaker=model("npc"),
                                 teller=model("teller", None if "teller" in router.cfg.roles else "npc")):
+                            shown.append(ev)
                             yield json.dumps(ev) + "\n"
                     except Exception as e:  # never a blank turn: say so, and leave the trace in the log
                         logging.getLogger("uvicorn.error").exception("turn failed in %s", world)
                         yield json.dumps({"notice": f"Something went wrong with that turn ({type(e).__name__})."}) + "\n"
+                    keep_transcript(path(world), w.state.minute, text or body.direct, shown)
                     yield json.dumps({"scene": asdict(actions.observe(w, body.character)),
                                       "journal": actions.leads(w, body.character),
                                       "sheet": actions.sheet(w, body.character),
+                                      "standing": deeds.standing_text(w, body.character),
                                       "usage": {"turn": log.spent(task, before), "world": log.spent(task)}}) + "\n"
                 finally:
                     w.close()
@@ -172,6 +176,20 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
         return StreamingResponse(gen(), media_type="application/x-ndjson")
 
     return app
+
+
+def keep_transcript(world_file: Path, minute: int, said, shown: list[dict]) -> None:
+    """One line per turn beside the save: what was typed and what came back, for working out what went wrong."""
+    out: list[str] = []
+    for ev in shown:
+        if "speaker" in ev:
+            out.append(f"\n[{ev['speaker']}] ")
+        elif "notice" in ev:
+            out.append(f"\n({ev['notice']})")
+        else:
+            out.append(ev.get("t") or ev.get("say") or "")
+    with world_file.with_suffix(".turns").open("a") as f:
+        f.write(json.dumps({"minute": minute, "typed": said, "shown": "".join(out).strip()}) + "\n")
 
 
 def build() -> FastAPI:

@@ -90,11 +90,30 @@ class WorldState(BaseModel):
     scene_log: list[str] = []  # what has been said and done in the scene now (or last) being played
     gone: list[str] = []  # people who have left for good
     news: str = ""  # what everyone knows has happened
-    pending: dict[str, int] = {}  # move id -> the minute it will be made
+    judged: dict[str, dict] = {}  # item -> what a model said it is like
+    broken: list[str] = []
+    woken: dict[str, int] = {}  # sleeper -> the minute they settle again
+    aimed: dict[str, str] = {}  # character -> the last person they went for
+    parts: dict[str, str] = {}  # something taken from something bigger -> what it came from
+    gifts: dict[str, str] = {}  # "person|thing" -> how they took it the first time
+    standing: dict[str, int] = {}  # character -> how much harm they are known for
+    missed: list[dict] = []  # losses not yet noticed
+    hurt: dict[str, int] = {}  # person -> the minute they are over it
+    plans: list[dict] = []  # what people mean to do and have not yet done: {"who", "do", "due", ...}
+    demands: dict[str, dict] = {}  # character -> {"by", "text"}: someone waiting on their answer
+    held_until: dict[str, int] = {}  # character -> the minute they are let out
+    locked_by: dict[str, str] = {}
     made: list[str] = []  # moves already made
     beliefs: dict[str, list] = {}  # person -> [{"text", "held", "about", "from"}]: what has been put to them
-    intents: list[dict] = []  # what people have decided to do and have not yet done
     errands: dict[str, list] = {}  # person -> [place, until]: where acting on it has taken them
+
+    @property
+    def intents(self) -> list[dict]:
+        return [p for p in self.plans if p["do"] in ("confront", "tell", "shun")]
+
+    @property
+    def pending(self) -> dict[str, int]:
+        return {p["move"]: p["due"] for p in self.plans if p["do"] == "move"}
 
     @classmethod
     def initial(cls, module: ModuleDef) -> "WorldState":
@@ -160,6 +179,11 @@ def _place_people(state: WorldState, module: ModuleDef) -> None:
         happening = module.happenings[state.running["id"]]
         for pid in happening.stages[state.running["stage"]].present:
             state.things[pid].at = happening.at
+
+
+def _forgo(state: WorldState, person: str) -> None:
+    """Drop what they had meant to do about one another (one such thing at a time)."""
+    state.plans = [p for p in state.plans if not (p["who"] == person and p["do"] in ("confront", "tell", "shun"))]
 
 
 def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
@@ -257,11 +281,36 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.stakes[d["stake"]] = [d["to"], state.minute]
         if d.get("news"):
             state.news = f"{state.news} {d['news']}".strip()
+    elif event.type == "judged":
+        state.judged[d["item"]] = {"breakable": d["breakable"], "portion": d["portion"]}
+    elif event.type == "made":  # a part taken from something bigger
+        state.things[d["item"]] = Entity(kind="item", name=d["name"], description=d["description"],
+                                         at=CARRIED + cid, origin="improvised")
+        state.parts[d["item"]] = d["of"]
+    elif event.type == "gifted":
+        state.gifts[d["key"]] = d["took"]
+    elif event.type == "broke":
+        state.broken.append(d["item"])
+    elif event.type == "gave":
+        state.things[d["item"]].at = d["person"]
+    elif event.type == "struck":
+        state.hurt[d["person"]] = d["until"]
+        state.aimed[cid] = d["person"]
+    elif event.type == "woken":
+        state.woken.update({pid: d["until"] for pid in d["people"]})
+    elif event.type == "stood":
+        state.standing[cid] = d["to"]
+        if d["news"]:
+            state.news = f"{state.news} {d['news']}".strip()
+    elif event.type == "missed":
+        state.missed.append(d)
+    elif event.type == "noticed":
+        state.missed = [x for x in state.missed if (x["person"], x["due"]) != (d["person"], d["due"])]
     elif event.type == "resolves":
-        state.pending[d["move"]] = d["due"]
+        state.plans.append({"who": module.moves[d["move"]].who, "do": "move", "move": d["move"], "due": d["due"]})
     elif event.type == "resolved":
         move = module.moves[d["move"]]
-        state.pending.pop(d["move"], None)
+        state.plans = [p for p in state.plans if p.get("move") != d["move"]]
         state.made.append(d["move"])
         if d["done"]:  # not if events overtook them
             for stake, to in move.sets.items():
@@ -289,13 +338,39 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         key = f"{d['person']}|{d['toward']}"
         state.regard[key] = max(-3, min(3, state.regard.get(key, 0) + d["delta"]))
     elif event.type == "unintended":
-        state.intents = [i for i in state.intents if i["person"] != d["person"]]
+        _forgo(state, d["person"])
     elif event.type == "intends":
-        state.intents = [i for i in state.intents if i["person"] != d["person"]] + [d]
+        _forgo(state, d["person"])
+        state.plans.append({**d, "who": d["person"], "do": d["act"]})
     elif event.type == "acted":
-        state.intents = [i for i in state.intents if i["person"] != d["person"]]
+        _forgo(state, d["person"])
         if d["act"] != "shun" and d["at"]:
             state.errands[d["person"]] = [d["at"], d["until"], state.things[d["person"]].at]
+    elif event.type == "planned":
+        state.plans.append(d)
+    elif event.type == "carried":
+        mine = next((p for p in state.plans if p["who"] == d["who"] and p["do"] == d["do"]), None)
+        if mine:
+            state.plans.remove(mine)
+        if d["at"]:
+            state.errands[d["who"]] = [d["at"], d["until"], state.things[d["who"]].at]
+    elif event.type == "forgone":
+        state.plans = [p for p in state.plans if not (p["who"] == d["who"] and p.get("target") == cid)]
+    elif event.type == "demanded":
+        state.demands[cid] = {"by": d["by"], "text": d["text"]}
+    elif event.type == "settled":
+        state.demands.pop(cid, None)
+    elif event.type == "detained":
+        state.demands.pop(cid, None)
+        state.plans = [p for p in state.plans if p.get("target") != cid or p["do"] in ("confront", "tell", "shun")]
+        state.held_until[cid] = d["until"]
+        state.locked_by[cid] = d["by"]
+        state.characters[cid].place = d["at"]
+        state.characters[cid].talking_to = None
+        if d["at"] not in state.characters[cid].visited:
+            state.characters[cid].visited.append(d["at"])
+    elif event.type == "released":
+        state.held_until.pop(cid, None)
     elif event.type == "ended":
         state.ending = d["ending"]
         ending = module.endings[d["ending"]]

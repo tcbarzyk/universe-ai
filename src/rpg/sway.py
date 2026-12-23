@@ -10,7 +10,7 @@ import random
 
 from orchestrator.llm import LLMClient
 
-from . import actions
+from . import actions, agency
 from .save import World
 from .world import Event
 
@@ -37,7 +37,9 @@ SCHEMA = {
 
 READ = """A player in a story says something to {listener}. Work out whether their LATEST line is trying to change \
 what {listener} believes, how {listener} feels about someone, or what {listener} will do. A plain question, a greeting, \
-small talk or asking to hear something is NOT trying. Asking whether {listener} has heard or seen something is a \
+small talk or asking to hear something is NOT trying. A hint that names no particular \
+deed ("I know your secret") asserts nothing: leave claim and matter empty. Never fill in what was left unsaid from \
+what {listener} privately knows; use that only to judge fits. Asking whether {listener} has heard or seen something is a \
 question, not a claim, even when it names a person and a deed.
 
 What {listener} knows and believes:
@@ -115,7 +117,9 @@ def _talk(world: World, cid: str, pid: str) -> str:
 
 
 def _found(world: World, cid: str) -> list[str]:
-    return [world.module.clues[k].text for k in world.state.characters[cid].clues]
+    held = [f"You are holding {e.name}. {e.description}" for e in world.state.things.values()
+            if e.kind == "item" and e.at == f"character:{cid}"]
+    return [world.module.clues[k].text for k in world.state.characters[cid].clues] + held
 
 
 async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) -> dict | None:
@@ -158,6 +162,8 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
             return [], f"You still {old['held']} it, so you will not do what they ask."
         return _decide(world, cid, pid, act, target, old["text"], [])
     if not claim and not act:
+        return [], ""
+    if about == pid and not matter and not act:  # a hint about themself: they know the truth, there is nothing to roll
         return [], ""
 
     sheet = actions.sheet(world, cid)
@@ -285,6 +291,7 @@ def mind(world: World, pid: str) -> str:
     planned = [_plan(world, i["act"], i["target"]) for i in s.intents if i["person"] == pid]
     planned += [f"go to {world.module.places[m.at].name} and deal with it yourself"
                 for k, m in world.module.moves.items() if m.who == pid and k in s.pending]
+    planned += [agency.intention(world, p) for p in s.plans if p["who"] == pid and p["do"] in agency.AGAINST_YOU]
     lines += [f"You mean to {plan}." for plan in planned]
     for key, value in sorted(s.regard.items()):
         who, other = key.split("|", 1)
@@ -295,14 +302,6 @@ def mind(world: World, pid: str) -> str:
     return "\n".join(f"- {line}" for line in lines)
 
 
-def _free_at(world: World, pid: str, minute: int) -> int:
-    for later in range(minute, minute + 24 * 60, 15):
-        block = world.module.block_at(pid, later)
-        if block is None or block.state != "asleep":
-            return later
-    return minute
-
-
 def act_due(world: World) -> list[dict]:
     """Carry out whatever people had decided on and have now got round to. Returns what was done."""
     done = []
@@ -311,7 +310,7 @@ def act_due(world: World) -> list[dict]:
         pid, target = intent["person"], intent["target"]
         if s.running or s.minute < intent["due"] or pid in s.gone or target in s.gone:
             continue
-        if _free_at(world, pid, s.minute) != s.minute:
+        if agency.free_at(world, pid, s.minute) != s.minute:
             continue
         act, text = intent["act"], intent["text"] or "something that has been on their mind"
         where = s.things[target].at

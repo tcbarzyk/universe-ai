@@ -129,7 +129,9 @@ def observe(world: World, cid: str) -> Scene:
              if v.item and stake_state(world, k) in v.looks}
 
     def things(kind: str, at: str) -> list[Thing]:
-        return [Thing(i, e.name, looks.get(i, e.description).replace("{days_left}", str(days_left(world))),
+        return [Thing(i, e.name, looks.get(i, e.description).replace("{days_left}", str(days_left(world)))
+                      + (" It has been broken." if i in s.broken else "")
+                      + (" They are hurt." if s.hurt.get(i, 0) > s.minute else ""),
                       tuple(e.aliases))
                 for i, e in s.things.items()
                 if e.kind == kind and e.at == at]
@@ -147,7 +149,8 @@ def observe(world: World, cid: str) -> Scene:
         mystery=mystery(world, cid),
         busy=[p.id for p in things("person", here) if (b := current_block(world, p.id)) and b.state != "free"],
         offers=[{"person": p.name, "item": s.things[o.item].name, "price": _price(world, o)}
-                for p in things("person", here) for o in open_offers(world, p.id)],
+                for p in things("person", here) for o in open_offers(world, p.id)
+                if s.regard_of(p.id, cid) > -2 and s.standing.get(cid, 0) < 8],
         crowd=m.places[here].crowd,
         map=map_view(world, cid),
     )
@@ -307,6 +310,12 @@ def move(world: World, cid: str, where: str) -> Exit:
         target = match(where, known, "way")  # raises NotHere if it isn't somewhere you know
         minutes, via = route(world, cid, target.id)
         dest = Exit(target.id, target.name, "", target.aliases, minutes)
+    if cid in world.state.held_until:
+        raise ActionError("You are shut in. You can wait to be let out, or try to break out.")
+    keeper = world.module.places[dest.id].keeper
+    if keeper and world.state.things[keeper].at == dest.id and (
+            world.state.regard_of(keeper, cid) <= -2 or world.state.standing.get(cid, 0) >= 8):
+        raise ActionError(f"{world.state.things[keeper].name} will not have you in {world.module.places[dest.id].name}.")
     partner = world.state.characters[cid].talking_to
     if partner and world.state.things[partner].at == world.state.characters[cid].place:
         remember(world, cid, partner, f"{world.state.characters[cid].name} ended your talk by walking away.")
@@ -448,6 +457,11 @@ def trade(world: World, cid: str, what: str) -> tuple[Thing, str, str]:
     options = [(p.id, o) for p in scene.people for o in open_offers(world, p.id)]
     if not options:
         raise ActionError("Nobody here has anything to trade.")
+    willing = [(p, o) for p, o in options
+               if world.state.regard_of(p, cid) > -2 and world.state.standing.get(cid, 0) < 8]
+    if not willing:
+        raise ActionError(f"{world.state.things[options[0][0]].name} will not deal with you.")
+    options = willing
     item = match(what, [Thing(o.item, world.state.things[o.item].name, "") for _, o in options], "thing")
     pid, offer = next((p, o) for p, o in options if o.item == item.id)
     pay = ""

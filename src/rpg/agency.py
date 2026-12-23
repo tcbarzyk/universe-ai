@@ -1,0 +1,244 @@
+"""What people do of their own accord: one queue of what each means to do, and one loop that carries it out.
+
+Something happens; those who saw it pick a response from what they are able to do; it takes real time; and when it
+is done others may respond in turn. Code chooses. Models only supply the words.
+
+Verbs: confront, tell, shun (from talk), move (a town's own change to what is at stake), report (take it to whoever
+keeps order), summon (have someone with force act), arrest (go and demand that the player come).
+"""
+
+from __future__ import annotations
+
+import heapq
+
+from . import actions, rules
+from .save import World
+from .world import Event
+
+SOCIAL = ("confront", "tell", "shun")
+AGAINST_YOU = ("report", "summon", "arrest")
+SEVERITY = {"theft": 1, "damage": 1, "violence": 3}
+KNOWN_FOR = 4  # lesser wrongs are only taken further once you are known for them
+SETTING_OFF = 2  # minutes before someone leaves, in which you may stop them
+TRIES = 2  # times they go after you if you are not where they thought
+AGAIN = 240  # minutes after you slip away before they come again
+SERVED = 8 * 60  # the hour a night in the lockup ends
+
+
+def travel(world: World, a: str, b: str) -> int:
+    best, queue = {a: 0}, [(0, a)]
+    while queue:
+        cost, here = heapq.heappop(queue)
+        if here == b:
+            return cost
+        for nxt, minutes in world.module.exits(here).items():
+            if cost + minutes < best.get(nxt, 1 << 30):
+                best[nxt] = cost + minutes
+                heapq.heappush(queue, (cost + minutes, nxt))
+    return 60
+
+
+def with_power(world: World, power: str) -> str:
+    return next((pid for pid, p in world.module.people.items()
+                 if power in p.powers and pid not in world.state.gone), "")
+
+
+def law(world: World) -> str:
+    who = world.module.law
+    return who if who and who not in world.state.gone else ""
+
+
+def in_hand(world: World, cid: str) -> bool:
+    """Something is already being done about this character."""
+    s = world.state
+    return cid in s.demands or cid in s.held_until or any(p["do"] in AGAINST_YOU and p["target"] == cid
+                                                          for p in s.plans)
+
+
+def plan(world: World, who: str, do: str, cid: str, what: str, to: str = "", tries: int = 0, delay: int = 0) -> None:
+    """Set someone off: to another person, or to the player where they are now."""
+    s = world.state
+    start = s.things[who].at
+    there = s.things[to].at if to else s.characters[cid].place
+    due = s.minute + delay + SETTING_OFF + (travel(world, start, there) if there and start else 0)
+    world.commit(Event(type="planned", character=cid, data={
+        "who": who, "do": do, "target": cid, "to": to, "at": there, "text": what, "due": due, "tries": tries}))
+
+
+def take_further(world: World, who: str, cid: str, what: str) -> bool:
+    """This person means to see something done about it. Returns whether that set anyone moving."""
+    if in_hand(world, cid):
+        return False
+    person = world.module.people.get(who)
+    powers = person.powers if person else []
+    force, keeper = with_power(world, "detain"), law(world)
+    if "detain" in powers:
+        plan(world, who, "arrest", cid, what)
+    elif "order" in powers and force:
+        plan(world, who, "summon", cid, what, to=force)
+    elif keeper and keeper != who:
+        plan(world, who, "report", cid, what, to=keeper)
+    else:
+        return False
+    return True
+
+
+def respond(world: World, cid: str, kind: str, what: str, victim: str, witnesses: list[str]) -> None:
+    """After a wrong done in the open, decide who does more than speak. One is enough to start it."""
+    s = world.state
+    grave = SEVERITY[kind] >= 3 or s.standing.get(cid, 0) >= KNOWN_FOR
+    if not grave:
+        return
+    people = world.module.people
+
+    def rank(pid: str) -> tuple:
+        person = people.get(pid)
+        powers = person.powers if person else []
+        return (0 if "detain" in powers else 1 if "order" in powers else 2, person.bold if person else 0)
+
+    for pid in sorted(witnesses, key=rank):  # whoever has the power acts; failing that, whoever would rather run
+        person = people.get(pid)
+        friend = s.regard_of(pid, cid) >= 2 and kind != "violence"
+        stays = person and person.bold >= 2 and not person.powers  # settles things themselves
+        if not friend and not stays and take_further(world, pid, cid, what):
+            return
+
+
+def drop(world: World, cid: str, who: str) -> bool:
+    """Talked out of it. Returns whether they had meant to do anything."""
+    had = any(p["who"] == who and p["target"] == cid for p in world.state.plans)
+    if had:
+        world.commit(Event(type="forgone", character=cid, data={"who": who}))
+    return had
+
+
+def next_due(world: World, here: str) -> tuple[int | None, bool]:
+    """The next minute at which something happens of its own accord, and whether it would happen in front of you."""
+    s, due = world.state, []
+    later = lambda minute: minute if minute > s.minute else s.minute + 60  # overdue: they were busy, look again soon
+    for p in s.plans:
+        if p["who"] in s.gone:
+            continue
+        if p["do"] == "move":
+            due.append((later(p["due"]), world.module.moves[p["move"]].at == here))
+        elif p["do"] in SOCIAL:
+            if p["target"] not in s.gone:
+                when = later(free_at(world, p["who"], max(p["due"], s.minute)))
+                due.append((when, s.things[p["target"]].at == here and p["do"] != "shun"))
+        else:
+            where = s.things[p["to"]].at if p["to"] else s.characters[p["target"]].place
+            due.append((later(p["due"]), where == here))  # someone leaving is no reason to stop waiting
+    due += [(later(loss["due"]), False) for loss in s.missed]
+    due += [(later(until), True) for until in s.held_until.values()]
+    return min(due, default=(None, False))
+
+
+def free_at(world: World, pid: str, minute: int) -> int:
+    for later in range(minute, minute + 24 * 60, 15):
+        block = world.module.block_at(pid, later)
+        if block is None or block.state != "asleep":
+            return later
+    return minute
+
+
+def release(world: World, cid: str) -> bool:
+    s = world.state
+    if cid not in s.held_until or s.minute < s.held_until[cid]:
+        return False
+    world.commit(Event(type="released", character=cid, data={}))
+    world.commit(Event(type="stood", character=cid,  # the debt is paid, though not forgotten
+                       data={"to": min(s.standing.get(cid, 0), KNOWN_FOR - 1), "news": ""}))
+    return True
+
+
+def detain(world: World, cid: str, by: str) -> str:
+    s = world.state
+    morning = (s.minute // (24 * 60)) * 24 * 60 + SERVED
+    until = morning if morning - s.minute >= 4 * 60 else morning + 24 * 60
+    lockup = world.module.lockup or s.characters[cid].place
+    world.commit(Event(type="detained", character=cid, data={"at": lockup, "until": until, "by": by}))
+    actions.remember(world, cid, by, f"You locked {s.characters[cid].name} up until morning.")
+    return (f"{s.things[by].name} takes you by the arm. You are shut in {world.module.places[lockup].name} "
+            f"until morning. You can wait it out, or try to break out.")
+
+
+def plead(world: World, cid: str, who: str) -> tuple[dict, bool]:
+    """Apologise, explain or argue someone out of acting against you."""
+    harder = "hard" if world.state.standing.get(cid, 0) >= KNOWN_FOR else "routine"
+    got = actions.attempt(world, cid, f"talk {world.state.things[who].name} round", "Presence", "Persuasion",
+                          harder, "none")
+    won = got["tier"] in rules.TIERS[2:]
+    if won:
+        drop(world, cid, who)
+        if world.state.demands.get(cid, {}).get("by") == who:
+            world.commit(Event(type="settled", character=cid, data={}))
+    return got, won
+
+
+def slip_away(world: World, cid: str, roll_name: str, difficulty: str) -> tuple[dict, bool]:
+    """Run from a demand, or break out of the lockup. Success leaves you wanted."""
+    got = actions.attempt(world, cid, roll_name, "Nimble", "", difficulty, "none")
+    ran = got["tier"] in rules.TIERS[2:]
+    if ran:
+        demand = world.state.demands.get(cid)
+        by = demand["by"] if demand else world.state.locked_by.get(cid) or with_power(world, "detain")
+        if demand:
+            world.commit(Event(type="settled", character=cid, data={}))
+        if cid in world.state.held_until:
+            world.commit(Event(type="released", character=cid, data={}))
+        name = world.state.characters[cid].name
+        world.commit(Event(type="stood", character=cid, data={
+            "to": world.state.standing.get(cid, 0) + 2, "news": f"{name} ran from the law and is wanted."}))
+        if by:
+            plan(world, by, "arrest", cid, "running from the law", delay=AGAIN)
+    return got, ran
+
+
+def run_against_you(world: World) -> list[dict]:
+    """Carry out what is due that concerns the player. Returns what was done, for telling."""
+    done = []
+    for p in [x for x in world.state.plans if x["do"] in AGAINST_YOU]:
+        s = world.state
+        who, cid, what = p["who"], p["target"], p["text"]
+        if p not in s.plans or s.running or s.ending is not None or s.minute < p["due"] or who in s.gone:
+            continue
+        name = s.characters[cid].name
+        there = s.things[p["to"]].at if p["to"] else s.characters[cid].place
+        here = s.characters[cid].place
+        if p["do"] == "arrest" and there != p["at"] and p["tries"] < TRIES:  # you moved: they come after you
+            world.commit(Event(type="carried", character=cid, data={"who": who, "do": p["do"], "at": p["at"],
+                                                                    "until": s.minute + 30}))
+            plan(world, who, "arrest", cid, what, tries=p["tries"] + 1)
+            continue
+        found = p["do"] != "arrest" or there == p["at"]
+        world.commit(Event(type="carried", character=cid, data={"who": who, "do": p["do"],
+                                                                "at": there if found else p["at"],
+                                                                "until": s.minute + 30}))
+        if not found:
+            continue
+        if p["do"] in ("report", "summon"):
+            to = p["to"]
+            teller = s.things[who].name
+            actions.remember(world, cid, to, f"{teller} came to you: {name} {what}.")
+            world.commit(Event(type="believed", data={"person": to, "text": f"{name} {what}.", "held": "believe",
+                                                      "about": "", "from": teller, "backing": 0, "matter": ""}))
+            if p["do"] == "report":
+                take_further(world, to, cid, what)
+            else:
+                plan(world, to, "arrest", cid, what)
+        elif cid not in s.held_until and cid not in s.demands:
+            world.commit(Event(type="demanded", character=cid, data={"by": who, "text": what}))
+        done.append({**p, "at": there, "seen": there == here})
+    return done
+
+
+def intention(world: World, p: dict) -> str:
+    """What someone says they mean to do, so that their talk matches what they will do."""
+    s = world.state
+    name = s.characters[p["target"]].name
+    if p["do"] == "arrest":
+        return f"find {name} and take them in hand for what they did"
+    to = s.things[p["to"]].name
+    if p["do"] == "summon":
+        return f"go to {to} and have {name} taken in hand"
+    return f"go to {to} and tell them what {name} did"

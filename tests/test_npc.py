@@ -177,7 +177,7 @@ async def test_taking_things_in_front_of_people_sours_them_and_is_capped(world):
     assert world.state.regard_of("isa", cid2) == 0
     cid3 = at_inn(world, "Cy")
     await turn(world, cid3, [("take", "bread")], voice)
-    assert world.state.regard_of("isa", cid3) == -1
+    assert world.state.regard_of("isa", cid3) == -2  # it is her own bread
 
 
 async def test_earlier_exchanges_arrive_as_dialogue_turns(world):

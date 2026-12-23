@@ -3,6 +3,8 @@
 
 id = "hollin_ford"
 name = "Hollin Ford"
+law = "margery"
+lockup = "tower_cellar"
 intro = "A market town at the only good river crossing for two days in either direction."
 start = "bridge"
 start_minute = 480   
@@ -117,6 +119,7 @@ name = "Market square"
 description = "An open square of trodden mud and loose cobbles, ringed by leaning timber houses. Canvas-covered stalls sell onions, rope and tallow. A stone well stands in the middle, and the crier's step beside it is worn smooth. By the step a man-high figure of bound straw stands waiting for harvest night."
 
 [places.kettle]
+keeper = "isa"
 known = true
 x = 1
 y = 3
@@ -126,6 +129,7 @@ name = "The Kettle"
 description = "A long, low room under smoke-black beams. A wide hearth takes up one wall, with an iron pot hung over the fire. Scarred trestle tables and benches fill the rest, and a ladder leads up to the sleeping loft."
 
 [places.smithy]
+keeper = "osric"
 known = true
 x = 1
 y = 5
@@ -135,6 +139,7 @@ name = "Smithy and craft row"
 description = "A lane of open-fronted workshops: a cooper's, a leatherworker's, and at the end the smithy, its forge glowing under a soot-black hood. Racks of tools and half-finished ironwork crowd the walls."
 
 [places.hall]
+keeper = "margery"
 known = true
 x = 1
 y = 7
@@ -144,6 +149,7 @@ name = "Reeve's hall"
 description = "A single tall room of oak posts and limewashed walls. A heavy table stands at the far end with ledgers stacked on it. Petitioners' benches line the sides, and an iron-bound chest sits beneath the window."
 
 [places.priory]
+keeper = "benet"
 known = true
 x = 4
 y = 7
@@ -153,6 +159,7 @@ name = "St. Aud's priory"
 description = "Grey stone ranged around a small cloister garden of physic herbs. The infirmary door stands open. The grain store is barred with a great beam, and a narrow stair climbs to the room where the charters are kept."
 
 [places.mill]
+keeper = "aldous"
 known = true
 x = 7
 y = 7
@@ -244,6 +251,9 @@ hazard = { text = "foul air hangs in the sealed cellar", ability = "Grit", diffi
 # `private` is never shown to the player; later the Director and NPC voices use it.
 
 [people.margery]
+bold = 1
+powers = ["order"]
+wants = ["markedsack"]
 feels = { rooke = -1, aldous = 1 }
 refers = { hawise = "old stories about the watchtower", benet = "old rolls and records", rooke = "the soldiers" }
 schedule = [
@@ -266,6 +276,8 @@ want = "Order until harvest."
 private = "The toll money is short."
 
 [people.aldous]
+bold = -1
+wants = ["ledgers"]
 feels = { rooke = -1, margery = 1, benet = -1 }
 refers = { isa = "old tales" }
 schedule = [
@@ -289,6 +301,7 @@ want = "To keep the lord's favour."
 private = "He has been hoarding grain."
 
 [people.benet]
+wants = ["herbs"]
 feels = { aldous = -1 }
 account = """
 You came nine years ago from the mother house at Stowe. You have read this priory's old records more than anyone living.
@@ -317,6 +330,9 @@ want = "The mill land back."
 private = "One of his charters is forged."
 
 [people.rooke]
+bold = 2
+powers = ["detain"]
+wants = ["grainsacks"]
 feels = { margery = -1 }
 refers = { isa = "local stories", osric = "blades and tools" }
 schedule = [
@@ -339,6 +355,7 @@ want = "Back pay for the company."
 private = "He can't hold them much longer."
 
 [people.isa]
+bold = 1
 feels = { rafe = 2 }
 account = """
 You were born at the Kettle, and you hear everything said in it.
@@ -368,6 +385,8 @@ want = "Her brother home safe."
 private = "Her brother is with the poachers."
 
 [people.wat]
+bold = -1
+wants = ["loaf", "knife"]
 refers = { isa = "old stories", piers = "carts and comings and goings" }
 schedule = [
   { at = "06:00", place = "smithy", doing = "working the bellows", state = "busy" },
@@ -389,6 +408,7 @@ want = "To leave town."
 private = "He owes money to the wrong man."
 
 [people.osric]
+bold = 2
 refers = { isa = "stories", rooke = "what the soldiers mean to do" }
 schedule = [
   { at = "06:00", place = "smithy", doing = "hammering at the forge", state = "busy" },
@@ -411,6 +431,7 @@ private = "He is going deaf in one ear and hides it."
 offers = [{ item = "knife", wants = "work", minutes = 480 }, { item = "hatchet", wants = "work", minutes = 720 }]
 
 [people.hawise]
+bold = 1
 feels = { benet = -1 }
 account = """
 You were the town's midwife until the prior's infirmary took the work, and you still quarrel with Benet over whose cures are better.
@@ -439,6 +460,7 @@ want = "To be left alone."
 private = "Some of her remedies work when they shouldn't."
 
 [people.piers]
+bold = -2
 refers = { isa = "the old tale", hawise = "the old tale", wat = "night-time goings on at the mill" }
 schedule = [
   { at = "06:00", place = "market", doing = "crying his wares", state = "free" },
@@ -458,6 +480,8 @@ want = "Profit."
 private = "He carries messages for whoever pays."
 
 [people.rafe]
+bold = -1
+wants = ["loaf"]
 name = "Rafe Tanner"
 place = ""                # off-stage: part of the world, not yet anywhere you can walk to
 aliases = ["rafe", "isa's brother"]
@@ -484,11 +508,13 @@ description = "Dented, but the wick is good, there is oil in it, and a flint is 
 gives = ["fire"]
 
 [items.knife]
+owner = "osric"
 name = "plain knife"
 place = "osric"
 description = "A sturdy belt knife with a bone handle and an edge fresh off the stone."
 
 [items.hatchet]
+owner = "osric"
 name = "hatchet"
 place = "osric"
 description = "A short-hafted wood axe with a good edge. It would split kindling or open a door, and hurt a man."
@@ -499,6 +525,7 @@ place = "smithy"
 description = "A spoiled piece tossed aside."
 
 [items.loaf]
+owner = "isa"
 name = "heel of bread"
 place = "kettle"
 description = "Hard, but food."
@@ -521,18 +548,24 @@ description = "Brown and quick after the spring melt, too deep to wade here."
 portable = false
 
 [items.well]
+breakable = false
 name = "stone well"
 place = "market"
 description = "A round kerb grooved by generations of ropes. The bucket is wet."
 portable = false
 
 [items.stalls]
+owner = "piers"
+breakable = true
 name = "market stalls"
 place = "market"
 description = "Onions, turnips, coils of rope, tallow candles. The prices are chalked up, rubbed out and chalked higher."
 portable = false
 
 [items.strawman]
+owner = "margery"
+breakable = true
+portion = "a fistful of straw"
 name = "straw Watchman"
 place = "market"
 description = "Sheaves bound to a pole in the shape of a man. A tin lamp that has never been lit is tied to one arm. Two children are arguing over which of them will throw the first brand at him on harvest night, for being the Watchman who never lit the beacon."
@@ -569,6 +602,8 @@ description = "Tongs, hammers and punches, each hung in its own place."
 portable = false
 
 [items.ledgers]
+owner = "margery"
+breakable = true
 name = "ledgers"
 place = "hall"
 description = "Fat books of fines, rents and tolls, their pages ruled by hand."
@@ -605,6 +640,7 @@ description = "An iron beam with pans big enough for a sack. The stone weights a
 portable = false
 
 [items.banner]
+owner = "rooke"
 name = "company banner"
 place = "camp"
 description = "Faded blue, with a white tower half unpicked by weather."
@@ -659,18 +695,25 @@ description = "A rusted iron basket on a post, big enough to hold a sheep. There
 portable = false
 
 [items.tallies]
+breakable = false
 name = "scratched tallies"
 place = "tower_top"
 description = "Rows of short, deep scratches are cut into the stone seat, grouped in fives, with a crude wheel scratched beside them. They are old and weathered. Below them is one newer row, its edges pale and sharp. Strokes in it: {days_left}."
 portable = false
 
 [items.grainsacks]
+owner = "aldous"
+breakable = true
+portion = "a handful of grain"
 name = "grain sacks"
 place = "tower_cellar"
 description = "Stacks of coarse grain fill the cellar, packed in rough sacking, each sack tied tight at the neck. A few kernels are spilled across the stone floor."
 portable = false
 
 [items.markedsack]
+owner = "aldous"
+breakable = true
+portion = "a torn scrap of stencilled sacking"
 name = "marked sack"
 place = "tower_cellar"
 description = "One sack in the stack has a black wheel stencilled on its side, faded to dull grey."

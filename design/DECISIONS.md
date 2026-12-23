@@ -208,3 +208,10 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Decision:** The player may attempt anything plausible; the game may still say it cannot be done, and the range widens over time. Extreme behaviour, including killing for its own sake, is allowed and leads to its own kind of story. Lesser offences, such as angering the reeve, make life harder in interesting ways rather than ending the game.
 - **Why:** Actions should change the world and people should respond, without the player being fenced in.
 - **Alternatives:** Only listed actions change anything; punishments that end the game.
+
+## D-031: People act through one shared set of actions, chosen by code
+- **Status:** accepted
+- **Date:** 2026-12-23
+- **Decision:** What a person does of their own accord comes from one queue and one loop, using actions that take real time and can be seen or stopped. Code chooses the response from the person's nature and powers; models only supply the words. People react first; acting on their own needs comes later.
+- **Why:** Separate special cases could not produce new situations, such as someone going to fetch the reeve.
+- **Alternatives:** A model choosing actions for central characters (may be added later); a scripted arrest scene.

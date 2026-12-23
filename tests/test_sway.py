@@ -91,7 +91,7 @@ def test_what_someone_believes_can_get_passed_to_people_close_to_them(world, mon
     actions.move(world, cid, "ashwell woods")
     told = set()
     for n in range(40):
-        world.state.intents = []
+        world.state.plans = []
         sway.sway(world, cid, "isa", tried(claim=f"Somebody saw lantern light number {n}.", about="", harms=False,
                                           suits="neutral"))
         told |= {i["target"] for i in world.state.intents}

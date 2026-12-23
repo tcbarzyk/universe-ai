@@ -18,6 +18,15 @@ write `[[endings]]` as conditions on those states. Do not script solutions.
 how long, and what it changes. Without these, persuading someone never reaches an ending. `feels` sets who starts out
 liking whom.
 
+## Things that can be acted on (D-030)
+`owner` on an item: whose it is, so taking or breaking it wrongs someone. `portion`: the part that can be carried off.
+`breakable`: leave unset to have it judged once. `keeper` on a place: who can bar the door. `law`: who hears of wrongs.
+`wants` on a person: items that would truly please them as a gift.
+
+## What people do about things
+`bold` (-2 to 2): runs for help, or settles it themselves. `powers`: `order` (can have someone seized) and `detain`
+(does the seizing). `lockup`: where the seized are shut. A town with these needs no written arrest scene.
+
 ## Agreed, not checkable yet
 - Old-school adventure: mysteries, legends, lore, funny or perilous set pieces (D-020 to D-025).
 - People keep schedules, loosely rather than fixed (D-026).

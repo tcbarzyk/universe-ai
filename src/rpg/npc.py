@@ -220,7 +220,7 @@ async def line(world: World, cid: str, pid: str, happening: str, cue: str, clien
     prompt = (f"[Not spoken to you by anyone. This is happening now, in front of everyone: {happening}\n"
               f"Said and done so far, which you have all seen and heard:\n{so_far}\n\n{cue} "
               "If something just said or done concerns you, answer it. Do not repeat yourself. "
-              "Say only the words you speak aloud, one or two sentences, without your name in front.]")
+              "Say only the words you speak aloud, one or two sentences, without your name in front, no actions in asterisks.]")
     async for chunk in client.stream([{"role": "user", "content": prompt}], system=persona(world, cid, pid),
                                      max_tokens=700):  # room for a thinking model to think and still finish
         yield chunk

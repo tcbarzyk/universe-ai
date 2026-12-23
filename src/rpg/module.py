@@ -5,6 +5,8 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 
 
@@ -14,6 +16,7 @@ class _Strict(BaseModel):
 
 class Place(_Strict):
     name: str
+    keeper: str = ""  # person who can bar the door
     description: str
     aliases: list[str] = []  # other words people use for it
     crowd: str = ""  # unnamed people visibly about; any of them can become a person
@@ -180,6 +183,9 @@ class Person(_Strict):
     # A person with an account talks freely from it (on the "teller" model) instead of being fed one line at a time.
     account: str = ""  # everything they will say to anyone, in prose, addressed to them ("You ...")
     offers: list[Offer] = []
+    bold: int = Field(default=0, ge=-2, le=2)  # -2 runs for help .. 2 settles things themselves
+    powers: list[Literal["order", "detain"]] = []  # can order someone seized, or can do the seizing
+    wants: list[str] = []  # items they would be truly glad to be given, or a part of one
     feels: dict[str, int] = {}  # other person -> -3 .. 3, how they start out feeling about them
     refers: dict[str, str] = {}  # person id -> what they would send you to that person for
 
@@ -197,6 +203,9 @@ class Item(_Strict):
     portable: bool = True
     hidden: int | None = None  # unseen until a search roll reaches this number
     gives: list[str] = []  # what carrying it lets you do, as named by Change.needs
+    owner: str = ""  # person whose it is; taking or breaking it wrongs them
+    breakable: bool | None = None  # None: judged once, when someone tries
+    portion: str = ""  # what a takeable part of it is called
 
 
 class Rules(_Strict):
@@ -258,6 +267,8 @@ class ModuleDef(_Strict):
     stakes: dict[str, Stake] = {}
     endings: list[Ending] = []  # the first whose conditions hold wins
     happenings: dict[str, Happening] = {}
+    law: str = ""  # person who hears of wrongs done in the open
+    lockup: str = ""  # where the seized are shut
     matters: dict[str, str] = {}  # id -> a fact that would move people, in plain words
     moves: dict[str, Move] = {}
 
@@ -284,6 +295,16 @@ class ModuleDef(_Strict):
             for stake, v in mv.sets.items():
                 if v not in states.get(stake, ()):
                     raise ValueError(f"move {k!r} sets {stake}={v}, which is not a state of it")
+        named = [("law", self.law)] + [(f"item {k!r} owner", i.owner) for k, i in self.items.items()]
+        named += [(f"place {k!r} keeper", p.keeper) for k, p in self.places.items()]
+        for pid, person in self.people.items():
+            if unknown := [w for w in person.wants if w not in self.items]:
+                raise ValueError(f"person {pid!r} wants unknown items {unknown}")
+        if self.lockup and self.lockup not in self.places:
+            raise ValueError(f"lockup is an unknown place {self.lockup!r}")
+        for what, who in named:
+            if who and who not in self.people:
+                raise ValueError(f"{what} is an unknown person {who!r}")
         conditions = [(f"move {k!r}", mv.when) for k, mv in self.moves.items()]
         conditions += [(f"happening {k!r}", h.when) for k, h in self.happenings.items()]
         conditions += [(f"a stage of {k!r}", s.when) for k, h in self.happenings.items() for s in h.stages]
