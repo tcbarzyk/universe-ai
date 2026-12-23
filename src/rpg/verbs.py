@@ -1,0 +1,499 @@
+"""What each action does: one handler per verb, all writing into the same record of the turn."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from orchestrator.llm import LLMClient
+
+from . import actions, agency, deeds as wrongs, improv, sway
+from .resolve import find, find_person, reach_for
+from .save import World
+
+OUTCOME = {
+    "full success": "It goes very well: cleanly, with room to spare.",
+    "success": "You manage it.",
+    "failure with a cost": "It does not work, and something small goes wrong: a delay, a stumble, a scrape. Nothing is lost, broken or found.",
+    "bad failure": "It goes badly wrong: describe a real setback, but nobody is killed and nothing is destroyed.",
+}
+
+
+def roll_line(r: dict) -> str:
+    skill = f" + {r['skill']} {r['skill_value']}" if r["skill"] else ""
+    hurt = f" - {abs(r['modifier'])} wounds" if r.get("modifier", 0) < 0 else ""
+    return (f"Roll: {r['dice'][0]} + {r['dice'][1]} + {r['ability']} {r['ability_value']}{skill}{hurt} = {r['total']} "
+            f"vs {r['target']} ({r['difficulty']}): {r['tier']}.")
+
+
+@dataclass
+class Doing:
+    """One turn's actions as they are carried out."""
+
+    world: World
+    cid: str
+    judge: LLMClient
+    text: str = ""  # the player's own words, when the turn is a single action
+    verb: str = ""
+    target: str = ""
+    step: dict = field(default_factory=dict)
+    facts: list[str] = field(default_factory=list)  # what happened, for the narrator
+    notices: list[str] = field(default_factory=list)  # said to the player as it is
+    deeds: list[str] = field(default_factory=list)  # witnessed, and someone may remark on it
+    authored: list[str] = field(default_factory=list)  # in the town's own words
+    wronged: list[tuple[str, str]] = field(default_factory=list)  # who answers, and how
+    arrivals: list[actions.Exit] = field(default_factory=list)
+    talk_to: str | None = None
+    stop: bool = False  # nothing after this step happens
+
+    @property
+    def name(self) -> str:
+        return self.world.state.characters[self.cid].name
+
+
+def pass_time(world: World, cid: str, minutes: int) -> tuple[int, list[str]]:
+    """Wait, while others get on with what they meant to do. Returns (minutes waited, what you hear of)."""
+    s, goal, notices, morning = world.state, world.module.goal, [], None
+    if goal and s.ending is None:  # no single wait skips the last day
+        morning = (goal.deadline_day - 1) * 24 * 60 + 8 * 60
+        if s.minute < morning < s.minute + minutes:
+            minutes = morning - s.minute
+        else:
+            morning = None
+    waited = 0
+    while waited < minutes:
+        here = world.state.characters[cid].place
+        when, seen = agency.next_due(world, here)
+        step = minutes - waited if when is None else min(minutes - waited, when - world.state.minute)
+        got = actions.wait(world, cid, step)
+        waited += got
+        if got < step or seen and waited < minutes:  # something is about to happen in front of you
+            notices.append("You stop waiting: something is happening." if got < step else
+                           "You stop waiting: someone is coming this way.")
+            break
+        if waited < minutes:
+            wrongs.lost_things(world)
+            notices += [f"Word reaches you: {world.module.moves[k].news}" for k, done in sway.moves_due(world) if done]
+            sway.act_due(world)
+            agency.run_against_you(world)
+            if agency.release(world, cid):
+                notices.append("The hatch is opened. You are free to go.")
+                break
+    if morning and world.state.minute == morning:  # only if nothing stopped the wait first
+        notices.append(f"The day of {goal.deadline} has come. There is still time to act.")
+    return waited, notices
+
+
+FIRE = re.compile(r"(?i)\b(on fire|set fire|alight|burn|ignite|torch)\b")
+
+BODY = {"fist", "fists", "hand", "hands", "foot", "feet", "head", "knee", "elbow", "shoulder", "boot", "boots",
+        "teeth", "finger", "fingers", "arm", "leg", "palm"}
+
+
+def _lacking(world: World, cid: str, step: dict) -> str:
+    """A thing the action is done with that is neither carried nor here, else empty."""
+    wanted = str(step.get("uses") or "").strip()
+    if not wanted:
+        return ""
+    scene = actions.observe(world, cid)
+    try:
+        actions.match(wanted, scene.items + scene.carried, "thing")
+    except actions.NotHere:
+        return wanted
+    except actions.ActionError:
+        pass  # more than one would do
+    return ""
+
+
+def _would_take(world: World, cid: str) -> str:
+    """Someone beside you with the power to take you in, when you are wanted for something."""
+    wanted = world.state.standing.get(cid, 0) >= agency.KNOWN_FOR or any(
+        p["do"] in agency.AGAINST_YOU and p["target"] == cid for p in world.state.plans)
+    force = agency.with_power(world, "detain")
+    here = world.state.characters[cid].place
+    return force if wanted and force and world.state.things[force].at == here else ""
+
+
+def _on_the_road(world: World, who: str) -> str:
+    """The person of that name, if they have just set off and are not yet anywhere."""
+    s = world.state
+    people = [actions.Thing(p["who"], s.things[p["who"]].name, "", tuple(s.things[p["who"]].aliases))
+              for p in s.plans if not s.things[p["who"]].at and p["who"] not in s.gone]
+    try:
+        return actions.match(who, people, "person").id
+    except actions.ActionError:
+        return ""
+
+
+async def _person_or_thing(world: World, cid: str, target: str, judge: LLMClient) -> tuple[str, str]:
+    """("hit", person id) or ("break", thing) for whatever is being struck at."""
+    scene = actions.observe(world, cid)
+    try:
+        actions.match(target, scene.items + scene.carried, "thing")
+        return "break", target
+    except actions.NotHere:
+        pass
+    except actions.ActionError:
+        return "break", target  # more than one thing: let breaking ask which
+    try:
+        return "hit", await find_person(world, cid, target, judge)
+    except actions.ActionError:
+        if found := await find(world, cid, target, judge):  # a thing under another name
+            return "break", found
+        raise
+
+
+def _whereabouts(world: World, cid: str, who: str) -> str:
+    """The place a person is in, or is on their way to."""
+    s = world.state
+    people = [actions.Thing(i, e.name, "", tuple(e.aliases)) for i, e in s.things.items() if e.kind == "person"]
+    pid = actions.match(who, people, "person").id
+    heading = next((p["at"] for p in s.plans if p["who"] == pid and p.get("at")), "") or s.things[pid].at
+    if not heading or heading == s.characters[cid].place:
+        raise actions.ActionError(f"{s.things[pid].name} is right here." if heading else
+                                  f"You can't tell where {s.things[pid].name} has gone.")
+    return world.module.places[heading].name
+
+
+async def _move(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    target = t.target
+    if actions.is_here(world, cid, target):
+        return
+    if cid in world.state.held_until or cid in world.state.demands:
+        locked = cid in world.state.held_until
+        got, ran = agency.slip_away(world, cid, "break out" if locked else "run for it",
+                                    "hard" if locked else "routine")
+        t.notices.append(roll_line(got))
+        if not ran:
+            if locked:
+                t.notices.append("The way out holds. You are still shut in.")
+            else:
+                t.notices.append(agency.detain(world, cid, world.state.demands[cid]["by"]))
+            t.stop = True
+            return
+        t.notices.append("You are out, and wanted." if locked else "You get clear, and are now wanted.")
+    dest = actions.move(world, cid, target)
+    for hazard, got, hurt in dest.mishaps:
+        t.notices.append(f"Hazard: {hazard}. " + roll_line(got))
+        t.notices += hurt
+        t.facts.append(f"On the way, {hazard}. Result: {got['tier']}. {OUTCOME[got['tier']]}"
+                     + (f" You are hurt: {hurt[0]}" if hurt else ""))
+    if dest.stopped:
+        t.facts.append(f"You never reach {dest.name}.")
+        t.stop = True
+        return
+    t.facts.append(f"You walk to {dest.name} ({dest.minutes} minutes)"
+                 + (f", going by way of {', '.join(dest.via)}." if dest.via else "."))
+    t.arrivals.append(dest)
+
+async def _take(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    judge = t.judge
+    target = t.target
+    if not re.match(r"(?i)(a |an |some )?(handful|piece|bit|chunk|part|sample) ", target):
+        target = await reach_for(world, cid, target, judge)
+    try:
+        said, reactions = await wrongs.take(world, cid, target, judge)
+        t.facts.append(said)
+        t.wronged += reactions
+    except actions.ActionError as e:  # not simply lying there: see what it would take
+        got = await improv.perform(world, cid, t.text or f"take {target}", t.step, judge)
+        if got is None:
+            raise e
+        t.facts += got.facts
+        t.notices += got.notices
+        t.wronged += got.reactions
+
+async def _break(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    judge = t.judge
+    target = t.target
+    here_now = actions.observe(world, cid)
+    try:
+        actions.match(target, here_now.items + here_now.carried, "thing")
+    except actions.NotHere:  # an everyday thing nobody listed: a stool, a jug
+        target = await find(world, cid, target, judge) or target
+    said, reactions, got = await wrongs.smash(world, cid, target, judge, str(t.step.get("uses") or ""))
+    t.notices += [roll_line(got)] if got else []
+    t.facts.append(said)
+    t.wronged += reactions
+
+def _lifted(world: World, cid: str, what: str) -> bool:
+    """Is it something taken off somebody's person?"""
+    try:
+        thing = actions.match(what, actions.observe(world, cid).carried, "thing")
+    except actions.ActionError:
+        return False
+    source = world.state.things.get(world.state.parts.get(thing.id, ""))
+    return bool(source and source.kind == "person")
+
+
+async def _give(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    judge = t.judge
+    target = t.target
+    lifted = _lifted(world, cid, target)
+    said, who, how = await wrongs.give(world, cid, target, str(t.step.get("to") or ""), judge)
+    t.facts.append(said)
+    if world.state.demands.get(cid, {}).get("by") == who:
+        if how == wrongs.TAKEN["wanted"] and not lifted:
+            world.commit(actions.Event(type="settled", character=cid, data={}))
+            t.notices.append(f"{world.state.things[who].name} takes it, and lets the matter drop.")
+        else:
+            t.notices.append(f"{world.state.things[who].name} is not to be bought off with that.")
+    if "think" in said:
+        name_ = world.state.things[who].name
+        t.notices.append(f"{name_} thinks {'better' if 'better' in said else 'worse'} of you.")
+    t.wronged.append((who, f"given:{how}"))
+
+async def _hit(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    target = t.target
+    pid = target  # already resolved above
+    using = str(t.step.get("uses") or "")
+    if (lacking := _lacking(world, cid, t.step)) and lacking.lower().split()[-1] not in BODY:
+        t.notices.append(f"You have no {lacking}.")
+        t.stop = True
+        return
+    said, reactions, got, hurts = wrongs.strike(world, cid, pid, using, bool(t.step.get("thrown")))
+    t.notices += [roll_line(got), *hurts]
+    t.facts.append(said)
+    t.wronged += reactions
+
+async def _drop(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    target = t.target
+    name = t.name
+    left = actions.drop(world, cid, target)
+    t.facts.append(f"You put down the {left.name}.")
+    actions.witness(world, cid, f"{name} put down the {left.name}.")
+
+async def _examine(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    target = t.target
+    t = actions.examine(world, cid, target)
+    t.facts.append(f"You look closely at {t.name}: {t.description}")
+    t.notices += actions.study(world, cid, t.id)
+
+async def _wait(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    who = str(t.step.get("target") or "").strip()
+    until = actions.minutes_until(world, f"{t.step.get('until') or ''} {who}")  # a clock time beats a guess
+    if until is None and who:
+        name_, minutes, where = actions.wait_for(world, cid, who)
+        ending = f"{name_} is free now; {name_} is at {where}."
+    else:
+        minutes = until or t.step.get("minutes")
+        minutes = minutes if isinstance(minutes, int) and minutes > 0 else 60
+        minutes = min(minutes, actions.MAX_WAIT)
+        minutes, heard = pass_time(world, cid, minutes)
+        t.notices += heard
+        ending = ""
+    scene = actions.observe(world, cid)
+    here = ", ".join(p.name for p in scene.people) or "nobody you know"
+    t.facts.append(f"You wait, without moving from where you are, for {minutes // 60} hours and {minutes % 60} "
+                 f"minutes. It is now {scene.time}. Here now: {here}. {ending}")
+    if actions.rest(world, cid, minutes):
+        t.notices.append(f"Rested: you are now {actions.condition(world, cid)['name'].lower()}.")
+        t.facts.append("The rest does you good.")
+
+async def _search(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    got, found = actions.search(world, cid, str(t.step.get("skill") or ""))
+    t.notices.append(roll_line(got))
+    for f in found:
+        t.notices += actions.study(world, cid, f.id)
+    t.facts.append("You search carefully. " + (f"You find: {', '.join(f.name for f in found)}." if found
+                                              else "You find nothing you had not already seen."))
+
+async def _trade(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    target = t.target
+    name = t.name
+    got, who, paid = actions.trade(world, cid, target)
+    t.facts.append(f"You agree with {who}: you give {paid}, and you are handed the {got.name}. It is: {got.description}")
+    actions.witness(world, cid, f"{name} traded with {who} for the {got.name}.")
+
+async def _change(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    target = t.target
+    name = t.name
+    got, happened = actions.change(world, cid, target)
+    t.notices.append(roll_line(got))
+    if got["harm"]:
+        t.notices += actions.harm(world, cid, got["harm"])
+    t.authored.append(happened)  # said in the author's words: a narrator must not decide what was changed
+    outcome = "It worked." if got["tier"] in actions.rules.TIERS[2:] else "It came to nothing."
+    deed = f"{name} tried to {target}. {outcome}"
+    if actions.witness(world, cid, deed):
+        t.deeds.append(deed)
+
+async def _treat(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    got, healed = actions.treat(world, cid)
+    t.notices.append(roll_line(got))
+    t.facts.append("You tend your wounds. " + ("They are easier for it." if healed else "It does little good."))
+
+async def _flee(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    target = t.target
+    held = cid in world.state.held_until
+    if not held and cid not in world.state.demands:
+        t.notices.append("Nothing is holding you. Just say where you want to go.")
+        t.stop = True
+        return
+    got, ran = agency.slip_away(world, cid, "break out" if held else "run for it",
+                                "hard" if held else "routine")
+    t.notices.append(roll_line(got))
+    if not ran:
+        t.notices.append("The way out holds. You are still shut in." if held else
+                       agency.detain(world, cid, world.state.demands[cid]["by"]))
+        t.stop = True
+        return
+    exits = actions.observe(world, cid).exits
+    wanted = next((e for e in exits if target and target.lower() in e.name.lower()), exits[0])
+    dest = actions.move(world, cid, wanted.name)
+    t.arrivals.append(dest)
+    t.facts.append(f"You {'break out' if held else 'run for it'} and get clear, to {dest.name}. "
+                 "You are now wanted.")
+
+async def _follow(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    target = t.target
+    runner = _on_the_road(world, target)
+    if runner:  # just gone: you may catch them up
+        got = actions.attempt(world, cid, "catch up with them", "Nimble", "", "routine", "none")
+        t.notices.append(roll_line(got))
+        if got["tier"] in actions.rules.TIERS[2:]:
+            world.commit(actions.Event(type="overtaken", character=cid, data={
+                "who": runner, "at": world.state.characters[cid].place,
+                "until": world.state.minute + 15}))
+            t.facts.append(f"You catch {world.state.things[runner].name} up before they are out of reach.")
+            return
+    dest = actions.move(world, cid, _whereabouts(world, cid, target))
+    t.arrivals.append(dest)
+    t.facts.append(f"You go after them, to {dest.name}.")
+
+async def _yield(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    by = world.state.demands.get(cid, {}).get("by") or _would_take(world, cid)
+    if not by:
+        t.notices.append("There is nobody here who has come for you.")
+        t.stop = True
+        return
+    t.notices.append(agency.detain(world, cid, by))
+    t.stop = True
+    return
+
+async def _plead(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    judge = t.judge
+    target = t.target
+    who = world.state.demands.get(cid, {}).get("by") or await find_person(world, cid, target, judge)
+    if cid not in world.state.demands and not any(
+            p["who"] == who and p.get("target") == cid for p in world.state.plans):
+        t.talk_to = who  # nothing to talk them out of: it is just talk
+        t.stop = True
+        return
+    got, won = agency.plead(world, cid, who)
+    t.notices.append(roll_line(got))
+    who_name = world.state.things[who].name
+    t.facts.append(f"You plead with {who_name}. " + ("They let it go." if won else "They are unmoved."))
+    t.wronged.append((who, "relent" if won else "refuse"))
+
+async def _look(t: Doing) -> None:
+    t.facts.append("You look around.")
+
+async def _talk(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    judge = t.judge
+    target = t.target
+    t.talk_to = await find_person(world, cid, target, judge)
+    t.stop = True
+    return
+
+async def _feat(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    target = t.target
+    name = t.name
+    got = actions.attempt(world, cid, target, str(t.step.get("ability") or ""),
+                          str(t.step.get("skill") or ""), str(t.step.get("difficulty") or ""),
+                          str(t.step.get("danger") or "none"))
+    t.notices.append(roll_line(got))  # the numbers are shown for now (D-018)
+    hurt = actions.harm(world, cid, got["harm"]) if got["harm"] else []
+    t.notices += hurt
+    t.facts.append(f"You attempt this: {target}. Result: {got['tier']}. {OUTCOME[got['tier']]}"
+                 + (f" You are hurt in the attempt: {hurt[0]}" if hurt else "")
+                 + " Nothing is picked up, broken, opened or handed over by this: do not say that it is.")
+    deed = f"{name} tried this: {target}."
+    if actions.witness(world, cid, deed):
+        t.deeds.append(deed)
+
+async def _weird(t: Doing) -> None:
+    world = t.world
+    cid = t.cid
+    target = t.target
+    name = t.name
+    t.facts.append(f"You try this: {target or 'something'}. Nothing in the world changes.")
+    deed = f"{name} did this: {target or 'something odd'}."
+    if actions.witness(world, cid, deed):
+        t.deeds.append(deed)
+
+
+async def _freeform(t: Doing) -> None:
+    """Anything without an action of its own."""
+    got = await improv.perform(t.world, t.cid, t.text or t.target, t.step, t.judge)
+    if got is None:  # nothing usable from the model: roll if it was risky, and claim no change
+        risky = t.verb == "attempt" and t.world.module.rules.abilities
+        await (_feat if risky else _weird)(t)
+        return
+    t.facts += got.facts
+    t.notices += got.notices
+    t.wronged += got.reactions
+    if got.seen and not got.reactions:
+        t.deeds.append(got.seen)
+    if not got.facts:
+        t.stop = True  # it could not be done, so nothing that was to follow it happens either
+
+
+HANDLERS = {"move": _move, "take": _take, "break": _break, "give": _give, "hit": _hit, "drop": _drop, "examine": _examine, "wait": _wait, "search": _search, "trade": _trade, "change": _change, "treat": _treat, "flee": _flee, "follow": _follow, "yield": _yield, "plead": _plead, "look": _look, "talk": _talk, "attempt": _freeform, "other": _freeform}
+
+
+async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, text: str = "") -> Doing:
+    """Run steps in order, stopping at the first that cannot go on. Talking ends the chain."""
+    t = Doing(world, cid, judge, text)
+    if text and len(steps) > 1 and all(s["action"] in ("attempt", "other") for s in steps):
+        steps = steps[:1]  # one free-form sentence is judged once, whole
+    for step in steps:
+        t.step, t.verb, t.target = step, step["action"], str(step.get("target") or "")
+        if t.verb in ("break", "hit") and FIRE.search(t.text):
+            t.verb = "other"
+        try:
+            if t.verb == "hit":  # "hit the straw man": if it is a thing and not somebody, that is breaking it
+                t.verb, t.target = await _person_or_thing(world, cid, t.target, judge)
+            await HANDLERS.get(t.verb, _weird)(t)
+        except actions.ActionError as e:
+            t.notices.append(str(e))
+            break
+        if t.stop:
+            break
+    return t

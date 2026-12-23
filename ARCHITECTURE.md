@@ -35,6 +35,8 @@ player command ─▶ actions.py (validate) ─▶ Event ─▶ save.World.commi
 
 `turn.py` (milestone 2): the interpreter model turns free text into validated `actions` calls; the narrator model is given only the resulting facts and `Scene`. The narrator is instructed, not guaranteed, to add nothing: the side panel is the source of truth. `src/play/` serves the browser page.
 
+A turn: `turn.py` reads the words and runs the flow; `verbs.py` has one handler per action; `resolve.py` works out who or what a name means; `improv.py` turns anything without a handler into checked effects; `deeds.py` covers taking, breaking, giving and hitting; `sway.py` persuasion; `agency.py` what people then do about it.
+
 World state is two stores (see `design/WORLD_MODEL.md`): `things` (people and objects) and `statements` (beliefs, memories, details). Events are unchanged; `apply` builds both.
 
 `npc.py` (milestone 3): each person's prompt holds only their own persona, secret, memories (last 14) and what they can see. Talking and witnessed deeds are stored as events. Not yet built: memory summaries, gossip between people, people moving.

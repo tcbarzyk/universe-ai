@@ -103,3 +103,46 @@ async def test_a_risky_thing_with_no_ability_named_still_rolls(world):
     cid = at(world, "the market square")
     out = await improv.perform(world, cid, "vault the well", {}, would({"kind": "heard"}, risky=True))
     assert out.notices and out.notices[0].startswith("Roll")
+
+
+async def test_eaten_and_burnt_things_are_gone(world):
+    cid = at(world, "the market square")
+    for iid, name in (("part1", "candle"), ("part2", "bun")):
+        world.commit(actions.Event(type="made", character=cid, data={"item": iid, "name": name, "of": "stalls",
+                                                                    "description": "."}))
+    world.commit(actions.Event(type="took", character=cid, data={"item": "lantern"}))
+    world.commit(actions.Event(type="judged", data={"item": "part1", "breakable": True, "portion": ""}))
+    await improv.perform(world, cid, "eat the bun", {}, would({"kind": "consume", "thing": "bun"}))
+    await improv.perform(world, cid, "burn the candle", {}, would({"kind": "burn", "thing": "candle"}))
+    assert [t.name for t in actions.observe(world, cid).carried] == ["tin lantern"]
+
+
+async def test_a_refused_effect_is_not_narrated_and_side_effects_do_not_ride_along(world):
+    cid = at(world, "the market square")
+    judge = would({"kind": "burn", "thing": "stone well"}, {"kind": "heard"})
+    world.commit(actions.Event(type="took", character=cid, data={"item": "lantern"}))
+    world.commit(actions.Event(type="judged", data={"item": "well", "breakable": False, "portion": ""}))
+    out = await improv.perform(world, cid, "burn the well down", {}, judge)
+    assert out.facts == [] and out.seen == "" and "will not burn" in out.notices[0]
+
+
+async def test_the_sergeant_beside_you_does_not_hurry_off_to_find_you(world, monkeypatch):
+    cid = at(world, "fallow field camp")
+    rolls(monkeypatch, 6)
+    steps = json.dumps({"actions": [{"action": "hit", "target": "Sergeant Rooke"}]})
+    events = [e async for e in play_turn(world, cid, interpreter=MockLLM().script(steps), narrator=MockLLM(),
+                                         speaker=MockLLM(default="Right."), text="punch him")]
+    assert world.state.demands[cid]["by"] == "rooke" and not any("hurries" in e.get("notice", "") for e in events)
+    assert [e.get("speaker") for e in events].count("Sergeant Rooke") == 1
+
+
+async def test_a_lifted_purse_does_not_buy_off_the_sergeant(world):
+    cid = at(world, "fallow field camp")
+    world.commit(actions.Event(type="made", character=cid, data={"item": "part1", "name": "purse", "of": "piers",
+                                                                "description": "."}))
+    world.commit(actions.Event(type="demanded", character=cid, data={"by": "rooke", "text": "x"}))
+    reply = json.dumps({"actions": [{"action": "give", "target": "purse", "to": "Rooke"}]})
+    events = [e async for e in play_turn(world, cid, interpreter=MockLLM().script(reply, json.dumps({"took": "wanted"})),
+                                         narrator=MockLLM(), speaker=MockLLM(default="No."), text="here")]
+    assert cid in world.state.demands or cid in world.state.held_until
+    assert any("not to be bought off" in e.get("notice", "") for e in events)

@@ -7,7 +7,8 @@ from orchestrator.llm import MockLLM
 from rpg import actions, deeds, rules
 from rpg.module import load_module
 from rpg.save import World
-from rpg.turn import pass_time, play_turn
+from rpg.turn import play_turn
+from rpg.verbs import pass_time
 
 PACK = Path(__file__).parents[1] / "packs" / "hollin_ford"
 

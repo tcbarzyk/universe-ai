@@ -1,0 +1,200 @@
+"""Working out who or what the player means, and calling unnamed things and people into being."""
+
+from __future__ import annotations
+
+import re
+
+from orchestrator.llm import LLMClient
+
+from . import actions
+from .save import World
+
+FIND_SCHEMA = {
+    "type": "object",
+    "properties": {"listed": {"type": "string"}, "plausible": {"type": "boolean"},
+                   "name": {"type": "string"}, "description": {"type": "string"}},
+    "required": ["listed", "plausible", "name", "description"],
+}
+
+FIND = """A player in {setting} reaches for something by a name the game doesn't recognise.
+
+FIRST: are they referring to one of the LISTED things, using another word for it or naming a part of it \
+(a shorter or different word, a synonym, or a part of it)? If so, put its exact listed name in "listed" and set \
+plausible to false. Otherwise leave "listed" empty.
+
+OTHERWISE decide whether an ordinary example of it would plausibly be lying around at this place, free for anyone, and
+small enough to carry. Yes: loose natural bits, scraps and ordinary litter typical of this kind of place. No: money, valuables, weapons, keys, documents,
+food or tools that belong to someone, animals, people, large fixtures, anything magical or important to a story,
+and anything that would not be found at such a place.
+
+Place: {place}. {description}
+LISTED things here:{listed}
+Player wants: {target}
+
+A new thing must be exactly the kind of thing they asked for, never a substitute.
+
+Reply as JSON. If plausible, give a short lowercase name (an adjective and a noun) and a one-sentence
+description. If not, set plausible to false and leave the others empty."""
+
+MEET_SCHEMA = {
+    "type": "object",
+    "properties": {"listed": {"type": "string"}, "plausible": {"type": "boolean"}, "name": {"type": "string"},
+                   "description": {"type": "string"}, "want": {"type": "string"}, "private": {"type": "string"},
+                   "knows": {"type": "array", "items": {"type": "string"}},
+                   "background": {"type": "string"}, "temperament": {"type": "string"}, "voice": {"type": "string"},
+                   "lines": {"type": "array", "items": {"type": "string"}}},
+    "required": ["listed", "plausible", "name", "description", "want", "private", "knows",
+                 "background", "temperament", "voice", "lines"],
+}
+
+MEET = """A player wants to speak to someone in {setting}.
+
+FIRST: did the player name one of the LISTED people, or a role that only that person has (such as {roles})? \
+A general word such as woman, man, child, worker or stranger is NOT a listed person: leave \"listed\" empty. \
+If it is a listed person, put that exact name in \"listed\".
+OTHERWISE decide whether such a person could plausibly be among the crowd here. No one of high importance \
+and no one who would not be there. If plausible, invent an ordinary individual.
+
+Place: {place}. Crowd: {crowd}
+LISTED people here: {listed}
+Troubles here: {threads}
+Player wants to speak to: {target}
+
+Reply as JSON. name: a plain name that fits the setting (not one already listed). description: one \
+sentence of appearance and what they are doing. want: an everyday want. private: a small personal worry. \
+knows: two short things they know or believe, at least one touching one of the troubles here from their own life. \
+background: two plain sentences of their past: where they were born or come from (a real-sounding \
+place), family, and how they ended up here. temperament: one sentence on how they carry themselves and treat strangers (be specific: gruff, nervous, \
+chatty, sly, tired, proud). voice: one sentence on how they talk (short, plain, everyday words, never poetic; habits), suited to their \
+trade and unlike the other people listed. lines: two short example lines in that voice."""
+
+def _detailed(things) -> str:
+    return "".join(f"\n  * {t.name}: {t.description}" for t in things) or " none"
+
+
+def _names(things) -> str:
+    return ", ".join(t.name for t in things) or "none"
+
+
+def _roles(world: World) -> str:
+    """Examples of role words, taken from the module's own people."""
+    words = [f'"the {p.aliases[0]}"' for p in world.module.people.values() if p.aliases][:2]
+    return " or ".join(words) or '"the keeper"'
+
+
+async def find(world: World, cid: str, target: str, judge: LLMClient) -> str | None:
+    """Resolve an unrecognised name: an existing thing under another word, or a new everyday one.
+
+    Returns its id, or None if there's nothing to find."""
+    scene = actions.observe(world, cid)
+    if actions.hides(world, cid, target):
+        return None  # something authored is hidden here under that name: not ours to make up
+    try:
+        resp = await judge.complete(
+            FIND.format(setting=world.module.setting.description, place=scene.place, description=scene.description, target=target,
+                        listed=_detailed(scene.people + scene.items + scene.carried)),
+            schema=FIND_SCHEMA, max_tokens=200)
+        p = resp.parsed
+        if isinstance(p, dict) and str(p.get("listed", "")).strip():
+            try:
+                return actions.match(str(p["listed"]), scene.people + scene.items + scene.carried, "thing").id
+            except actions.NotHere:
+                pass
+            except actions.ActionError:
+                return None
+        if not (isinstance(p, dict) and p.get("plausible") is True):
+            return None
+        return actions.add_found(world, cid, str(p.get("name", "")), str(p.get("description", "")))
+    except actions.ActionError:
+        raise
+    except Exception:  # model down or bad output: simply find nothing
+        return None
+
+
+async def reach_for(world: World, cid: str, target: str, judge: LLMClient) -> str:
+    """Before taking: if nothing listed fits, see whether an everyday one is lying around."""
+    scene = actions.observe(world, cid)
+    try:
+        thing = actions.match(target, scene.items, "thing")
+        # "a stone" shouldn't mean the stone well
+        if actions.portable(world, thing.id) or actions.names_it_exactly(target, thing):
+            return target
+    except actions.NotHere:
+        pass
+    return await find(world, cid, target, judge) or target
+
+
+async def find_person(world: World, cid: str, target: str, judge: LLMClient) -> str:
+    """Who is being addressed. Falls back to the current partner, or the only person here."""
+    scene = actions.observe(world, cid)
+    people = scene.people
+    vague = target.strip().lower() in ("", "them", "him", "her", "someone", "anyone")
+    if not people and (vague or not scene.crowd):
+        raise actions.ActionError("There's nobody here to talk to.")
+    partner = world.state.characters[cid].talking_to
+    if vague:
+        for p in people:
+            if p.id == partner:
+                return p.id
+        if len(people) == 1:
+            return people[0].id
+        raise actions.ActionError(f"Who do you mean: {', '.join(p.name for p in people)}?")
+    # "a soldier" or "the other guard" asks for someone from the crowd, even where a named person answers to that word
+    if scene.crowd and (some := re.match(r"(?:the )?(a|an|another|other|some|any|one of the) (.+)", target.strip(), re.I)):
+        article, wanted = some.group(1).lower(), some.group(2)
+        if article not in ("another", "other"):
+            try:  # someone already called out of this crowd
+                return actions.match(wanted, [p for p in people if world.state.things[p.id].origin != "authored"],
+                                     "person").id
+            except actions.ActionError:
+                pass
+        return await meet(world, cid, wanted, judge, anyone=True)
+    try:
+        return actions.match(target, people, "person").id
+    except actions.NotHere:
+        if not scene.crowd:
+            raise
+        return await meet(world, cid, target, judge)
+
+
+async def meet(world: World, cid: str, target: str, judge: LLMClient, anyone: bool = False) -> str:
+    """Pick someone out of the crowd and make them a real, lasting person."""
+    scene = actions.observe(world, cid)
+    nobody = actions.ActionError(f"You don't see anyone like '{target}' here.")
+    # "the miller" or "Piers" means that particular person, never a stand-in from the crowd
+    elsewhere = []
+    for pid, p_ in world.state.things.items():
+        if p_.kind == "person":
+            elsewhere.append(actions.Thing(pid, p_.name, p_.description, tuple(p_.aliases)))
+    try:
+        if not anyone:
+            raise actions.ActionError(f"{actions.match(target, elsewhere, 'person').name} isn't here.")
+    except actions.NotHere:
+        pass
+    if target.lower().split()[-1:] and target.lower().split()[-1] in world.module.setting.never_in_crowds:
+        raise nobody
+    try:
+        resp = await judge.complete(
+            MEET.format(setting=world.module.setting.description, roles=_roles(world), place=scene.place, crowd=scene.crowd, listed=_names(scene.people),
+                        threads=" ".join(world.module.threads) or "none", target=target),
+            schema=MEET_SCHEMA, max_tokens=800)  # a whole person; 350 cut it off mid-reply
+        p = resp.parsed
+        if str(p.get("listed", "")).strip():
+            try:
+                return actions.match(str(p["listed"]), scene.people, "person").id
+            except actions.NotHere:
+                pass
+        if p.get("plausible") is not True:
+            raise nobody
+        words = [w for w in target.lower().split() if w not in ("a", "an", "the", "some")]
+        return actions.add_person(world, cid, {
+            "name": str(p["name"]).strip()[:40], "description": str(p["description"]).strip()[:300],
+            "want": str(p.get("want", ""))[:200], "private": str(p.get("private", ""))[:200],
+            "knows": [str(k)[:200] for k in p.get("knows", [])][:3],
+            "background": str(p.get("background", ""))[:400], "temperament": str(p.get("temperament", ""))[:200], "voice": str(p.get("voice", ""))[:200],
+            "lines": [str(k)[:160] for k in p.get("lines", [])][:3],
+            "aliases": [" ".join(words)]})  # so "the onion seller" finds them again
+    except actions.ActionError:
+        raise
+    except Exception as e:  # model down or bad output: not the same as there being no such person
+        raise actions.ActionError(f"Nobody answered; try again. ({type(e).__name__})") from None

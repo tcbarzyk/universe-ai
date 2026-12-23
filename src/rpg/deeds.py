@@ -12,7 +12,7 @@ from orchestrator.llm import LLMClient
 
 from . import actions, agency, rules
 from .save import World
-from .world import CARRIED, Event
+from .world import Event
 
 # how much a thing done in front of people adds to your name in the town
 WEIGHT = {"theft": 1, "damage": 1, "violence": 4}
@@ -44,7 +44,7 @@ The thing: {thing}. {about}
 How would {name} take it?
 wanted: they badly need it or would love it, given who they are. Rare.
 useful: an ordinary thing of some use or value to them.
-junk: worthless litter, such as stones, sticks, straw or dirt.
+junk: worthless litter, such as stones, sticks or dirt.
 insult: filth, a threat or a mockery.
 Reply as JSON."""
 
@@ -53,7 +53,7 @@ breakable: could one person, with bare hands or a small hand tool, visibly damag
 and heavy iron: no.
 portion: if a small part of it could be taken away in the hand, what that part is called ("a handful of ..."), \
 else "". Only loose \
-or divisible material has one (grain, straw, soil, cloth, liquid); a whole object, or one of a set, does not.
+or divisible material has one (sand, soil, cloth, liquid); a whole object, or one of a set, does not.
 Reply as JSON."""
 
 

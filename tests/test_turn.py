@@ -322,7 +322,7 @@ def test_play_api(tmp_path):
 
 
 async def test_asking_for_a_one_of_the_crowd_never_lands_on_a_named_person(tmp_path, monkeypatch):
-    from rpg import turn as t
+    from rpg import resolve as t
     w = World.create(tmp_path / "c.world", load_module(Path(__file__).parents[1] / "packs" / "hollin_ford"))
     cid = actions.join(w, "Ada")
     actions.move(w, cid, "camp")

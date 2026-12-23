@@ -215,3 +215,10 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Decision:** What a person does of their own accord comes from one queue and one loop, using actions that take real time and can be seen or stopped. Code chooses the response from the person's nature and powers; models only supply the words. People react first; acting on their own needs comes later.
 - **Why:** Separate special cases could not produce new situations, such as someone going to fetch the reeve.
 - **Alternatives:** A model choosing actions for central characters (may be added later); a scripted arrest scene.
+
+## D-032: Needs come from real gaps in the world, and grudges have causes
+- **Status:** accepted
+- **Date:** 2026-12-23
+- **Decision:** A need names who has it, what would settle it, and what happens if nobody does; any way of bringing that result about counts. A grudge remembers what was done and can be settled by restitution, a favour, a bribe, an apology or a deception that may be found out. Players learn of needs from talk and from what they see, not from a quest list. Unmet needs move on slowly and visibly. Nothing is unforgivable until killing exists.
+- **Why:** Waiting or working for hours means nothing to a player, and a single like-or-dislike number gives no way back.
+- **Alternatives:** Timed work as payment; a quest list; needs that change silently.

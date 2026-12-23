@@ -9,9 +9,10 @@ from orchestrator.llm import LLMClient
 
 from . import actions, deeds, rules
 from .save import World
-from .world import CARRIED, Event
+from .world import Event
 
-KINDS = ["take", "move", "break", "burn", "hurt", "heard", "opinion"]
+KINDS = ["take", "move", "break", "burn", "consume", "hurt", "heard", "opinion"]
+SIDE_EFFECTS = ("heard", "opinion")  # these count only when nothing else was to happen
 MAX_EFFECTS = 3
 
 SCHEMA = {"type": "object", "properties": {
@@ -30,6 +31,7 @@ off or out of; person = whom it is taken from, if anyone)
 - move: a thing carried or lying here ends up elsewhere (thing; to = "here", "gone" if lost for good, or a person)
 - break: a thing is visibly damaged (thing)
 - burn: a thing is set alight (thing)
+- consume: a thing is eaten, drunk or used up, so that none of it is left (thing)
 - hurt: a person is struck or injured (person; thing = what it is done with, if anything)
 - heard: the people here see or hear it, and nothing else comes of it
 - opinion: a person thinks better or worse of the player (person; delta = 1 or -1)
@@ -101,8 +103,8 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
 
     scene = actions.observe(world, cid)
     # what they think of it follows from what was done, so the model's guess is only kept when nothing else was
-    if any(e["kind"] in ("take", "break", "burn", "hurt") for e in effects):
-        effects = [e for e in effects if e["kind"] != "opinion"]
+    if any(e["kind"] not in SIDE_EFFECTS for e in effects):
+        effects = [e for e in effects if e["kind"] not in SIDE_EFFECTS]
     plans, unlisted = [], set()  # (effect, thing, person), only those that can happen
     for e in effects:
         kind, name = e["kind"], str(e.get("thing") or "")
@@ -116,7 +118,7 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
                 if not name.strip():
                     continue
             elif thing is None and name.strip():  # part of the furniture: a hammer on a rack
-                from .turn import find
+                from .resolve import find
                 if iid := await find(world, cid, name, judge):
                     thing = actions.Thing(iid, world.state.things[iid].name, "")
                     if world.state.things[iid].origin != "authored":
@@ -126,7 +128,7 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
                 continue
             if not person and not actions.portable(world, thing.id) and name.strip().lower() not in thing.name.lower():
                 e = {**e, "off": thing.id}  # a hammer off the rack, not the rack
-        elif kind in ("move", "break", "burn") and thing is None:
+        elif kind in ("move", "break", "burn", "consume") and thing is None:
             out.notices.append(f"There is no {name or 'such thing'} here.")
             continue
         elif kind in ("hurt", "opinion") and person is None:
@@ -164,7 +166,16 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
     quiet = bool(got.get("unseen")) and full
     for e, thing, person in plans:
         kind = e["kind"]
-        if kind == "take":
+        if kind == "consume":
+            if thing not in scene.carried and not actions.portable(world, thing.id):
+                out.notices.append(f"You cannot make away with the {thing.name} like that.")
+                continue
+            theirs = deeds.owner(world, thing.id)
+            world.commit(Event(type="shifted", character=cid, data={"item": thing.id, "to": ""}))
+            out.facts.append(f"The {thing.name} is used up. None of it is left.")
+            if theirs:
+                _wrong(world, cid, "theft", f"used up the {thing.name}", theirs, quiet, out)
+        elif kind == "take":
             keeper = world.module.places[world.state.characters[cid].place].keeper
             if e.get("off"):
                 _new_thing(world, cid, str(e["thing"]), e["off"])
@@ -206,7 +217,13 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
             theirs = deeds.owner(world, thing.id) or keeper
             world.commit(Event(type="broke", character=cid, data={"item": thing.id, "burnt": kind == "burn"}))
             done = "burnt" if kind == "burn" else "broke"
-            out.facts.append(f"The {thing.name} " + ("goes up in flames." if kind == "burn" else "breaks."))
+            if kind == "burn" and (thing in scene.carried or actions.portable(world, thing.id)) \
+                    and "fire" not in getattr(world.module.items.get(thing.id), "gives", []):
+                world.commit(Event(type="shifted", character=cid, data={"item": thing.id, "to": ""}))
+                out.facts.append(f"The {thing.name} burns to nothing.")
+            else:
+                out.facts.append(f"The {thing.name} " + ("goes up in flames, and is left burnt." if kind == "burn"
+                                                         else "breaks."))
             if theirs or kind == "burn":  # a fire is everyone's business
                 _wrong(world, cid, "damage", f"{done} the {thing.name}", theirs, False, out)
         elif kind == "hurt":
@@ -222,8 +239,12 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
                 out.notices.append(f"{person.name} thinks {'better' if delta > 0 else 'worse'} of you.")
                 out.reactions.append((person.id, "noticed"))
         elif kind == "heard":
-            out.facts.append(f"You {text}." if not text.lower().startswith("you ") else text)
+            out.facts.append(f"You do this: {text}. It changes nothing, and you are still in {scene.place}. Do not "
+                             "say that anything moved, broke, burned or changed hands, or that you went anywhere.")
             out.seen = f"{name} did this: {text}."
+    if out.facts:  # what was refused must not be told as if it happened
+        out.facts += [f"This did NOT happen, so do not say that it did: {n}" for n in out.notices
+                      if not n.startswith(("Roll", "Nobody", "WARNING", "You are")) and "thinks" not in n]
     if out.seen:
         for pid in deeds.awake_here(world, cid):
             actions.remember(world, cid, pid, f"You saw it: {out.seen}")
@@ -241,5 +262,5 @@ def _wrong(world: World, cid: str, kind: str, what: str, victim: str, quiet: boo
 
 
 def _roll_text(got: dict) -> str:
-    from .turn import roll_line  # the one place rolls are worded
+    from .verbs import roll_line  # the one place rolls are worded
     return roll_line(got)

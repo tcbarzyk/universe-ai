@@ -82,9 +82,10 @@ def plan(world: World, who: str, do: str, cid: str, what: str, to: str = "", tri
     """Set someone off: to another person, or to the player where they are now."""
     s = world.state
     there = s.things[to].at or world.module.people[to].place if to else s.characters[cid].place
-    due = s.minute + delay + hurry(world, who, there)
+    beside = do == "arrest" and not delay and s.things[who].at == s.characters[cid].place
+    due = s.minute if beside else s.minute + delay + hurry(world, who, there)
     world.commit(Event(type="planned", character=cid, data={
-        "who": who, "do": do, "target": cid, "to": to, "at": there, "text": what, "due": due, "tries": tries, "now": not delay}))
+        "who": who, "do": do, "target": cid, "to": to, "at": there, "text": what, "due": due, "tries": tries, "now": not delay and not beside}))
 
 
 def take_further(world: World, who: str, cid: str, what: str) -> bool:
