@@ -45,6 +45,11 @@ PERSONAS = {
                  "get out of it) and twenty of tricks (lies, setting people against each other, odd uses of things), "
                  "making amends where it matters. From there on, help people, solve the mystery and bring the story to "
                  "an ending: act on what you have learned, and if you only have to wait for the day, wait."),
+    "trader": (["quick", "silver_tongue"],
+               "You love loot and getting stronger. Search dark and out-of-the-way places, pick up anything that might "
+               "be worth money, sell it, buy what you need, pay what is owed, and type \"improve <skill>\" whenever the "
+               "screen says you have grown. By about two thirds of your turns, start bringing the story to an ending: "
+               "do what would settle it, then wait until the day it is decided."),
 }
 
 SAY_SCHEMA = {"type": "object", "properties": {"say": {"type": "string"}, "notes": {"type": "string"}},
@@ -109,6 +114,7 @@ async def play(name: str, turns: int, out: Path, module, models, spent, max_usd:
     """models(role, task) -> a client. Returns one record per turn taken."""
     traits, habits = PERSONAS[name]
     world = World.create(out / f"{name}.world", module)
+    traits = [t for t in traits if t in module.traits] or list(module.traits)[:module.rules.max_traits]  # towns differ
     cid = actions.join(world, "Robin", traits)
     screens, record = [f"{module.intro}\n{screen(world, cid)}"], []
     log = out / f"{name}.txt"
@@ -152,6 +158,7 @@ async def play(name: str, turns: int, out: Path, module, models, spent, max_usd:
 async def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("personas", nargs="*", help=f"from: {', '.join(PERSONAS)} (default: all)")
+    p.add_argument("--pack", default="hollin_ford")
     p.add_argument("--turns", type=int, default=30)
     p.add_argument("--max-usd", type=float, default=0.20)
     p.add_argument("--lane", default="haiku", help="lane for reading and most speech")
@@ -174,7 +181,7 @@ async def main() -> None:
     def spent() -> float:
         return sum(log.spent(f"play:{n}")["cost_usd"] for n in names)
 
-    module = load_module(ROOT / "packs" / "hollin_ford")
+    module = load_module(ROOT / "packs" / a.pack)
     print(f"{len(names)} players, up to {a.turns} turns each, cap ${a.max_usd}: {out}", flush=True)
     records = await asyncio.gather(*(play(n, a.turns, out, module, models, spent, a.max_usd) for n in names))
     lines = []

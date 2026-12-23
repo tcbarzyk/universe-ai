@@ -10,6 +10,7 @@ from orchestrator.llm import LLMClient
 from . import actions, agency, deeds as wrongs, improv, needs, sway
 from .resolve import find, find_person, reach_for
 from .save import World
+from .world import Event
 
 OUTCOME = {
     "full success": "It goes very well: cleanly, with room to spare.",
@@ -163,7 +164,18 @@ def _whereabouts(world: World, cid: str, who: str) -> str:
     return world.module.places[heading].name
 
 
+def _grope(t: Doing) -> None:
+    """Moving about with no light, where there is none, can hurt."""
+    r = t.world.module.rules
+    if r.grope and actions.blind(t.world, t.cid):
+        got = actions.attempt(t.world, t.cid, "feel your way in the dark", r.grope, "", "routine", "low")
+        t.notices.append(roll_line(got))
+        if got["harm"]:
+            t.notices += actions.harm(t.world, t.cid, got["harm"])
+
+
 async def _move(t: Doing) -> None:
+    _grope(t)
     world = t.world
     cid = t.cid
     target = t.target
@@ -345,6 +357,21 @@ async def _examine(t: Doing) -> None:
     t.facts.append(f"You look closely at {seen.name}: {seen.description}")
     t.notices += actions.study(world, cid, seen.id)
 
+async def _sell(t: Doing) -> None:
+    t.facts.append(actions.sell(t.world, t.cid, t.target, str(t.step.get("to") or "")))
+
+
+async def _pay(t: Doing) -> None:
+    world, cid, pid = t.world, t.cid, t.target
+    owed, name = actions.debts(world, cid, pid), world.state.things[pid].name
+    coin, purse = world.module.rules.coin, world.state.characters[cid].purse
+    if purse < owed:
+        raise actions.ActionError(f"{name} wants {owed} {coin} to put it right, and you have {purse}.")
+    world.commit(Event(type="paid", character=cid, data={"coins": owed}))
+    needs.ease(world, cid, pid, 9, ("theft",))
+    t.notices.append(f"You pay {name} {owed} {coin} for what you took. You have {purse - owed} left.")
+
+
 async def _wait(t: Doing) -> None:
     world = t.world
     cid = t.cid
@@ -397,11 +424,12 @@ async def _change(t: Doing) -> None:
     target = t.target
     name = t.name
     got, happened = actions.change(world, cid, target)
-    t.notices.append(roll_line(got))
-    if got["harm"]:
-        t.notices += actions.harm(world, cid, got["harm"])
+    if got:
+        t.notices.append(roll_line(got))
+        if got["harm"]:
+            t.notices += actions.harm(world, cid, got["harm"])
     t.authored.append(happened)  # said in the author's words: a narrator must not decide what was changed
-    outcome = "It worked." if got["tier"] in actions.rules.TIERS[2:] else "It came to nothing."
+    outcome = "It worked." if not got or got["tier"] in actions.rules.TIERS[2:] else "It came to nothing."
     deed = f"{name} tried to {target}. {outcome}"
     if actions.witness(world, cid, deed):
         t.deeds.append(deed)
@@ -579,7 +607,31 @@ async def _freeform(t: Doing) -> None:
         t.stop = True  # it could not be done, so nothing that was to follow it happens either
 
 
-HANDLERS = {"move": _move, "take": _take, "break": _break, "give": _give, "hit": _hit, "drop": _drop, "examine": _examine, "wait": _wait, "search": _search, "trade": _trade, "change": _change, "treat": _treat, "flee": _flee, "follow": _follow, "yield": _yield, "plead": _plead, "look": _look, "talk": _talk, "attempt": _freeform, "other": _freeform}
+HANDLERS = {"pay": _pay, "sell": _sell, "move": _move, "take": _take, "break": _break, "give": _give, "hit": _hit, "drop": _drop, "examine": _examine, "wait": _wait, "search": _search, "trade": _trade, "change": _change, "treat": _treat, "flee": _flee, "follow": _follow, "yield": _yield, "plead": _plead, "look": _look, "talk": _talk, "attempt": _freeform, "other": _freeform}
+
+
+DEED = """A player in a story types: "{text}"
+
+Here is what could be done in this place:
+{deeds}
+
+If what they typed is an attempt to do one of these, even in quite different words or by naming only the thing to be \
+worked (the handle, lever or gate that does it), give its number. Looking, asking or talking about it is not doing it, \
+and nor is doing something else to the same thing. Reply as JSON with number, 0 if none."""
+DEED_SCHEMA = {"type": "object", "properties": {"number": {"type": "integer"}}, "required": ["number"]}
+
+
+async def _as_deed(world: World, cid: str, text: str, judge: LLMClient) -> str:
+    deeds = actions.deeds_here(world, cid)
+    if not deeds or not text:
+        return ""
+    try:
+        resp = await judge.complete(DEED.format(text=text, deeds="\n".join(f"{i}. {d}" for i, d in enumerate(deeds, 1))),
+                                    schema=DEED_SCHEMA, max_tokens=20)
+        n = int(resp.parsed.get("number") or 0)
+    except Exception:
+        return ""
+    return deeds[n - 1] if 0 < n <= len(deeds) else ""
 
 
 async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, text: str = "") -> Doing:
@@ -591,6 +643,8 @@ async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, t
         t.step, t.verb, t.target = step, step["action"], str(step.get("target") or "")
         if t.verb in ("break", "hit") and FIRE.search(t.text):
             t.verb = "other"
+        if t.verb in ("attempt", "other", "break") and (deed := await _as_deed(world, cid, t.text, judge)):
+            t.verb, t.target = "change", deed
         try:
             if t.verb == "hit":  # "hit the straw man": if it is a thing and not somebody, that is breaking it
                 t.verb, t.target = await _person_or_thing(world, cid, t.target, judge)

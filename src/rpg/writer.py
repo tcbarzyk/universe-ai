@@ -1,0 +1,234 @@
+"""One writer for a whole moment: what you did, and how everyone there takes it (a town opts in with `scene_writer`).
+
+Code has already decided what happened; this only tells it. The writer is never given anybody's secret, and only the
+person being spoken to is given what they know, so nobody present can blurt out somebody else's business.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import AsyncIterator
+
+from orchestrator.llm import LLMClient
+
+from . import actions, deeds, needs, npc, sway
+from .save import World
+
+RECALL = 6  # memories the person spoken to is reminded of; everyone else gets the last two
+KEPT = 300  # characters of the moment that an onlooker carries away
+QUOTED = re.compile(r'["\u201c]([^"\u201c\u201d]*)["\u201d]')
+TITLES = {"old", "young", "mr", "mrs", "master", "mistress", "sir", "lady", "brother", "sister", "the"}
+ASKING = re.compile(r"(?i)\b(who|why|where|when|what happened|how did|tell me|about|remember)\b")  # facts are wanted
+NUMBER = (r"(?:\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|"
+          r"hundred|half a|a few|[a-z]+ty-[a-z]+)")
+MAX_TOKENS = 600  # room to finish; the length asked for in the prompt is what keeps it short
+
+SYSTEM = """You write one moment of a text adventure set in {setting}. Tell what happens as the player, \
+"you", does or says something: first what they did, then how the people there take it. Always call the player "you" \
+in the telling (people speaking may use their name); if they only spoke, do not repeat their words back. They may answer each other, \
+tease, argue or join in, each in their own way. {speech}
+
+Write plain, everyday English that anyone can follow. Explain any unusual word by what it does. Show feeling by what \
+people say and do; never remark on somebody's tone, and no clever figures of speech. At most 80 words, ending on a \
+finished sentence. Start a new paragraph for each person who speaks or acts, and put speech in quotation marks with \
+the speaker named. Only the one or two people it concerns react. A habit or pet subject shows only now and then, never \
+if it shows in what they remember. Only PEOPLE HERE can be seen or heard: nobody else speaks, moves or calls out.
+
+What is true, and you may not change it:
+- WHAT HAPPENED has been decided. Do not undo it, repeat a roll or add a result to it.
+- Only the people, places and things listed exist. Nobody gains, loses, hands over, sells, offers or prices anything \
+unless WHAT HAPPENED or FOR SALE says so. Never name a price or a sum of money, even in a joke or a tale: the player is shown \
+what things cost.
+- There are no other people, places, shops or trades than the ones listed here: no extra customers, \
+relatives, friends or villages, even in a tall tale or in passing.
+- Asked for a thing that is not listed or for sale, nobody says who might have it, keeps it or sells it: they say \
+there is none to be had, in their own way.
+- No new keys, documents, doors, money, injuries or secrets, and nothing that solves a mystery.
+Free to invent: opinions, jokes, grumbles, gossip about each other, tall tales, moods, and small harmless things that \
+happen around what the player did."""
+
+
+def _person(world: World, cid: str, pid: str, addressed: bool) -> str:
+    thing, spec = world.state.things[pid], world.module.people.get(pid)
+    out = [f"### {thing.name}: {thing.description}",
+           f"Manner: {thing.temperament or 'ordinary'} Talks: {thing.voice or 'plainly'}"]
+    if spec and spec.persona:
+        out.append(spec.persona.strip())
+    player = world.state.characters[cid].name
+    out.append(f"Towards {player}: {actions.regard_label(world.state.regard_of(pid, cid))}.")
+    if trouble := needs.on_their_mind(world, cid, pid).strip():
+        out.append(trouble)
+    memories = [s.text for s in world.state.held(pid, "memory")][-(RECALL if addressed else 2):]
+    if memories:
+        out.append("Remembers: " + " / ".join(m[:KEPT] for m in memories))
+    if not addressed:
+        return "\n".join(out)
+    knows = [s.text for s in world.state.held(pid, "belief")]
+    told, _ = actions.secrets_open(world, cid, pid)
+    about = [thing.background, spec.account.strip() if spec else "", *knows, *told]
+    out.append("Spoken to, so may draw on this (and on nothing else for facts; otherwise they dodge, joke or "
+               "admit ignorance in their own way, never with a bare \"I don't know\"):")
+    out += [f"- {a}" for a in about if a] + [npc.ties(world, pid), npc.deals(world, pid)]
+    if thoughts := sway.mind(world, pid):
+        out.append(f"What has been put to them lately: {thoughts}")
+    return "\n".join(out)
+
+
+def _cue(world: World, cid: str, pid: str, act: str) -> str:
+    """What somebody touched by the deed must do about it."""
+    if act == "relent":
+        return "has been talked round and will let it go, grudging or not"
+    if act == "refuse":
+        return "is not talked round, and says so"
+    if act.startswith("given:"):
+        return f"has just been handed something. {act[6:]}"
+    return deeds.REACTION.get(act, "saw what was done and says what they make of it")
+
+
+def _taking_part(world: World, scene, wronged: list[tuple[str, str]], addressed: str) -> set[str]:
+    """Who the writer is given: whoever it concerns, and only sometimes someone else, so that not everyone chimes in."""
+    concerned = {addressed, *(pid for pid, act in wronged if act != "ignore")} - {""}
+    others = [p.id for p in scene.people if p.id not in concerned]
+    turn = world.state.minute // 2
+    if others and (not concerned or (len(concerned) == 1 and turn % 2)):
+        concerned.add(others[turn // 2 % len(others)])
+    return concerned
+
+
+def _called(name: str) -> list[str]:
+    return [name, *(w for w in name.split() if w.lower() not in TITLES)]
+
+
+def present(world: World, cid: str, paragraph: str) -> bool:
+    """False if somebody who is not here speaks or acts in it. Being talked about, inside quotes, is fine."""
+    here = {p.id for p in actions.observe(world, cid).people}
+    telling = " ".join(s for s in re.split(r"(?<=[.!?])\s+", QUOTED.sub(" ", paragraph)) if not s.startswith("You "))
+    local = {w for pid in here for w in _called(world.state.things[pid].name)}
+    return not any(re.search(rf"\b{re.escape(w)}\b(?!['\u2019]s)", telling)
+                   for pid, spec in world.module.people.items() if pid not in here
+                   for w in _called(spec.name) if w not in local)
+
+
+def unpriced(text: str, coin: str) -> str:
+    """Take out any sentence that names a sum, spoken or told. What things cost is for the game to say."""
+    one = re.sub(r"ies$", "y", coin) if coin.endswith("ies") else coin.rstrip("s")
+    money = re.compile(rf"(?i)\b(?:{NUMBER}[ -](?:{re.escape(coin)}|{re.escape(one)}|coins?|shillings?|pence)|"
+                       r"[a-z]+pence)\b")
+    keep = lambda words: " ".join(s for s in re.split(r"(?<=[.!?])\s+", words) if not money.search(s))  # noqa: E731
+    kept_quote = lambda m: f'"{said}"' if (said := keep(m[1]).strip()) else ""  # noqa: E731
+    out, last, orphan = [], 0, False
+    for m in [*QUOTED.finditer(text), None]:
+        between = text[last:m.start() if m else len(text)]
+        if orphan:  # the "says Hettie." belonging to words that have gone
+            between = re.sub(r"^[^.!?]*[.!?]", "", between)
+        lead, tail = between[:len(between) - len(between.lstrip())], between[len(between.rstrip()):]
+        out.append(lead + keep(between.strip()) + tail)
+        if m:
+            out.append(kept := kept_quote(m))
+            orphan = not kept and m[1].rstrip().endswith(",")
+            last = m.end()
+    return "".join(out).strip()
+
+
+def spoken(world: World, cid: str, told: str) -> dict[str, str]:
+    """What each person here said aloud: the only part of a moment that anyone carries away."""
+    people = actions.observe(world, cid).people
+    out: dict[str, str] = {}
+    for paragraph in told.split("\n\n"):
+        if not (quotes := QUOTED.findall(paragraph)):
+            continue
+        telling = QUOTED.sub(" ", paragraph)
+        named = [(m.start(), p.id) for p in people for w in _called(p.name)
+                 if (m := re.search(rf"\b{re.escape(w)}\b", telling))]
+        if named:
+            pid = min(named)[1]
+            out[pid] = f"{out.get(pid, '')} {' '.join(quotes)}".strip()
+    return out
+
+
+def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tuple[str, str]],
+          addressed: str, musts: list[str]) -> str:
+    """Everything the writer is told about this moment."""
+    scene = actions.observe(world, cid)
+    chosen = _taking_part(world, scene, wronged, addressed)
+    names = lambda things: ", ".join(t.name for t in things) or "nothing"  # noqa: E731
+    people = "\n\n".join(_person(world, cid, p.id, p.id == addressed) for p in scene.people if p.id in chosen)
+    must = [f"- {world.state.things[pid].name} {_cue(world, cid, pid, act)}"
+            for pid, act in wronged if act != "ignore"]
+    must += [f"- {world.state.things[addressed].name} {m}" for m in musts] if addressed else []
+    return "\n\n".join(part for part in (
+        "ALL THE PLACES THERE ARE: " + ", ".join(p.name for p in world.module.places.values()),
+        f"WHERE: {scene.place}. {scene.description} It is {scene.time}.",
+        f"THINGS HERE: {names(scene.items)}\nCARRIED BY THE PLAYER: {names(scene.carried)}",
+        "FOR SALE: " + ("; ".join(o["item"] for o in scene.offers) or "nothing"),
+        "COMMON TALK: " + " ".join(world.module.threads + ([world.state.news] if world.state.news else [])),
+        f"PEOPLE HERE:\n{people or 'nobody'}",
+        "MUST APPEAR:\n" + "\n".join(must) if must else "",
+        f"THE PLAYER (\"you\"; people call them {world.state.characters[cid].name}) typed: {text}",
+        "WHAT HAPPENED: " + (" ".join(facts) or "Only what was said."),
+    ) if part)
+
+
+async def scene(world: World, cid: str, text: str, facts: list[str], wronged: list[tuple[str, str]],
+                addressed: str, writer: LLMClient, judge: LLMClient | None, teller: LLMClient | None = None,
+                in_scene: bool = False) -> AsyncIterator[dict]:
+    """Stream the moment, then let those present remember it."""
+    if not addressed and not actions.observe(world, cid).people:  # alone: just say what happened
+        yield {"t": " ".join(facts)}
+        return
+    if teller and addressed and ASKING.search(text):  # questions about people and the past get the better model
+        writer = teller
+    musts, clue, offered = [], None, []
+    if addressed:
+        if judge is not None and (tried := await sway.read(world, cid, addressed, text, judge)):
+            notices, show = sway.sway(world, cid, addressed, tried)
+            for note in notices:
+                yield {"notice": note}
+            if show:
+                musts.append(f"shows this outcome: {show}")
+        offered = actions.clues_on_offer(world, cid, addressed)
+        if not npc.has_account(world, addressed):
+            if clue := await npc.asked_about(world, cid, addressed, text, judge):
+                c = world.module.clues[clue]
+                musts.append(f"says this, in their own words, adding nothing to it: {c.say or c.text}")
+    system = SYSTEM.format(setting=world.module.setting.description, speech=world.module.setting.speech)
+    prompt = brief(world, cid, text, facts, wronged, addressed, musts)
+    told, waiting = "", ""
+    try:
+        async for chunk in writer.stream([{"role": "user", "content": prompt}], system=system, max_tokens=MAX_TOKENS):
+            *done, waiting = (waiting + chunk).split("\n\n")
+            for paragraph in done:
+                paragraph = unpriced(paragraph, world.module.rules.coin)
+                if paragraph and present(world, cid, paragraph):
+                    told += paragraph.strip() + "\n\n"
+                    yield {"t": paragraph.strip() + "\n\n"}
+        waiting = unpriced(waiting, world.module.rules.coin)
+        if waiting and present(world, cid, waiting):
+            told += waiting.strip()
+            yield {"t": waiting.strip()}
+    except Exception as e:  # what happened still happened
+        yield {"t": " ".join(facts)}
+        yield {"notice": f"({type(e).__name__})"}
+        return
+    told = told.strip()
+    if not told:
+        yield {"t": " ".join(facts) or "Nothing comes of it."}
+        return
+    said = spoken(world, cid, told)
+    for p in actions.observe(world, cid).people:
+        if p.id != addressed:
+            mine = f" You said: {said[p.id][:KEPT]}" if p.id in said else ""
+            actions.remember(world, cid, p.id, f"{world.state.characters[cid].name} said or did: {text}.{mine}")
+    if not addressed or world.state.things[addressed].at != world.state.characters[cid].place:
+        return
+    reply = said.get(addressed) or "(nothing)"
+    if in_scene:  # a scene keeps its own record, and talking in it takes no time
+        actions.record(world, f'{world.state.things[addressed].name} said: "{reply}"')
+        actions.remember(world, cid, addressed, f"{world.state.characters[cid].name} said or did: {text}. You said: {reply}")
+    elif note := actions.speak(world, cid, addressed, text, reply):
+        yield {"notice": note}
+    if clue:
+        yield {"notice": actions.learn(world, cid, clue)}
+    elif npc.has_account(world, addressed) and judge is not None:
+        for k in await npc.conveyed(world, offered, told, judge):
+            yield {"notice": actions.learn(world, cid, k)}

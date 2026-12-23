@@ -22,6 +22,8 @@ class Place(_Strict):
     aliases: list[str] = []  # other words people use for it
     crowd: str = ""  # unnamed people visibly about; any of them can become a person
     known: bool = False  # part of the basic local layout: every character knows it exists and where it is
+    dark: bool = False  # nothing to see by but what you carry
+    milestone: bool = False  # getting here for the first time teaches you something
     x: float | None = None  # where it sits on the player's map (any units); all or none of the places need them
     y: float | None = None
 
@@ -47,7 +49,8 @@ class Offer(_Strict):
     """Something a person will hand over, and what they want for it. The engine keeps the deal, not the talk."""
 
     item: str  # an item id the person holds (the item's `place` is the person's id)
-    wants: str = "work"  # "work" (a stretch of labour) or the id of an item the buyer must give up
+    wants: str = "work"  # "work" (a stretch of labour), "coin", or the id of an item the buyer must give up
+    price: int = 0  # coins, when wants is "coin"
     minutes: int = 480  # how long the work takes
 
 
@@ -96,6 +99,7 @@ class Change(_Strict):
     news: str = ""  # what everyone knows once it is done
     knows: list[str] = []  # any one of these clues is needed to back it up
     during: str = ""  # a happening: only possible while that is going on
+    cost: int = 0  # coins it takes; paying needs no roll
 
 
 class Stake(_Strict):
@@ -205,11 +209,13 @@ class Person(_Strict):
     temperament: str = ""  # how they carry themselves and treat people
     voice: str = ""  # how they talk
     lines: list[str] = []  # two or three sample lines in their own voice
+    persona: str = ""  # loves, grudges, habits and a few fixed facts, for the scene writer. No secrets or clues
     # A person with an account talks freely from it (on the "teller" model) instead of being fed one line at a time.
     account: str = ""  # everything they will say to anyone, in prose, addressed to them ("You ...")
     offers: list[Offer] = []
     bold: int = Field(default=0, ge=-2, le=2)  # -2 runs for help .. 2 settles things themselves
     powers: list[Literal["order", "detain"]] = []  # can order someone seized, or can do the seizing
+    buys: bool = False  # pays coin for anything that has a value
     wants: list[str] = []  # items they would be truly glad to be given, or a part of one
     feels: dict[str, int] = {}  # other person -> -3 .. 3, how they start out feeling about them
     refers: dict[str, str] = {}  # person id -> what they would send you to that person for
@@ -232,6 +238,10 @@ class Item(_Strict):
     breakable: bool | None = None  # None: judged once, when someone tries
     portion: str = ""  # what a takeable part of it is called
     weapon: bool = False  # taken off you if you are locked up
+    aliases: list[str] = []  # other words people use for it
+    value: int = 0  # coins a buyer pays for it
+    fuel: int = 0  # minutes of light it gives; poured into your lamp as you get it. A seller never runs out
+    milestone: bool = False  # getting hold of it teaches you something
 
 
 class Rules(_Strict):
@@ -244,6 +254,12 @@ class Rules(_Strict):
     difficulties: dict[str, int] = {"easy": 6, "routine": 8, "hard": 10, "extreme": 12}
     wounds: list[str] = ["Fine", "Scratched", "Wounded", "Badly wounded", "Dying"]  # last one is "dying", then death
     wound_penalties: list[int] = [0, 0, -1, -2, -3]  # added to every roll at that level
+    purse: int = 0  # coins a new character starts with
+    coin: str = "coins"
+    light: int = 0  # minutes of light a new character starts with
+    grope: str = ""  # ability rolled to move about a dark place with no light
+    advances: bool = False  # milestones let the player raise a skill
+    scene_writer: bool = False  # one writer tells each moment, everyone present reacting together
     rest_minutes: int = 480  # rest this long to recover one level; also the wait between tending attempts
 
 
@@ -396,7 +412,7 @@ class ModuleDef(_Strict):
             for o in person.offers:
                 if o.item not in self.items or self.items[o.item].place != pid:
                     raise ValueError(f"person {pid!r} offers {o.item!r}, which they do not hold")
-                if o.wants != "work" and o.wants not in self.items:
+                if o.wants not in ("work", "coin") and o.wants not in self.items:
                     raise ValueError(f"person {pid!r} wants {o.wants!r}, which is not an item")
 
         if len(self.rules.wounds) != len(self.rules.wound_penalties) or len(self.rules.wounds) < 3:

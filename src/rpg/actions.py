@@ -73,6 +73,8 @@ class Scene:
     busy: list = ()  # ids of people here who are busy or asleep
     mystery: dict | None = None  # the question in hand, the time left and the clues found
     map: dict | None = None  # what this character knows of the world's layout
+    purse: str = ""  # "12 coins", where the module has money
+    light: str = ""  # how long the lamp will last, where the module has dark places
 
 
 def add_person(world: World, cid: str, sheet: dict) -> str:
@@ -190,6 +192,8 @@ def _observe(world: World, cid: str) -> Scene:
                 if not barred(world, cid, p.id)],
         crowd=m.places[here].crowd,
         map=map_view(world, cid),
+        purse=f"{s.characters[cid].purse} {m.rules.coin}" if m.rules.purse or m.rules.coin != "coins" else "",
+        light=(f"{s.characters[cid].light} minutes" if s.characters[cid].light else "out") if m.rules.light else "",
     )
 
 
@@ -240,6 +244,82 @@ def join(world: World, name: str, traits: list[str] | None = None) -> str:
     return cid
 
 
+DARK = -3  # to every roll made with nothing to see by
+CAP = 2  # the most growth can add to one skill
+
+
+def blind(world: World, cid: str) -> bool:
+    c = world.state.characters[cid]
+    return world.module.places[c.place].dark and not c.light
+
+
+def fuel(world: World, cid: str, item: str) -> str:
+    """Pour a found flask into the lamp. Returns what to tell the player, or ""."""
+    spec = world.module.items.get(item)
+    if not spec or not spec.fuel:
+        return ""
+    seller = next((p for p, who in world.module.people.items() if any(o.item == item for o in who.offers)), "")
+    world.commit(Event(type="fuelled", character=cid, data={"item": item, "minutes": spec.fuel, "used": True,
+                                                            "back": seller}))
+    return f"You fill your lamp from the {spec.name}. It will burn for {world.state.characters[cid].light} minutes."
+
+
+def growth(world: World, cid: str) -> list[str]:
+    """Count what this character has newly achieved. Worked out from the state, so no action has to remember to."""
+    m, c = world.module, world.state.characters[cid]
+    if not m.rules.advances:
+        return []
+    reached = [f"need:{n}" for n in world.state.needs_met] + [f"stake:{s}" for s in c.done]
+    reached += [f"place:{p}" for p in c.visited if m.places[p].milestone]
+    reached += [f"item:{i}" for i, spec in m.items.items()
+                if spec.milestone and world.state.things[i].at == CARRIED + cid]
+    new = [x for x in dict.fromkeys(reached) if x not in c.marks]
+    for mark in new:
+        world.commit(Event(type="milestone", character=cid, data={"mark": mark}))
+    skills = ", ".join(s.lower() for s in m.rules.skills if c.gains.get(s, 0) < CAP)
+    return [f'You have grown from this. Type "improve" and a skill ({skills}) when you like.'] if new else []
+
+
+def improve(world: World, cid: str, skill: str) -> str:
+    c, name = world.state.characters[cid], skill.strip().title()
+    if name not in world.module.rules.skills:
+        raise ActionError(f"Choose one of: {', '.join(world.module.rules.skills).lower()}.")
+    if not c.advances:
+        raise ActionError("You have nothing to build on yet. Do something worth learning from.")
+    if c.gains.get(name, 0) >= CAP:
+        raise ActionError(f"Your {name.lower()} is as good as experience alone will make it.")
+    world.commit(Event(type="improved", character=cid, data={"skill": name}))
+    return f"Your {name.lower()} improves: {rules.sheet(world.module, c.traits, c.gains)['skills'][name]:+d}."
+
+
+def sell(world: World, cid: str, what: str, to: str = "") -> str:
+    scene = observe(world, cid)
+    thing = match(what, scene.carried, "thing")
+    buyers = [p for p in scene.people if p.id in world.module.people and world.module.people[p.id].buys]
+    buyer = match(to, scene.people, "person") if to else next(iter(buyers), None)
+    if buyer is None or buyer not in buyers:
+        raise ActionError(f"{buyer.name} is not buying." if buyer else "Nobody here is buying.")
+    if barred(world, cid, buyer.id):
+        raise ActionError(f"{buyer.name} will not deal with you.")
+    spec = world.module.items.get(thing.id)
+    if not spec or not spec.value:
+        raise ActionError(f"{buyer.name} will give nothing for the {thing.name}.")
+    world.commit(Event(type="sold", character=cid, data={"item": thing.id, "person": buyer.id, "coins": spec.value}))
+    return (f"{buyer.name} gives you {spec.value} {world.module.rules.coin} for the {thing.name}. "
+            f"You now have {world.state.characters[cid].purse}.")
+
+
+def debts(world: World, cid: str, pid: str) -> int:
+    """What it would cost to square what this person says you took from them."""
+    offers = {o.item: o.price for o in world.module.people[pid].offers} if pid in world.module.people else {}
+    owed = 0
+    for g in world.state.grudges:
+        if g["who"] == pid and g["by"] == cid and g["kind"] == "theft":
+            spec = world.module.items.get(g["item"])
+            owed += offers.get(g["item"]) or (spec.value if spec else 0) or 1
+    return owed
+
+
 def condition(world: World, cid: str) -> dict:
     r, c = world.module.rules, world.state.characters[cid]
     return {"wound": c.wound, "name": r.wounds[c.wound], "penalty": r.wound_penalties[c.wound], "dead": c.dead}
@@ -247,7 +327,10 @@ def condition(world: World, cid: str) -> dict:
 
 def sheet(world: World, cid: str) -> dict:
     c = world.state.characters[cid]
-    return {**rules.sheet(world.module, c.traits), "condition": condition(world, cid),
+    r = world.module.rules
+    return {**rules.sheet(world.module, c.traits, c.gains), "condition": condition(world, cid),
+            "purse": c.purse if r.purse or r.coin != "coins" else None, "coin": r.coin,
+            "light": c.light if r.light else None, "advances": c.advances,
             "rolls": [r for r in world.state.rolls if r["character"] == cid][-5:]}
 
 
@@ -261,7 +344,8 @@ def _roll(world: World, cid: str, what: str, ability: str, skill: str, difficult
     state = world.state
     seed = f"{cid}:{state.minute}:{len(state.rolls)}:{what}"
     result = rules.roll(world.module, state.characters[cid].traits, ability, skill, difficulty, seed,
-                        condition(world, cid)["penalty"])
+                        condition(world, cid)["penalty"] + (DARK if blind(world, cid) else 0),
+                        **({"gains": g} if (g := state.characters[cid].gains) else {}))
     result.update(what=" ".join(what.split())[:120], minutes=minutes)
     world.commit(Event(type="attempted", character=cid, data=result))
     return result
@@ -499,6 +583,8 @@ def take(world: World, cid: str, what: str) -> Thing:
 
 
 def _price(world: World, o) -> str:
+    if o.wants == "coin":
+        return f"{o.price} {world.module.rules.coin}"
     if o.wants == "work":
         return f"{o.minutes // 60} hours of work" if o.minutes >= 120 else f"{o.minutes} minutes of work"
     return f"the {world.module.items[o.wants].name}"
@@ -511,7 +597,9 @@ def open_offers(world: World, pid: str) -> list:
 
 
 def offer_lines(world: World, pid: str) -> list[str]:
-    return [f"{world.state.things[o.item].name} for {_price(world, o)}" for o in open_offers(world, pid)]
+    """For a person's own instructions. Money is left out: the game shows prices, and models make them up."""
+    return [world.state.things[o.item].name + ("" if o.wants == "coin" else f" for {_price(world, o)}")
+            for o in open_offers(world, pid)]
 
 
 def trade(world: World, cid: str, what: str) -> tuple[Thing, str, str]:
@@ -528,8 +616,12 @@ def trade(world: World, cid: str, what: str) -> tuple[Thing, str, str]:
     options = willing
     item = match(what, [Thing(o.item, world.state.things[o.item].name, "") for _, o in options], "thing")
     pid, offer = next((p, o) for p, o in options if o.item == item.id)
-    pay = ""
-    if offer.wants == "work":
+    pay, coins = "", 0
+    if offer.wants == "coin":
+        if c.purse < offer.price:
+            raise ActionError(f"{world.state.things[pid].name} wants {_price(world, offer)}, and you have {c.purse}.")
+        pay, coins, gave = _price(world, offer), offer.price, None
+    elif offer.wants == "work":
         if condition(world, cid)["wound"] >= 3:
             raise ActionError("You are in no state to work.")
         pay = f"{offer.minutes // 60} hours of work"
@@ -539,8 +631,12 @@ def trade(world: World, cid: str, what: str) -> tuple[Thing, str, str]:
         if have is None:
             raise ActionError(f"{world.state.things[pid].name} wants {_price(world, offer)} for that, and you don't have it.")
         pay, gave = f"the {have.name}", offer.wants
-    world.commit(Event(type="traded", character=cid, data={"item": offer.item, "person": pid, "gave": gave,
-                                                            "minutes": offer.minutes if gave is None else 0}))
+    spec = world.module.items[offer.item]
+    world.commit(Event(type="traded", character=cid, data={
+        "item": offer.item, "person": pid, "gave": gave, "coins": coins, "kept": bool(spec.fuel),
+        "minutes": offer.minutes if offer.wants == "work" else 0}))
+    if spec.fuel:
+        world.commit(Event(type="fuelled", character=cid, data={"item": offer.item, "minutes": spec.fuel}))
     return item, world.state.things[pid].name, pay
 
 
@@ -649,8 +745,15 @@ def change(world: World, cid: str, deed: str) -> tuple[dict | None, str]:
     if c.needs and not any(c.needs in getattr(world.module.items.get(t.id), "gives", ())
                            for t in observe(world, cid).carried):
         raise ActionError(f"You have nothing that gives you {c.needs}.")
-    got = attempt(world, cid, c.deed, c.ability, c.skill, c.difficulty, c.danger)
-    if got["tier"] not in rules.TIERS[2:]:
+    if c.cost:
+        purse = world.state.characters[cid].purse
+        if purse < c.cost:
+            raise ActionError(f"That takes {c.cost} {world.module.rules.coin}, and you have {purse}.")
+        world.commit(Event(type="paid", character=cid, data={"coins": c.cost}))
+        got = None
+    else:
+        got = attempt(world, cid, c.deed, c.ability, c.skill, c.difficulty, c.danger)
+    if got and got["tier"] not in rules.TIERS[2:]:
         return got, c.failed or "It does not work."
     world.commit(Event(type="changed", character=cid, data={"stake": stake, "to": c.to, "news": c.news}))
     spec, goal = world.module.stakes[stake], world.module.goal

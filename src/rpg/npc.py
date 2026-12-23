@@ -94,7 +94,8 @@ def deals(world: World, pid: str) -> str:
     if not lines:
         return "You have nothing to trade or give."
     return ("The only exchanges you will make are: " + "; ".join(lines) + ". Say so plainly if asked or if it suits you; "
-            "nothing else can be bought, bartered or earned from you, and the player agrees by saying they accept.")
+            "nothing else can be bought, bartered or earned from you, and the player agrees by saying they accept. Never name "
+            "a price or a sum of money: the player is shown what things cost.")
 
 
 MANNER = {

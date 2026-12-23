@@ -38,7 +38,7 @@ def settle(wound: int, steps: int, last: int) -> tuple[int, bool]:
     return min(wound + steps, last - 1) if wound < last - 1 else last, False
 
 
-def sheet(module: ModuleDef, traits: list[str]) -> dict:
+def sheet(module: ModuleDef, traits: list[str], gains: dict[str, int] | None = None) -> dict:
     """Abilities, skills and the traits behind them. Everything is derived, nothing is stored but the traits."""
     r = module.rules
     abilities = {a: r.base for a in r.abilities}
@@ -49,15 +49,17 @@ def sheet(module: ModuleDef, traits: list[str]) -> dict:
                 abilities[name] += bonus
             else:
                 skills[name] += bonus
+    for name, bonus in (gains or {}).items():
+        skills[name] = skills.get(name, 0) + bonus
     return {"abilities": abilities, "skills": skills,
             "traits": [{"id": t, "name": module.traits[t].name, "description": module.traits[t].description,
                         "bonuses": module.traits[t].bonuses} for t in traits]}
 
 
 def roll(module: ModuleDef, traits: list[str], ability: str, skill: str, difficulty: str, seed: str,
-         modifier: int = 0) -> dict:
+         modifier: int = 0, gains: dict[str, int] | None = None) -> dict:
     """Make one roll. Returns the full breakdown to store in the event."""
-    s = sheet(module, traits)
+    s = sheet(module, traits, gains)
     dice = random.Random(seed)
     d1, d2 = dice.randint(1, 6), dice.randint(1, 6)
     a, k = s["abilities"][ability], s["skills"].get(skill, 0) if skill else 0

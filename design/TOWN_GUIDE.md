@@ -59,3 +59,34 @@ hours of work or waiting.
 - A path may name a `guard`. While that person is at one end of it and will not deal with the player, it is closed to
   them: they can go round by another way, or try to slip past (a roll). Offer another way round.
 - A move may `pardons = true`: whatever is being done about the player is dropped. Leave `news` empty if it is quiet.
+
+## Money, light and growth (all optional)
+- Money: `rules.purse` and `rules.coin`. `value` on an item is what a buyer pays; `buys` on a person makes them one.
+  An offer with `wants = "coin"` has a `price`. A change with `cost` is paid for, with no roll.
+- Light: `dark` places drain `rules.light` minutes. `fuel` on an item refills it; a seller never runs out.
+  `rules.grope` is rolled when moving about with no light. Start players short enough that they must get more.
+- Growth: `rules.advances`. Filling a need, changing a stake, and first reaching a `milestone` place or thing each
+  let the player raise one skill (+2 at most per skill).
+
+## Writing a town that plays (learned from playtests)
+- A clue from someone with an `account` needs `reveal` (or the account must already say it), or it can never come out.
+- Anything a description draws the eye to should be an item: a wall, a rockfall, a mark.
+- One answer should have to be worked out: a `change` nobody suggests, backed by clues from unrelated places.
+- Give a second, social way (`moves`) to what the clever act does.
+- Few hazards in a row. Three "hard" crossings left a player dying.
+- Write the funny and odd things into people and items; the models will not invent good ones.
+
+
+## Characters who react (optional, being tried in Carrick)
+
+`[rules] scene_writer = true` has one small model tell each moment: what the player did and how everyone there takes
+it, together. It replaces the separate narrator and speaker for actions and talk. Scenes, arrests, close looks and first
+arrivals are written as before.
+
+- Give each person a `persona`: what they love, who they feud with, a habit, their pronoun, and any fixed fact others
+  will mention (the name of the alehouse mascot). No secrets and no clues: everyone present brings it to the table.
+- Only the person spoken to gets `background`, `knows` and `account`. Nobody gets `private`.
+- Nobody says prices aloud; the game shows them. Keep sums out of `persona`, `voice` and `lines`.
+- What the writer invents is not recorded as a claim or a clue. Those still come only from authored clues.
+- Write the pack in plain words. An unexplained trade word reaches the player unexplained.
+- Known fault: asked for something that does not exist, people often make up who has it.

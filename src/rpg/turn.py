@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, check, deeds as wrongs, needs, npc, sway
+from . import actions, agency, check, deeds as wrongs, needs, npc, sway, writer
 from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
@@ -32,7 +32,7 @@ The player has not moved or touched anything: describe only what can be perceive
 Nothing happens or changes. Never suggest that something might be hidden, inside or underneath, or that looking or \
 reaching another way would show more: if they ask for what is not in KNOWN, say plainly that they find nothing more."""
 
-VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "change", "give", "break", "hit", "yield", "plead", "flee", "follow", "other"]
+VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "sell", "change", "give", "break", "hit", "yield", "plead", "flee", "follow", "other"]
 
 SCHEMA = {
     "type": "object",
@@ -72,8 +72,9 @@ persuading under pressure (target = short summary; ability = one of: {abilities}
 difficulty = one of: {difficulties}; danger = what a failure could cost you physically: none, low (bruises, \
 scrapes), high (a fall, a blade, fire, drowning)). Things that cannot fail are not attempts.
 - search: look carefully for hidden or overlooked things in the place you are standing in ("search this room", "look for anything hidden"); not a move (skill = one of: {skills}, or "")
-- trade: ONLY when the player clearly accepts a listed Offer here ("I accept", "deal", "I'll do it", "I'll take that, \
-for your price"); target = the thing offered. Asking about an offer or whether something is possible is talk, \
+- sell: sell something carried for money (target = the thing; to = who, if named)
+- trade: ONLY when the player clearly accepts or asks to buy a listed Offer here ("I accept", "deal", "I'll do it", \
+"I'll buy that"); target = the thing offered. Asking about an offer or whether something is possible is talk, \
 not a trade.
 - change: do one of the listed Deeds, in any words that mean the same (target = the deed, exactly as listed). Choose this \
 over attempt or talk whenever what they say or do carries out a listed deed, even if they address one person while \
@@ -175,6 +176,57 @@ def _absent(world: World, cid: str, text: str) -> str:
         return ""
 
 
+BUY = re.compile(r"(?i)^\s*(?:i(?:'ll| will| want to)? )?(?:buy|purchase)\b")
+PAY = re.compile(r"(?i)^\s*(?:i(?:'ll| will| want to)? )?(?:pay\b|(?:give|hand)\b.*\b(?:coins?|money|penn(?:y|ies))\b)")
+
+
+def _trade_or_pay(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Buy the oil" must never turn out to be helping yourself to it, and a debt can be paid off."""
+    scene = actions.observe(world, cid)
+    words = set(actions.norm(text).split())
+    if BUY.search(text):
+        for offer in scene.offers:
+            if words & set(actions.norm(offer["item"]).split()):
+                return [{"action": "trade", "target": offer["item"]}]
+    if PAY.search(text):
+        owed = [p.id for p in scene.people if actions.debts(world, cid, p.id)]
+        if owed and "rent" not in words:
+            return [{"action": "pay", "target": owed[0]}]
+    return steps
+
+
+PUT = re.compile(r"(?i)^\s*(?:i )?(?:put|give|hand|return)\b")
+
+
+def _meant_for(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Put the hat on the pony": a thing somebody needs, used on what they need it for, is given to them."""
+    parts = re.split(r"(?i)\b(?:on|onto|to)\b", text, maxsplit=1)
+    if not PUT.search(text) or len(parts) < 2:
+        return steps
+    scene = actions.observe(world, cid)
+    what, onto = (set(actions.norm(x).split()) for x in parts)
+    here = {p.id: p.name for p in scene.people}
+    for _, need in needs.open_needs(world):
+        if need.who not in here or not need.gift:
+            continue
+        for item in scene.carried:
+            thing = actions.norm(item.name).split()
+            purpose = set(actions.norm(need.title).split()) - {thing[-1], "the", "a", "his", "her", "their", "of", "want"}
+            if world.state.parts.get(item.id, item.id) == need.gift and what & set(thing) and onto & purpose:
+                return [{"action": "give", "target": item.name, "to": here[need.who]}]
+    return steps
+
+
+PRICE = re.compile(r"(?i)\b(how much|price|cost|worth)\b")
+
+
+def _prices(world: World, cid: str, text: str) -> list[str]:
+    """People never name a sum, so someone who asks is told by the game."""
+    if not PRICE.search(text) or not (offers := actions.observe(world, cid).offers):
+        return []
+    return ["For sale: " + "; ".join(f"{o['item']}, {o['price']}" for o in offers) + "."]
+
+
 def _demander(world: World, cid: str) -> str:
     demand = dict(world.state.demands.get(cid) or {})
     return world.state.things[demand["by"]].name if demand else "nobody"
@@ -196,6 +248,16 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     if direct is None and (gone := _absent(world, cid, text)):
         yield {"notice": f"{gone} isn't here."}
         return
+    skill = (direct or {}).get("target") if (direct or {}).get("action") == "improve" else None
+    if direct is None and world.module.rules.advances:
+        if found := re.match(r"(?i)\s*(?:improve|raise|train)\s+(?:my\s+)?(\w+)\s*$", text):
+            skill = found[1]
+    if skill is not None:
+        try:
+            yield {"notice": actions.improve(world, cid, str(skill))}
+        except actions.ActionError as e:
+            yield {"notice": str(e)}
+        return
     if direct is not None:
         steps = [direct] if direct.get("action") in VERBS else []
     else:
@@ -209,7 +271,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         except Exception as e:  # model down or bad output: say so, change nothing
             yield {"notice": f"Couldn't interpret that ({type(e).__name__}: {e})"}
             return
-    steps = _only_blows_that_were_typed(steps, text) if direct is None else steps
+    steps = _meant_for(world, cid, text, _trade_or_pay(world, cid, text, _only_blows_that_were_typed(steps, text))) if direct is None else steps
     if said_to := _addressed(world, cid, text):
         words = [s for s in steps if s.get("action") in ("talk", "plead", "yield")] or [
             {"action": "talk", "target": said_to}]
@@ -257,6 +319,17 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         return
     happened = (f"said: \"{text}\". " if text else "") + " ".join(facts)
     full = any(step["action"] == "look" for step in steps) or any(a.first_visit for a in arrivals)
+    moving = bool(steps) and all(step["action"] == "move" for step in steps)
+    if world.module.rules.scene_writer and (talk_to or facts) and not full and not moving:
+        touched = [(pid, act) for pid, act in wronged[:3]
+                   if not any(x["who"] == pid and x["do"] == "arrest" and x["due"] <= world.state.minute
+                              for x in world.state.plans)]
+        async for ev in writer.scene(world, cid, text, facts, touched, talk_to, speaker, interpreter, teller):
+            yield ev
+        for note in await check.check_claims(world, cid, happened, interpreter, heard_before,
+                                             {talk_to} if talk_to else frozenset()):
+            yield {"notice": note}
+        return
     if facts and arrivals and not full and all(step["action"] == "move" for step in steps):
         yield {"t": back_again(world, cid, arrivals)}  # been here before: a short line, no model call
     elif facts:
@@ -304,12 +377,16 @@ async def scene_turn(world: World, cid: str, speaker: LLMClient,
     """Play the next stage of whatever is going on where the player stands."""
     notices, stage, hid = actions.unfold(world, cid)
     for note in notices:
-        yield {"notice": note}
+        if not note.startswith("Clue:"):
+            yield {"notice": note}
     if stage is None:
         return
     now = world.module.happenings[hid].stages[stage]
     yield {"t": "\n\n" + now.text}
     actions.record(world, now.text)
+    for note in notices:
+        if note.startswith("Clue:"):
+            yield {"notice": note}
     for said in now.lines:
         async for event in aloud(world, cid, said.who, said.cue, speaker, teller):
             yield event
@@ -352,7 +429,15 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
         for told in authored:
             yield {"t": told}
             actions.record(world, f"What came of it, as {name} sees it: {told}")
-    for pid in await npc.who_answers(world, cid, f'"{text}"', judge):
+    answering = await npc.who_answers(world, cid, f'"{text}"', judge)
+    if world.module.rules.scene_writer and answering:
+        run = world.state.running
+        stage = world.module.happenings[run["id"]].stages[run["stage"]].text
+        async for event in writer.scene(world, cid, text, [f"Meanwhile: {stage}"], [], answering[0], speaker, judge,
+                                        teller, in_scene=True):
+            yield event
+        return
+    for pid in answering:
         offered = actions.clues_on_offer(world, cid, pid) if npc.has_account(world, pid) else []
         before, show = len(world.state.scene_log), ""
         if tried := await sway.read(world, cid, pid, text, judge):
@@ -431,6 +516,22 @@ def _departures(world: World, cid: str) -> list[dict]:
             for p in agency.depart(world, cid)]
 
 
+LOW = 30  # minutes of lamp left at which the player is warned
+
+
+def _lamp(world: World, cid: str, before: int) -> list[str]:
+    """Fill the lamp from anything just come by, and warn as it runs down."""
+    if not world.module.rules.light:
+        return []
+    notes = [n for t in actions.observe(world, cid).carried if (n := actions.fuel(world, cid, t.id))]
+    now = world.state.characters[cid].light
+    if before > 0 and not now:
+        notes.append("WARNING: your lamp has gone out. In the dark every roll is at -3, and moving about is dangerous.")
+    elif before > LOW >= now:
+        notes.append(f"WARNING: your lamp is burning low. About {now} minutes of light are left.")
+    return notes
+
+
 async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     """One turn, followed by a line for anyone who came or went while you stayed where you were."""
     place = world.state.characters[cid].place
@@ -438,12 +539,15 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     happened, minute, running = len(world.history()), world.state.minute, world.state.running
     demand = world.state.demands.get(cid)
     answered = False  # a turn that did anything at all, not one that was only refused
-    heard = []
+    heard, light = [], world.state.characters[cid].light
     async for event in _play_turn(world, cid, **kwargs):
         answered = answered or "t" in event or "say" in event
         heard.append(event.get("say", ""))
         yield event
     actions.hear_of_places(world, cid, "".join(heard))
+    asked = _prices(world, cid, kwargs.get("text") or "") if answered else []
+    for note in [*asked, *_lamp(world, cid, light), *actions.growth(world, cid)]:
+        yield {"notice": note}
     if demand and world.state.demands.get(cid) == demand and answered:
         if demand.get("warned"):  # no answer that served, twice over: they take you
             yield {"notice": agency.detain(world, cid, demand["by"])}

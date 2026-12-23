@@ -1,0 +1,630 @@
+# SPOILERS. Carrick is being played semi-blind: do not read this if you mean to play it.
+id = "carrick"
+name = "Carrick"
+intro = "A lead-mining village high in the hills, where the upper seam is nearly spent, the lower workings have been shut since the Long Fall three years ago, and the rent falls due on the fifth day. Last night someone saw a lamp moving down where nobody should be."
+start = "yard"
+start_minute = 480
+law = "crane"
+lockup = "powder_house"
+threads = ["The rent is due on the fifth day and few can pay it.", "The upper seam is nearly worked out.", "The lower workings have been shut since the Long Fall, three years ago, when seven men died.", "Folk blame the Long Fall on the shift captain, Aled Price.", "Someone saw a lamp moving where nobody should be."]
+
+[setting]
+rumours = false
+description = "a lead-mining village in the high fells, in a late-medieval world"
+speech = "Speak like working hill folk: short, blunt and dry, often funny without meaning to be. No flowery talk."
+look = "Plain, wet, smoky, late medieval. No magic."
+never_found = ["silver", "nugget", "gold", "coin", "penny", "plan", "book", "lamp", "oil", "key"]
+
+[rules]
+abilities = ["Might", "Nimble", "Wits", "Presence", "Grit"]
+skills = ["Fighting", "Sneaking", "Lore", "Persuasion", "Healing", "Survival", "Craft"]
+purse = 6
+coin = "pennies"
+light = 60
+grope = "Nimble"
+advances = true
+scene_writer = true
+
+[traits.timberman]
+name = "Timberman"
+description = "You have set pit props and know when a roof is talking."
+bonuses = { Craft = 1, Grit = 1 }
+[traits.light_foot]
+name = "Light foot"
+description = "You go where you please and are seldom heard."
+bonuses = { Nimble = 1, Sneaking = 1 }
+[traits.glib]
+name = "Glib"
+description = "You could sell a wet candle."
+bonuses = { Presence = 1, Persuasion = 1 }
+[traits.sharp]
+name = "Sharp"
+description = "You notice what does not add up."
+bonuses = { Wits = 1, Lore = 1 }
+
+[places.yard]
+name = "The mine yard"
+aliases = ["yard", "pithead", "square", "village"]
+known = true
+x = 3.0
+y = 3.0
+description = "Trodden black mud between stone cottages, with the wooden winding frame over the mine shaft in the middle of it. A board of brass miners' tags hangs by the top of the ladders, and a pony stands tethered beside it wearing an expression of great disappointment."
+crowd = "Washer women and a few off-shift miners stand about."
+
+[places.lamp]
+name = "The Drowned Rat"
+aliases = ["alehouse", "tavern", "rat", "drowned rat", "tap house"]
+known = true
+keeper = "hettie"
+x = 1.0
+y = 3.0
+description = "A low alehouse with a peat fire and one long table scarred by knives. Over the hearth hangs a stuffed rat in a tiny oilskin hat, which the regulars salute when they think nobody is looking."
+crowd = "Miners off shift sit over small beer."
+
+[places.shop]
+name = "Quill's lamp shop"
+aliases = ["shop", "quill", "chandler", "lamp shop"]
+known = true
+keeper = "tegwen"
+x = 3.0
+y = 1.0
+description = "Shelves to the rafters with wicks, rope, odd boots, a birdcage with no bird, and jars nobody has opened in living memory. A painted board says WE BUY. A smaller board under it says NOT TEETH."
+
+[places.office]
+name = "The steward's office"
+aliases = ["office", "steward", "steward's house", "rent office"]
+known = true
+keeper = "crane"
+x = 5.0
+y = 3.0
+description = "The only house in Carrick with glass in the windows. A desk, a locked cupboard, a rent roll nailed up where every name can be read, and a very large chair."
+
+[places.powder_house]
+name = "The powder house"
+aliases = ["powder house", "lockup", "store house"]
+known = true
+x = 5.0
+y = 1.0
+description = "A windowless stone hut with an iron door, used these days for onions and troublemakers."
+
+[places.wheel]
+name = "The pump wheel"
+aliases = ["wheel", "wheel house", "waterwheel", "stream", "beck"]
+known = true
+x = 3.0
+y = 5.0
+description = "A great water wheel in a stone pit beside the stream, working a long wooden rod that runs off to the shaft. A wooden water gate feeds it. Upstream, ferns and alder trees crowd the bank."
+
+[places.seam]
+name = "The upper seam"
+aliases = ["upper seam", "shaft", "down the shaft", "upper workings", "mine", "below"]
+known = true
+dark = true
+x = 3.0
+y = 7.0
+description = "A low stone road at the foot of the ladders, propped with blackened timber. The lead here is thin grey threads now. At the far end a wall of rough stone shuts the way to the lower workings, with a red cross daubed on it."
+
+[places.gallery]
+name = "The knocking gallery"
+aliases = ["gallery", "knocking gallery"]
+dark = true
+milestone = true
+x = 5.0
+y = 7.0
+description = "A long high chamber past the old wall, where the roof is held up by pillars of rock left standing. Some are thick. Some have been cut thin as a waist. Somewhere behind the fall at the end, something knocks three times, waits, and knocks once."
+
+[places.adit]
+name = "The old drain tunnel"
+aliases = ["adit", "drain", "old drain", "culvert", "old tunnel", "alders", "upstream"]
+dark = true
+x = 1.0
+y = 5.0
+description = "A drain tunnel behind the alder trees, barely shoulder wide, with cold water round your shins. Someone has scraped the moss from the walls at elbow height, not long ago."
+
+[places.deep]
+name = "The sealed level"
+aliases = ["sealed level", "lower workings", "deep", "lower level"]
+dark = true
+milestone = true
+x = 3.0
+y = 9.0
+description = "The lower workings, supposed to be drowned and dead. They are neither. The floor is wet but walkable, fresh pick marks shine on the rock, and a vein as thick as your arm glitters where the lamp finds it."
+
+[[paths]]
+between = ["yard", "lamp"]
+minutes = 2
+[[paths]]
+between = ["yard", "shop"]
+minutes = 2
+[[paths]]
+between = ["yard", "office"]
+minutes = 3
+[[paths]]
+between = ["office", "powder_house"]
+minutes = 2
+[[paths]]
+between = ["yard", "wheel"]
+minutes = 8
+[[paths]]
+between = ["yard", "seam"]
+minutes = 10
+[[paths]]
+between = ["seam", "gallery"]
+minutes = 10
+hazard = { text = "the old wall has a squeeze-hole under a sagging lintel", ability = "Nimble", skill = "Craft", difficulty = "routine", danger = "low" }
+[[paths]]
+between = ["wheel", "adit"]
+minutes = 10
+[[paths]]
+between = ["adit", "deep"]
+minutes = 15
+hazard = { text = "the drain tunnel drops into black water up to the chest", ability = "Grit", skill = "Survival", difficulty = "hard", danger = "high" }
+[[paths]]
+between = ["gallery", "deep"]
+minutes = 10
+hazard = { text = "the only way down is a rotten ladder through dripping rock", ability = "Nimble", skill = "", difficulty = "routine", danger = "low" }
+
+[[links]]
+a = "bron"
+b = "pip"
+text = "Bron Price is Pip's mother."
+[[links]]
+a = "cobb"
+b = "crane"
+text = "Cobb Harker does whatever Steward Crane tells him, and gets his rent forgiven for it."
+[[links]]
+a = "dai"
+b = "bron"
+text = "Old Dai Pugh taught Aled Price, Bron's late husband, to mine."
+[[links]]
+a = "hettie"
+b = "dai"
+text = "Hettie keeps a slate of what Old Dai owes for beer, and it is now on its second wall."
+
+[people.crane]
+name = "Mallory Crane"
+place = "office"
+aliases = ["crane", "steward", "the steward", "master crane"]
+description = "The steward, who runs the mine for its owner: neat, pink and pleasant, with inky cuffs and very clean boots."
+persona = "He takes the best chair and will not share it. Deeply sorry about everything he refuses. Counts things aloud. Thinks the alehouse beneath him and drinks there anyway."
+temperament = "Endlessly courteous, especially while ruining you."
+voice = "Soft, regretful, fond of the words 'alas' and 'my hands are tied'."
+lines = ["Alas, the Lady's rent is the Lady's rent.", "Do sit. No, not that chair."]
+want = "To keep what is coming up from below to himself."
+private = "You have Cobb mining the sealed level's silver by night, and you hide it from the Lady who owns the mine."
+knows = ["The rent is due on the fifth day and you will take it at your desk.", "The lower workings are drowned and unsafe, and you will say so to anyone.", "The Long Fall was Aled Price's carelessness, as you wrote in your report."]
+powers = ["order"]
+bold = -1
+feels = { bron = -1, cobb = 1 }
+
+[people.cobb]
+name = "Cobb Harker"
+place = "office"
+aliases = ["cobb", "harker", "cob"]
+description = "The steward's man, very large and permanently damp at the cuffs, with a ferret called Duchess asleep inside his coat."
+persona = "He consults Duchess, his ferret, before answering. Sulks if she is insulted. Loves bacon rind. Falls asleep mid-sentence."
+temperament = "Slow, gentle with the ferret and nobody else."
+voice = "Few words. Talks to the ferret in the middle of answering you."
+lines = ["Duchess says no.", "I been asleep all night. Very asleep."]
+private = "You dig silver in the sealed level at night for Crane, and you are tired and frightened of the knocking."
+knows = ["You have been asleep every night, and will insist on it before anyone asks."]
+powers = ["detain"]
+bold = 2
+schedule = [
+  { at = "00:00", place = "deep", doing = "working by one lamp", state = "busy" },
+  { at = "04:00", place = "office", doing = "snoring on the office bench", state = "asleep" },
+  { at = "12:00", place = "office", doing = "feeding Duchess bacon rind", state = "free" },
+  { at = "18:00", place = "lamp", doing = "nursing a jug by himself", state = "free" },
+  { at = "22:00", place = "wheel", doing = "greasing the wheel by feel", state = "busy" },
+]
+
+[people.tegwen]
+name = "Tegwen Quill"
+place = "shop"
+aliases = ["tegwen", "quill", "mistress quill", "shopkeeper"]
+description = "A small round woman wearing three pairs of spectacles, none of them on her eyes."
+persona = "She looks everything over as if to buy it, people included. Proud of stock nobody can identify. Loses whichever pair of spectacles she needs."
+temperament = "Cheerful, nosy and utterly unable to keep a figure to herself."
+voice = "Fast and chatty. Sizes up everything and everyone as if for sale, but never names a sum."
+lines = ["The oil's good and the flask's not free, I'm joking, it is.", "I'll buy it. I don't know what it is. I'll buy it."]
+want = "To know everyone's business and turn a penny on it."
+knows = ["You buy anything with real worth and ask where it came from afterwards.", "Old Dai knows the old workings better than anyone living, though he lies about everything else."]
+buys = true
+offers = [ { item = "flask", wants = "coin", price = 4 } ]
+refers = { dai = "the old workings", pip = "what goes on at night" }
+
+[people.hettie]
+name = "Hettie Bowen"
+place = "lamp"
+aliases = ["hettie", "bowen", "alewife", "landlady"]
+description = "The woman who runs the alehouse, forearms like a smith, with a chalk stick behind each ear."
+persona = "She insults people she likes. The stuffed rat is called Sergeant and she will hear nothing against him. Chalks every debt on her wall."
+temperament = "Fair, loud and not easily fooled. Protects her own."
+voice = "Booming, practical, insulting in a friendly way."
+lines = ["Salute the rat or buy a round.", "I believe what I can chalk up."]
+want = "The village to stay a village after rent day."
+knows = ["Most of your regulars cannot make the rent.", "Bron Price has not taken a drink or a kind word since the Fall.", "Cobb Harker drinks alone every evening and falls asleep in it, for a man who says he sleeps all night too."]
+bold = 1
+feels = { crane = -1, bron = 1 }
+refers = { dai = "the Long Fall", bron = "Aled Price" }
+
+[people.dai]
+name = "Old Dai Pugh"
+place = "lamp"
+aliases = ["dai", "pugh", "old dai", "old man"]
+description = "An ancient miner with one real leg, one oak leg called the Bishop's Cousin, and a beard he keeps tucked into his belt."
+persona = "He enjoys an audience and lies hugely about harmless things. Feuds with Sergeant, the stuffed rat. His oak leg is called the Bishop's Cousin."
+temperament = "A shameless liar about small things and dead serious about rock."
+voice = "Rambling, grand, then suddenly very plain."
+lines = ["I once mined so deep I came out somebody else.", "Never you mind the knockers. Mind them, though."]
+want = "Somebody to listen to the true part."
+account = """You tell tall tales: that you wrestled a pike in the flooded level and lost on points; that your oak leg has taken root twice. About rock you never joke. The knockers, you say, are what knocks before a roof comes down: three and one. Nobody has ever seen one and you will not claim to know what they are. You will talk about mining, the village and your leg for as long as anyone buys."""
+feels = { crane = -1 }
+
+[people.bron]
+name = "Bron Price"
+place = "yard"
+aliases = ["bron", "widow", "widow price", "mrs price"]
+description = "A lean, silent woman who washes lead ore at the trough, her hands red to the wrist."
+persona = "Dry, with very little patience, and a deadpan wit that surprises people. She is Pip's mother and watches what he gets up to."
+temperament = "Proud and guarded. Warms slowly and then entirely."
+voice = "Clipped. Says exactly what she means."
+lines = ["I've ore to wash.", "Say his name kindly or don't say it."]
+want = "Her husband's name cleared."
+private = "You have twice gone up the old adit at night to look for Aled's plan book, and turned back at the deep water."
+account = """Your husband Aled was shift captain and died in the Long Fall with six others. The village says his carelessness did it and you have had three years of that. You do not believe it and you cannot prove it. Your boy Pip minds the pony and sees more than he should."""
+feels = { crane = -2 }
+schedule = [
+  { at = "00:00", place = "lamp", doing = "asleep in the back room Hettie lends her", state = "asleep" },
+  { at = "07:00", place = "yard", doing = "washing ore at the trough", state = "free" },
+  { at = "19:00", place = "lamp", doing = "mending by the fire", state = "free" },
+]
+
+[people.pip]
+name = "Pip"
+place = "yard"
+aliases = ["pip", "boy", "lad", "pony boy"]
+description = "A boy of about ten who minds the pit pony and narrates its opinions."
+persona = "He talks in rushes, loves disgusting facts, keeps a list of people Bishop the pony has bitten, and likes to tag along."
+temperament = "Honest, excitable, sidetracked by the pony."
+voice = "Breathless, and everything is according to Bishop the pony."
+lines = ["Bishop doesn't like you. Bishop doesn't like anybody, don't worry.", "I'm not allowed to say I was out."]
+want = "Bishop to have his hat back."
+knows = ["Bishop the pony lost his straw hat down the shaft, somewhere along the upper seam, and has not forgiven anyone.", "You are not supposed to be out after dark."]
+bold = -2
+refers = { bron = "your father", dai = "knocking" }
+schedule = [
+  { at = "00:00", place = "lamp", doing = "asleep on a sack", state = "asleep" },
+  { at = "07:00", place = "yard", doing = "arguing with the pony", state = "free" },
+  { at = "20:00", place = "lamp", doing = "pretending to be asleep", state = "free" },
+]
+
+[items.tagboard]
+name = "tag board"
+place = "yard"
+description = "Rows of brass tags on nails: hang yours when you go down, take it when you come up. Seven nails at the bottom are painted black. One tag, unclaimed, hangs from a bent nail and reads HARKER, though no shift is down."
+portable = false
+
+[items.rentroll]
+name = "rent roll"
+place = "office"
+description = "Every household and what it owes. Price, washing: owing. Pugh: owing since before the present king. Against Harker a line is ruled through, with the word 'services'. At the foot, ruled off twice: owed by all, forty-five pennies."
+portable = false
+
+[items.rat]
+name = "stuffed rat"
+place = "lamp"
+description = "A very large rat in a very small oilskin hat. A brass plate calls him SERGEANT and says HE STAYED TO THE END OF HIS SHIFT."
+portable = false
+
+[items.flask]
+name = "flask of oil"
+place = "tegwen"
+description = "A stoppered clay flask of lamp oil."
+fuel = 60
+
+[items.ledgerslate]
+name = "oil slate"
+place = "shop"
+owner = "tegwen"
+description = "Tegwen's slate of who buys what. The upper shift takes six flasks a week between them. Under HARKER, who works no shift, there are eleven."
+portable = false
+
+[items.wheelshaft]
+name = "wheel axle"
+place = "wheel"
+description = "The great axle turns without a squeak. It is packed with fresh tallow, and there are big muddy thumbprints in it."
+portable = false
+
+[items.sluice]
+name = "water gate"
+aliases = ["sluice", "sluice gate", "gate", "handle"]
+place = "wheel"
+description = "A plank gate in a slot, with a long iron handle. Drop it and the water goes back into the stream, and the wheel stops."
+portable = false
+
+[items.redwall]
+name = "walled-up way"
+place = "seam"
+aliases = ["wall", "stone wall", "red cross", "cross"]
+description = "Rough stone stacked floor to roof and daubed with a red cross. Near the bottom is a gap under a sagging lintel, just wide enough for a person who does not mind their elbows, and the stones round it are rubbed smooth."
+portable = false
+breakable = false
+
+[items.hat]
+name = "pony's straw hat"
+place = "seam"
+description = "A straw hat with two ear-holes and a ribbon, somewhat eaten."
+hidden = 7
+
+[items.tallytin]
+name = "tin of candle ends"
+place = "seam"
+description = "Somebody's hoard of candle ends in a tin, rolled into one fat stub. There is a good quarter hour of light in it."
+fuel = 15
+
+[items.cheese]
+name = "forgotten cheese"
+place = "seam"
+description = "A round of cheese on a ledge, wrapped in cloth, of tremendous age. It may now be a mineral."
+value = 1
+
+[items.pillar]
+name = "thin pillar"
+place = "gallery"
+description = "A pillar of rock cut back until it is no thicker than a man. The cuts are clean and deliberate, and the bright ore has been taken out of them. The roof above it has cracked."
+portable = false
+
+[items.rockfall]
+name = "rockfall"
+place = "gallery"
+aliases = ["fall", "knocking", "rubble", "fallen rock"]
+description = "A slope of broken rock filling the far end of the gallery to the roof. Put your ear to it and there is only cold and the drip of water, until three knocks come from somewhere inside, a wait, and one more."
+portable = false
+breakable = false
+
+[items.nugget]
+name = "lump of bright ore"
+place = "gallery"
+description = "A heavy lump that shines white where it is broken: silver in it, and plenty."
+value = 14
+hidden = 8
+milestone = true
+
+[items.horncup]
+name = "carved horn cup"
+place = "gallery"
+description = "A drinking horn carved all round with little men holding hammers, older than anyone's grandfather. One of them is thumbing his nose."
+value = 9
+hidden = 9
+milestone = true
+
+[items.oildrum]
+name = "cache of oil"
+place = "deep"
+description = "A small cask of lamp oil tucked behind a prop, with a greasy cup beside it."
+fuel = 60
+
+[items.lace]
+name = "silver lace"
+place = "deep"
+description = "A fist-sized tangle of native silver, fine as a bird's nest. It is the loveliest thing you have ever seen come out of the ground."
+value = 30
+hidden = 8
+milestone = true
+
+[items.aledtag]
+name = "brass tag marked PRICE"
+place = "deep"
+description = "A miner's brass tag on a snapped bootlace, stamped PRICE."
+hidden = 7
+
+[items.planbook]
+name = "captain's plan book"
+place = "deep"
+aliases = ["plan book", "book", "plans"]
+description = "A tin case wedged high in a crack, holding a book in a careful hand. The last page reads: 'Told Mr Crane again that the gallery pillars will not stand if robbed. He says rob them. I have written it here in case.'"
+hidden = 9
+gives = ["the plan book"]
+milestone = true
+
+[clues.tag]
+source = "tagboard"
+text = "A tag marked HARKER hangs on the board as if Cobb were below, though no shift is down."
+supports = "working"
+[clues.oil]
+source = "ledgerslate"
+text = "Cobb Harker, who works no shift, buys more lamp oil than the whole upper shift."
+supports = "working"
+[clues.grease]
+source = "wheelshaft"
+text = "Somebody keeps the pump wheel greased and turning, though it only drains the workings that are supposed to be abandoned."
+supports = "working"
+[clues.cobbsleep]
+source = "hettie"
+topics = ["cobb", "harker", "steward's man", "night", "lamp", "sleep"]
+say = "Cobb tells everyone he sleeps all night, yet he is dead on his feet every evening and his cuffs are never dry."
+text = "Cobb says he sleeps all night, but he is exhausted every evening and his cuffs are never dry."
+supports = "working"
+[clues.seenlamp]
+source = "nightlamp"
+text = "You watched a single lamp go up the stream from the wheel and vanish among the alders."
+supports = "working"
+[clues.scraped]
+source = "pip"
+topics = ["lamp", "night", "seen", "alder", "beck", "stream", "adit", "out"]
+say = "You saw a lamp go in behind the alders up the stream, where the old drain comes out, and you are not supposed to have been there."
+text = "Pip saw a lamp go in behind the alders up the stream, where the old drain comes out."
+supports = "working"
+[clues.pillars_dai]
+source = "dai"
+topics = ["fall", "pillar", "roof", "collapse", "aled", "gallery", "knock"]
+say = "Said plainly, with no joke in it: a gallery that stood sixty years does not fall unless someone has been at the pillars, and Aled Price was not a man to touch them."
+reveal = "You trained Aled Price and you know the gallery stood sixty years. Asked about him or the Fall, you drop the jokes and say it: it does not come down unless someone has been at the pillars, and Aled was not a man to touch them."
+text = "Dai says a gallery that stood sixty years does not fall unless someone has been at the pillars."
+supports = "robbed"
+[clues.pillars_bron]
+source = "bron"
+topics = ["aled", "husband", "fall", "pillar", "plan", "book", "captain"]
+say = "Aled came home the night before angry about the pillars, and said if anything happened it was all written in his plan book, which was never found."
+reveal = "Aled came home the night before the Fall angry about the pillars, and said that if anything happened it was all written in his plan book. It was never found. Asked about him, the Fall or the pillars, you say so."
+text = "Bron says Aled came home angry about the pillars, and that he kept a plan book that was never found."
+supports = "robbed"
+[clues.pillars_seen]
+source = "pillar"
+text = "The gallery pillars have been deliberately cut back and the bright ore taken out of them."
+supports = "robbed"
+[clues.planbook]
+source = "planbook"
+text = "Aled's plan book: he warned Mr Crane that the pillars would not stand, and Crane ordered them robbed."
+supports = "robbed"
+
+[happenings.nightlamp]
+title = "A lamp at the wheel"
+at = "wheel"
+days = [1, 2, 3, 4]
+minute = 1320
+window = 90
+clue = "seenlamp"
+call = "Someone in the yard murmurs that there's a light moving down by the pump wheel."
+[[happenings.nightlamp.stages]]
+text = "A shuttered lamp comes down the path. By its slit of light a very large shape kneels at the wheel, slaps tallow on the axle, and says, quite distinctly, 'Not now, Duchess.'"
+[[happenings.nightlamp.stages]]
+text = "The shape straightens, groans like a man who has not slept in a week, and goes off up the stream. Among the alders the lamp goes out all at once, as if the hillside had swallowed it."
+
+[goal]
+title = "The lamp below"
+question = "Rent falls due and nobody can pay it, yet someone is moving about in workings that are shut. Who, and why?"
+deadline_day = 5
+deadline = "rent day"
+deadline_minute = 1080
+seen_in = ["yard", "wheel", "tagboard"]
+
+[stakes.rent]
+name = "the rent"
+initial = "owed"
+[[stakes.rent.changes]]
+to = "paid"
+deed = "pay the village's rent to the steward"
+at = "office"
+cost = 45
+ability = "Presence"
+difficulty = "easy"
+done = "You count forty-five pennies on to the desk, one at a time, because he makes you. Crane writes PAID against every name on the roll and looks as though it has given him toothache."
+news = "Someone has paid the whole village's rent."
+
+[stakes.night]
+name = "the night working"
+initial = "hidden"
+[[stakes.night.changes]]
+to = "shown"
+deed = "close the water gate and stop the pump wheel"
+at = "wheel"
+ability = "Might"
+difficulty = "easy"
+done = "The gate slams home. The wheel groans, slows and stops. For a long while nothing happens. Then from up the stream comes a great splashing and bellowing, and out of the alders bursts Cobb Harker, soaked to the armpits, holding a ferret above his head and a sack that clanks. Half the village has come out to see why the wheel stopped. Cobb looks at them all. 'I was asleep,' he says."
+failed = "The handle is stiff and will not budge."
+news = "The pump was stopped and Cobb Harker came flooding out of the old drain with a sack of silver ore: someone has been working the sealed level."
+
+[stakes.blame]
+name = "who brought on the Long Fall"
+initial = "aled"
+[[stakes.blame.changes]]
+to = "crane"
+deed = "read the captain's plan book out to the village"
+at = "lamp"
+needs = "the plan book"
+knows = ["planbook"]
+ability = "Presence"
+skill = "Persuasion"
+difficulty = "routine"
+done = "You read the last page aloud. Nobody moves. Old Dai takes off his cap. Hettie takes the chalk from behind her ear and, very carefully, writes ALED PRICE on the wall above her slates."
+failed = "You stumble over the captain's small hand, and the room begins to talk over you."
+news = "It has been read out that Aled Price warned Crane, and Crane ordered the pillars robbed."
+
+[stakes.knock]
+name = "the knocking"
+initial = "waiting"
+[[stakes.knock.changes]]
+to = "answered"
+deed = "knock back to the knocking: three, a wait, then one"
+at = "gallery"
+ability = "Grit"
+difficulty = "easy"
+done = "You knock three, wait, and knock one. The knocking stops. For the space of ten breaths there is nothing at all. Then, very close, just the other side of the rock, comes one soft knock, the sort a person gives a door when they do not want to wake the house. Grit patters from the roof. You are suddenly and completely sure that you should not stand under the thinnest pillar, and you step aside just as a slab the size of a table drops where you were."
+failed = "Your knuckles will not do it. You stand with your hand raised and the hair up on your arms."
+
+[matters]
+working = "Someone is secretly mining the sealed lower level at night."
+robbed = "The Long Fall happened because the gallery pillars were cut for their ore on the steward's orders."
+
+[moves.hettie_watch]
+who = "hettie"
+matter = "working"
+at = "wheel"
+delay = 90
+when = { night = "hidden" }
+sets = { night = "shown" }
+seen = "Hettie marches up with half her regulars and a coal shovel, closes the water gate herself, and waits with folded arms until Cobb Harker comes splashing out of the alders with a sack. 'Evening,' she says."
+news = "Hettie stopped the pump and caught Cobb Harker coming out of the old drain with a sack of silver ore."
+
+[needs.hat]
+who = "pip"
+title = "Bishop the pony wants his hat."
+gift = "hat"
+thanks = "Pip puts the hat on the pony. Bishop considers it, eats a corner, and for the first time in living memory looks content. 'He says you can go down any time,' says Pip, and gives you the candle stub from his own pocket."
+reward = ["stub"]
+[[needs.hat.phases]]
+day = 0
+seen = "The pony is refusing to move and glaring at the shaft."
+heard = "Bishop has lost his hat and nothing is right"
+
+[needs.tag]
+who = "bron"
+title = "Bron Price has nothing of Aled's to bury."
+gift = "aledtag"
+thanks = "Bron holds the tag a long time. Then she unties a knotted rag from her belt and presses her silver thimble into your hand. 'Sell it for oil,' she says. 'Go back down.'"
+reward = ["savings"]
+[[needs.tag.phases]]
+day = 0
+seen = "Bron stops at her washing to look at the black nails on the tag board."
+heard = "you have nothing of Aled's, not so much as his tag"
+
+[items.stub]
+name = "candle stub"
+place = "pip"
+description = "A warm, hairy stub of candle."
+fuel = 30
+
+[items.savings]
+name = "silver thimble"
+place = "bron"
+description = "A thimble of real silver, worn thin at the tip. It was a wedding present."
+value = 12
+
+[[endings]]
+title = "The captain's name"
+when = { blame = "crane", night = "shown" }
+text = "Rent day comes and nobody pays it. The Lady's own man rides up to find a sack of silver on the alehouse table, a book open beside it, and Crane locked in with the onions. Carrick keeps its roofs, works the deep vein on fair shares, and chalks seven names above the hearth with Aled's at the head."
+gone = ["crane", "cobb"]
+sets = { rent = "paid" }
+
+[[endings]]
+title = "Caught in the wet"
+when = { night = "shown" }
+text = "A steward with a private silver mine is in no position to turn anyone out. Crane leaves before light with the clean boots on and the cupboard empty, and the rent goes uncollected. The deep vein is Carrick's to argue over. The Long Fall is still, by general agreement, Aled Price's fault."
+gone = ["crane"]
+
+[[endings]]
+title = "The name cleared"
+when = { blame = "crane" }
+text = "The village knows now who robbed the pillars, and will not look at him. It does not stop him collecting. Bron Price walks out of Carrick behind a handcart with her head up, and at night someone's lamp still moves below."
+
+[[endings]]
+title = "Paid to the penny"
+when = { rent = "paid" }
+text = "Rent day passes without a door broken in. Crane bows you out of the office with great warmth. Carrick has one more year, which is more than it had, and at night someone's lamp still moves below."
+
+[[endings]]
+title = "Rent day"
+text = "The doors come off their hinges one by one and the bedding goes into the mud. Carrick goes down the valley road with its pots on its back. Behind the empty cottages the pump wheel is still turning, and somebody is greasing it."

@@ -30,6 +30,7 @@ STATIC = Path(__file__).parent / "static"
 
 class NameIn(BaseModel):
     name: str
+    pack: str = ""
 
 
 class CharIn(BaseModel):
@@ -63,9 +64,34 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
     def index():
         return FileResponse(STATIC / "index.html")
 
+    def town(name: str) -> Path:
+        """A module beside the default one; the default when none is named."""
+        if not name:
+            return pack
+        if not re.fullmatch(r"[\w-]+", name) or not (pack.parent / name / "module.toml").exists():
+            raise HTTPException(404, "no such town")
+        return pack.parent / name
+
+    @app.get("/api/packs")
+    def packs():
+        out = []
+        for p in sorted(pack.parent.glob("*/module.toml")):
+            try:
+                m = load_module(p.parent)
+            except Exception:  # a half-written town must not hide the others
+                logging.getLogger("uvicorn.error").exception("could not load %s", p.parent.name)
+                continue
+            out.append({"id": p.parent.name, "name": m.name, "intro": m.intro, "default": p.parent == pack})
+        return out
+
     @app.get("/api/rules")
-    def rules():
-        m = load_module(pack)
+    def rules(town_id: str = "", world: str = ""):
+        if world:
+            w = open_world(world)
+            m = w.module
+            w.close()
+        else:
+            m = load_module(town(town_id))
         return {"max_traits": m.rules.max_traits,
                 "traits": [{"id": i, "name": t.name, "description": t.description, "bonuses": t.bonuses}
                            for i, t in m.traits.items()]}
@@ -90,7 +116,7 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
         if p.exists():
             raise HTTPException(409, "a world with that name already exists")
         saves.mkdir(parents=True, exist_ok=True)
-        World.create(p, load_module(pack)).close()
+        World.create(p, load_module(town(body.pack))).close()
         return {"name": body.name}
 
     @app.post("/api/worlds/{world}/characters")

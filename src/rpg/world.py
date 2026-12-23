@@ -26,6 +26,12 @@ class Character(BaseModel):
     clues: list[str] = []  # clue ids, in the order learned
     traits: list[str] = []  # chosen at creation; abilities and skills are derived from these and the module's rules
     visited: list[str] = []  # places this character has been to (the first visit gets the full description)
+    purse: int = 0
+    light: int = 0  # minutes of lamp left
+    advances: int = 0  # growth not yet spent
+    gains: dict[str, int] = {}  # skill -> what has been added by growth
+    marks: list[str] = []  # milestones already counted
+    done: list[str] = []  # stakes this character has changed
 
 
 class Entity(BaseModel):
@@ -139,7 +145,7 @@ class WorldState(BaseModel):
                              for l in module.links]
         for iid, i in module.items.items():
             state.things[iid] = Entity(kind="item", name=i.name, description=i.description, at=i.place,
-                                       portable=i.portable, hidden=i.hidden)
+                                       portable=i.portable, hidden=i.hidden, aliases=i.aliases)
         state.stakes = {k: [v.initial, 0] for k, v in module.stakes.items()}
         state.regard = {f"{pid}|{other}": n for pid, p in module.people.items() for other, n in p.feels.items()}
         _place_people(state, module)
@@ -213,7 +219,12 @@ def _forgo(state: WorldState, person: str) -> None:
 
 
 def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
+    before, were = state.minute, {cid: c.place for cid, c in state.characters.items()}
     _apply(state, module, event)
+    if spent := state.minute - before:  # lamps burn wherever it is dark
+        for cid, c in state.characters.items():
+            if module.places[c.place].dark or module.places[were.get(cid, c.place)].dark:
+                c.light = max(0, c.light - spent)
     _place_people(state, module)
 
 
@@ -221,7 +232,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     d, cid = event.data, event.character
     if event.type == "character_joined":
         state.characters[cid] = Character(name=d["name"], place=module.start, visited=[module.start],
-                                          traits=d.get("traits", []))
+                                          traits=d.get("traits", []), purse=module.rules.purse, light=module.rules.light)
     elif event.type == "moved":
         if d.get("door"):
             state.doors[cid] = d["to"]
@@ -237,8 +248,26 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.minute += d["minutes"]
     elif event.type == "took":
         state.things[d["item"]].at = CARRIED + cid
+    elif event.type == "paid":
+        state.characters[cid].purse -= d["coins"]
+    elif event.type == "sold":
+        state.things[d["item"]].at = d["person"]
+        state.characters[cid].purse += d["coins"]
+    elif event.type == "fuelled":
+        state.characters[cid].light += d["minutes"]
+        if d.get("used"):  # a seller's flask goes back on the shelf
+            state.things[d["item"]].at = d.get("back") or "used"
+    elif event.type == "milestone":
+        state.characters[cid].marks.append(d["mark"])
+        state.characters[cid].advances += 1
+    elif event.type == "improved":
+        c = state.characters[cid]
+        c.gains[d["skill"]] = c.gains.get(d["skill"], 0) + 1
+        c.advances -= 1
     elif event.type == "traded":
-        state.things[d["item"]].at = CARRIED + cid
+        state.characters[cid].purse -= d.get("coins", 0)
+        if not d.get("kept"):
+            state.things[d["item"]].at = CARRIED + cid
         if d.get("gave"):
             state.things[d["gave"]].at = d["person"]
         state.minute += d.get("minutes", 0)
@@ -308,6 +337,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.statements.append(Statement(kind="detail", text=d["text"], holder="world", about=[d["thing"]],
                                           status="true", minute=state.minute))
     elif event.type == "changed":
+        if cid in state.characters:
+            state.characters[cid].done.append(d["stake"])
         state.stakes[d["stake"]] = [d["to"], state.minute]
         if d.get("news"):
             state.news = f"{state.news} {d['news']}".strip()

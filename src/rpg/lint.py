@@ -32,6 +32,23 @@ def problems(m: ModuleDef) -> list[str]:
     offered = {g for item in m.items.values() for g in item.gives}
     found += [f"Nothing gives {c.needs!r}, which changing {k!r} needs." for k, s in m.stakes.items()
               for c in s.changes if c.needs and c.needs not in offered]
+    reach = {k: {s.initial, *s.others, *(c.to for c in s.changes)} for k, s in m.stakes.items()}
+    for mv in m.moves.values():
+        for k, v in mv.sets.items():
+            reach[k].add(v)
+    for e in m.endings:  # an ending may not wait for what nothing brings about
+        found += [f"Ending {e.title!r} waits for {k}={v}, which nothing brings about." for k, v in e.when.items()
+                  if v != m.stakes[k].initial and not any(c.to == v for c in m.stakes[k].changes)
+                  and not any(mv.sets.get(k) == v for mv in m.moves.values())]
+    dark = any(p.dark for p in m.places.values())
+    if dark and not (m.rules.light and any(i.fuel for i in m.items.values())):
+        found.append("There are dark places: a character needs light to start with and somewhere to get more.")
+    valuable = [k for k, i in m.items.items() if i.value]
+    if valuable and not any(p.buys for p in m.people.values()):
+        found.append("Things have a value but nobody buys them.")
+    earnable = m.rules.purse + sum(i.value for i in m.items.values())
+    found += [f"Deed {c.deed!r} costs {c.cost}, more than the {earnable} there is to be had." for s in m.stakes.values()
+              for c in s.changes if c.cost > earnable]
     taught = {h.clue for h in m.happenings.values()}
     found += [f"Clue {k!r} comes from a happening that does not teach it." for k, c in m.clues.items()
               if c.source in m.happenings and k not in taught]

@@ -39,9 +39,10 @@
 </head>
 <body>
 <form id="start">
-  <h1>Hollin Ford</h1>
+  <h1 id="title">Play</h1>
   <div class="row"><label for="world">World</label><select id="world"></select></div>
   <div class="row"><input id="newworld" placeholder="name your new world" autocomplete="off"></div>
+  <div class="row" id="townrow"><label for="town">Town</label><select id="town"></select></div>
   <div class="row"><label for="char">Character</label><select id="char"></select></div>
   <div class="row"><input id="newchar" placeholder="name your new character" autocomplete="off"></div>
   <div class="row" id="traitrow"><label>Traits</label><select class="trait"></select><select class="trait"></select></div>
@@ -80,7 +81,7 @@ async function api(path, body) {
 const NEW = '+new';  // not a valid world name or character id, so it can't collide
 const option = (value, label) => `<option value="${esc(value)}">${esc(label)}</option>`;
 function showInputs() {
-  $('#newworld').hidden = $('#world').value !== NEW;
+  $('#newworld').hidden = $('#townrow').hidden = $('#world').value !== NEW;
   $('#newchar').hidden = $('#char').value !== NEW;
   $('#traitrow').hidden = $('#char').value !== NEW;
 }
@@ -89,6 +90,15 @@ function fillChars(selected) {
   $('#char').innerHTML = chars.map(c => option(c.id, c.name)).join('') + option(NEW, '+ New character');
   $('#char').value = selected || chars[0]?.id || NEW;
   showInputs();
+  loadTraits().catch(e => { $('#err').textContent = e.message; });
+}
+async function loadTraits() {  // they belong to the town: the one chosen, or the one the world was made from
+  const w = $('#world').value;
+  rules = await api(w === NEW ? `/api/rules?town_id=${encodeURIComponent($('#town').value)}` : `/api/rules?world=${encodeURIComponent(w)}`);
+  document.querySelectorAll('.trait').forEach((sel, i) => {
+    sel.innerHTML = '<option value="">(no trait)</option>' + rules.traits.map(t => `<option value="${esc(t.id)}" title="${esc(t.description)}">${esc(t.name)}</option>`).join('');
+    sel.hidden = i >= rules.max_traits;
+  });
 }
 async function refresh(selectedWorld, selectedChar) {
   worlds = await api('/api/worlds');
@@ -98,6 +108,7 @@ async function refresh(selectedWorld, selectedChar) {
 }
 $('#world').onchange = () => fillChars();
 $('#char').onchange = showInputs;
+$('#town').onchange = () => loadTraits();
 $('#start').onsubmit = async e => {
   e.preventDefault();
   if (busy) return;
@@ -111,7 +122,7 @@ $('#start').onsubmit = async e => {
   busy = true;
   try {
     world = newWorld ? nw : $('#world').value;
-    if (newWorld) { await api('/api/worlds', { name: nw }); await refresh(nw); $('#newworld').value = ''; }
+    if (newWorld) { await api('/api/worlds', { name: nw, pack: $('#town').value }); await refresh(nw); $('#newworld').value = ''; }
     if (newChar) { cid = (await api(`/api/worlds/${world}/characters`, { name: nc, traits })).id; await refresh(world, cid); $('#newchar').value = ''; }
     else cid = $('#char').value;
     const scene = await api(`/api/worlds/${world}/scene?character=${cid}`);
@@ -145,11 +156,15 @@ function renderSheet(s) {
   const r = s.rolls.length ? s.rolls[s.rolls.length - 1] : null, c = s.condition;
   $('#sheet').innerHTML = `<div class="thing"><span>${c.dead ? 'Dead' : esc(c.name)}${c.penalty ? ' (' + c.penalty + ' to rolls)' : ''}</span></div>`
     + (s.standing ? `<div class="thing"><em>In town you are ${esc(s.standing)}.</em></div>` : '')
+    + (s.purse != null ? `<div class="thing"><span>Purse: ${s.purse} ${esc(s.coin)}</span></div>` : '')
+    + (s.light != null ? `<div class="thing"><span>Lamp: ${s.light ? s.light + ' minutes' : 'out'}</span></div>` : '')
+    + (s.advances ? `<div class="thing"><span>Growth to spend:</span> ${Object.keys(s.skills).map(k => `<button data-improve="${esc(k)}">+ ${esc(k)}</button>`).join(' ')}</div>` : '')
     + `<div class="thing"><span>${row(s.abilities)}</span></div>`
     + `<div class="thing"><span class="none">${row(s.skills, true) || 'No trained skills'}</span></div>`
     + s.traits.map(t => `<div class="thing"><span>${esc(t.name)}</span><em>${esc(t.description)}</em></div>`).join('')
     + (r ? `<div class="thing"><em>Last roll: ${r.dice[0]}+${r.dice[1]} + ${esc(r.ability)} ${r.ability_value}${r.skill ? ' + ' + esc(r.skill) + ' ' + r.skill_value : ''} = ${r.total} vs ${r.target} (${esc(r.difficulty)}): ${esc(r.tier)}</em></div>` : '');
 }
+$('#sheet').onclick = e => { const k = e.target.dataset?.improve; if (k) turn({ direct: { action: 'improve', target: k } }, `Improve ${k}`); };
 const STATUS = {claim: 'unverified', true: 'confirmed', partly: 'partly true', disproved: 'disproved'};
 function renderJournal(leads) {
   $('#journal-head').hidden = $('#journal').hidden = !leads.length;
@@ -191,7 +206,7 @@ function renderScene(s) {
   (s.busy || []).forEach(id => { const b = document.querySelector(`#people button[data-t="${id}"]`); if (b) b.insertAdjacentHTML('beforebegin', `<button data-a="wait" data-t="${esc(id)}" data-n="${esc(b.dataset.n)}" data-l="Wait for">Wait until free</button>`); });
   $('#crowd').textContent = s.crowd || '';
   list('#items', s.items, [['Look', 'examine'], ['Take', 'take']]);
-  list('#carried', s.carried, [['Drop', 'drop']]);
+  list('#carried', s.carried, [['Drop', 'drop'], ['Sell', 'sell']]);
 }
 async function turn(body, shown) {
   if (busy) return; busy = true;
@@ -229,14 +244,10 @@ $('aside').onclick = e => {
   if (b.dataset.a === 'talk') { $('#text').value = `say to ${b.dataset.n}: `; $('#text').focus(); return; }
   turn({ direct: { action: b.dataset.a, target: b.dataset.t } }, `${b.dataset.l}: ${b.dataset.n}`);
 };
-refresh().catch(e => { $('#err').textContent = e.message; });
-api('/api/rules').then(r => {
-  rules = r;
-  document.querySelectorAll('.trait').forEach((sel, i) => {
-    sel.innerHTML = '<option value="">(no trait)</option>' + r.traits.map(t => `<option value="${esc(t.id)}" title="${esc(t.description)}">${esc(t.name)}</option>`).join('');
-    sel.hidden = i >= r.max_traits;
-  });
-});
+api('/api/packs').then(packs => {
+  $('#town').innerHTML = packs.map(p => option(p.id, p.name)).join('');
+  $('#town').value = (packs.find(p => p.default) || packs[0])?.id || '';
+}).then(() => refresh()).catch(e => { $('#err').textContent = e.message; });
 </script>
 </body>
 </html>

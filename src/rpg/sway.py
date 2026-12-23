@@ -164,6 +164,8 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
         got = resp.parsed
         if not (isinstance(got, dict) and got.get("trying") is True):
             return None
+        if not any(got.get(k) for k in ("about", "matter", "threat", "blames", "harms")) and got.get("act") not in ACTS:
+            return None  # "I found it": nothing hangs on it, so nothing is rolled
         if "?" in said and got.get("claim"):
             earlier = "\n".join(s.said for s in world.state.held(pid, "memory") if s.source == cid)[-400:]
             if await _only_asked(judge, earlier, said, str(got["claim"])):
