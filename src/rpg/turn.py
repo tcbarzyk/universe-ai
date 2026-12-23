@@ -6,6 +6,7 @@ The narrator only receives the facts and the Scene, never private module data.
 
 from __future__ import annotations
 
+import re
 from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
@@ -28,8 +29,7 @@ FIRST: are they referring to one of the LISTED things, using another word for it
 plausible to false. Otherwise leave "listed" empty.
 
 OTHERWISE decide whether an ordinary example of it would plausibly be lying around at this place, free for anyone, and
-small enough to carry. Yes: stones, pebbles, sticks, branches, leaves, straw, mud, feathers, bits of rope,
-broken pottery, weeds, flowers, litter typical of the place. No: money, valuables, weapons, keys, documents,
+small enough to carry. Yes: loose natural bits, scraps and ordinary litter typical of this kind of place. No: money, valuables, weapons, keys, documents,
 food or tools that belong to someone, animals, people, large fixtures, anything magical or important to a story,
 and anything that would not be found at such a place.
 
@@ -39,7 +39,7 @@ Player wants: {target}
 
 A new thing must be exactly the kind of thing they asked for, never a substitute.
 
-Reply as JSON. If plausible, give a short lowercase name (for example "forked branch") and a one-sentence
+Reply as JSON. If plausible, give a short lowercase name (an adjective and a noun) and a one-sentence
 description. If not, set plausible to false and leave the others empty."""
 
 MEET_SCHEMA = {
@@ -56,19 +56,19 @@ MEET_SCHEMA = {
 MEET = """A player wants to speak to someone in {setting}.
 
 FIRST: did the player name one of the LISTED people, or a role that only that person has (such as {roles})? \
-A general word such as stallholder, woman, man, child, drover or stranger is NOT a listed person: leave \"listed\" empty. \
+A general word such as woman, man, child, worker or stranger is NOT a listed person: leave \"listed\" empty. \
 If it is a listed person, put that exact name in \"listed\".
-OTHERWISE decide whether such a person could plausibly be among the crowd here. No nobles of high rank, \
-monsters or anyone who would not be there. If plausible, invent an ordinary individual.
+OTHERWISE decide whether such a person could plausibly be among the crowd here. No one of high importance \
+and no one who would not be there. If plausible, invent an ordinary individual.
 
 Place: {place}. Crowd: {crowd}
 LISTED people here: {listed}
-Town troubles: {threads}
+Troubles here: {threads}
 Player wants to speak to: {target}
 
-Reply as JSON. name: a plain first name, or first name and trade byname (not one already listed). description: one \
+Reply as JSON. name: a plain name that fits the setting (not one already listed). description: one \
 sentence of appearance and what they are doing. want: an everyday want. private: a small personal worry. \
-knows: two short things they know or believe, at least one touching a town trouble from their own life. \
+knows: two short things they know or believe, at least one touching one of the troubles here from their own life. \
 background: two plain sentences of their past: where they were born or come from (a real-sounding \
 place), family, and how they ended up here. temperament: one sentence on how they carry themselves and treat strangers (be specific: gruff, nervous, \
 chatty, sly, tired, proud). voice: one sentence on how they talk (short, plain, everyday words, never poetic; habits), suited to their \
@@ -103,7 +103,7 @@ INTERPRET = """You translate a player's words in a text adventure into engine ac
 Actions:
 - move: go somewhere (target = the place the player named). Climbing up or down, crossing or heading into one of the \
 listed ways on is a move, never an attempt.
-- take / drop: pick up, grab, collect or put down ANY thing, listed or not, e.g. a rock or stick off the ground (target = just the thing)
+- take / drop: pick up, grab, collect or put down ANY thing, listed or not, including something small lying loose (target = just the thing)
 - examine: look closely at, or ask about, one person, thing or feature (target = it)
 - look: look around in general (target = "")
 - wait: let time pass (target = "", minutes = how long). If the player names a time to wait for, do NOT work out \
@@ -112,14 +112,16 @@ until you're done"), target = that person's name. ASKING someone whether or when
 after?") is talk, not wait: they must be able to answer.
 - talk: say or ask something to a person (target = who). Quoted speech and questions put to a person are talk. \
 If the player speaks without naming anyone, target the person they are talking with.
+The People listed here are not the only ones about: there may be unnamed others. If the player asks for one of those, \
+or for "another" or "other" someone, the target is the player's own words ("another one of the guards"), never a \
+listed person.
 - attempt: try something risky or uncertain that could fail or hurt, such as climbing, forcing, sneaking, lifting, \
 persuading under pressure (target = short summary; ability = one of: {abilities}; skill = one of: {skills}, or ""; \
 difficulty = one of: {difficulties}; danger = what a failure could cost you physically: none, low (bruises, \
 scrapes), high (a fall, a blade, fire, drowning)). Things that cannot fail are not attempts.
-- search: look carefully for hidden or overlooked things in the place you are standing in ("search the cellar" while \
-in it, "look for anything hidden"); not a move (skill = one of: {skills}, or "")
-- trade: ONLY when the player clearly accepts a listed Offer here ("I accept", "deal", "I'll do it", "give me the \
-knife, I'll work for it"); target = the thing offered. Asking about an offer or whether something is possible is talk, \
+- search: look carefully for hidden or overlooked things in the place you are standing in ("search this room", "look for anything hidden"); not a move (skill = one of: {skills}, or "")
+- trade: ONLY when the player clearly accepts a listed Offer here ("I accept", "deal", "I'll do it", "I'll take that, \
+for your price"); target = the thing offered. Asking about an offer or whether something is possible is talk, \
 not a trade.
 - treat: tend your own wounds (bandage, clean, set a limb)
 - other: anything else (target = short summary of the attempt)
@@ -129,6 +131,7 @@ If the player names a place that is not listed, keep their word as the target.
 
 Ways on: {exits}
 People here: {people}
+Unnamed others about: {crowd}
 Things here: {items}
 Carried: {carried}
 Offers here: {offers}
@@ -183,7 +186,7 @@ async def interpret(client: LLMClient, scene: actions.Scene, text: str, partner:
                     rules=None) -> list[dict]:
     prompt = INTERPRET.format(abilities=", ".join(rules.abilities) if rules else "", skills=", ".join(rules.skills) if rules else "",
                               difficulties=", ".join(rules.difficulties) if rules else "", exits=", ".join(e.name + (f" (also called: {', '.join(e.aliases)})" if e.aliases else "")
-                                              for e in scene.exits), people=_names(scene.people),
+                                              for e in scene.exits), people=_names(scene.people), crowd=scene.crowd or "none",
                               items=_names(scene.items), carried=_names(scene.carried), offers="; ".join(f"{o['person']} will give {o['item']} for {o['price']}" for o in scene.offers) or "none",
                               partner=partner, text=text)
     resp = await client.complete(prompt, schema=SCHEMA, max_tokens=300)
@@ -248,6 +251,16 @@ async def find_person(world: World, cid: str, target: str, judge: LLMClient) -> 
         if len(people) == 1:
             return people[0].id
         raise actions.ActionError(f"Who do you mean: {', '.join(p.name for p in people)}?")
+    # "a soldier" or "the other guard" asks for someone from the crowd, even where a named person answers to that word
+    if scene.crowd and (some := re.match(r"(?:the )?(a|an|another|other|some|any|one of the) (.+)", target.strip(), re.I)):
+        article, wanted = some.group(1).lower(), some.group(2)
+        if article not in ("another", "other"):
+            try:  # someone already called out of this crowd
+                return actions.match(wanted, [p for p in people if world.state.things[p.id].origin != "authored"],
+                                     "person").id
+            except actions.ActionError:
+                pass
+        return await meet(world, cid, wanted, judge, anyone=True)
     try:
         return actions.match(target, people, "person").id
     except actions.NotHere:
@@ -256,7 +269,7 @@ async def find_person(world: World, cid: str, target: str, judge: LLMClient) -> 
         return await meet(world, cid, target, judge)
 
 
-async def meet(world: World, cid: str, target: str, judge: LLMClient) -> str:
+async def meet(world: World, cid: str, target: str, judge: LLMClient, anyone: bool = False) -> str:
     """Pick someone out of the crowd and make them a real, lasting person."""
     scene = actions.observe(world, cid)
     nobody = actions.ActionError(f"You don't see anyone like '{target}' here.")
@@ -266,7 +279,8 @@ async def meet(world: World, cid: str, target: str, judge: LLMClient) -> str:
         if p_.kind == "person":
             elsewhere.append(actions.Thing(pid, p_.name, p_.description, tuple(p_.aliases)))
     try:
-        raise actions.ActionError(f"{actions.match(target, elsewhere, 'person').name} isn't here.")
+        if not anyone:
+            raise actions.ActionError(f"{actions.match(target, elsewhere, 'person').name} isn't here.")
     except actions.NotHere:
         pass
     if target.lower().split()[-1:] and target.lower().split()[-1] in world.module.setting.never_in_crowds:
@@ -275,7 +289,7 @@ async def meet(world: World, cid: str, target: str, judge: LLMClient) -> str:
         resp = await judge.complete(
             MEET.format(setting=world.module.setting.description, roles=_roles(world), place=scene.place, crowd=scene.crowd, listed=_names(scene.people),
                         threads=" ".join(world.module.threads) or "none", target=target),
-            schema=MEET_SCHEMA, max_tokens=350)
+            schema=MEET_SCHEMA, max_tokens=800)  # a whole person; 350 cut it off mid-reply
         p = resp.parsed
         if str(p.get("listed", "")).strip():
             try:
@@ -294,8 +308,8 @@ async def meet(world: World, cid: str, target: str, judge: LLMClient) -> str:
             "aliases": [" ".join(words)]})  # so "the onion seller" finds them again
     except actions.ActionError:
         raise
-    except Exception:  # model down or bad output
-        raise nobody from None
+    except Exception as e:  # model down or bad output: not the same as there being no such person
+        raise actions.ActionError(f"Nobody answered; try again. ({type(e).__name__})") from None
 
 
 async def perform(world: World, cid: str, steps: list[dict],
@@ -404,7 +418,8 @@ async def perform(world: World, cid: str, steps: list[dict],
 
 
 async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator: LLMClient,
-                    speaker: LLMClient, text: str = "", direct: dict | None = None) -> AsyncIterator[dict]:
+                    speaker: LLMClient, text: str = "", direct: dict | None = None,
+                    teller: LLMClient | None = None) -> AsyncIterator[dict]:
     """Yields {"notice"}, {"t"} narration chunks, and {"speaker"} followed by {"say"} chunks.
 
     `direct` (a panel click) skips the interpreter."""
@@ -457,7 +472,8 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         async for ev in narrate(world, cid, facts, narrator, full):
             yield ev
     if talk_to:
-        async for ev in npc.converse(world, cid, talk_to, text, speaker, interpreter):
+        voice = teller if teller and npc.has_account(world, talk_to) else speaker
+        async for ev in npc.converse(world, cid, talk_to, text, voice, interpreter):
             happened += " " + ev.get("say", "")
             yield ev
         happened = f"spoke with {world.state.things[talk_to].name}. {happened}"
@@ -539,7 +555,8 @@ async def close_up(world: World, cid: str, target: str, asked: str,
     except actions.ActionError as e:
         yield {"notice": str(e)}
         return
-    known = [thing.description, *world.state.details(thing.id)[-KEEP_DETAILS:]]
+    facts = [c.text for c in world.module.clues.values() if c.source == thing.id]  # a close-up may not contradict these
+    known = [thing.description, *facts, *world.state.details(thing.id)[-KEEP_DETAILS:]]
     prompt = (f"PLAYER IS AT: {actions.observe(world, cid).place}\nTHING: {thing.name}\nKNOWN:\n" + "\n".join(f"- {k}" for k in known)
               + f"\n\nPLAYER ASKED: {asked or 'look closely at ' + thing.name}")
     for note in actions.study(world, cid, thing.id):

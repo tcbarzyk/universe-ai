@@ -538,7 +538,8 @@ def _open(world: World, cid: str, source: str) -> list[str]:
     """Clue ids from this source that are not yet known and whose earlier clues are."""
     known = world.state.characters[cid].clues
     return [k for k, c in world.module.clues.items()
-            if c.source == source and k not in known and all(n in known for n in c.needs)]
+            if c.source == source and k not in known and all(n in known for n in c.needs)
+            and (not c.needs_any or any(n in known for n in c.needs_any))]
 
 
 def clues_on_offer(world: World, cid: str, person: str) -> list[str]:
@@ -556,6 +557,13 @@ def clue_named(world: World, clues: list[str], said: str) -> str | None:
     """The first of these whose topic the player plainly named. Anything subtler is for a model to judge."""
     asked = f" {norm(said)} "
     return next((k for k in clues if any(f" {norm(t)} " in asked for t in world.module.clues[k].topics)), None)
+
+
+def secrets_open(world: World, cid: str, person: str) -> tuple[list[str], int]:
+    """(the gated passages this person will speak of to this player, how many they are still holding back)."""
+    gated = {k: c.reveal for k, c in world.module.clues.items() if c.source == person and c.reveal}
+    willing = set(world.state.characters[cid].clues) | set(clues_on_offer(world, cid, person))
+    return [text for k, text in gated.items() if k in willing], len([k for k in gated if k not in willing])
 
 
 def learn(world: World, cid: str, clue: str) -> str:

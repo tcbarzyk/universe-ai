@@ -88,6 +88,7 @@ description = "Light on your feet, quick to react."
 bonuses = { Nimble = 2 }
 
 [setting]
+rumours = false
 description = "a late medieval, low-magic market town"
 speech = "Speak as an ordinary medieval working person would: short, concrete, everyday words, like someone busy with real work. No poetry, no similes or metaphors, no flattery, no grand phrases, no \"Ah,\" openers. Plain and a little blunt is right."
 look = "Late medieval, very little magic."
@@ -243,7 +244,7 @@ hazard = { text = "foul air hangs in the sealed cellar", ability = "Grit", diffi
 # `private` is never shown to the player; later the Director and NPC voices use it.
 
 [people.margery]
-refers = "For old stories about the watchtower, Old Hawise in Ashwell woods, or Prior Benet, who keeps old rolls. For the soldiers, Sergeant Rooke at the camp."
+refers = { hawise = "old stories about the watchtower", benet = "old rolls and records", rooke = "the soldiers" }
 schedule = [
   { at = "06:00", place = "hall", doing = "going through the toll ledgers", state = "busy" },
   { at = "12:00", place = "kettle", doing = "eating a quick dinner", state = "free" },
@@ -264,7 +265,7 @@ want = "Order until harvest."
 private = "The toll money is short."
 
 [people.aldous]
-refers = "For old tales, try Isa Tanner at the Kettle. For anything about land or records, the reeve."
+refers = { isa = "old tales" }
 schedule = [
   { at = "00:00", place = "mill", doing = "asleep in the mill loft", state = "asleep" },
   { at = "05:00", place = "mill", doing = "weighing sacks at the scale", state = "busy" },
@@ -286,7 +287,14 @@ want = "To keep the lord's favour."
 private = "He has been hoarding grain."
 
 [people.benet]
-refers = "For the old women's version of any story, Hawise in the woods, little as you like sending people to her. For the town's telling, Isa Tanner."
+account = """
+You came nine years ago from the mother house at Stowe. You have read this priory's old records more than anyone living.
+- Every harvest the town burns a straw Watchman, after one said never to have lit the beacon. Isa Tanner knows the town's telling; you have never cared for it.
+- The priory held the mill land before the lord's grandfather, or so you maintain, and you want it back.
+- The miller's carts have been heavier than a poor harvest would explain.
+- The old priory rolls are in your charge. There is one for the year the Watchman failed.
+- Old Hawise's cures have outdone your infirmary more than once, and it troubles you.
+"""
 schedule = [
   { at = "05:00", place = "priory", doing = "at morning prayers", state = "busy" },
   { at = "07:00", place = "priory", doing = "tending the physic garden", state = "free" },
@@ -298,7 +306,6 @@ background = "Came nine years ago from the mother house at Stowe, a scholar's so
 temperament = "Gentle, patient and a little too attentive; makes people feel they have already confessed."
 voice = "Soft-spoken and courteous; short plain sentences, an occasional blessing, never in a hurry."
 lines = ["Sit if you like. What troubles you?", "I'll pray on it. Tell me more."]
-knows = ["The priory held the mill land before the lord's grandfather, or so you maintain.", "The miller's carts have been heavier than a poor harvest would explain.", "Old Hawise's cures have outdone your infirmary more than once, and it troubles you."]
 aliases = ["prior"]
 name = "Prior Benet"
 place = "priory"
@@ -307,7 +314,7 @@ want = "The mill land back."
 private = "One of his charters is forged."
 
 [people.rooke]
-refers = "For local stories, Isa Tanner at the Kettle hears everything. For blades and tools, Osric at the smithy."
+refers = { isa = "local stories", osric = "blades and tools" }
 schedule = [
   { at = "06:00", place = "camp", doing = "mending kit and watching the road", state = "free" },
   { at = "12:00", place = "camp", doing = "setting the watch", state = "busy" },
@@ -320,7 +327,7 @@ temperament = "Weary, blunt and watchful; respects people who stand their ground
 voice = "Short, rough and dry; soldier's slang, swears mildly, ends his sentences hard."
 lines = ["Say it plain or don't say it.", "Pay's late again. Ask me how the lads feel about that."]
 knows = ["The smith at the smithy will part with a knife for a day's honest work, and a hatchet for a longer one.", "Your company is owed two seasons' pay by the lord.", "Some of your men have been eyeing the farms along the river.", "You have heard the reeve's strongbox is fat with toll money (you are wrong to think so)."]
-aliases = ["sergeant", "soldier"]
+aliases = ["sergeant"]
 name = "Sergeant Rooke"
 place = "camp"
 description = "A grizzled sergeant with a broken nose and a soldier's faded coat. He sits on an upturned cask, mending a sword strap and watching the road."
@@ -328,7 +335,15 @@ want = "Back pay for the company."
 private = "He can't hold them much longer."
 
 [people.isa]
-refers = "For how it really was, Old Hawise in Ashwell woods, or Prior Benet's old rolls. For what moves at night, Wat or Piers."
+account = """
+You were born at the Kettle, and you hear everything said in it.
+- Every harvest the town burns a straw Watchman in the square. The real one was Wilkin Ashe, ninety harvests back, though the little ones don't know his name. He had the watchtower, one man and one beacon, and all he had to do was light it. Raiders came up the river at night. No fire. By morning the far bank was ash and the folk on this side woke safe in their beds, asking where their Watchman had been. He was never found. So every harvest they make him out of straw and burn him on the beacon he wouldn't light. That is the town's telling, and you have it from your mother.
+- The children throw the first brand. Your mother never let you, and would not say why.
+- Old Hawise in Ashwell woods tells it differently, and Prior Benet keeps old rolls. You do not know what either of them has.
+- Drovers complain nightly about the doubled toll, and some now go round by the woods.
+- Sergeant Rooke pays for his ale, but his men don't. One of them said in here lately that come harvest home they will just help themselves.
+- Wat drinks more than an apprentice can afford.
+"""
 schedule = [
   { at = "06:00", place = "kettle", doing = "wiping down the boards", state = "free" },
   { at = "12:00", place = "kettle", doing = "serving the midday meal", state = "busy" },
@@ -340,7 +355,6 @@ background = "Born at the Kettle, which her mother kept before her. Her brother 
 temperament = "Warm on top, sharp underneath; chatty with customers while sizing them up."
 voice = "Quick, teasing and homely; blunt with customers who dawdle."
 lines = ["Drink or doorway, love. I'm not running a church.", "You'll hear plenty in here. Whether it's true is another matter."]
-knows = ["Drovers complain nightly about the doubled toll, and some now go round by the woods.", "Wat drinks more than an apprentice can afford.", "Sergeant Rooke pays for his ale, but his men don't."]
 aliases = ["innkeeper"]
 name = "Isa Tanner"
 place = "kettle"
@@ -349,7 +363,7 @@ want = "Her brother home safe."
 private = "Her brother is with the poachers."
 
 [people.wat]
-refers = "For old stories, Isa at the Kettle. Piers gets about and notices carts and such."
+refers = { isa = "old stories", piers = "carts and comings and goings" }
 schedule = [
   { at = "06:00", place = "smithy", doing = "working the bellows", state = "busy" },
   { at = "12:00", place = "kettle", doing = "bolting down his dinner", state = "free" },
@@ -370,7 +384,7 @@ want = "To leave town."
 private = "He owes money to the wrong man."
 
 [people.osric]
-refers = "For stories, Isa at the Kettle. For what the soldiers mean to do, Sergeant Rooke."
+refers = { isa = "stories", rooke = "what the soldiers mean to do" }
 schedule = [
   { at = "06:00", place = "smithy", doing = "hammering at the forge", state = "busy" },
   { at = "12:00", place = "smithy", doing = "eating beside the anvil", state = "free" },
@@ -392,7 +406,15 @@ private = "He is going deaf in one ear and hides it."
 offers = [{ item = "knife", wants = "work", minutes = 480 }, { item = "hatchet", wants = "work", minutes = 720 }]
 
 [people.hawise]
-refers = "Prior Benet has rolls older than me, much good may he be. Isa Tanner tells it the way the town likes it."
+account = """
+You were the town's midwife until the prior's infirmary took the work, and you still quarrel with Benet over whose cures are better.
+- Every harvest the town burns a straw Watchman. The real one was Wilkin Ashe, ninety harvests back. The town says he saw raiders coming and never lit the beacon on the watchtower.
+- Your grandmother told you he never ran off: he was shut in under his own tower. You believe her. She told it more than once, usually at harvest, and she would not burn the straw man or let you.
+- The tower has stood empty since and fallen into ruin. You do not go there, and you do not like the look of the stair.
+- You have seen snares and fresh ash in the woods: young folk from town are living rough. Last winter you bound up the hurt hand of one of them, Rafe Tanner, Isa's younger brother. You do not give him away lightly.
+- The miller bought a great deal of rat poison this year, and rats go where grain is.
+- The prior's infirmary bleeds people who should be fed.
+"""
 schedule = [
   { at = "06:00", place = "woods", doing = "sorting herbs outside her hut", state = "free" },
   { at = "10:00", place = "woods", doing = "gathering among the trees", state = "busy" },
@@ -403,7 +425,6 @@ background = "Has lived in the hut in the woods for forty years. She was the tow
 temperament = "Prickly, direct and unimpressed; helpful only to those who earn it."
 voice = "Gruff and plain, short sentences, country sayings and no softening."
 lines = ["Don't hover. Say what you want or let me get on.", "Bark's no good green. Ask a fool's question, get a fool's answer."]
-knows = ["There are snares and fresh ash in Ashwell; young folk from town are living rough there.", "The miller bought rat poison in quantity, and rats go where grain is.", "The prior's infirmary bleeds people who should be fed."]
 aliases = ["healer", "old woman"]
 name = "Old Hawise"
 place = "woods"
@@ -412,7 +433,7 @@ want = "To be left alone."
 private = "Some of her remedies work when they shouldn't."
 
 [people.piers]
-refers = "For the old tale, Isa Tanner, or Hawise in the woods. For night-time goings on at the mill, Wat."
+refers = { isa = "the old tale", hawise = "the old tale", wat = "night-time goings on at the mill" }
 schedule = [
   { at = "06:00", place = "market", doing = "crying his wares", state = "free" },
   { at = "18:00", place = "kettle", doing = "resting his pack and his feet", state = "free" },
@@ -649,27 +670,25 @@ deadline = "harvest night"
 source = "isa"
 text = "Isa says the town burns a straw Watchman each harvest because the real one saw raiders coming and never lit the beacon."
 truth = "legend"
-topics = ["watchman", "beacon", "legend", "straw", "tower", "watchtower", "story", "stories"]
 
 [clues.charms]
 source = "piers"
 text = "Piers sells straw charms, and says the Watchman still climbs the tower stair to light what he never lit."
 truth = "legend"
-topics = ["watchman", "beacon", "legend", "straw", "tower", "watchtower", "story", "stories", "charm"]
+topics = ["watchman", "beacon", "legend", "straw", "tower", "watchtower", "ruin", "story", "stories", "charm"]
 
 [clues.shutin]
 source = "hawise"
 text = "Hawise's grandmother said the Watchman never fled: he was shut in under his own tower."
 truth = "partly"
 supports = "watchman"
-topics = ["watchman", "beacon", "legend", "straw", "tower", "watchtower", "story", "stories"]
 
 [clues.roll]
+reveal = "The roll for the year the Watchman failed shows twenty-six roofs burnt on the far bank and not one on this side, and the mill of Fenn delivering its dues in full. In a year of burning, in full."
 source = "benet"
 text = "An old priory roll shows the far bank burned that year, while the mill on the near bank delivered its full dues."
 truth = "true"
 supports = "watchman"
-topics = ["watchman", "beacon", "legend", "straw", "tower", "watchtower", "story", "stories", "record", "history", "roll"]
 free = true
 regard = 0
 
@@ -725,7 +744,6 @@ source = "isa"
 text = "Isa heard one of the soldiers say that at harvest home they will help themselves."
 truth = "true"
 supports = "company"
-topics = ["soldier", "company", "rooke", "sergeant", "men", "trouble"]
 
 [clues.sacks]
 source = "grainsacks"
@@ -740,4 +758,21 @@ say = "Become defensive and short. Deny, too quickly, that any sacks are yours, 
 truth = "partly"
 supports = "hoard"
 needs = ["sacks"]
-topics = ["sack", "cellar", "hoard", "hoarding", "tower", "watchtower"]
+topics = ["sack", "cellar", "hoard", "hoarding"]
+
+[clues.threemen]
+source = "hawise"
+text = "Hawise's grandmother saw the far bank burn and heard the Watchman beating on a hatch while three men stood on it: one with keys, one white with flour, one in a habit."
+truth = "true"
+supports = "watchman"
+needs_any = ["sacks", "sack", "roll"]
+reveal = "Your grandmother was seven, out after a strayed goat. She saw the far bank of the river go up in flames, and she heard the Watchman under the tower floor, beating on the hatch and shouting that he had to light the beacon. Three men stood on that hatch. One had keys at his belt. One was white with flour to the elbows. One wore a habit. She never said their names; you think she was afraid to the day she died. You have never told this to a soul."
+
+[clues.margin]
+source = "benet"
+text = "A note in the margin of the roll records forty sacks given to a captain of raiders, witnessed by a Cole, a Fenn and a prior."
+truth = "true"
+supports = "watchman"
+needs = ["threemen", "tallies"]
+regard = 0
+reveal = "There is a line in the margin of that roll that you have pretended not to read since you were a novice: 'Given as alms to a captain of free men, forty sacks.' Witnessed: Walter Cole, reeve. Jankin Fenn, miller. Anselm, prior of this house. What alms does a captain of raiders collect? It shames your own house."

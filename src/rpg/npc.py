@@ -18,6 +18,7 @@ from .save import World
 TURNS = 2  # recent exchanges fed back as dialogue turns. More makes the model imitate and copy its own replies (6: half copied one, tested)
 MEMORY_WINDOW = 14  # most recent memories put in the prompt (older ones are not yet summarised)
 SILENT = "SILENT"
+ACCOUNT_TURNS = 6  # people with an account run on a stronger model, which can hold a longer thread without copying itself
 
 PERSONA = """You are {name}, a person in {setting}. {description}
 Your past (this is true of you; answer questions about yourself from it, briefly and in your own words, and add no \
@@ -42,11 +43,11 @@ if the other person has real evidence or has earned deep trust.
 about them show in how you answer, and never repeat an earlier reply of yours. You may hold opinions, repeat \
 hearsay as hearsay, be wrong, or lie if it serves you. Beyond what is written here, don't make up new events; say you haven't heard. \
 Never claim to have seen or done anything with this person that is not in your memories. You cannot hand \
-over, take or fetch anything yourself, follow anyone or leave; don't claim to. {deals} Never mention being an AI or a game.
+over, take or fetch anything yourself, follow anyone, leave, go and look at things or act later; don't claim to or promise to. Don't invent names, relatives, officers or old promises. {deals} Never mention being an AI or a game.
 You don't know whether the person before you is a man or a woman unless they have said, so avoid gendered \
 forms of address. Use their name if you know it, or a neutral word suited to your world.
 
-The whole town (only these exist; never send anyone to a shop, trade, person or road not on this list, and if asked \
+Everything around here (only these exist; never send anyone to a place, service or person not on this list, and if asked \
 for something not here, say you know of nowhere that has it):
 {directory}
 
@@ -72,8 +73,8 @@ def ties(world: World, pid: str) -> str:
     return "\n".join(out) or "- None that matter."
 
 
-def recent_exchanges(world: World, cid: str, pid: str):
-    return [s for s in world.state.held(pid, "memory") if s.source == cid and s.reply][-TURNS:]
+def recent_exchanges(world: World, cid: str, pid: str, turns: int = TURNS):
+    return [s for s in world.state.held(pid, "memory") if s.source == cid and s.reply][-turns:]
 
 
 def _regard(world: World, cid: str, pid: str) -> str:
@@ -117,15 +118,110 @@ def now_lines(world: World, pid: str) -> str:
             f"Your usual day (answer truthfully if asked when or where to find you): {day}.")
 
 
-def _refers(world: World, pid: str) -> str:
+def _refers(world: World, cid: str, pid: str) -> str:
+    """Who they may send the player to. Never someone already spoken with, so nobody is bounced back and forth."""
     person = world.module.people.get(pid)
-    if not person or not person.refers:
-        return ""
-    return ("If asked about something you know little of, do not just deny it: say what little you can and name who "
-            f"would know better. {person.refers}")
+    heard = {m.holder for m in world.state.statements if m.kind == "memory" and m.source == cid and m.said}
+    left = [f"{world.module.people[o].name}, for {what}" for o, what in (person.refers.items() if person else ())
+            if o not in heard]
+    if not left:
+        return "Do not send them on to anyone else: tell what little you can, or say you do not know."
+    return ("Only if you truly have nothing to tell them yourself, you may name who would know better: "
+            + "; ".join(left) + ". Name nobody else for this, and do not do it in every reply.")
+
+
+TELLER = """You are {name}, a person in {setting}. {description}
+How you are: {temperament}
+How you talk: {voice}
+Your past: {background}
+Samples of your style (never quote or echo them):
+{lines}
+
+What you know. This is all of it:
+{account}
+{revealed}
+What you want: {want}
+What you keep to yourself: {private} Guard it: never volunteer it, and let something slip only to someone with real \
+evidence or deep trust.
+People and ties in your life:
+{ties}
+{regard}
+
+Everything around here (only these exist): {directory}
+{deals}
+{now}
+Where you are: {place}. It is {time}. You are talking with {speaker}{carrying}.
+What you remember (oldest first):
+{memories}
+
+Rules:
+- Answer what they actually ask. If something you know bears directly on the question, including a version that differs \
+from what people usually say, tell it. Do not wander into other matters they have not touched.
+- One or two sentences. When they ask for a story, or ask you to go on with one, take what it needs, under 180 words.
+- {speech} Write only the words you say aloud: no actions, gestures or asterisks.
+- What is written above is all you know. For any other detail about the past, people, places or objects, say you do \
+not know. You may guess if it plainly sounds like a guess. Never add to what someone else told you or saw.
+- You cannot hand over or fetch anything, go anywhere, look into things or act later, so do not say or promise you will.
+- You do not know whether they are a man or a woman unless they have said. Never mention being an AI or a game."""
+
+
+def _teller(world: World, cid: str, pid: str, history: int) -> str:
+    person, m = world.state.things[pid], world.module
+    scene = actions.observe(world, cid)
+    shown = {id(s) for s in recent_exchanges(world, cid, pid, history)}
+    memories = [s for s in world.state.held(pid, "memory") if id(s) not in shown][-MEMORY_WINDOW:]
+    told, held_back = actions.secrets_open(world, cid, pid)
+    revealed = "".join(f"\nYou are now willing to tell this person, if the talk turns to it:\n{t}\n" for t in told)
+    if held_back:
+        revealed += ("\nThere is something more that you do not tell this person, who has given you no reason to. "
+                     "Do not hint at what it is.\n")
+    carried = ", ".join(t.name for t in scene.carried)
+    return TELLER.format(
+        name=person.name, setting=m.setting.description, description=person.description,
+        temperament=person.temperament or "ordinary", voice=person.voice or "plainly",
+        lines="\n".join(f'- "{l}"' for l in person.lines) or "- (none)",
+        background=person.background or "nothing remarkable", account=m.people[pid].account.strip(),
+        revealed=revealed, want=person.want or "to get by", private=person.private or "nothing in particular.",
+        ties=ties(world, pid), regard=_regard(world, cid, pid), directory=directory(world), deals=deals(world, pid),
+        now=now_lines(world, pid), place=scene.place, time=scene.time, speaker=world.state.characters[cid].name,
+        carrying=f", who is carrying: {carried}" if carried else "", speech=m.setting.speech,
+        memories="\n".join(f"- {s.text}" for s in memories) or "- You have not met them before.")
+
+
+def has_account(world: World, pid: str) -> bool:
+    return pid in world.module.people and bool(world.module.people[pid].account)
+
+
+SAID_SCHEMA = {"type": "object", "properties": {"told": {"type": "array", "items": {"type": "string"}}},
+               "required": ["told"]}
+
+SAID = """Below is what someone just said, and a list of pieces of information. List the ids of those the speaker \
+actually conveyed in substance. Hinting, mentioning the subject or saying less than the piece states does not count.
+
+Pieces:
+{pieces}
+
+Speaker said: {reply}
+
+Reply as JSON: {{"told": ["<id>"]}}"""
+
+
+async def conveyed(world: World, offered: list[str], reply: str, judge: LLMClient) -> list[str]:
+    """Which of the clues on offer were really spoken. The player's notes never get ahead of the talk."""
+    if not offered:
+        return []
+    pieces = "\n".join(f"{k}: {world.module.clues[k].text}" for k in offered)
+    try:
+        resp = await judge.complete(SAID.format(pieces=pieces, reply=reply), schema=SAID_SCHEMA, max_tokens=120)
+        told = resp.parsed.get("told", []) if isinstance(resp.parsed, dict) else []
+    except Exception:
+        return []
+    return [k for k in offered if k in told]
 
 
 def persona(world: World, cid: str, pid: str) -> str:
+    if has_account(world, pid):
+        return _teller(world, cid, pid, ACCOUNT_TURNS)
     person = world.state.things[pid]
     scene = actions.observe(world, cid)
     carried = ", ".join(t.name for t in scene.carried)
@@ -134,7 +230,7 @@ def persona(world: World, cid: str, pid: str) -> str:
     beliefs = [s.text for s in world.state.held(pid, "belief")] + world.module.threads
     return PERSONA.format(
         setting=world.module.setting.description, speech=world.module.setting.speech, name=person.name, description=person.description,
-        ties=ties(world, pid), directory=directory(world), deals=deals(world, pid), now=now_lines(world, pid), refers=_refers(world, pid),
+        ties=ties(world, pid), directory=directory(world), deals=deals(world, pid), now=now_lines(world, pid), refers=_refers(world, cid, pid),
         background=person.background or "Nothing remarkable; say little about where you came from.", want=person.want or "to get by",
         private=person.private or "nothing in particular", place=scene.place,
         temperament=person.temperament or "ordinary", voice=person.voice or "plainly",
@@ -147,11 +243,13 @@ def persona(world: World, cid: str, pid: str) -> str:
 
 ASKED_SCHEMA = {"type": "object", "properties": {"subject": {"type": "string"}}, "required": ["subject"]}
 
-ASKED = """In a conversation, decide whether the player's latest line asks about, or presses on, one of these subjects. \
-Read past spelling mistakes, and use the earlier lines to work out what "it", "there" or "that" mean. Greetings, \
-trade and unrelated chat match nothing.
+ASKED = """In a conversation, decide whether the player's latest line is asking about one of these subjects, so that \
+the answer given would be a natural reply to it. Read past spelling mistakes, and use the earlier lines to work out \
+what "it", "there" or "that" mean. Asking about a place, building or ruin, in any words, is asking about the story \
+attached to it. But do not match a subject whose answer would sound like a change of subject. \
+Greetings, trade and unrelated chat match nothing.
 
-Subjects (id: words that belong to it):
+Subjects (id: words that belong to it -> the answer):
 {subjects}
 
 Earlier: {earlier}
@@ -170,7 +268,7 @@ async def asked_about(world: World, cid: str, pid: str, said: str, judge: LLMCli
     if judge is None:
         return None
     earlier = " / ".join(f"Player: {e.said} Reply: {e.reply}" for e in recent_exchanges(world, cid, pid)) or "(nothing)"
-    subjects = "\n".join(f"{k}: {', '.join(world.module.clues[k].topics)}" for k in offered)
+    subjects = "\n".join(f"{k}: {', '.join(world.module.clues[k].topics)} -> {world.module.clues[k].text}" for k in offered)
     try:
         resp = await judge.complete(ASKED.format(subjects=subjects, earlier=earlier, said=said),
                                     schema=ASKED_SCHEMA, max_tokens=60)
@@ -187,11 +285,13 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
     name = world.state.characters[cid].name
     said = re.sub(r"^\s*say to [^:]{1,40}:\s*", "", said, flags=re.I).strip() or "(says nothing)"
     turns = []
-    for ex in recent_exchanges(world, cid, pid):
+    teller = has_account(world, pid)
+    for ex in recent_exchanges(world, cid, pid, ACCOUNT_TURNS if teller else TURNS):
         turns += [{"role": "user", "content": ex.said}, {"role": "assistant", "content": ex.reply}]
     turns.append({"role": "user", "content": said})
     reply = ""
-    clue = await asked_about(world, cid, pid, said, judge)
+    offered = actions.clues_on_offer(world, cid, pid) if teller else []
+    clue = None if teller else await asked_about(world, cid, pid, said, judge)
     system = persona(world, cid, pid)
     if clue:  # placed beside the question: further up, in the persona, it gets skipped
         c = world.module.clues[clue]
@@ -200,7 +300,7 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
                      f"else you have been told: {c.say or c.text}]"}
     try:
         yield {"speaker": person.name}
-        async for chunk in model.stream(turns, system=system, max_tokens=250):
+        async for chunk in model.stream(turns, system=system, max_tokens=600 if teller else 250):
             reply += chunk
             yield {"say": chunk}
     except Exception as e:
@@ -213,8 +313,11 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
         if clue:
             yield {"notice": actions.learn(world, cid, clue)}
         if judge is not None:
+            for k in await conveyed(world, offered, reply, judge):
+                yield {"notice": actions.learn(world, cid, k)}
             claims, told = await extract_claims(world, pid, said, reply, judge)
-            for text in ([] if clue else claims):  # the clue is already noted, in exact words
+            keep = world.module.setting.rumours and not clue  # a clue is already noted, in exact words
+            for text in (claims if keep else []):
                 actions.claim(world, cid, pid, text)
             for text in told:
                 actions.disclose(world, cid, pid, text)
@@ -229,13 +332,13 @@ CLAIMS = """Below is what a person said in reply to someone. List up to {n} spec
 stated or implied that the listener could investigate or act on: facts, rumours, accusations, named places or people, \
 things they have seen. Skip greetings, small talk, vague remarks, feelings about the listener and anything the \
 listener said themselves. Only concrete, new information counts: who, what, where or when. Ignore anything that \
-is already common knowledge in town: {common}
+is already common knowledge here: {common}
 Combine points about the same thing into ONE sentence. Write each as one short third-person sentence beginning \
 with the speaker's name, such as "{name} says ...". If nothing qualifies, return an empty list.
 
 Also list, under "told", up to {n} specific pieces of new information that the LISTENER gave the speaker in what they \
 said (something they saw, did, know or accuse someone of). Write each as one short sentence about the listener, \
-for example "saw lantern light at the mill". Not questions, greetings or opinions. Empty if none.
+for example "saw a stranger leave late last night". Not questions, greetings, opinions, their name, being new, or looking for work. Empty if none.
 
 {name} was asked: {said}
 {name} replied: {reply}"""

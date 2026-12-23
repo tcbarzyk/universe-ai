@@ -25,4 +25,6 @@ Text-RPG engine (`src/rpg`) with data-only game modules (`packs/`), plus an agen
 The user is on a $20 Claude subscription and may add a few dollars of API credit. Prefer local models for bulk work, cap output sizes, and never loop retries unbounded.
 
 ## Lessons learned (append here)
+- Prompt fixes found in playtests tend to borrow the pack's words as examples. Keep engine prompts setting-neutral
+  (`tests/test_engine_neutral.py`); per-module wording goes in the pack's `[setting]`.
 - Open WebUI persists settings in its DB; env vars don't override saved config. Dolphin 3 has no tool support in Ollama, so function calling is set to `legacy`.

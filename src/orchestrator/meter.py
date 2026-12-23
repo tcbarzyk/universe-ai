@@ -1,0 +1,45 @@
+"""Records the tokens, cost and time of every model call made through a wrapped client."""
+
+from __future__ import annotations
+
+import time
+
+from .config import ModelSpec
+from .events import EventLog
+from .llm import USAGE, LLMClient
+
+
+class Metered:
+    """An LLMClient that logs each call. Prompts and replies are not stored, only their size and price."""
+
+    def __init__(self, client: LLMClient, spec: ModelSpec, log: EventLog, role: str, task: str):
+        self.client, self.spec, self.events, self.role, self.task = client, spec, log, role, task
+
+    def _record(self, tokens_in: int, tokens_out: int, started: float, error: str | None = None) -> None:
+        cost = (tokens_in * self.spec.price_in + tokens_out * self.spec.price_out) / 1e6
+        self.events.log("call", task_id=self.task, lane=self.spec.name, model=self.spec.model, tokens_in=tokens_in,
+                        tokens_out=tokens_out, cost_usd=cost, ms=int((time.time() - started) * 1000),
+                        note=self.role, error=error)
+
+    async def complete(self, prompt, *, system=None, schema=None, max_tokens=1024):
+        box, started = [0, 0], time.time()
+        USAGE.set(box)  # catches the tokens of a reply that arrives and then fails to parse
+        try:
+            r = await self.client.complete(prompt, system=system, schema=schema, max_tokens=max_tokens)
+        except Exception as e:
+            self._record(box[0], box[1], started, type(e).__name__)
+            raise
+        self._record(r.tokens_in or box[0], r.tokens_out or box[1], started)
+        return r
+
+    async def stream(self, messages, *, system=None, max_tokens=1024):
+        box, started, failed = [0, 0], time.time(), None
+        USAGE.set(box)
+        try:
+            async for piece in self.client.stream(messages, system=system, max_tokens=max_tokens):
+                yield piece
+        except Exception as e:
+            failed = type(e).__name__
+            raise
+        finally:  # also when the reader stops early: what was sent is still paid for
+            self._record(box[0], box[1], started, failed)

@@ -5,7 +5,7 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 
 
 class _Strict(BaseModel):
@@ -67,6 +67,8 @@ class Clue(_Strict):
     say: str = ""  # what a person is told to convey; defaults to `text`
     topics: list[str] = []  # words in the player's question that draw it out of a person
     needs: list[str] = []  # clue ids that must be known first
+    needs_any: list[str] = []  # at least one of these must be known first
+    reveal: str = ""  # for a person with an account: added to it only while the gates above are open
     regard: int = -3  # the least this person must think of the player
     free: bool = False  # only when they are not busy
     truth: str = Field(default="true", pattern="^(legend|partly|true)$")
@@ -92,8 +94,15 @@ class Person(_Strict):
     temperament: str = ""  # how they carry themselves and treat people
     voice: str = ""  # how they talk
     lines: list[str] = []  # two or three sample lines in their own voice
+    # A person with an account talks freely from it (on the "teller" model) instead of being fed one line at a time.
+    account: str = ""  # everything they will say to anyone, in prose, addressed to them ("You ...")
     offers: list[Offer] = []
-    refers: str = ""  # who they would send you to, and for what
+    refers: dict[str, str] = {}  # person id -> what they would send you to that person for
+
+    @field_validator("refers", mode="before")
+    @classmethod
+    def _old_refers(cls, v):
+        return {} if isinstance(v, str) else v  # saves carry their module; early ones held a sentence here
     schedule: list[Block] = []  # empty = always where `place` says
 
 
@@ -134,6 +143,8 @@ class Link(_Strict):
 
 class Setting(_Strict):
     """What the engine's prompts need to know about this module's world. All wording lives here, not in the engine."""
+
+    rumours: bool = True  # record what people say in passing as claims to check; off where authored clues carry the story
 
     description: str = "a place in a story world"  # completes "a person in ..."
     speech: str = "Speak plainly and naturally, in the way this person and their world would."
@@ -179,12 +190,15 @@ class ModuleDef(_Strict):
                 raise ValueError(f"person {pid!r} has schedule blocks out of order")
             for b in person.schedule:
                 need(b.place, f"the schedule of {pid!r}")
+        for pid, person in self.people.items():
+            if unknown := [o for o in person.refers if o not in self.people]:
+                raise ValueError(f"person {pid!r} refers to unknown people {unknown}")
         for kid, c in self.clues.items():
             if c.source not in self.people and c.source not in self.items:
                 raise ValueError(f"clue {kid!r} comes from unknown {c.source!r}")
-            if c.source in self.people and not c.topics:
+            if c.source in self.people and not c.topics and not self.people[c.source].account:
                 raise ValueError(f"clue {kid!r} comes from a person and needs topics")
-            if unknown := [n for n in c.needs if n not in self.clues]:
+            if unknown := [n for n in c.needs + c.needs_any if n not in self.clues]:
                 raise ValueError(f"clue {kid!r} needs unknown clues {unknown}")
         for iid, item in self.items.items():
             if item.place not in self.people:  # held by a person, or lying somewhere

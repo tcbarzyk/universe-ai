@@ -20,7 +20,9 @@ def intent(*steps) -> str:
 
 def quiet_module():
     """The pack without its mystery: these tests are about talk and claims, and clues would add model calls."""
-    return load_module(PACK).model_copy(update={"clues": {}})
+    m = load_module(PACK)
+    people = {k: p.model_copy(update={"account": ""}) for k, p in m.people.items()}
+    return m.model_copy(update={"clues": {}, "people": people, "setting": m.setting.model_copy(update={"rumours": True})})
 
 
 @pytest.fixture
@@ -385,8 +387,8 @@ async def test_checking_happens_during_play_and_replays(tmp_path):
 
 async def test_authored_people_get_their_knowledge(world):
     cid = at_inn(world)
-    assert "Wat drinks more" in npc.persona(world, cid, "isa")
-    assert "rat poison" not in npc.persona(world, cid, "isa")
+    assert "lantern light" in npc.persona(world, cid, "wat")
+    assert "rat poison" not in npc.persona(world, cid, "wat")
 
 
 async def test_failed_reply_remembers_nothing(world):

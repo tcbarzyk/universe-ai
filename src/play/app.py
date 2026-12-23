@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import re
 from collections import defaultdict
@@ -15,6 +16,8 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
 from orchestrator.config import Config
+from orchestrator.events import EventLog
+from orchestrator.meter import Metered
 from orchestrator.router import Router
 from rpg import actions
 from rpg.module import load_module
@@ -40,8 +43,9 @@ class TurnIn(BaseModel):
     direct: dict | None = None
 
 
-def create_app(router: Router, saves: Path, pack: Path) -> FastAPI:
+def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = None) -> FastAPI:
     app = FastAPI(title="Play")
+    log = log or EventLog()
     locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)  # one turn at a time per world
 
     def path(world: str) -> Path:
@@ -70,7 +74,11 @@ def create_app(router: Router, saves: Path, pack: Path) -> FastAPI:
     async def worlds():
         out = []
         for p in sorted(saves.glob("*.world")):
-            w = World.load(p)
+            try:
+                w = World.load(p)
+            except Exception:  # one unreadable save must not hide all the others
+                logging.getLogger("uvicorn.error").exception("could not load %s", p.name)
+                continue
             out.append({"name": p.stem, "characters": [
                 {"id": i, "name": c.name} for i, c in w.state.characters.items()]})
             w.close()
@@ -138,15 +146,22 @@ def create_app(router: Router, saves: Path, pack: Path) -> FastAPI:
             async with locks[world]:
                 w = open_world(world)  # reload inside the lock: another turn may have run
                 try:
+                    task = f"play:{world}"
+                    before = log.spent(task)["last_id"]
+
+                    def model(role: str, lane_role: str | None = None) -> Metered:
+                        lane = router.lane_for(lane_role or role, 0)
+                        return Metered(router.client(lane), router.cfg.models[lane], log, role, task)
+
                     async for ev in play_turn(
                             w, body.character, text=text, direct=body.direct,
-                            interpreter=router.client(router.lane_for("interpreter", 0)),
-                            narrator=router.client(router.lane_for("narrator", 0)),
-                            speaker=router.client(router.lane_for("npc", 0))):
+                            interpreter=model("interpreter"), narrator=model("narrator"), speaker=model("npc"),
+                            teller=model("teller", None if "teller" in router.cfg.roles else "npc")):
                         yield json.dumps(ev) + "\n"
                     yield json.dumps({"scene": asdict(actions.observe(w, body.character)),
                                       "journal": actions.leads(w, body.character),
-                                      "sheet": actions.sheet(w, body.character)}) + "\n"
+                                      "sheet": actions.sheet(w, body.character),
+                                      "usage": {"turn": log.spent(task, before), "world": log.spent(task)}}) + "\n"
                 finally:
                     w.close()
 
@@ -159,6 +174,10 @@ def build() -> FastAPI:
     cfg = Config.load(os.environ.get("CR_CONFIG", ROOT / "orchestrator.toml"))
     lane = os.environ.get("PLAY_LANE")  # run every in-game role on one lane, e.g. PLAY_LANE=haiku
     if lane:
-        cfg.roles.update({r: [lane] for r in ("interpreter", "narrator", "npc", "judge")})
-    return create_app(Router(cfg), Path(os.environ.get("PLAY_SAVES", ROOT / "saves")),
-                      ROOT / "packs" / "hollin_ford")
+        cfg.roles.update({r: [lane] for r in ("interpreter", "narrator", "npc", "judge", "teller")})
+    if teller := os.environ.get("PLAY_TELLER"):  # the storytellers alone, e.g. PLAY_TELLER=sonnet
+        cfg.roles["teller"] = [teller]
+    saves = os.environ.get("PLAY_SAVES")
+    usage = Path(saves) / "events.db" if saves else ROOT / "events.db"  # scratch saves keep scratch logs
+    usage.parent.mkdir(parents=True, exist_ok=True)
+    return create_app(Router(cfg), Path(saves or ROOT / "saves"), ROOT / "packs" / "hollin_ford", EventLog(str(usage)))

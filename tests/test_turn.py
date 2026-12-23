@@ -316,3 +316,22 @@ def test_play_api(tmp_path):
     assert client.get("/api/worlds").json()[0]["characters"][0]["name"] == "Ada"
     assert client.get("/api/worlds/w1/scene?character=nobody").status_code == 404
     assert client.get("/").status_code == 200
+
+
+async def test_asking_for_a_one_of_the_crowd_never_lands_on_a_named_person(tmp_path, monkeypatch):
+    from rpg import turn as t
+    w = World.create(tmp_path / "c.world", load_module(Path(__file__).parents[1] / "packs" / "hollin_ford"))
+    cid = actions.join(w, "Ada")
+    actions.move(w, cid, "camp")
+    asked = []
+
+    async def meet(world, cid_, target, judge, anyone=False):
+        asked.append((target, anyone))
+        return "new"
+
+    monkeypatch.setattr(t, "meet", meet)
+    for words in ("a soldier", "the other sergeant", "another soldier"):
+        assert await t.find_person(w, cid, words, None) == "new"
+    assert asked == [("soldier", True), ("sergeant", True), ("soldier", True)]
+    assert await t.find_person(w, cid, "the sergeant", None) == "rooke"
+    w.close()

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import time
+from contextvars import ContextVar
 import subprocess
 import os
 import re
@@ -31,6 +32,21 @@ class LLMResponse:
     tokens_out: int = 0
     cost_usd: float = 0.0
     model: str = ""
+
+
+# A caller that wants token counts puts a [tokens_in, tokens_out] list here; clients add to it as they learn them.
+USAGE: ContextVar[list[int] | None] = ContextVar("llm_usage", default=None)
+
+
+def _used(tokens_in: int = 0, tokens_out: int = 0) -> None:
+    box = USAGE.get()
+    if box is not None:
+        box[0] += tokens_in
+        box[1] += tokens_out
+
+
+def _input_tokens(usage: dict) -> int:
+    return sum(usage.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
 
 
 class LLMClient(Protocol):
@@ -163,6 +179,7 @@ class OllamaClient:
                     if piece:
                         yield piece
                     if chunk.get("done"):
+                        _used(chunk.get("prompt_eval_count", 0), chunk.get("eval_count", 0))
                         break
 
 
@@ -236,6 +253,7 @@ class AnthropicClient:
             data = r.json()
         text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
         usage = data.get("usage", {})
+        _used(_input_tokens(usage), usage.get("output_tokens", 0))
         return LLMResponse(
             text=text,
             parsed=parse_json_text(text) if schema is not None else None,
@@ -255,6 +273,10 @@ class AnthropicClient:
                     if not line.startswith("data:"):
                         continue
                     evt = json.loads(line[5:].strip())
+                    if evt.get("type") == "message_start":
+                        _used(_input_tokens(evt.get("message", {}).get("usage", {})))
+                    elif evt.get("type") == "message_delta":  # the final, total output count
+                        _used(0, evt.get("usage", {}).get("output_tokens", 0))
                     if evt.get("type") == "content_block_delta":
                         delta = evt.get("delta", {})
                         if delta.get("type") == "text_delta":

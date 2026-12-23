@@ -34,11 +34,11 @@ model = "claude-haiku-5-5"
 price_in = 0.10
 price_out = 0.50
 
-# [models.sonnet]
-# provider = "anthropic"
-# model = "claude-sonnet-5-5"
-# price_in = 2.0
-# price_out = 10.0
+[models.sonnet]          # needs a Claude sign-in; used for storytellers with PLAY_TELLER=sonnet
+provider = "anthropic"
+model = "claude-sonnet-5-5"
+price_in = 2.0
+price_out = 10.0
 #
 # [models.opus]
 # provider = "anthropic"
@@ -54,4 +54,5 @@ designer = ["local_big"]   # Control Room: design chat
 master = ["local_big"]     # Control Room: orchestration chat
 interpreter = ["local_big"]  # game: free text -> actions
 narrator = ["local_big"]     # game: describes what happened
+teller = ["local_voice"]       # game: people with an authored account; PLAY_TELLER=sonnet upgrades just these
 npc = ["local_voice"]          # game: townspeople's voices

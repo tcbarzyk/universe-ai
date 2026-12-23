@@ -55,7 +55,7 @@
     <form id="form"><input id="text" placeholder="What do you do?" autocomplete="off"><button>Do it</button></form>
   </section>
   <aside class="card">
-    <button id="menu" type="button" style="float:right">Menu</button><b id="place"></b><div class="none" id="time"></div>
+    <button id="menu" type="button" style="float:right">Menu</button><b id="place"></b><div class="none" id="time"></div><div class="none" id="usage"></div>
     <svg id="map" aria-label="Map"></svg>
     <h2>Ways on</h2><div id="exits"></div>
     <h2>People here</h2><div id="people"></div><div class="none" id="crowd"></div><div id="offers"></div>
@@ -63,7 +63,7 @@
     <h2>Carried</h2><div id="carried"></div>
     <h2>Character</h2><div id="sheet"></div>
     <h2>The mystery</h2><div id="mystery"></div>
-    <h2>Journal</h2><div id="journal"></div>
+    <h2 id="journal-head">Journal</h2><div id="journal"></div>
   </aside>
 </div>
 
@@ -151,6 +151,7 @@ function renderSheet(s) {
 }
 const STATUS = {claim: 'unverified', true: 'confirmed', partly: 'partly true', disproved: 'disproved'};
 function renderJournal(leads) {
+  $('#journal-head').hidden = $('#journal').hidden = !leads.length;
   $('#journal').innerHTML = leads.length ? leads.map(l => `<div class="thing"><span><b>${esc(l.name)}</b> <small>(${l.kind})</small>${l.go ? ` <button data-go="${esc(l.go)}">go there</button>` : ''}</span>${l.notes.map(n =>
     `<em>${esc(n.text)} <small>[${STATUS[n.status] || esc(n.status)}${n.note ? ': ' + esc(n.note) : ''}]</small></em>`).join('')}</div>`).join('')
     : '<em>Nothing to follow up yet. Talk to people about the places and folk around you.</em>';
@@ -173,6 +174,10 @@ $('#map').onclick = e => {
   const g = e.target.closest('g'); if (!g || g.classList.contains('here')) return;
   turn({ direct: { action: 'move', target: g.dataset.id } }, `Go: ${g.dataset.name}`);
 };
+function renderUsage(u) {
+  const cents = c => (c * 100).toFixed(c < 0.01 ? 2 : 1) + '¢', t = u.turn, w = u.world;
+  $('#usage').textContent = `Last turn: ${cents(t.cost_usd)} · ${t.calls} calls · ${t.tokens_in} in / ${t.tokens_out} out. This world: ${cents(w.cost_usd)}`;
+}
 function renderScene(s) {
   const q = s.mystery;
   $('#mystery').innerHTML = q ? `<div class="thing"><span><b>${esc(q.title)}</b></span><em>${esc(q.question)}</em><em>${q.days_left} days until ${esc(q.deadline)}</em></div>` +
@@ -207,6 +212,7 @@ async function turn(body, shown) {
         if (ev.scene) renderScene(ev.scene);
         if (ev.journal) renderJournal(ev.journal);
         if (ev.sheet) renderSheet(ev.sheet);
+        if (ev.usage) renderUsage(ev.usage);
       }
     }
     if (!got) p.remove();

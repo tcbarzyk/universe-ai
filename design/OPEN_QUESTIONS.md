@@ -65,3 +65,12 @@ The user should not have to replay a module over and over to find out whether a 
   (c) a reviewer that reads transcripts for contradictions, dead ends and clues noted but never spoken.
 - Problems found by hand so far, worth testing for: keyword matching missed natural questions; key evidence hidden behind
   a search roll with no hint; people with nothing to say gave no pointer; a clue recorded without being said.
+
+## Character tiers and promotion (flagged by the user for later, 2026-12-22)
+- Wanted: probably different types of character for central ones versus random ones.
+- Wanted: flexibility for a random character to become a central one.
+- Today (not a decision): one kind of person. An authored `account` switches on free conversation, the said-check, longer
+  memory and the `teller` model; everyone else uses the older trigger-and-inject path. Crowd strangers have no account.
+- To settle: what separates the tiers (depth of knowledge, model, whether they act on their own); what triggers a
+  promotion; how a promoted stranger's account is written and kept consistent with what they have already said; whether
+  model choice should be tied to having an account at all.

@@ -46,6 +46,15 @@ class EventLog:
                     d[k] = d[k][:PREVIEW] + "…"
         return d
 
+    def spent(self, task_id: str, since_id: int = 0) -> dict:
+        """Calls, tokens and cost logged under one task, optionally only after a given event."""
+        with self._lock:
+            r = self.db.execute(
+                "SELECT COUNT(*) calls, COALESCE(SUM(tokens_in),0) tokens_in, COALESCE(SUM(tokens_out),0) tokens_out, "
+                "COALESCE(SUM(cost_usd),0) cost_usd, COALESCE(MAX(id),0) last_id FROM events "
+                "WHERE kind='call' AND task_id=? AND id>?", (task_id, since_id)).fetchone()
+        return dict(r)
+
     def recent(self, limit: int = 100, since_id: int = 0) -> list[dict]:
         """since_id > 0: events after that id, oldest first. Otherwise the latest `limit`, oldest first."""
         with self._lock:
