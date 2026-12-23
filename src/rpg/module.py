@@ -16,6 +16,7 @@ class _Strict(BaseModel):
 
 class Place(_Strict):
     name: str
+    wild: bool = False  # out of the law's reach: nobody comes here to take you
     keeper: str = ""  # person who can bar the door
     description: str
     aliases: list[str] = []  # other words people use for it

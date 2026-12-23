@@ -201,5 +201,7 @@ def on_their_mind(world: World, cid: str, pid: str) -> str:
                          "to give, and you do not deny having given them.")
     for g in held(world, cid, pid):
         lines.append(f"You hold this against {name}: they {g['what']}. It has not been put right, and you do not "
-                     "pretend otherwise.")
+                     "pretend otherwise. Do not ask for coin or payment, since none can be handed over: it is put right "
+                     "only if they give back what they took, mend it, do you a favour, hand you something you value, "
+                     "or say they are sorry.")
     return "".join(f"\n\n{line}" for line in lines)

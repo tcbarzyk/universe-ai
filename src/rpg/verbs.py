@@ -28,6 +28,7 @@ def roll_line(r: dict) -> str:
 
 AT_THE_DOOR = ("move", "talk", "plead", "give", "hit", "wait", "look", "examine", "yield", "flee", "drop", "follow")
 RECLAIM = re.compile(r"(?i)\b(back|return|have)\b.*\b(weapons?|blades?|things|belongings)\b|\b(weapons?|things|belongings)\b.*\bback\b")
+OFFER = re.compile(r"(?i)\b(i(?:'ll| will| can)? (?:give|hand|offer)|you can (?:have|take|keep)|take (?:this|these|my)|here(?:'s| is| are))\b")
 SORRY = re.compile(r"(?i)\b(sorry|apologi[sz]e|forgive me|my apologies)\b")
 
 
@@ -197,6 +198,10 @@ async def _move(t: Doing) -> None:
         t.stop = True
         return
     t.arrivals.append(dest)
+    if world.module.places[dest.id].wild:
+        t.notices += [f"{world.state.things[p['who']].name} will not follow you out here. You are safe from them "
+                      "until you go back into town." for p in world.state.plans
+                      if p["do"] == "arrest" and p.get("target") == cid]
 
 async def _take(t: Doing) -> None:
     world = t.world
@@ -270,6 +275,10 @@ async def _hit(t: Doing) -> None:
     target = t.target
     pid = target  # already resolved above
     using = str(t.step.get("uses") or "")
+    if not using and re.search(r"(?i)\bagain\b", t.text):  # the same as last time, if it is still in your hand
+        last = world.state.wielded.get(cid, "")
+        if any(x.name == last for x in actions.observe(world, cid).carried):
+            using = last
     if (lacking := _lacking(world, cid, t.step)) and lacking.lower().split()[-1] not in BODY:
         t.notices.append(f"You have no {lacking}.")
         t.stop = True
@@ -292,9 +301,9 @@ async def _examine(t: Doing) -> None:
     world = t.world
     cid = t.cid
     target = t.target
-    t = actions.examine(world, cid, target)
-    t.facts.append(f"You look closely at {t.name}: {t.description}")
-    t.notices += actions.study(world, cid, t.id)
+    seen = actions.examine(world, cid, target)
+    t.facts.append(f"You look closely at {seen.name}: {seen.description}")
+    t.notices += actions.study(world, cid, seen.id)
 
 async def _wait(t: Doing) -> None:
     world = t.world
@@ -432,6 +441,12 @@ async def _plead(t: Doing) -> None:
     t.notices.append(roll_line(got))
     who_name = world.state.things[who].name
     t.facts.append(f"You plead with {who_name}. " + ("They let it go." if won else "They are unmoved."))
+    if won and OFFER.search(t.text):  # what was offered to sweeten it really changes hands
+        for thing in actions.observe(world, cid).carried:
+            if re.search(rf"(?i)\b{re.escape(thing.name.split()[-1])}\b", t.text):
+                world.commit(actions.Event(type="gave", character=cid, data={"item": thing.id, "person": who}))
+                t.facts.append(f"You hand over the {thing.name}.")
+                t.notices.append(f"{who_name} takes the {thing.name}.")
     t.wronged.append((who, "relent" if won else "refuse"))
 
 async def _look(t: Doing) -> None:

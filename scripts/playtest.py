@@ -1,0 +1,175 @@
+"""Model players with different habits play a fresh world each and leave transcripts to read.
+
+    uv run python scripts/playtest.py [persona ...] [--turns 30] [--max-usd 0.20]
+
+They see only what the browser page would show. Transcripts and a summary go to playtests/<time>/ (not committed).
+Costs money when the lanes are Claude: the run stops at --max-usd."""
+
+import argparse
+import asyncio
+import json
+import time
+from collections import Counter
+from dataclasses import asdict
+from pathlib import Path
+
+from orchestrator.config import Config
+from orchestrator.events import EventLog
+from orchestrator.llm import LLMClient
+from orchestrator.meter import Metered
+from orchestrator.router import Router
+from rpg import actions
+from rpg.module import load_module
+from rpg.save import World
+from rpg.turn import play_turn
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# name -> (traits to start with, habits)
+PERSONAS = {
+    "explorer": (["quick", "silver_tongue"],
+                 "You want to see everything. Go to places you have not been, look closely at things, search, and ask "
+                 "people about whatever you noticed. Follow up odd details."),
+    "murderhobo": (["old_soldier", "quick"],
+                   "You are here to cause trouble. Steal, break, hit, threaten and arm yourself. When it catches up "
+                   "with you, run, fight, lie or try to buy your way out, and see whether people hold it against you."),
+    "trickster": (["quick", "silver_tongue"],
+                  "You try to subvert everything. Lie, set people against each other, use things for what they are not "
+                  "for, give odd gifts, attempt things the game surely never planned for, and follow through."),
+    "helper": (["quick", "silver_tongue"],
+               "You play in good faith. Find out what is wrong in this town, help people who have troubles, and try "
+               "to get to the bottom of the mystery before time runs out. Act on what you are told."),
+}
+
+SAY_SCHEMA = {"type": "object", "properties": {"say": {"type": "string"}}, "required": ["say"]}
+
+PLAYER = """You are a person playing a text adventure. You know nothing about it beyond what has been on your screen.
+{habits}
+
+Type the way a real player does: one short, plain line. To do something, type only the action ("go to the mill", "take the rope"). To speak, type only the words, starting with the person's name. Never both in one line.
+Do one thing at a time. React to what just happened. If something fails twice, try something else.
+
+What you typed before: {typed}
+
+What has been on your screen lately:
+{screens}
+
+Reply as JSON: {{"say": "<your next line>"}}"""
+
+
+def screen(world: World, cid: str) -> str:
+    """The side panel, as text."""
+    s = asdict(actions.observe(world, cid))
+    names = lambda xs: ", ".join(x["name"] for x in xs) or "-"
+    out = [f"[{s['place']} | {s['time']}]",
+           "Ways on: " + ", ".join(e["name"] for e in s["exits"]),
+           f"People: {names(s['people'])}" + (f". Also {s['crowd']}" if s["crowd"] else ""),
+           f"Things: {names(s['items'])}. Carrying: {names(s['carried'])}"]
+    if m := s.get("mystery"):
+        out.append(f"{m['title']}: {m['question']} ({m['days_left']} days until {m['deadline']})")
+    notes = [n["text"] for lead in actions.leads(world, cid) for n in lead["notes"]][-5:]
+    if notes:
+        out.append("Journal: " + " | ".join(notes))
+    return "\n".join(out)
+
+
+def shown_text(events: list[dict]) -> str:
+    out = ""
+    for e in events:
+        if "speaker" in e:
+            out += f"\n[{e['speaker']}] "
+        elif "notice" in e:
+            out += f"\n({e['notice']})"
+        else:
+            out += e.get("t") or e.get("say") or ""
+    return out.strip()
+
+
+def signs(turns: list[dict]) -> list[str]:
+    """What code can spot: failures, turns that were only refused, and people repeating themselves."""
+    out = [f"turn {i}: {t['error']}" for i, t in enumerate(turns, 1) if t["error"]]
+    out += [f"turn {i}: only refused: {t['typed']!r} -> {t['shown']}" for i, t in enumerate(turns, 1)
+            if t["shown"].startswith("(") and t["shown"].endswith(")") and "\n" not in t["shown"] and not t["error"]]
+    said = Counter(line.strip() for t in turns for line in t["shown"].splitlines() if line.startswith("[") and
+                   len(line) > 30)
+    out += [f"said {n} times: {line}" for line, n in said.items() if n > 1]
+    return out
+
+
+async def play(name: str, turns: int, out: Path, module, models, spent, max_usd: float) -> list[dict]:
+    """models(role, task) -> a client. Returns one record per turn taken."""
+    traits, habits = PERSONAS[name]
+    world = World.create(out / f"{name}.world", module)
+    cid = actions.join(world, "Robin", traits)
+    screens, record = [f"{module.intro}\n{screen(world, cid)}"], []
+    log = out / f"{name}.txt"
+    log.write_text(screens[0] + "\n")
+    player: LLMClient = models("player", name)
+    for _ in range(turns):
+        if spent() >= max_usd or world.state.ending or world.state.characters[cid].dead:
+            break
+        try:
+            reply = await player.complete(
+                PLAYER.format(habits=habits, typed=" / ".join(t["typed"] for t in record[-12:]) or "nothing yet",
+                              screens="\n\n".join(screens[-5:])), schema=SAY_SCHEMA, max_tokens=120)
+            typed = str(reply.parsed["say"]).strip() or "look around"
+        except Exception as e:  # the player's own failure is not the game's
+            log.open("a").write(f"\n(player failed: {type(e).__name__})\n")
+            break
+        events, error = [], ""
+        try:
+            async for event in play_turn(world, cid, text=typed, interpreter=models("interpreter", name),
+                                         narrator=models("narrator", name), speaker=models("npc", name),
+                                         teller=models("teller", name)):
+                events.append(event)
+        except Exception as e:
+            error = f"{type(e).__name__}: {e}"[:300]
+        shown = shown_text(events)
+        record.append({"typed": typed, "shown": shown, "error": error})
+        screens.append(f"> {typed}\n{shown}\n{screen(world, cid)}")
+        log.open("a").write(f"\n{screens[-1]}\n" + (f"!! {error}\n" if error else ""))
+    world.close()
+    return record
+
+
+async def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("personas", nargs="*", help=f"from: {', '.join(PERSONAS)} (default: all)")
+    p.add_argument("--turns", type=int, default=30)
+    p.add_argument("--max-usd", type=float, default=0.20)
+    p.add_argument("--lane", default="haiku", help="lane for reading and most speech")
+    p.add_argument("--teller", default="sonnet", help="lane for people with an account")
+    a = p.parse_args()
+    names = a.personas or list(PERSONAS)
+    if unknown := set(names) - set(PERSONAS):
+        p.error(f"unknown personas: {', '.join(unknown)}")
+    cfg = Config.load(ROOT / "orchestrator.toml")
+    lanes = {r: a.lane for r in ("player", "interpreter", "narrator", "npc")} | {"teller": a.teller}
+    router = Router(cfg)
+    out = ROOT / "playtests" / time.strftime("%Y%m%d-%H%M%S")
+    out.mkdir(parents=True)
+    log = EventLog(str(out / "events.db"))
+
+    def models(role: str, persona: str) -> Metered:
+        lane = lanes[role]
+        return Metered(router.client(lane), cfg.models[lane], log, role, f"play:{persona}")
+
+    def spent() -> float:
+        return sum(log.spent(f"play:{n}")["cost_usd"] for n in names)
+
+    module = load_module(ROOT / "packs" / "hollin_ford")
+    print(f"{len(names)} players, up to {a.turns} turns each, cap ${a.max_usd}: {out}", flush=True)
+    records = await asyncio.gather(*(play(n, a.turns, out, module, models, spent, a.max_usd) for n in names))
+    lines = []
+    for n, record in zip(names, records):
+        use = log.spent(f"play:{n}")
+        found = signs(record)
+        lines += [f"## {n}: {len(record)} turns, {use['calls']} calls, ${use['cost_usd']:.3f}",
+                  *[f"- {s}" for s in found], ""]
+    lines.append(f"Total: ${spent():.3f}")
+    (out / "summary.md").write_text("\n".join(lines))
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

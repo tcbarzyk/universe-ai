@@ -562,7 +562,9 @@ def barred(world: World, cid: str, pid: str) -> str:
     against = [g for g in world.state.grudges if g["who"] == pid and g["by"] == cid]
     if sum(g["weight"] for g in against) >= BARRED:
         return f"you {max(against, key=lambda g: g['weight'])['what']}"
-    return "of what the whole town says about you" if world.state.standing.get(cid, 0) >= 8 else ""
+    if pid in world.state.forgiven.get(cid, []):  # someone who has forgiven you does not go by the talk
+        return ""
+    return "you have an outlaw's name in this town" if world.state.standing.get(cid, 0) >= 8 else ""
 
 
 def regard_label(n: int) -> str:

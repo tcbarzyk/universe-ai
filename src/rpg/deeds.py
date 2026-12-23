@@ -267,7 +267,8 @@ def strike(world: World, cid: str, pid: str, using: str = "",
     hurts: list[str] = []
     landed = got["tier"] in rules.TIERS[2:]
     if landed:
-        world.commit(Event(type="struck", character=cid, data={"person": pid, "until": world.state.minute + HURT_FOR}))
+        world.commit(Event(type="struck", character=cid, data={"person": pid, "until": world.state.minute + HURT_FOR,
+                                                            "using": using}))
         said = f"Your blow{how} lands on {name}."
     else:
         said = f"You go for {name}{how} and miss your mark."

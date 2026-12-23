@@ -22,7 +22,7 @@ AGAINST_YOU = ("report", "summon", "arrest")
 KNOWN_FOR = 4  # once you are known for this much, you are harder to forgive
 HASTE = 8  # nobody with news to carry takes longer than this to get anywhere
 BEAT = 5  # the least time a turn takes while someone is on their way, so that they arrive as you play
-TRIES = 2  # times they go after you if you are not where they thought
+LIE_LOW = 30  # how long before they look again for someone who has gone where they will not follow
 AGAIN = 240  # minutes after you slip away before they come again
 SERVED = 8 * 60  # the hour a night in the lockup ends
 
@@ -116,6 +116,13 @@ def respond(world: World, cid: str, kind: str, what: str, victim: str, witnesses
     if not grave:
         return
     people = world.module.people
+    if kind != "theft" and in_hand(world, cid):
+        world.commit(Event(type="charged", character=cid, data={"what": what}))
+        keeper = law(world)
+        if victim and keeper and victim != keeper and not any(
+                p["who"] == victim and p.get("target") == cid for p in s.plans):
+            plan(world, victim, "report", cid, what, to=keeper)
+        return
 
     def rank(pid: str) -> tuple:
         person = people.get(pid)
@@ -153,7 +160,8 @@ def next_due(world: World, here: str) -> tuple[int | None, bool]:
                 due.append((when, s.things[p["target"]].at == here and p["do"] != "shun"))
         else:
             where = s.things[p["to"]].at if p["to"] else s.characters[p["target"]].place
-            due.append((later(p["due"]), where == here))  # someone leaving is no reason to stop waiting
+            coming = where == here and not (p["do"] == "arrest" and world.module.places[here].wild)
+            due.append((later(p["due"]), coming))  # someone leaving is no reason to stop waiting
     due += [(later(loss["due"]), False) for loss in s.missed]
     due += [(later(until), True) for until in s.held_until.values()]
     return min(due, default=(None, False))
@@ -280,17 +288,14 @@ def run_against_you(world: World) -> list[dict]:
         if not there:
             continue  # whoever they want is on the road themselves
         here = s.characters[cid].place
-        if p["do"] == "arrest" and there != p["at"] and p["tries"] < TRIES:  # you moved: they come after you
-            world.commit(Event(type="carried", character=cid, data={"who": who, "do": p["do"], "at": p["at"],
-                                                                    "until": s.minute + 30}))
-            plan(world, who, "arrest", cid, what, tries=p["tries"] + 1)
-            continue
-        found = p["do"] != "arrest" or there == p["at"]
-        world.commit(Event(type="carried", character=cid, data={"who": who, "do": p["do"],
-                                                                "at": there if found else p["at"],
+        if p["do"] == "arrest":  # they follow you, wherever you have got to, except into the wild
+            if world.module.places[here].wild:
+                world.commit(Event(type="deferred", character=cid,
+                                   data={"who": who, "do": p["do"], "until": s.minute + LIE_LOW}))
+                continue
+            there = here
+        world.commit(Event(type="carried", character=cid, data={"who": who, "do": p["do"], "at": there,
                                                                 "until": s.minute + 30}))
-        if not found:
-            continue
         if p["do"] in ("report", "summon"):
             to = p["to"]
             teller = s.things[who].name

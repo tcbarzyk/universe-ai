@@ -338,3 +338,13 @@ async def test_asking_for_a_one_of_the_crowd_never_lands_on_a_named_person(tmp_p
     assert asked == [("soldier", True), ("sergeant", True), ("soldier", True)]
     assert await t.find_person(w, cid, "the sergeant", None) == "rooke"
     w.close()
+
+
+async def test_examining_as_one_of_several_actions(tmp_path):
+    import json
+    from rpg.verbs import perform
+    w = World.create(tmp_path / "e.world", load_module(Path(__file__).parents[1] / "packs" / "hollin_ford"))
+    cid = actions.join(w, "Ada")
+    done = await perform(w, cid, [{"action": "examine", "target": "toll notice"}, {"action": "look"}],
+                         MockLLM(default=json.dumps({})))
+    assert any("toll" in f.lower() for f in done.facts) and not done.notices

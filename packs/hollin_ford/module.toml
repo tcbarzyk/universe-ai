@@ -177,6 +177,7 @@ name = "Fallow field camp"
 description = "Patched tents in rough rows across an unplanted field. Cook fires smoulder, pikes lean together in stacks, and washing hangs from a guy rope. A torn company banner droops from a pole."
 
 [places.woods]
+wild = true
 x = 9
 y = 4
 aliases = ["woods", "forest"]
@@ -184,13 +185,15 @@ name = "Ashwell woods"
 description = "Old ash and oak close overhead. A charcoal burner's turf mound smokes in a clearing, and narrow paths slip off between the trunks. A moss-covered boundary stone leans at the edge of the track."
 
 [places.tower]
+wild = true
 x = 7
 y = 9
-aliases = ["tower", "watchtower"]
+aliases = ["tower", "watchtower", "old tower", "the old tower"]
 name = "The broken watchtower"
 description = "A roofless ring of fallen masonry encircles the ground floor. A stone stair climbs the inner wall, ending in open air. Brambles choke the doorway, and old ashes lie scattered on the floor. An iron-ringed hatch is set in the floor flags."
 
 [places.tower_top]
+wild = true
 x = 9
 y = 9
 aliases = ["top", "top of the tower", "roof", "upstairs", "platform"]
@@ -198,6 +201,7 @@ name = "The top of the tower"
 description = "The stair ends on a ragged platform of stone at the top of the wall. A low stone seat is built into the wall. Wind moves through the broken stones, and the river bend and the road lie wide below. Something is scratched into the stone of the seat."
 
 [places.tower_cellar]
+wild = true
 x = 7
 y = 11
 aliases = ["cellar", "hatch", "below", "downstairs", "vault"]

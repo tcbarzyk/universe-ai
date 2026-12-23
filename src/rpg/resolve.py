@@ -157,6 +157,16 @@ async def find_person(world: World, cid: str, target: str, judge: LLMClient) -> 
         return await meet(world, cid, target, judge)
 
 
+def _unshared(world: World, name: str) -> str:
+    """A passer-by must not be mistaken for somebody: no first name that is already in use."""
+    taken = {w.name.lower().split()[-1 if w.name.lower().startswith("old ") else 0]
+             for w in world.state.things.values() if w.kind == "person"}
+    words = name.split()
+    if not words or words[0].lower() not in taken:
+        return name
+    return " ".join(words[1:]) or f"Young {name}"
+
+
 async def meet(world: World, cid: str, target: str, judge: LLMClient, anyone: bool = False) -> str:
     """Pick someone out of the crowd and make them a real, lasting person."""
     scene = actions.observe(world, cid)
@@ -188,7 +198,7 @@ async def meet(world: World, cid: str, target: str, judge: LLMClient, anyone: bo
             raise nobody
         words = [w for w in target.lower().split() if w not in ("a", "an", "the", "some")]
         return actions.add_person(world, cid, {
-            "name": str(p["name"]).strip()[:40], "description": str(p["description"]).strip()[:300],
+            "name": _unshared(world, str(p["name"]).strip()[:40]), "description": str(p["description"]).strip()[:300],
             "want": str(p.get("want", ""))[:200], "private": str(p.get("private", ""))[:200],
             "knows": [str(k)[:200] for k in p.get("knows", [])][:3],
             "background": str(p.get("background", ""))[:400], "temperament": str(p.get("temperament", ""))[:200], "voice": str(p.get("voice", ""))[:200],

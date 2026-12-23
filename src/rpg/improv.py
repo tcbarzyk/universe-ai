@@ -34,6 +34,7 @@ off or out of; person = whom it is taken from, if anyone)
 - mend: something broken is put back together (thing)
 - consume: a thing is eaten, drunk or used up, so that none of it is left (thing)
 - hurt: a person is struck or injured (person; thing = what it is done with, if anything)
+- (a tool or part that plainly belongs to something listed here is there to be taken)
 - heard: the people here see or hear it, and nothing else comes of it
 - opinion: a person thinks better or worse of the player (person; delta = 1 or -1)
 possible: false if it cannot be done at all here, by one person, now: it needs something that is not here or carried, \

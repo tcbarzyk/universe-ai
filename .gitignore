@@ -12,3 +12,4 @@ tasks.db
 controlroom.log
 saves/
 .webui_secret_key
+playtests/

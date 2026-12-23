@@ -92,6 +92,8 @@ class WorldState(BaseModel):
     news: str = ""  # what everyone knows has happened
     judged: dict[str, dict] = {}  # item -> what a model said it is like
     broken: list[str] = []
+    forgiven: dict[str, list[str]] = {}  # character -> people who have let it all go
+    wielded: dict[str, str] = {}  # what each character last struck with
     doors: dict[str, str] = {}  # character -> a place whose doorstep is as far as they got
     seized: dict[str, dict] = {}  # character -> {"by", "items", "victims"}
     grudges: list[dict] = []  # {"id", "who", "by", "kind", "what", "item", "weight", "sorry"}
@@ -329,9 +331,13 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "struck":
         state.hurt[d["person"]] = d["until"]
         state.aimed[cid] = d["person"]
+        if d.get("using"):
+            state.wielded[cid] = d["using"]
     elif event.type == "woken":
         state.woken.update({pid: d["until"] for pid in d["people"]})
     elif event.type == "stood":
+        if d["to"] > state.standing.get(cid, 0):  # a new wrong: whoever had let it go thinks again
+            state.forgiven.pop(cid, None)
         state.standing[cid] = d["to"]
         if d["news"]:
             state.news = f"{state.news} {d['news']}".strip()
@@ -391,6 +397,14 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         for iid in state.seized.pop(cid, {}).get("items", []):
             if state.things[iid].at == d["by"]:
                 state.things[iid].at = CARRIED + cid
+    elif event.type == "deferred":
+        for p in state.plans:
+            if p["who"] == d["who"] and p["do"] == d["do"] and p.get("target") == cid:
+                p["due"] = d["until"]
+    elif event.type == "charged":
+        for p in [*state.plans, *([state.demands[cid]] if cid in state.demands else [])]:
+            if (p.get("target") == cid or "by" in p) and d["what"] not in p.get("text", d["what"]):
+                p["text"] = f"{p['text']}, and {d['what']}"
     elif event.type == "grudged":
         state.grudge_count += 1
         state.grudges.append({"id": state.grudge_count, "who": d["person"], "by": cid, "kind": d["kind"],
@@ -404,6 +418,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             if g["id"] == d["id"]:
                 g["weight"] -= d["weight"]
         state.grudges = [g for g in state.grudges if g["weight"] > 0]
+        if not any(g["who"] == d["person"] and g["by"] == cid for g in state.grudges):
+            state.forgiven[cid] = sorted({*state.forgiven.get(cid, []), d["person"]})
     elif event.type == "mended":
         state.broken = [i for i in state.broken if i != d["item"]]
     elif event.type == "fulfilled":

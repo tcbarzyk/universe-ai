@@ -130,6 +130,9 @@ async def interpret(client: LLMClient, scene: actions.Scene, text: str, partner:
     return [a for a in found if isinstance(a, dict) and a.get("action") in VERBS][:MAX_STEPS]
 
 
+ANNOUNCED = re.compile(r"(?i)\bI(?:'m| am)\s+(?:now\s+|just\s+)?\w+ing\b")
+
+
 def _addressed(world: World, cid: str, text: str) -> str:
     """The name of someone here whom the words open by calling on ("Name, ..." or "say to Name: ...")."""
     opening = re.match(r"(?i)\s*(?:say to |tell )?([\w' ]{2,30}?)\s*[,:]", text)
@@ -171,8 +174,11 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             yield {"notice": f"Couldn't interpret that ({type(e).__name__}: {e})"}
             return
     if said_to := _addressed(world, cid, text):
-        steps = [s for s in steps if s.get("action") in ("talk", "plead", "yield")] or [
+        words = [s for s in steps if s.get("action") in ("talk", "plead", "yield")] or [
             {"action": "talk", "target": said_to}]
+        # calling a name and then saying what you are doing is both: do it, then say it
+        acting = [s for s in steps if s not in words] if ANNOUNCED.search(text) else []
+        steps = acting + words
     if not steps:
         yield {"notice": "I couldn't tell what you meant to do."}
         return

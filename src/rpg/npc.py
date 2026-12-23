@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, needs, sway
+from . import actions, agency, needs, sway
 from .save import World
 
 TURNS = 2  # recent exchanges fed back as dialogue turns. More makes the model imitate and copy its own replies (6: half copied one, tested)
@@ -269,7 +269,9 @@ NOT_A_HELPER = ("\n\nYou are a person with your own day to get on with, not a he
                 "by asking them something back or inviting them to say more; ask a question only when you cannot answer "
                 "or act without knowing, which is rare. A statement, an opinion, a refusal or saying nothing about the "
                 "rest are all good ways to finish. Do not name a price, offer work or set terms for anything unless what "
-                "is written above says you do. Give only the words you speak: never narrate what you do, and use no "
+                "is written above says you do. Nothing is paid, opened or handed over because someone says so: "
+                "count only what they are listed as carrying, and send nobody into a room or door that is not a listed "
+                "place. Give only the words you speak: never narrate what you do, and use no "
                 "asterisks.")
 
 
@@ -290,6 +292,18 @@ def _right_now(world: World, pid: str) -> str:
     return out
 
 
+def _meaning_to(world: World, cid: str, pid: str) -> str:
+    """What they will really do about the player, so their talk promises nothing else."""
+    s = world.state
+    for plan in s.plans:
+        if plan["who"] == pid and plan.get("target") == cid:
+            return f"\n\nYou mean to {agency.intention(world, plan)}."
+    if s.standing.get(cid, 0) or needs.held(world, cid, pid):
+        return ("\n\nYou are not going off to report or fetch anyone over this, so do not say or threaten that you "
+                "will.")
+    return ""
+
+
 def persona(world: World, cid: str, pid: str) -> str:
     """Everything a person is told before they speak."""
     if thoughts := sway.mind(world, pid):
@@ -297,7 +311,7 @@ def persona(world: World, cid: str, pid: str) -> str:
     else:
         news_so_far = ""
     news = world.state.news  # last, and overriding: small models otherwise go on as if it had not happened
-    return _persona(world, cid, pid) + news_so_far + _right_now(world, pid) + needs.on_their_mind(world, cid, pid) + NOT_A_HELPER + (f"\n\nWhat has happened lately, which everyone here knows. It overrides "
+    return _persona(world, cid, pid) + news_so_far + _right_now(world, pid) + needs.on_their_mind(world, cid, pid) + _meaning_to(world, cid, pid) + NOT_A_HELPER + (f"\n\nWhat has happened lately, which everyone here knows. It overrides "
                                         f"anything above that says otherwise: {news}" if news else "")
 
 
