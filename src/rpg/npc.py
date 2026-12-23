@@ -106,9 +106,14 @@ MANNER = {
 
 
 def now_lines(world: World, pid: str) -> str:
-    block = world.module.block_at(pid, world.state.minute)
+    block = actions.current_block(world, pid)
     if block is None:
-        return ""
+        run = world.state.running
+        if not run:
+            return ""
+        happening = world.module.happenings[run["id"]]
+        seen = " ".join(stage.text for stage in happening.stages[:run["stage"] + 1])
+        return f"Right now, around you, this is happening: {seen}"
     hours = ""
     if block.state == "busy":
         minutes, _ = actions.next_free(world, pid)
@@ -206,6 +211,46 @@ Speaker said: {reply}
 Reply as JSON: {{"told": ["<id>"]}}"""
 
 
+SCENE_MEMORY = 14  # entries of a scene each speaker is given; a ceiling, so a long night costs no more per line
+
+
+async def line(world: World, cid: str, pid: str, happening: str, cue: str, client: LLMClient) -> AsyncIterator[str]:
+    """What one person says aloud in a scene, having heard what has been said and done so far."""
+    so_far = "\n".join(f"- {entry}" for entry in world.state.scene_log[-SCENE_MEMORY:]) or "- nothing yet"
+    prompt = (f"[Not spoken to you by anyone. This is happening now, in front of everyone: {happening}\n"
+              f"Said and done so far, which you have all seen and heard:\n{so_far}\n\n{cue} "
+              "If something just said or done concerns you, answer it. Do not repeat yourself. "
+              "Say only the words you speak aloud, one or two sentences, without your name in front.]")
+    async for chunk in client.stream([{"role": "user", "content": prompt}], system=persona(world, cid, pid),
+                                     max_tokens=700):  # room for a thinking model to think and still finish
+        yield chunk
+
+
+WHO_SCHEMA = {"type": "object", "properties": {"who": {"type": "array", "items": {"type": "string"}}},
+              "required": ["who"]}
+
+WHO = """Several people are gathered. {name} has just said or done this in front of them all: {what}
+Present: {present}
+Who answers aloud? Whoever is spoken to or accused comes first. Give one name, or two if two are directly concerned.
+Reply as JSON: {{"who": ["<name>"]}}"""
+
+
+async def who_answers(world: World, cid: str, what: str, judge: LLMClient) -> list[str]:
+    """Ids of those present who reply to something done in public."""
+    people = actions.observe(world, cid).people
+    if not people:
+        return []
+    try:
+        resp = await judge.complete(WHO.format(name=world.state.characters[cid].name, what=what,
+                                               present=", ".join(p.name for p in people)),
+                                    schema=WHO_SCHEMA, max_tokens=80)
+        named = [str(x) for x in resp.parsed.get("who", [])] if isinstance(resp.parsed, dict) else []
+    except Exception:
+        named = []
+    found = [p.id for x in named for p in people if actions.norm(x) == actions.norm(p.name)]
+    return list(dict.fromkeys(found))[:2] or [people[0].id]
+
+
 async def conveyed(world: World, offered: list[str], reply: str, judge: LLMClient) -> list[str]:
     """Which of the clues on offer were really spoken. The player's notes never get ahead of the talk."""
     if not offered:
@@ -219,7 +264,21 @@ async def conveyed(world: World, offered: list[str], reply: str, judge: LLMClien
     return [k for k in offered if k in told]
 
 
+# Chat models hand the turn back with a question by habit. Tested: 10 of 24 replies ended in one without this, 3 with it.
+NOT_A_HELPER = ("\n\nYou are a person with your own day to get on with, not a helper. Say your piece and stop. Do not end "
+                "by asking them something back or inviting them to say more; ask a question only when you cannot answer "
+                "or act without knowing, which is rare. A statement, an opinion, a refusal or saying nothing about the "
+                "rest are all good ways to finish.")
+
+
 def persona(world: World, cid: str, pid: str) -> str:
+    """Everything a person is told before they speak."""
+    news = world.state.news  # last, and overriding: small models otherwise go on as if it had not happened
+    return _persona(world, cid, pid) + NOT_A_HELPER + (f"\n\nWhat has happened since, which everyone here knows. It is over, and it "
+                                        f"overrides anything above that says otherwise: {news}" if news else "")
+
+
+def _persona(world: World, cid: str, pid: str) -> str:
     if has_account(world, pid):
         return _teller(world, cid, pid, ACCOUNT_TURNS)
     person = world.state.things[pid]
@@ -362,8 +421,8 @@ async def extract_claims(world: World, pid: str, said: str, reply: str,
 async def react(world: World, cid: str, pid: str, deed: str, model: LLMClient) -> AsyncIterator[dict]:
     """Someone present may say something about what they just saw, or stay quiet."""
     person = world.state.things[pid]
-    prompt = (f"In front of you: {deed}\nIf {person.name} would say something about it, reply with that in one "
-              f"sentence. If they would ignore it, reply with exactly {SILENT}.")
+    prompt = (f"In front of you: {deed}\nReply with only the words you say aloud about it, in one sentence, with no "
+              f"reasoning or description. If you would ignore it, reply with exactly {SILENT}.")
     try:
         resp = await model.complete(prompt, system=persona(world, cid, pid), max_tokens=120)
     except Exception:

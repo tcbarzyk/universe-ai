@@ -74,3 +74,8 @@ The user should not have to replay a module over and over to find out whether a 
 - To settle: what separates the tiers (depth of knowledge, model, whether they act on their own); what triggers a
   promotion; how a promoted stranger's account is written and kept consistent with what they have already said; whether
   model choice should be tied to having an account at all.
+
+## Player actions and item use (next to discuss, 2026-12-22)
+- The user wants to work on this after the first stakes and endings.
+- Today: only deeds a module lists change anything; other attempts roll and are narrated. Items matter only through
+  what they `give` (so far "fire").

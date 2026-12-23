@@ -26,5 +26,5 @@ Legend only (starts the trail): Isa's telling, Piers's charms.
 ## Later steps
 - **Timed events:** the grain cart at night (watched from the tower); the straw-Watchman rehearsal going wrong.
 - **Sealed vault** under the cellar with the Watchman's own account (names the forebears).
-- **Endings:** light the beacon; get the hoard to the company and the hungry; read the truth aloud; sell the secret to
-  one side; do nothing and the company takes it by force.
+- **Endings (D-028):** read from state at 18:00 on day 8. Built: grain destroyed and beacon lit, grain destroyed, beacon
+  lit, neither. Not built: telling the town the truth, and striking a bargain with Rooke.

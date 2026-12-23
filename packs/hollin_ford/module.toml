@@ -114,7 +114,7 @@ y = 4
 crowd = "Stallholders call their wares, women draw water at the well and a few children run between them."
 aliases = ["market", "square"]
 name = "Market square"
-description = "An open square of trodden mud and loose cobbles, ringed by leaning timber houses. Canvas-covered stalls sell onions, rope and tallow. A stone well stands in the middle, and the crier's step beside it is worn smooth."
+description = "An open square of trodden mud and loose cobbles, ringed by leaning timber houses. Canvas-covered stalls sell onions, rope and tallow. A stone well stands in the middle, and the crier's step beside it is worn smooth. By the step a man-high figure of bound straw stands waiting for harvest night."
 
 [places.kettle]
 known = true
@@ -474,7 +474,8 @@ portable = true
 [items.lantern]
 name = "tin lantern"
 place = "tower"
-description = "Dented, but the wick is good."
+description = "Dented, but the wick is good, there is oil in it, and a flint is tied to the handle."
+gives = ["fire"]
 
 [items.knife]
 name = "plain knife"
@@ -523,6 +524,12 @@ portable = false
 name = "market stalls"
 place = "market"
 description = "Onions, turnips, coils of rope, tallow candles. The prices are chalked up, rubbed out and chalked higher."
+portable = false
+
+[items.strawman]
+name = "straw Watchman"
+place = "market"
+description = "Sheaves bound to a pole in the shape of a man. A tin lamp that has never been lit is tied to one arm. Two children are arguing over which of them will throw the first brand at him on harvest night, for being the Watchman who never lit the beacon."
 portable = false
 
 [items.step]
@@ -639,6 +646,12 @@ place = "tower"
 description = "A grey wool blanket, rolled tight and tied with cord, lies tucked behind fallen stones."
 hidden = 7
 
+[items.beacon]
+name = "iron beacon basket"
+place = "tower_top"
+description = "A rusted iron basket on a post, big enough to hold a sheep. There is old pitch crusted in the bottom and dry brushwood blown into it over many years."
+portable = false
+
 [items.tallies]
 name = "scratched tallies"
 place = "tower_top"
@@ -665,6 +678,7 @@ title = "The straw Watchman"
 question = "Harvest is coming, and the town will burn its straw Watchman for never lighting the beacon. Why is everyone so uneasy this year? Ask about the Watchman, and look around the old tower."
 deadline_day = 8
 deadline = "harvest night"
+seen_in = ["strawman"]
 
 [clues.straw]
 source = "isa"
@@ -776,3 +790,198 @@ supports = "watchman"
 needs = ["threemen", "tallies"]
 regard = 0
 reveal = "There is a line in the margin of that roll that you have pretended not to read since you were a novice: 'Given as alms to a captain of free men, forty sacks.' Witnessed: Walter Cole, reeve. Jankin Fenn, miller. Anselm, prior of this house. What alms does a captain of raiders collect? It shames your own house."
+
+[stakes.grain]
+name = "the hidden grain"
+initial = "stored"
+item = "grainsacks"
+others = ["taken"]
+looks = { destroyed = "Black heaps of ash and burst sacking fill the cellar, and the reek of burnt corn is thick.", taken = "The cellar floor is bare but for spilled kernels and the drag marks of many sacks." }
+
+[[stakes.grain.changes]]
+to = "destroyed"
+deed = "set the grain on fire"
+at = "tower_cellar"
+needs = "fire"
+ability = "Wits"
+skill = "Survival"
+difficulty = "routine"
+danger = "high"
+done = "The sacking catches, then the corn beneath it. Within minutes the cellar is a furnace and you are on the steps with smoke in your throat. There will be nothing here for anyone."
+failed = "The flame licks at the damp sacking, smokes, and dies."
+
+[stakes.beacon]
+name = "the beacon"
+initial = "dark"
+item = "beacon"
+looks = { lit = "The iron basket roars with flame, and the light of it reaches across the river." }
+lasts = 1080
+
+[[stakes.beacon.changes]]
+to = "lit"
+deed = "light the beacon"
+at = "tower_top"
+needs = "fire"
+ability = "Wits"
+skill = "Survival"
+difficulty = "easy"
+done = "The old brushwood takes all at once, and then the pitch. For the first time in ninety harvests the beacon of Hollin Ford is burning. Far below, small figures are coming out of doors to stare up at you."
+failed = "The wind takes your flame before the brushwood will."
+
+[[endings]]
+title = "Ashes on harvest night"
+when = { grain = "destroyed", beacon = "lit" }
+gone = ["rooke"]
+news = "On harvest night the grain under the tower was burned before anyone knew of it, the soldiers stripped the town house by house for what was left, and then they marched away."
+text = "The beacon brings the whole town running, and Rooke's company with it. There is nothing to defend and nothing to take, only the smell of burnt corn from under the tower. The soldiers go through the town house by house for what little is left, and Aldous Fenn cannot say what he has lost without saying that he had it."
+
+[[endings]]
+title = "Nothing left to take"
+when = { grain = "destroyed" }
+gone = ["rooke"]
+news = "The hidden grain was burned, the unpaid soldiers turned on the town on harvest night and burned the square, and they have since marched off. The lofts are empty."
+text = "The company comes for the grain and finds ash. Unpaid and now unfed, they turn on the town. The straw Watchman is never burned; the square burns in its place, and Hollin Ford faces the winter with empty lofts."
+
+[[endings]]
+title = "The bargain"
+when = { company = "paid", beacon = "lit" }
+gone = ["rooke"]
+sets = { grain = "taken" }
+news = "On harvest night the miller's hidden grain was found under the tower and the sergeant took his company's pay from it in front of the whole town. The soldiers marched away without bloodshed."
+text = "Rooke loads what his company is owed and not a sack more, with the whole town watching him count it. They march before dark. Hollin Ford will be hungry by spring, the miller is ruined, and nobody has bled."
+
+[[endings]]
+title = "The truth told"
+when = { secret = "told", beacon = "lit" }
+gone = ["rooke"]
+sets = { grain = "taken", company = "paid" }
+news = "On harvest night it was said aloud in the square that a reeve, a miller and a prior shut the old Watchman under his tower. The straw man was not burned. Aldous Fenn opened his hidden grain, the soldiers were paid from it and marched away, and the town kept the rest."
+text = "No straw man burns this harvest. The names have been said out loud under a lit beacon, and the families that bear them cannot unhear it. Aldous Fenn opens the hoard because there is no one left who will help him hold it shut. Rooke is paid from it, and the town keeps the rest."
+
+[[endings]]
+title = "The beacon burns"
+when = { beacon = "lit" }
+gone = ["rooke"]
+news = "On harvest night the beacon was lit, the whole town turned out, and the unpaid soldiers marched away with nothing. The miller still has his grain, and nobody has said who shut the old Watchman in."
+text = "The town looks up, sees fire on the broken tower, and comes out with whatever it has in its hands. Rooke's men, come for the grain, find the whole of Hollin Ford standing on the road between, and they will not cut their way through it. The grain stays where it is, the miller keeps it, and nobody asks who shut the last Watchman in."
+
+[[endings]]
+title = "Harvest home"
+gone = ["rooke"]
+sets = { grain = "taken" }
+news = "On harvest night, while the town burned its straw Watchman, the unpaid soldiers broke into the hidden grain, beat those in their way and marched off with it."
+text = "The town burns its straw Watchman and calls him a coward. While it does, Rooke's company breaks open the hoard and takes what it came for, and whoever stands in the way is beaten down. Nobody lit anything to warn them."
+
+[clues.seencart]
+source = "nightcart"
+text = "You watched the miller's cart unload sacks of grain down the tower hatch by night."
+truth = "true"
+supports = "hoard"
+
+[stakes.secret]
+name = "who shut the Watchman in"
+initial = "buried"
+
+[[stakes.secret.changes]]
+to = "told"
+deed = "tell the town who shut the Watchman in"
+at = "market"
+during = "harvest"
+knows = ["threemen", "margin"]
+ability = "Presence"
+skill = "Persuasion"
+difficulty = "routine"
+done = "You say it: a reeve, a miller and a prior stood on the hatch while the far bank burned. Nobody in the square laughs. Heads turn, one by one, toward Aldous Fenn."
+failed = "Your voice is lost in the noise. A few turn to look, and turn back."
+
+[stakes.company]
+name = "Rooke's company"
+initial = "hungry"
+
+[[stakes.company.changes]]
+to = "paid"
+deed = "lead the captain to the grain under the tower"
+at = "market"
+during = "harvest"
+knows = ["sacks", "seencart", "sack"]
+ability = "Presence"
+skill = "Persuasion"
+difficulty = "routine"
+done = "You tell Rooke there is grain under the tower and you have stood among it. He weighs you up for a long moment, then sends two men to look. They come back nodding."
+failed = "Rooke hears you out and does not believe you, or does not want to with his men listening."
+
+[happenings.cartload]
+title = "the loading of the cart"
+at = "mill"
+days = [1, 3, 5, 7]
+minute = 1320
+window = 50
+when = { grain = "stored" }
+
+[[happenings.cartload.stages]]
+text = "A lantern is moving in the mill yard. Aldous Fenn is heaving sacks onto a cart by himself, fast, looking up the lane between each one."
+present = ["aldous"]
+
+[[happenings.cartload.stages]]
+text = "He throws a sheet over the load, takes the horse by the head and leads it off toward the old watchtower."
+
+[happenings.nightcart]
+title = "the miller's night cart"
+at = "tower"
+days = [1, 3, 5, 7]
+minute = 1380
+window = 60
+when = { grain = "stored" }
+clue = "seencart"
+
+[[happenings.nightcart.stages]]
+text = "A cart creaks up out of the dark with no light on it until it stops. Aldous Fenn climbs down, hauls open the iron-ringed hatch and begins carrying sacks down into the cellar, one after another."
+present = ["aldous"]
+
+[[happenings.nightcart.stages]]
+text = "The last sack goes down. He stands a moment with his hand on the hatch, looking up at the broken top of the tower, then drops it shut with a bang and drives away."
+present = ["aldous"]
+lines = [{ who = "aldous", cue = "You believe you are alone, at the hatch, at night. You mutter to yourself about the grain and the harvest and what you are owed." }]
+
+[happenings.harvest]
+title = "harvest night"
+at = "market"
+days = [8]
+minute = 1080
+window = 180
+when = { beacon = "lit", grain = "stored" }
+final = true
+call = "Down in the town the crier's bell is ringing for harvest night. The straw Watchman is being raised in the market square."
+
+[[happenings.harvest.stages]]
+text = "The square is full. The straw Watchman stands finished, head and all, and the children are squabbling over the first brand. Then one of them stops, and points: over the roofs, on the broken tower, a fire is burning."
+present = ["isa", "benet", "aldous"]
+lines = [{ who = "isa", cue = "You see the beacon alight for the first time in your life. Speak to those around you." }]
+
+[[happenings.harvest.stages]]
+text = "Doors bang all down the street. People come out with flails, hooks and pot lids, not knowing what they are turning out against. Aldous Fenn climbs onto the crier's step and calls on them to go home."
+present = ["isa", "benet", "aldous"]
+lines = [{ who = "aldous", cue = "You want everyone indoors before anyone asks what there is to defend. Urge them to go home." }, { who = "benet", cue = "The beacon has shaken you, thinking of what your house's roll records. Answer the miller carefully." }]
+
+[[happenings.harvest.stages]]
+text = "Boots on the market street. Sergeant Rooke halts his company at the edge of the square, pikes up, and finds the whole town standing in his way. He waits to see who will speak."
+present = ["isa", "benet", "aldous", "rooke"]
+lines = [{ who = "rooke", cue = "Tell the town what your company is owed and that you have come to take it. Make it plain you would rather not spill blood." }]
+
+[[happenings.harvest.stages]]
+text = "The pikes come down a hand's breadth. Nobody has given way yet. Whatever is going to be said has to be said now."
+when = { company = "hungry", secret = "buried" }
+present = ["isa", "benet", "aldous", "rooke"]
+lines = [{ who = "isa", cue = "You are frightened and will not give ground. Say something to the sergeant, or to the newcomer beside you if they have spoken up." }]
+
+[[happenings.harvest.stages]]
+text = "Rooke has heard what was said in this square. He looks past the front of the crowd to the miller, and waits."
+when = { company = "hungry", secret = "told" }
+present = ["isa", "benet", "aldous", "rooke"]
+lines = [{ who = "rooke", cue = "Make up your mind what you will do, in the light of what you have heard tonight, and put it to the miller." }, { who = "aldous", cue = "Every eye is on you. Answer for yourself." }]
+
+[[happenings.harvest.stages]]
+text = "Rooke's men come back up the street bent under sacks. The pikes go up onto their shoulders."
+when = { company = "paid" }
+present = ["isa", "benet", "aldous", "rooke"]
+lines = [{ who = "rooke", cue = "Your company is paid. Say your last word to the town before you march." }, { who = "aldous", cue = "You watch your own sacks carried past you." }]

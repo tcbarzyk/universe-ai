@@ -15,6 +15,7 @@ from . import actions, check, npc
 from .save import World
 
 MAX_STEPS = 4
+SCENE_TURNS = 2  # how often the player can speak or act before a scene moves on anyway
 FIND_SCHEMA = {
     "type": "object",
     "properties": {"listed": {"type": "string"}, "plausible": {"type": "boolean"},
@@ -84,7 +85,7 @@ Do not introduce any new person, creature or object that could be picked up or t
 The player has not moved or touched anything: describe only what can be perceived from where they stand (no touching, entering or wading). \
 Nothing happens or changes. If the player cannot tell something just by looking, say so."""
 
-VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "other"]
+VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "change", "other"]
 
 SCHEMA = {
     "type": "object",
@@ -123,6 +124,9 @@ scrapes), high (a fall, a blade, fire, drowning)). Things that cannot fail are n
 - trade: ONLY when the player clearly accepts a listed Offer here ("I accept", "deal", "I'll do it", "I'll take that, \
 for your price"); target = the thing offered. Asking about an offer or whether something is possible is talk, \
 not a trade.
+- change: do one of the listed Deeds, in any words that mean the same (target = the deed, exactly as listed). Choose this \
+over attempt or talk whenever what they say or do carries out a listed deed, even if they address one person while \
+doing it. Only asking about it is talk.
 - treat: tend your own wounds (bandage, clean, set a limb)
 - other: anything else (target = short summary of the attempt)
 
@@ -135,6 +139,7 @@ Unnamed others about: {crowd}
 Things here: {items}
 Carried: {carried}
 Offers here: {offers}
+Deeds possible here: {deeds}
 Currently talking with: {partner}
 
 Player: {text}"""
@@ -183,12 +188,12 @@ def _names(things) -> str:
 
 
 async def interpret(client: LLMClient, scene: actions.Scene, text: str, partner: str = "nobody",
-                    rules=None) -> list[dict]:
+                    rules=None, deeds: list[str] = []) -> list[dict]:
     prompt = INTERPRET.format(abilities=", ".join(rules.abilities) if rules else "", skills=", ".join(rules.skills) if rules else "",
                               difficulties=", ".join(rules.difficulties) if rules else "", exits=", ".join(e.name + (f" (also called: {', '.join(e.aliases)})" if e.aliases else "")
                                               for e in scene.exits), people=_names(scene.people), crowd=scene.crowd or "none",
                               items=_names(scene.items), carried=_names(scene.carried), offers="; ".join(f"{o['person']} will give {o['item']} for {o['price']}" for o in scene.offers) or "none",
-                              partner=partner, text=text)
+                              partner=partner, text=text, deeds="; ".join(deeds) or "none")
     resp = await client.complete(prompt, schema=SCHEMA, max_tokens=300)
     found = resp.parsed.get("actions", []) if isinstance(resp.parsed, dict) else []
     return [a for a in found if isinstance(a, dict) and a.get("action") in VERBS][:MAX_STEPS]
@@ -320,6 +325,7 @@ async def perform(world: World, cid: str, steps: list[dict],
     witnessed, person id to talk to, places arrived at). Talking ends the chain.
     """
     facts, notices, deeds, talk_to, arrivals = [], [], [], None, []
+    authored: list[str] = []
     name = world.state.characters[cid].name
     for step in steps:
         verb, target = step["action"], str(step.get("target") or "")
@@ -365,7 +371,7 @@ async def perform(world: World, cid: str, steps: list[dict],
                     minutes = until or step.get("minutes")
                     minutes = minutes if isinstance(minutes, int) and minutes > 0 else 60
                     minutes = min(minutes, actions.MAX_WAIT)
-                    actions.wait(world, cid, minutes)
+                    minutes = actions.wait(world, cid, minutes)
                     ending = ""
                 scene = actions.observe(world, cid)
                 here = ", ".join(p.name for p in scene.people) or "nobody you know"
@@ -385,6 +391,17 @@ async def perform(world: World, cid: str, steps: list[dict],
                 got, who, paid = actions.trade(world, cid, target)
                 facts.append(f"You agree with {who}: you give {paid}, and you are handed the {got.name}. It is: {got.description}")
                 actions.witness(world, cid, f"{name} traded with {who} for the {got.name}.")
+            elif verb == "change":
+                before = world.state.characters[cid].wound
+                got, happened = actions.change(world, cid, target)
+                notices.append(roll_line(got))
+                if got["harm"]:
+                    notices += actions.harm(world, cid, got["harm"])
+                authored.append(happened)  # said in the author's words: a narrator must not decide what was changed
+                outcome = "It worked." if got["tier"] in actions.rules.TIERS[2:] else "It came to nothing."
+                deed = f"{name} tried to {target}. {outcome}"
+                if actions.witness(world, cid, deed):
+                    deeds.append(deed)
             elif verb == "treat":
                 got, healed = actions.treat(world, cid)
                 notices.append(roll_line(got))
@@ -414,7 +431,7 @@ async def perform(world: World, cid: str, steps: list[dict],
         except actions.ActionError as e:
             notices.append(str(e))
             break
-    return facts, notices, deeds, talk_to, arrivals
+    return facts, notices, deeds, talk_to, arrivals, authored
 
 
 async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator: LLMClient,
@@ -436,7 +453,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             partner = world.state.characters[cid].talking_to
             steps = await interpret(interpreter, scene, text,
                                     next((p.name for p in scene.people if p.id == partner), "nobody"),
-                                    world.module.rules)
+                                    world.module.rules, actions.deeds_here(world, cid))
         except Exception as e:  # model down or bad output: say so, change nothing
             yield {"notice": f"Couldn't interpret that ({type(e).__name__}: {e})"}
             return
@@ -458,10 +475,23 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
                     yield {"notice": note}
             return
 
-    facts, notices, deeds, talk_to, arrivals = await perform(world, cid, steps, interpreter)
+    run = world.state.running
+    if run and text and any(step["action"] in ("talk", "other", "change", "attempt") for step in steps):
+        async for event in in_public(world, cid, steps, text, interpreter, speaker, teller):
+            yield event
+        return
+    if run and all(step["action"] in ("look", "wait") for step in steps):
+        if any(step["action"] == "look" for step in steps):  # the everyday description of the place would be wrong now
+            yield {"t": world.module.happenings[run["id"]].stages[run["stage"]].text}
+            return
+        actions.wait(world, cid, 5)  # waiting mid-scene just lets it go on
+        return
+    facts, notices, deeds, talk_to, arrivals, authored = await perform(world, cid, steps, interpreter)
     for n in notices:
         yield {"notice": n}
-    if not facts and not notices and not talk_to:
+    for line in authored:
+        yield {"t": line}
+    if not facts and not notices and not talk_to and not authored:
         yield {"notice": "You are already here."}
         return
     happened = (f"said: \"{text}\". " if text else "") + " ".join(facts)
@@ -477,7 +507,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             happened += " " + ev.get("say", "")
             yield ev
         happened = f"spoke with {world.state.things[talk_to].name}. {happened}"
-    elif deeds:
+    elif deeds and not world.state.running:  # in a scene, the scene gives people their lines
         watchers = actions.observe(world, cid).people
         if watchers:  # one of those present may speak up
             async for ev in npc.react(world, cid, watchers[0].id, " ".join(deeds), speaker):
@@ -488,12 +518,80 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             yield {"notice": note}
 
 
+async def scene_turn(world: World, cid: str, speaker: LLMClient,
+                     teller: LLMClient | None) -> AsyncIterator[dict]:
+    """Play the next stage of whatever is going on where the player stands."""
+    notices, stage, hid = actions.unfold(world, cid)
+    for note in notices:
+        yield {"notice": note}
+    if stage is None:
+        return
+    now = world.module.happenings[hid].stages[stage]
+    yield {"t": "\n\n" + now.text}
+    actions.record(world, now.text)
+    for said in now.lines:
+        async for event in aloud(world, cid, said.who, said.cue, speaker, teller):
+            yield event
+    if stage == 0:
+        yield {"notice": "Speak or act now; things will not wait long. You can also just wait."}
+
+
+async def aloud(world: World, cid: str, pid: str, cue: str, speaker: LLMClient,
+                teller: LLMClient | None) -> AsyncIterator[dict]:
+    """One person speaks up in a scene, and everyone present has heard it."""
+    run, name = world.state.running, world.state.things[pid].name
+    happening = world.module.happenings[run["id"]]
+    voice = teller if teller and npc.has_account(world, pid) else speaker
+    yield {"speaker": name}
+    reply = ""
+    try:
+        async for chunk in npc.line(world, cid, pid, happening.stages[run["stage"]].text, cue, voice):
+            reply += chunk
+            yield {"say": chunk}
+    except Exception as e:  # the scene goes on without them
+        yield {"notice": f"({type(e).__name__})"}
+    if reply.strip():
+        actions.record(world, f'{name} said: "{reply.strip()}"')
+        actions.remember(world, cid, pid, f"During {happening.title}, you said: {reply.strip()}")
+
+
+async def in_public(world: World, cid: str, steps: list[dict], text: str, judge: LLMClient,
+                    speaker: LLMClient, teller: LLMClient | None) -> AsyncIterator[dict]:
+    """Speaking or acting at a scene: everyone hears it, those it concerns answer, and the scene waits."""
+    name = world.state.characters[cid].name
+    actions.record(world, f'{name} said or did, for all to see: "{text}"', turn=True)
+    done = [s for s in steps if s["action"] == "change"]
+    if done:
+        try:
+            _, notices, _, _, _, authored = await perform(world, cid, done, judge)
+        except actions.ActionError as e:
+            notices, authored = [str(e)], []
+        for note in notices:
+            yield {"notice": note}
+        for told in authored:
+            yield {"t": told}
+            actions.record(world, f"What came of it, as {name} sees it: {told}")
+    for pid in await npc.who_answers(world, cid, f'"{text}"', judge):
+        offered = actions.clues_on_offer(world, cid, pid) if npc.has_account(world, pid) else []
+        before = len(world.state.scene_log)
+        async for event in aloud(world, cid, pid, f"Answer {name}.", speaker, teller):
+            yield event
+        if len(world.state.scene_log) > before:
+            for k in await npc.conveyed(world, offered, world.state.scene_log[-1], judge):
+                yield {"notice": actions.learn(world, cid, k)}
+
+
 async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     """One turn, followed by a line for anyone who came or went while you stayed where you were."""
     place = world.state.characters[cid].place
     before = set(world.state.people_at(place))
+    happened, minute, running = len(world.history()), world.state.minute, world.state.running
     async for event in _play_turn(world, cid, **kwargs):
         yield event
+    lingering = []  # set when a turn was spent on the scene itself
+    if running and world.state.characters[cid].place == place:
+        lingering = [e for e in world.history()[happened:] if e.type != "waited"]
+        lingering = lingering or ([True] if world.state.minute == minute else [])
     if world.state.characters[cid].place == place:
         after = set(world.state.people_at(place))
         for gone in sorted(before - after):
@@ -501,6 +599,12 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
         for came in sorted(after - before):
             if world.state.things[came].origin == "authored":  # newcomers you called out of the crowd are not arrivals
                 yield {"notice": f"{world.state.things[came].name} arrives."}
+    spent = (world.state.running or {}).get("turns", 0) >= SCENE_TURNS  # events do not wait for ever
+    if len(world.history()) > happened and (not lingering or spent):  # otherwise waiting or leaving moves a scene on
+        async for event in scene_turn(world, cid, kwargs["speaker"], kwargs.get("teller")):
+            yield event
+    if ending := actions.end_due(world):
+        yield {"t": "\n\n" + ending}
 
 
 def back_again(world: World, cid: str, arrivals: list[actions.Exit]) -> str:
@@ -556,13 +660,20 @@ async def close_up(world: World, cid: str, target: str, asked: str,
         yield {"notice": str(e)}
         return
     facts = [c.text for c in world.module.clues.values() if c.source == thing.id]  # a close-up may not contradict these
-    known = [thing.description, *facts, *world.state.details(thing.id)[-KEEP_DETAILS:]]
+    known = list(dict.fromkeys([thing.description, *facts, *world.state.details(thing.id)[-KEEP_DETAILS:]]))
     prompt = (f"PLAYER IS AT: {actions.observe(world, cid).place}\nTHING: {thing.name}\nKNOWN:\n" + "\n".join(f"- {k}" for k in known)
               + f"\n\nPLAYER ASKED: {asked or 'look closely at ' + thing.name}")
     for note in actions.study(world, cid, thing.id):
         yield {"notice": note}
     item = world.module.items.get(thing.id)
-    if item and "{days_left}" in item.description:  # it changes by the day: never embroidered or remembered
+    changed = any(s.item == thing.id and actions.stake_state(world, k) in s.looks for k, s in world.module.stakes.items())
+    if changed or item and "{days_left}" in item.description:  # it changes by the day: never embroidered or remembered
+        yield {"t": thing.description}
+        return
+    # A first look gets what the author wrote; the narrator only adds to it on later looks, and is told not to repeat it
+    known_thing = world.state.things.get(thing.id)  # None for the place itself, described on arrival
+    if known_thing and known_thing.origin == "authored" and not world.state.details(thing.id):
+        actions.add_detail(world, cid, thing.id, thing.description)
         yield {"t": thing.description}
         return
     said = ""

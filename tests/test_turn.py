@@ -94,10 +94,13 @@ def test_places_answer_to_common_names(world):
 async def test_close_up_is_focused_remembered_and_fed_back(world):
     cid = actions.join(world, "Ada")
     narr = MockLLM().script("A notch is cut near the pivot.", "The paint is flaking.")
-    look = MockLLM().script(intent(("examine", "pole")), intent(("look", "pole")))
+    look = MockLLM().script(intent(("examine", "pole")), intent(("examine", "pole")), intent(("look", "pole")))
+    written = world.state.things["barrier"].description
+    events = await run(world, cid, look, narr, text="look at pole")
+    assert {"t": written} in events and not narr.calls  # the first look is the author's own words
     await run(world, cid, look, narr, text="look at pole")
     await run(world, cid, look, narr, text="what colour is it?")
-    assert world.state.details("barrier") == ["A notch is cut near the pivot.", "The paint is flaking."]
+    assert world.state.details("barrier") == [written, "A notch is cut near the pivot.", "The paint is flaking."]
     second = narr.calls[1]["messages"][0]["content"]
     assert "A notch is cut near the pivot." in second and "what colour is it?" in second
     assert "toll notice" not in second  # only the thing asked about, not the whole scene

@@ -1,0 +1,29 @@
+# What a town or scenario needs (DRAFT, grows as Hollin Ford does)
+
+For writing new modules by hand now, and for generating them later. Generation itself is not designed yet.
+
+## Checked automatically
+`src/rpg/lint.py`, run over every pack by `tests/test_packs.py`. A generated module would have to pass the same checks.
+- Something in plain view shows what the goal is about (`goal.seen_in`).
+- Every clue can be reached.
+- Each conclusion has at least three separate sources.
+- There is an ending for a player who does nothing, and whatever a change needs can be found somewhere.
+
+## What is at stake (D-028)
+List the few things the story turns on (`[stakes]`), the states each can be in and how a player could change them, then
+write `[[endings]]` as conditions on those states. Do not script solutions.
+
+## Agreed, not checkable yet
+- Old-school adventure: mysteries, legends, lore, funny or perilous set pieces (D-020 to D-025).
+- People keep schedules, loosely rather than fixed (D-026).
+- A mystery leaves one thing unexplained (chosen for Hollin Ford, D-027; not yet agreed as a rule for every town).
+
+## Practice so far (not agreed as rules)
+- Order of writing: the legend everyone tells, the truth behind it, how it is repeating now, a deadline, endings.
+- People central to the mystery get an `account` in prose, with gated `reveal` passages; bit players get short facts.
+- Secrets are gated by evidence already found.
+- Nothing setting-specific goes into the engine.
+
+## Not yet covered
+Timed events (the night cart), how towns connect, how much of a town may be generated, and character
+tiers (see OPEN_QUESTIONS).

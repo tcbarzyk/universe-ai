@@ -75,11 +75,80 @@ class Clue(_Strict):
     supports: str = ""  # the conclusion it points towards
 
 
+class Change(_Strict):
+    """A way a stake can be altered: what a player must do, where, with what, and how hard it is."""
+
+    to: str  # the state it leaves the stake in
+    deed: str  # the act in plain words; a model matches what the player says to one of these
+    at: str  # place
+    needs: str = ""  # something carried must give this (see Item.gives)
+    ability: str
+    skill: str = ""
+    difficulty: str
+    danger: str = "none"
+    done: str  # what the player sees on success
+    failed: str = ""
+    knows: list[str] = []  # any one of these clues is needed to back it up
+    during: str = ""  # a happening: only possible while that is going on
+
+
+class Stake(_Strict):
+    """Something the story turns on. Endings read its state, however the player brought it about."""
+
+    name: str
+    initial: str
+    changes: list[Change]
+    item: str = ""  # an item whose description follows the state...
+    looks: dict[str, str] = {}  # ...state -> description
+    lasts: int = 0  # minutes after which it falls back to its initial state (0 = it stays)
+    others: list[str] = []  # states only an ending leaves it in
+
+
+class Line(_Strict):
+    """Something a person says in a scene. The module says what it is about; a model finds the words."""
+
+    who: str
+    cue: str
+
+
+class Stage(_Strict):
+    text: str  # what the player sees
+    when: dict[str, str] = {}  # stake states it needs; a stage that does not fit is skipped
+    present: list[str] = []  # people brought here, whatever their schedules say
+    lines: list[Line] = []
+
+
+class Happening(_Strict):
+    """Something that takes place at a set time whether or not anyone watches, played a stage per turn to who does."""
+
+    title: str
+    at: str  # place
+    days: list[int]
+    minute: int  # time of day it starts
+    window: int = 60  # how long after that someone arriving still catches it
+    when: dict[str, str] = {}
+    stages: list[Stage]
+    call: str = ""  # what the player hears if they are elsewhere when it starts
+    clue: str = ""  # learned by being there
+    final: bool = False  # the story's ending is decided when it is over
+
+
+class Ending(_Strict):
+    title: str
+    when: dict[str, str] = {}  # stake id -> state; all must hold
+    text: str
+    sets: dict[str, str] = {}  # what it leaves true
+    gone: list[str] = []  # people who leave for good
+    news: str = ""  # what everyone knows from then on
+
+
 class Goal(_Strict):
     title: str
     question: str
     deadline_day: int = Field(gt=0)
     deadline: str  # what happens then, as the player knows it
+    deadline_minute: int = 18 * 60  # time of day on the deadline day when the ending is decided
+    seen_in: list[str] = []  # places or things in plain view that show the player what the goal is about
 
 
 class Person(_Strict):
@@ -112,6 +181,7 @@ class Item(_Strict):
     description: str
     portable: bool = True
     hidden: int | None = None  # unseen until a search roll reaches this number
+    gives: list[str] = []  # what carrying it lets you do, as named by Change.needs
 
 
 class Rules(_Strict):
@@ -170,6 +240,44 @@ class ModuleDef(_Strict):
     items: dict[str, Item] = {}
     clues: dict[str, Clue] = {}
     goal: Goal | None = None
+    stakes: dict[str, Stake] = {}
+    endings: list[Ending] = []  # the first whose conditions hold wins
+    happenings: dict[str, Happening] = {}
+
+    @model_validator(mode="after")
+    def _stakes_make_sense(self) -> "ModuleDef":
+        states = {k: {s.initial, *(c.to for c in s.changes), *s.others} for k, s in self.stakes.items()}
+        for k, s in self.stakes.items():
+            if s.item and s.item not in self.items:
+                raise ValueError(f"stake {k!r} describes unknown item {s.item!r}")
+            for c in s.changes:
+                if c.at not in self.places:
+                    raise ValueError(f"stake {k!r} is changed at unknown place {c.at!r}")
+                if c.ability not in self.rules.abilities or c.difficulty not in self.rules.difficulties:
+                    raise ValueError(f"stake {k!r} uses an unknown ability or difficulty")
+        for k, h in self.happenings.items():
+            people = {p for s in h.stages for p in [*s.present, *(l.who for l in s.lines)]}
+            if h.at not in self.places or people - set(self.people):
+                raise ValueError(f"happening {k!r} has an unknown place or person")
+            if h.clue and h.clue not in self.clues:
+                raise ValueError(f"happening {k!r} teaches unknown clue {h.clue!r}")
+        conditions = [(f"happening {k!r}", h.when) for k, h in self.happenings.items()]
+        conditions += [(f"a stage of {k!r}", s.when) for k, h in self.happenings.items() for s in h.stages]
+        for what, when in conditions:
+            for k, v in when.items():
+                if v not in states.get(k, ()):
+                    raise ValueError(f"{what} waits for {k}={v}, which can never be")
+        for s in self.stakes.values():
+            for c in s.changes:
+                if (c.during and c.during not in self.happenings) or set(c.knows) - set(self.clues):
+                    raise ValueError(f"deed {c.deed!r} names an unknown happening or clue")
+        for e in self.endings:
+            if set(e.gone) - set(self.people):
+                raise ValueError(f"ending {e.title!r} sends away unknown people")
+            for k, v in [*e.when.items(), *e.sets.items()]:
+                if v not in states.get(k, ()):
+                    raise ValueError(f"ending {e.title!r} waits for {k}={v}, which can never be")
+        return self
 
     @model_validator(mode="after")
     def _references_exist(self) -> "ModuleDef":
@@ -194,7 +302,7 @@ class ModuleDef(_Strict):
             if unknown := [o for o in person.refers if o not in self.people]:
                 raise ValueError(f"person {pid!r} refers to unknown people {unknown}")
         for kid, c in self.clues.items():
-            if c.source not in self.people and c.source not in self.items:
+            if c.source not in self.people and c.source not in self.items and c.source not in self.happenings:
                 raise ValueError(f"clue {kid!r} comes from unknown {c.source!r}")
             if c.source in self.people and not c.topics and not self.people[c.source].account:
                 raise ValueError(f"clue {kid!r} comes from a person and needs topics")

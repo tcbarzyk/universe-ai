@@ -187,3 +187,10 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Decision:** The first mystery is built on the town's legend of the Watchman who never lit the beacon. In truth townsfolk shut him in his own cellar, and the pattern is repeating as harvest comes. Almost everything has an ordinary cause, but one thing is never explained: a fresh tally line at the top of the tower. It has a deadline and several endings, and needs no combat, money or general item use. Full story in MYSTERY_BEACON.md.
 - **Why:** Gives the player a reason to act, uses the existing town and watchtower, and keeps legends worth chasing.
 - **Alternatives:** A drowned bell and a flooded passage; a race for an outlaw's hoard; real magic.
+
+## D-028: Endings read the state of the world
+- **Status:** accepted
+- **Date:** 2026-12-22
+- **Decision:** The things a story turns on have states. Players change them by whatever words they like, matched to what the module says can be done; code checks what is needed and rolls. Endings are conditions on those states, decided at the deadline whether or not the player is there. First built: the hidden grain and the beacon.
+- **Why:** Scripted endings chosen from a menu cannot answer a player who does something else.
+- **Alternatives:** Four fixed endings triggered by specific actions.

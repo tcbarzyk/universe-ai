@@ -82,6 +82,14 @@ class WorldState(BaseModel):
     rolls: list[dict] = []  # every dice roll, in order
     regard: dict[str, int] = {}  # "person|character" -> -3 (hostile) .. 3 (devoted); changed only by events
     characters: dict[str, Character] = {}  # one world, many characters
+    stakes: dict[str, list] = {}  # stake id -> [state, minute it was set]
+    ending: int | None = None  # index into the module's endings, once decided
+    running: dict | None = None  # the happening being watched: {"id", "key", "stage"}
+    over: list[str] = []  # keys of happenings that have finished
+    called: list[str] = []  # keys the player has been told of from afar
+    scene_log: list[str] = []  # what has been said and done in the scene now (or last) being played
+    gone: list[str] = []  # people who have left for good
+    news: str = ""  # what everyone knows since the ending
 
     @classmethod
     def initial(cls, module: ModuleDef) -> "WorldState":
@@ -96,6 +104,7 @@ class WorldState(BaseModel):
         for iid, i in module.items.items():
             state.things[iid] = Entity(kind="item", name=i.name, description=i.description, at=i.place,
                                        portable=i.portable, hidden=i.hidden)
+        state.stakes = {k: [v.initial, 0] for k, v in module.stakes.items()}
         _place_people(state, module)
         return state
 
@@ -131,6 +140,12 @@ def _place_people(state: WorldState, module: ModuleDef) -> None:
         block = module.block_at(pid, state.minute)
         if block:
             state.things[pid].at = block.place
+    for pid in state.gone:
+        state.things[pid].at = ""
+    if state.running:  # a scene gathers its people, whatever the clock says
+        happening = module.happenings[state.running["id"]]
+        for pid in happening.stages[state.running["stage"]].present:
+            state.things[pid].at = happening.at
 
 
 def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
@@ -224,6 +239,28 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "detailed":
         state.statements.append(Statement(kind="detail", text=d["text"], holder="world", about=[d["thing"]],
                                           status="true", minute=state.minute))
+    elif event.type == "changed":
+        state.stakes[d["stake"]] = [d["to"], state.minute]
+    elif event.type == "staged":
+        if not state.running:
+            state.scene_log = []
+        state.running = {"id": d["id"], "key": d["key"], "stage": d["stage"]}
+    elif event.type == "finished":
+        state.running = None
+        state.over.append(d["key"])
+    elif event.type == "called":
+        state.called.append(d["key"])
+    elif event.type == "scene":
+        state.scene_log.append(d["text"])
+        if state.running and d.get("turn"):  # the player has had a say at this stage
+            state.running["turns"] = state.running.get("turns", 0) + 1
+    elif event.type == "ended":
+        state.ending = d["ending"]
+        ending = module.endings[d["ending"]]
+        for stake, to in ending.sets.items():
+            state.stakes[stake] = [to, state.minute]
+        state.gone += ending.gone
+        state.news = ending.news
     else:
         raise ValueError(f"unknown event type {event.type!r}")
 

@@ -135,8 +135,9 @@ async def test_looking_at_a_thing_gives_its_clue_and_the_count_follows_the_days(
     actions.move(world, cid, "mill")
     events, _ = await turn(world, cid, step("examine", "mill wheel"), text="look at the mill wheel")
     assert {"notice": "Clue: The black wheel is the Fenn mill's own mark."} in events
+    actions.move(world, cid, "priory")  # away from anything that happens by night
     world.state.things["tallies"].hidden = None
-    world.state.things["tallies"].at = "mill"  # carry the count to where we stand
+    world.state.things["tallies"].at = "priory"  # carry the count to where we stand
     assert "Strokes in it: 7." in actions.examine(world, cid, "scratched tallies").description
     actions.wait(world, cid, 24 * 60)
     events, _ = await turn(world, cid, step("examine", "scratched tallies"), text="look at the tallies")

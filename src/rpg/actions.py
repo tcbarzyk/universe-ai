@@ -127,8 +127,12 @@ def observe(world: World, cid: str) -> Scene:
     m, s = world.module, world.state
     here = s.characters[cid].place
 
+    looks = {v.item: v.looks[stake_state(world, k)] for k, v in m.stakes.items()
+             if v.item and stake_state(world, k) in v.looks}
+
     def things(kind: str, at: str) -> list[Thing]:
-        return [Thing(i, e.name, e.description.replace("{days_left}", str(days_left(world))), tuple(e.aliases))
+        return [Thing(i, e.name, looks.get(i, e.description).replace("{days_left}", str(days_left(world))),
+                      tuple(e.aliases))
                 for i, e in s.things.items()
                 if e.kind == kind and e.at == at]
 
@@ -143,7 +147,7 @@ def observe(world: World, cid: str) -> Scene:
         items=[t for t in things("item", here) if s.things[t.id].hidden is None],
         carried=things("item", CARRIED + cid),
         mystery=mystery(world, cid),
-        busy=[p.id for p in things("person", here) if (b := m.block_at(p.id, s.minute)) and b.state != "free"],
+        busy=[p.id for p in things("person", here) if (b := current_block(world, p.id)) and b.state != "free"],
         offers=[{"person": p.name, "item": s.things[o.item].name, "price": _price(world, o)}
                 for p in things("person", here) for o in open_offers(world, p.id)],
         crowd=m.places[here].crowd,
@@ -371,10 +375,13 @@ def minutes_until(world: World, when: str) -> int | None:
     return (target - world.state.minute) % (24 * 60) or 24 * 60
 
 
-def wait(world: World, cid: str, minutes: int = 60) -> None:
+def wait(world: World, cid: str, minutes: int = 60) -> int:
     if not 1 <= minutes <= MAX_WAIT:
         raise ActionError(f"You can wait between 1 and {MAX_WAIT} minutes.")
+    if (start := _next_start(world, cid)) is not None:
+        minutes = min(minutes, start)
     world.commit(Event(type="waited", character=cid, data={"minutes": minutes}))
+    return minutes
 
 
 def portable(world: World, iid: str) -> bool:
@@ -513,10 +520,141 @@ def regard_label(n: int) -> str:
 
 
 def _at_work(world: World, person: Thing) -> Thing:
-    block = world.module.block_at(person.id, world.state.minute)
+    block = current_block(world, person.id)
     if block is None:
         return person
     return replace(person, description=f"{person.description} Right now: {block.doing}.")
+
+
+def stake_state(world: World, stake: str) -> str:
+    spec, (state, since) = world.module.stakes[stake], world.state.stakes[stake]
+    lapsed = spec.lasts and world.state.minute - since > spec.lasts and not world.state.running  # not mid-scene
+    return spec.initial if lapsed else state
+
+
+def _possible(world: World, cid: str) -> list:
+    here, running = world.state.characters[cid].place, world.state.running
+    return [(k, c) for k, s in world.module.stakes.items() for c in s.changes
+            if c.at == here and c.to != stake_state(world, k)
+            and (not c.during or running and running["id"] == c.during)]
+
+
+def deeds_here(world: World, cid: str) -> list[str]:
+    """What could be done in this place to something the story turns on, whether or not the player has the means."""
+    return [c.deed for _, c in _possible(world, cid)]
+
+
+def change(world: World, cid: str, deed: str) -> tuple[dict | None, str]:
+    """Try one of the deeds. Returns (the roll, what happened). Raises if it cannot be attempted at all."""
+    alive(world, cid)
+    found = [(k, c) for k, c in _possible(world, cid) if norm(c.deed) == norm(deed)]
+    if not found:
+        raise ActionError("You can't do that here.")
+    stake, c = found[0]
+    if c.knows and not set(c.knows) & set(world.state.characters[cid].clues):
+        raise ActionError("You have nothing to back that up with.")
+    if c.needs and not any(c.needs in getattr(world.module.items.get(t.id), "gives", ())
+                           for t in observe(world, cid).carried):
+        raise ActionError(f"You have nothing that gives you {c.needs}.")
+    got = attempt(world, cid, c.deed, c.ability, c.skill, c.difficulty, c.danger)
+    if got["tier"] not in rules.TIERS[2:]:
+        return got, c.failed or "It does not work."
+    world.commit(Event(type="changed", character=cid, data={"stake": stake, "to": c.to}))
+    return got, c.done
+
+
+def current_block(world: World, person: str):
+    """What the schedule has them doing now, unless a scene has taken them away from it."""
+    run = world.state.running
+    if run and person in world.module.happenings[run["id"]].stages[run["stage"]].present:
+        return None
+    return world.module.block_at(person, world.state.minute)
+
+
+def _holds(world: World, when: dict[str, str]) -> bool:
+    return all(stake_state(world, k) == v for k, v in when.items())
+
+
+def due(world: World) -> tuple[str, str] | None:
+    """(id, key) of a happening that is on now and has not been played out."""
+    s = world.state
+    if s.ending is not None:
+        return None
+    day, clock = s.minute // (24 * 60) + 1, s.minute % (24 * 60)
+    for hid, h in world.module.happenings.items():
+        key = f"{hid}@{day}"
+        if day in h.days and h.minute <= clock < h.minute + h.window and key not in s.over and _holds(world, h.when):
+            return hid, key
+    return None
+
+
+def _stage_from(world: World, happening: str, first: int) -> int | None:
+    stages = world.module.happenings[happening].stages
+    return next((i for i in range(first, len(stages)) if _holds(world, stages[i].when)), None)
+
+
+def unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
+    """Move any scene on by one stage. Returns (notices, the stage now playing or None, the happening's id)."""
+    s, m, here = world.state, world.module, world.state.characters[cid].place
+    if run := s.running:
+        h = m.happenings[run["id"]]
+        stage = _stage_from(world, run["id"], run["stage"] + 1) if here == h.at else None
+        if stage is None:
+            world.commit(Event(type="finished", data={"key": run["key"]}))
+            return ([] if here == h.at else ["You leave it behind you."]), None, run["id"]
+        world.commit(Event(type="staged", data={**run, "stage": stage}))
+        return [], stage, run["id"]
+    if not (found := due(world)):
+        return [], None, ""
+    hid, key = found
+    h = m.happenings[hid]
+    if here != h.at:
+        if not h.call or key in s.called:
+            return [], None, hid
+        world.commit(Event(type="called", data={"key": key}))
+        return [h.call], None, hid
+    if (stage := _stage_from(world, hid, 0)) is None:
+        return [], None, hid
+    world.commit(Event(type="staged", data={"id": hid, "key": key, "stage": stage}))
+    notices = []
+    if h.clue and h.clue not in s.characters[cid].clues:
+        notices.append(learn(world, cid, h.clue))
+    return notices, stage, hid
+
+
+def _next_start(world: World, cid: str) -> int | None:
+    """Minutes until the next happening the player would want to be told of, so that waiting does not skip it."""
+    s, here = world.state, world.state.characters[cid].place
+    starts = [(day - 1) * 24 * 60 + h.minute - s.minute for h in world.module.happenings.values()
+              if (h.at == here or h.call) and _holds(world, h.when) for day in h.days]
+    return min((x for x in starts if x > 0), default=None) if s.ending is None else None
+
+
+def end_due(world: World) -> str:
+    """Decide the ending, once, when the deadline has passed. Returns its text the one time, else empty."""
+    m, s = world.module, world.state
+    if s.ending is not None or not m.goal or not m.endings:
+        return ""
+    finale = any(m.happenings[k.split("@")[0]].final for k in s.over)
+    if not finale and s.minute < (m.goal.deadline_day - 1) * 24 * 60 + m.goal.deadline_minute:
+        return ""
+    due_now = due(world)
+    if s.running or due_now and m.happenings[due_now[0]].final:
+        return ""  # the last scene decides it
+    return _decide(world)
+
+
+def _decide(world: World) -> str:
+    m = world.module
+    for i, e in enumerate(m.endings):
+        if all(stake_state(world, k) == v for k, v in e.when.items()):
+            world.commit(Event(type="ended", data={"ending": i}))
+            return f"{e.title}. {e.text}"
+    return ""
+
+
+def _source_name(world: World, source: str) -> str:
+    return world.state.things[source].name if source in world.state.things else world.module.happenings[source].title
 
 
 def days_left(world: World) -> int:
@@ -530,8 +668,14 @@ def mystery(world: World, cid: str) -> dict | None:
         return None
     s, clues = world.state, world.module.clues
     found = [clues[k] for k in s.characters[cid].clues]
-    return {"title": goal.title, "question": goal.question, "deadline": goal.deadline, "days_left": days_left(world),
-            "clues": [{"text": c.text, "truth": c.truth, "from": s.things[c.source].name} for c in reversed(found)]}
+    if s.ending is not None:
+        return {"title": goal.title, "question": f"It is over: {world.module.endings[s.ending].title}.",
+                "deadline": goal.deadline, "days_left": 0,
+                "clues": [{"text": c.text, "truth": c.truth, "from": _source_name(world, c.source)} for c in reversed(found)]}
+    return {"title": goal.title, "question": goal.question, "days_left": days_left(world),
+            "deadline": goal.deadline + ("" if days_left(world) else
+                                         f", today at {goal.deadline_minute // 60:02d}:{goal.deadline_minute % 60:02d}"),
+            "clues": [{"text": c.text, "truth": c.truth, "from": _source_name(world, c.source)} for c in reversed(found)]}
 
 
 def _open(world: World, cid: str, source: str) -> list[str]:
@@ -542,10 +686,17 @@ def _open(world: World, cid: str, source: str) -> list[str]:
             and (not c.needs_any or any(n in known for n in c.needs_any))]
 
 
+def record(world: World, text: str, turn: bool = False) -> None:
+    """Something said or done in front of everyone at a scene."""
+    world.commit(Event(type="scene", data={"text": " ".join(text.split()), "turn": turn}))
+
+
 def clues_on_offer(world: World, cid: str, person: str) -> list[str]:
     """Clues this person would give this player right now, if asked about them. The gates are all here."""
-    block = world.module.block_at(person, world.state.minute)
-    state = block.state if block else "free"
+    if world.state.ending is not None:  # what was worth finding out before is settled now
+        return []
+    now_ = current_block(world, person)
+    state = now_.state if now_ else "free"
     if state == "asleep":
         return []
     return [k for k in _open(world, cid, person)
@@ -612,19 +763,19 @@ def speak(world: World, cid: str, person: str, said: str, reply: str) -> str:
     if world.state.things[person].at != world.state.characters[cid].place:
         raise ActionError("They aren't here.")
     now = world.state.minute
-    block = world.module.block_at(person, now)
+    block_ = current_block(world, person)
     cost = False
-    if block and block.state != "free":
-        began = now - (now % (24 * 60) - block.start) % (24 * 60)
+    if block_ and block_.state != "free":
+        began = now - (now % (24 * 60) - block_.start) % (24 * 60)
         before = [s for s in world.state.held(person, "memory") if s.source == cid and s.said and s.minute >= began]
-        cost = len(before) == (0 if block.state == "asleep" else PATIENCE)  # once per stretch
+        cost = len(before) == (0 if block_.state == "asleep" else PATIENCE)  # once per stretch
     world.commit(Event(type="spoke", character=cid,
                        data={"person": person, "said": said, "reply": reply, "minutes": 2}))
     if not cost:
         return ""
     world.commit(Event(type="regarded", character=cid, data={"person": person, "delta": -1}))
     name = world.state.things[person].name
-    return f"{name} did not thank you for waking them." if block.state == "asleep" else \
+    return f"{name} did not thank you for waking them." if block_.state == "asleep" else \
         f"{name} is losing patience: they have work to do."
 
 
