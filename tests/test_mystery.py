@@ -7,12 +7,21 @@ from pathlib import Path
 import pytest
 
 from orchestrator.llm import MockLLM
+from rpg import sway
 from rpg import actions
 from rpg.module import ModuleDef, load_module
 from rpg.save import World
 from rpg.turn import play_turn
 
 PACK = Path(__file__).resolve().parents[1] / "packs" / "hollin_ford"
+
+
+@pytest.fixture(autouse=True)
+def no_persuasion(monkeypatch):
+    """These tests script the model's replies in order; reading for persuasion has its own tests."""
+    async def nothing(*args):
+        return None
+    monkeypatch.setattr(sway, "read", nothing)
 
 
 @pytest.fixture

@@ -244,6 +244,7 @@ hazard = { text = "foul air hangs in the sealed cellar", ability = "Grit", diffi
 # `private` is never shown to the player; later the Director and NPC voices use it.
 
 [people.margery]
+feels = { rooke = -1, aldous = 1 }
 refers = { hawise = "old stories about the watchtower", benet = "old rolls and records", rooke = "the soldiers" }
 schedule = [
   { at = "06:00", place = "hall", doing = "going through the toll ledgers", state = "busy" },
@@ -265,6 +266,7 @@ want = "Order until harvest."
 private = "The toll money is short."
 
 [people.aldous]
+feels = { rooke = -1, margery = 1, benet = -1 }
 refers = { isa = "old tales" }
 schedule = [
   { at = "00:00", place = "mill", doing = "asleep in the mill loft", state = "asleep" },
@@ -287,6 +289,7 @@ want = "To keep the lord's favour."
 private = "He has been hoarding grain."
 
 [people.benet]
+feels = { aldous = -1 }
 account = """
 You came nine years ago from the mother house at Stowe. You have read this priory's old records more than anyone living.
 - Every harvest the town burns a straw Watchman, after one said never to have lit the beacon. Isa Tanner knows the town's telling; you have never cared for it.
@@ -314,6 +317,7 @@ want = "The mill land back."
 private = "One of his charters is forged."
 
 [people.rooke]
+feels = { margery = -1 }
 refers = { isa = "local stories", osric = "blades and tools" }
 schedule = [
   { at = "06:00", place = "camp", doing = "mending kit and watching the road", state = "free" },
@@ -335,6 +339,7 @@ want = "Back pay for the company."
 private = "He can't hold them much longer."
 
 [people.isa]
+feels = { rafe = 2 }
 account = """
 You were born at the Kettle, and you hear everything said in it.
 - Every harvest the town burns a straw Watchman in the square. The real one was Wilkin Ashe, ninety harvests back, though the little ones don't know his name. He had the watchtower, one man and one beacon, and all he had to do was light it. Raiders came up the river at night. No fire. By morning the far bank was ash and the folk on this side woke safe in their beds, asking where their Watchman had been. He was never found. So every harvest they make him out of straw and burn him on the beacon he wouldn't light. That is the town's telling, and you have it from your mother.
@@ -406,6 +411,7 @@ private = "He is going deaf in one ear and hides it."
 offers = [{ item = "knife", wants = "work", minutes = 480 }, { item = "hatchet", wants = "work", minutes = 720 }]
 
 [people.hawise]
+feels = { benet = -1 }
 account = """
 You were the town's midwife until the prior's infirmary took the work, and you still quarrel with Benet over whose cures are better.
 - Every harvest the town burns a straw Watchman. The real one was Wilkin Ashe, ninety harvests back. The town says he saw raiders coming and never lit the beacon on the watchtower.
@@ -795,8 +801,8 @@ reveal = "There is a line in the margin of that roll that you have pretended not
 name = "the hidden grain"
 initial = "stored"
 item = "grainsacks"
-others = ["taken"]
-looks = { destroyed = "Black heaps of ash and burst sacking fill the cellar, and the reek of burnt corn is thick.", taken = "The cellar floor is bare but for spilled kernels and the drag marks of many sacks." }
+others = ["taken", "moved"]
+looks = { destroyed = "Black heaps of ash and burst sacking fill the cellar, and the reek of burnt corn is thick.", taken = "The cellar floor is bare but for spilled kernels and the drag marks of many sacks.", moved = "The cellar has been emptied in a hurry. Fresh cart ruts lead away from the hatch." }
 
 [[stakes.grain.changes]]
 to = "destroyed"
@@ -809,6 +815,7 @@ difficulty = "routine"
 danger = "high"
 done = "The sacking catches, then the corn beneath it. Within minutes the cellar is a furnace and you are on the steps with smoke in your throat. There will be nothing here for anyone."
 failed = "The flame licks at the damp sacking, smokes, and dies."
+news = "Someone set fire to grain hidden under the old watchtower, and it burned."
 
 [stakes.beacon]
 name = "the beacon"
@@ -827,6 +834,7 @@ skill = "Survival"
 difficulty = "easy"
 done = "The old brushwood takes all at once, and then the pitch. For the first time in ninety harvests the beacon of Hollin Ford is burning. Far below, small figures are coming out of doors to stare up at you."
 failed = "The wind takes your flame before the brushwood will."
+news = "The beacon on the old watchtower was seen burning."
 
 [[endings]]
 title = "Ashes on harvest night"
@@ -857,6 +865,20 @@ gone = ["rooke"]
 sets = { grain = "taken", company = "paid" }
 news = "On harvest night it was said aloud in the square that a reeve, a miller and a prior shut the old Watchman under his tower. The straw man was not burned. Aldous Fenn opened his hidden grain, the soldiers were paid from it and marched away, and the town kept the rest."
 text = "No straw man burns this harvest. The names have been said out loud under a lit beacon, and the families that bear them cannot unhear it. Aldous Fenn opens the hoard because there is no one left who will help him hold it shut. Rooke is paid from it, and the town keeps the rest."
+
+[[endings]]
+title = "Paid and gone"
+when = { company = "paid" }
+gone = ["rooke"]
+news = "The soldiers were paid out of the miller's hidden grain and marched away before harvest night."
+text = "There is no company to come for anything: Rooke had his pay out of the hoard and marched. The town burns its straw Watchman as it always has, hungrier than it might have been, and calls him a coward."
+
+[[endings]]
+title = "An empty cellar"
+when = { grain = "moved" }
+gone = ["rooke"]
+news = "On harvest night the soldiers found the cellar under the tower empty, wrecked what they could, and marched away."
+text = "Rooke's men go to the tower for the grain and find fresh ruts and nothing else. They take it out on the town before they march. Aldous Fenn's loft is as bare as he always said, and his barn, somewhere, is not."
 
 [[endings]]
 title = "The beacon burns"
@@ -985,3 +1007,36 @@ text = "Rooke's men come back up the street bent under sacks. The pikes go up on
 when = { company = "paid" }
 present = ["isa", "benet", "aldous", "rooke"]
 lines = [{ who = "rooke", cue = "Your company is paid. Say your last word to the town before you march." }, { who = "aldous", cue = "You watch your own sacks carried past you." }]
+
+[matters]
+hoard = "There is grain hidden under the old watchtower, or the miller is hoarding grain."
+
+[moves.rooke_takes]
+who = "rooke"
+matter = "hoard"
+at = "tower_cellar"
+delay = 360
+when = { grain = "stored" }
+sets = { grain = "taken", company = "paid" }
+seen = "Boots on the ladder. Sergeant Rooke drops into the cellar with two of his men, looks about him once, and they begin carrying the sacks up."
+news = "Sergeant Rooke took his men to the old watchtower, found grain hidden under it, and has paid his company out of it."
+
+[moves.margery_seizes]
+who = "margery"
+matter = "hoard"
+at = "tower_cellar"
+delay = 1440
+when = { grain = "stored" }
+sets = { grain = "taken", company = "paid" }
+seen = "Margery Cole comes down the ladder with a ledger under her arm, counts the sacks twice, and sends for carts."
+news = "The reeve seized grain found under the old watchtower and settled the soldiers' pay out of it."
+
+[moves.aldous_hides]
+who = "aldous"
+matter = "hoard"
+at = "tower_cellar"
+delay = 600
+when = { grain = "stored" }
+sets = { grain = "moved" }
+seen = "Aldous Fenn scrambles down into the cellar, sweating, and starts hauling sacks up to a waiting cart as fast as he can lift them."
+news = "A loaded cart was seen leaving the old watchtower in a great hurry, and the cellar under it is empty."

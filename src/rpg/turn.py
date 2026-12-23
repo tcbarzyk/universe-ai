@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, check, npc
+from . import actions, check, npc, sway
 from .save import World
 
 MAX_STEPS = 4
@@ -108,7 +108,8 @@ listed ways on is a move, never an attempt.
 - examine: look closely at, or ask about, one person, thing or feature (target = it)
 - look: look around in general (target = "")
 - wait: let time pass (target = "", minutes = how long). If the player names a time to wait for, do NOT work out \
-minutes: put it in until, as 24-hour "HH:MM" or the word they used (noon, dusk, midnight). To wait until a person is free or awake ("I'll wait \
+minutes: put it in until, as 24-hour "HH:MM", the word they used (noon, dusk, midnight), a named occasion in their own \
+words, or a number of days ("3 days"). To wait until a person is free or awake ("I'll wait \
 until you're done"), target = that person's name. ASKING someone whether or when you can talk later ("can I see you \
 after?") is talk, not wait: they must be able to answer.
 - talk: say or ask something to a person (target = who). Quoted speech and questions put to a person are talk. \
@@ -444,7 +445,6 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         yield {"notice": f"{world.state.characters[cid].name} is dead. Begin again with a new character."}
         return
     heard_before = {c.id for c in world.state.held(cid, "claim")}
-    actions.catch_up(world)  # whatever fell due while time passed is worked out now, once
     if direct is not None:
         steps = [direct] if direct.get("action") in VERBS else []
     else:
@@ -573,12 +573,47 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
             actions.record(world, f"What came of it, as {name} sees it: {told}")
     for pid in await npc.who_answers(world, cid, f'"{text}"', judge):
         offered = actions.clues_on_offer(world, cid, pid) if npc.has_account(world, pid) else []
-        before = len(world.state.scene_log)
-        async for event in aloud(world, cid, pid, f"Answer {name}.", speaker, teller):
+        before, show = len(world.state.scene_log), ""
+        if tried := await sway.read(world, cid, pid, text, judge):
+            notices, show = sway.sway(world, cid, pid, tried)
+            for note in notices:
+                yield {"notice": note}
+            before = len(world.state.scene_log)
+        cue = f"Answer {name}." + (f" This is settled, so show it: {show}" if show else "")
+        async for event in aloud(world, cid, pid, cue, speaker, teller):
             yield event
         if len(world.state.scene_log) > before:
             for k in await npc.conveyed(world, offered, world.state.scene_log[-1], judge):
                 yield {"notice": actions.learn(world, cid, k)}
+
+
+async def deeds_of_others(world: World, cid: str, speaker: LLMClient,
+                          teller: LLMClient | None) -> AsyncIterator[dict]:
+    """People carry out what they decided on. Seen and heard only by someone who is there."""
+    here = world.state.characters[cid].place
+    for key, happened in sway.moves_due(world):
+        if happened:
+            move = world.module.moves[key]
+            yield {"t": "\n\n" + move.seen} if move.at == here else {"notice": f"Word reaches you: {move.news}"}
+    for done in sway.act_due(world):
+        if done["at"] != here or done["act"] == "shun":
+            continue
+        actor, other = (world.state.things[done[k]].name for k in ("person", "target"))
+        yield {"t": f"\n\n{actor} comes looking for {other}."}
+        about = done["text"] or "what has been on your mind"
+        for pid, cue in ((done["person"], f"You have come to {other} about this: {about} Say it to their face."),
+                         (done["target"], f"{actor} has just come to you about this: {about} Answer them.")):
+            voice = teller if teller and npc.has_account(world, pid) else speaker
+            yield {"speaker": world.state.things[pid].name}
+            said = ""
+            try:
+                async for chunk in npc.line(world, cid, pid, f"{actor} has come to {other}.", cue, voice):
+                    said += chunk
+                    yield {"say": chunk}
+            except Exception as e:
+                yield {"notice": f"({type(e).__name__})"}
+            if said.strip():
+                actions.record(world, f'{world.state.things[pid].name} said: "{said.strip()}"')
 
 
 async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
@@ -603,6 +638,8 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     if len(world.history()) > happened and (not lingering or spent):  # otherwise waiting or leaving moves a scene on
         async for event in scene_turn(world, cid, kwargs["speaker"], kwargs.get("teller")):
             yield event
+    async for event in deeds_of_others(world, cid, kwargs["speaker"], kwargs.get("teller")):
+        yield event
     if ending := actions.end_due(world):
         yield {"t": "\n\n" + ending}
 

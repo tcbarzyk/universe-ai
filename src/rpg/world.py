@@ -89,7 +89,12 @@ class WorldState(BaseModel):
     called: list[str] = []  # keys the player has been told of from afar
     scene_log: list[str] = []  # what has been said and done in the scene now (or last) being played
     gone: list[str] = []  # people who have left for good
-    news: str = ""  # what everyone knows since the ending
+    news: str = ""  # what everyone knows has happened
+    pending: dict[str, int] = {}  # move id -> the minute it will be made
+    made: list[str] = []  # moves already made
+    beliefs: dict[str, list] = {}  # person -> [{"text", "held", "about", "from"}]: what has been put to them
+    intents: list[dict] = []  # what people have decided to do and have not yet done
+    errands: dict[str, list] = {}  # person -> [place, until]: where acting on it has taken them
 
     @classmethod
     def initial(cls, module: ModuleDef) -> "WorldState":
@@ -105,6 +110,7 @@ class WorldState(BaseModel):
             state.things[iid] = Entity(kind="item", name=i.name, description=i.description, at=i.place,
                                        portable=i.portable, hidden=i.hidden)
         state.stakes = {k: [v.initial, 0] for k, v in module.stakes.items()}
+        state.regard = {f"{pid}|{other}": n for pid, p in module.people.items() for other, n in p.feels.items()}
         _place_people(state, module)
         return state
 
@@ -140,6 +146,11 @@ def _place_people(state: WorldState, module: ModuleDef) -> None:
         block = module.block_at(pid, state.minute)
         if block:
             state.things[pid].at = block.place
+    for pid, (place, until) in state.errands.items():
+        if state.minute < until:
+            state.things[pid].at = place
+        elif not module.people[pid].schedule:
+            state.things[pid].at = module.people[pid].place
     for pid in state.gone:
         state.things[pid].at = ""
     if state.running:  # a scene gathers its people, whatever the clock says
@@ -241,6 +252,19 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
                                           status="true", minute=state.minute))
     elif event.type == "changed":
         state.stakes[d["stake"]] = [d["to"], state.minute]
+        if d.get("news"):
+            state.news = f"{state.news} {d['news']}".strip()
+    elif event.type == "resolves":
+        state.pending[d["move"]] = d["due"]
+    elif event.type == "resolved":
+        move = module.moves[d["move"]]
+        state.pending.pop(d["move"], None)
+        state.made.append(d["move"])
+        if d["done"]:  # not if events overtook them
+            for stake, to in move.sets.items():
+                state.stakes[stake] = [to, state.minute]
+            state.errands[move.who] = [move.at, d["until"]]
+            state.news = f"{state.news} {move.news}".strip()
     elif event.type == "staged":
         if not state.running:
             state.scene_log = []
@@ -254,13 +278,28 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.scene_log.append(d["text"])
         if state.running and d.get("turn"):  # the player has had a say at this stage
             state.running["turns"] = state.running.get("turns", 0) + 1
+    elif event.type == "believed":
+        held = state.beliefs.setdefault(d["person"], [])
+        held[:] = [b for b in held if b["text"] != d["text"]]
+        held.append({k: d.get(k, 0) for k in ("text", "held", "about", "from", "backing", "matter")})
+    elif event.type == "felt":  # how someone feels about a character or another person
+        key = f"{d['person']}|{d['toward']}"
+        state.regard[key] = max(-3, min(3, state.regard.get(key, 0) + d["delta"]))
+    elif event.type == "unintended":
+        state.intents = [i for i in state.intents if i["person"] != d["person"]]
+    elif event.type == "intends":
+        state.intents = [i for i in state.intents if i["person"] != d["person"]] + [d]
+    elif event.type == "acted":
+        state.intents = [i for i in state.intents if i["person"] != d["person"]]
+        if d["act"] != "shun" and d["at"]:
+            state.errands[d["person"]] = [d["at"], d["until"]]
     elif event.type == "ended":
         state.ending = d["ending"]
         ending = module.endings[d["ending"]]
         for stake, to in ending.sets.items():
             state.stakes[stake] = [to, state.minute]
         state.gone += ending.gone
-        state.news = ending.news
+        state.news = f"{state.news} {ending.news}".strip()
     else:
         raise ValueError(f"unknown event type {event.type!r}")
 

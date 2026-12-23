@@ -194,3 +194,10 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Decision:** The things a story turns on have states. Players change them by whatever words they like, matched to what the module says can be done; code checks what is needed and rolls. Endings are conditions on those states, decided at the deadline whether or not the player is there. First built: the hidden grain and the beacon.
 - **Why:** Scripted endings chosen from a menu cannot answer a player who does something else.
 - **Alternatives:** Four fixed endings triggered by specific actions.
+
+## D-029: Persuasion changes what people believe, feel and mean to do
+- **Status:** accepted
+- **Date:** 2026-12-23
+- **Decision:** Anything the player says may be an attempt to change a person. A model only reads it; code weighs it (roll, what the listener knows, what suits them, who they like) and records the result, and the reply must match. People then act on it: confront, tell, or have nothing more to do with someone.
+- **Why:** The player should be able to convince people and set them against each other without a scripted instance for each lie.
+- **Alternatives:** Judging only listed claims; letting the model decide whether someone is convinced.

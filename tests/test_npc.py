@@ -6,12 +6,21 @@ from pathlib import Path
 import pytest
 
 from orchestrator.llm import MockLLM
+from rpg import sway
 from rpg import actions, npc
 from rpg.module import load_module
 from rpg.save import World
 from rpg.turn import play_turn
 
 PACK = Path(__file__).resolve().parents[1] / "packs" / "hollin_ford"
+
+
+@pytest.fixture(autouse=True)
+def no_persuasion(monkeypatch):
+    """These tests script the model's replies in order; reading for persuasion has its own tests."""
+    async def nothing(*args):
+        return None
+    monkeypatch.setattr(sway, "read", nothing)
 
 
 def intent(*steps) -> str:
@@ -22,7 +31,7 @@ def quiet_module():
     """The pack without its mystery: these tests are about talk and claims, and clues would add model calls."""
     m = load_module(PACK)
     people = {k: p.model_copy(update={"account": ""}) for k, p in m.people.items()}
-    return m.model_copy(update={"clues": {}, "stakes": {}, "happenings": {}, "endings": [], "people": people, "setting": m.setting.model_copy(update={"rumours": True})})
+    return m.model_copy(update={"clues": {}, "stakes": {}, "moves": {}, "happenings": {}, "endings": [], "people": people, "setting": m.setting.model_copy(update={"rumours": True})})
 
 
 @pytest.fixture
@@ -233,61 +242,6 @@ async def test_bad_extraction_never_breaks_the_conversation(world):
     events = [e async for e in play_turn(world, cid, interpreter=interp, narrator=MockLLM(),
                                          speaker=MockLLM().script("Fine day."), text="hi")]
     assert {"speaker": "Isa Tanner"} in events and actions.journal(world, cid) == []
-
-
-async def tell(world, cid, who, said, told):
-    reply = json.dumps({"claims": [], "told": told})
-    interp = MockLLM().script(intent(("talk", who)), reply)
-    voice = MockLLM().script("I'll think on that.")
-    [e async for e in play_turn(world, cid, interpreter=interp, narrator=MockLLM(), speaker=voice, text=said)]
-
-
-async def test_what_you_tell_someone_can_spread_once_it_falls_due(world):
-    cid = at_inn(world)
-    await tell(world, cid, "Isa", "I saw lantern light at the mill", ["Ada saw lantern light at the mill."])
-    end = world.state.loose_ends[0]
-    assert not end.resolved and end.due > world.state.minute
-    assert actions.catch_up(world) == []  # nothing is worked out before it is due
-    actions.wait(world, cid, 1000)
-    outcome = actions.catch_up(world)
-    assert [o[0] for o in outcome] == ["isa"] and world.state.loose_ends[0].resolved
-    assert actions.catch_up(world) == []  # only once
-    to = outcome[0][1]
-    if to:
-        assert any("Ada said: Ada saw lantern light" in b.text for b in world.state.held(to, "belief"))
-
-
-async def test_the_same_history_gives_the_same_outcome(tmp_path):
-    outcomes = []
-    for n in range(2):
-        w = World.create(tmp_path / f"{n}.world", quiet_module())
-        cid = at_inn(w)
-        await tell(w, cid, "Isa", "I saw lantern light", ["Ada saw lantern light at the mill."])
-        actions.wait(w, cid, 1000)
-        outcomes.append((w.state.loose_ends[0].due, actions.catch_up(w)))
-        w.close()
-    assert outcomes[0] == outcomes[1]
-    w = World.load(tmp_path / "0.world")  # and replaying the saved events rebuilds the same state
-    assert w.state.loose_ends[0].resolved
-    w.close()
-
-
-async def test_gossip_reaches_people_who_are_tied_and_can_be_overheard_in_talk(world):
-    cid = at_inn(world)
-    world.state.loose_ends.append(__import__("rpg.world", fromlist=["LooseEnd"]).LooseEnd(
-        id="le1", person="isa", text="Ada saw lantern light.", source=cid, due=0))
-    found = set()
-    for n in range(40):  # many different loose ends: with 60% pass-on, some must reach Wat or Piers
-        world.state.loose_ends[0].id, world.state.loose_ends[0].resolved = f"x{n}", False
-        found |= {to for _, to in actions.catch_up(world) if to}
-    assert found <= {"wat", "piers", "rafe"} and found  # only people Isa is tied to
-
-
-async def test_open_loose_ends_are_capped(world):
-    cid = at_inn(world)
-    for n in range(20):
-        actions.disclose(world, cid, "isa", f"Ada saw something odd number {n} at the mill.")
-    assert len([e for e in world.state.loose_ends if not e.resolved]) == actions.MAX_OPEN_ENDS
 
 
 def verdict(claim_id, v="true", evidence="You see sacks stacked high behind the scale.") -> str:

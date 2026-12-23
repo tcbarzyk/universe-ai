@@ -88,6 +88,7 @@ class Change(_Strict):
     danger: str = "none"
     done: str  # what the player sees on success
     failed: str = ""
+    news: str = ""  # what everyone knows once it is done
     knows: list[str] = []  # any one of these clues is needed to back it up
     during: str = ""  # a happening: only possible while that is going on
 
@@ -133,6 +134,19 @@ class Happening(_Strict):
     final: bool = False  # the story's ending is decided when it is over
 
 
+class Move(_Strict):
+    """What someone does of their own accord once they are convinced of a matter, or are accused of it."""
+
+    who: str
+    matter: str
+    at: str  # where they go to do it
+    delay: int = Field(gt=0)  # minutes before they act
+    when: dict[str, str] = {}  # only if this is still so by then
+    sets: dict[str, str]
+    seen: str  # what a player who is there sees
+    news: str  # what everyone knows afterwards
+
+
 class Ending(_Strict):
     title: str
     when: dict[str, str] = {}  # stake id -> state; all must hold
@@ -166,6 +180,7 @@ class Person(_Strict):
     # A person with an account talks freely from it (on the "teller" model) instead of being fed one line at a time.
     account: str = ""  # everything they will say to anyone, in prose, addressed to them ("You ...")
     offers: list[Offer] = []
+    feels: dict[str, int] = {}  # other person -> -3 .. 3, how they start out feeling about them
     refers: dict[str, str] = {}  # person id -> what they would send you to that person for
 
     @field_validator("refers", mode="before")
@@ -243,6 +258,8 @@ class ModuleDef(_Strict):
     stakes: dict[str, Stake] = {}
     endings: list[Ending] = []  # the first whose conditions hold wins
     happenings: dict[str, Happening] = {}
+    matters: dict[str, str] = {}  # id -> a fact that would move people, in plain words
+    moves: dict[str, Move] = {}
 
     @model_validator(mode="after")
     def _stakes_make_sense(self) -> "ModuleDef":
@@ -261,7 +278,14 @@ class ModuleDef(_Strict):
                 raise ValueError(f"happening {k!r} has an unknown place or person")
             if h.clue and h.clue not in self.clues:
                 raise ValueError(f"happening {k!r} teaches unknown clue {h.clue!r}")
-        conditions = [(f"happening {k!r}", h.when) for k, h in self.happenings.items()]
+        for k, mv in self.moves.items():
+            if mv.who not in self.people or mv.at not in self.places or mv.matter not in self.matters:
+                raise ValueError(f"move {k!r} names an unknown person, place or matter")
+            for stake, v in mv.sets.items():
+                if v not in states.get(stake, ()):
+                    raise ValueError(f"move {k!r} sets {stake}={v}, which is not a state of it")
+        conditions = [(f"move {k!r}", mv.when) for k, mv in self.moves.items()]
+        conditions += [(f"happening {k!r}", h.when) for k, h in self.happenings.items()]
         conditions += [(f"a stage of {k!r}", s.when) for k, h in self.happenings.items() for s in h.stages]
         for what, when in conditions:
             for k, v in when.items():
@@ -299,6 +323,8 @@ class ModuleDef(_Strict):
             for b in person.schedule:
                 need(b.place, f"the schedule of {pid!r}")
         for pid, person in self.people.items():
+            if unknown := [o for o in person.feels if o not in self.people]:
+                raise ValueError(f"person {pid!r} has feelings about unknown people {unknown}")
             if unknown := [o for o in person.refers if o not in self.people]:
                 raise ValueError(f"person {pid!r} refers to unknown people {unknown}")
         for kid, c in self.clues.items():

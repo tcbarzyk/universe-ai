@@ -77,9 +77,9 @@ def parse_json_text(text: str) -> Any:
     try:
         return json.loads(t)
     except json.JSONDecodeError:
-        start, end = t.find("{"), t.rfind("}")
-        if start != -1 and end > start:
-            return json.loads(t[start : end + 1])
+        start = t.find("{")
+        if start != -1:  # the first whole object; small models sometimes add prose or a second one after it
+            return json.JSONDecoder().raw_decode(t[start:])[0]
         raise
 
 

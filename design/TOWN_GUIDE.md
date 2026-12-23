@@ -13,6 +13,11 @@ For writing new modules by hand now, and for generating them later. Generation i
 List the few things the story turns on (`[stakes]`), the states each can be in and how a player could change them, then
 write `[[endings]]` as conditions on those states. Do not script solutions.
 
+## People who act (D-029)
+`[matters]`: the few facts that would move someone. `[moves]`: who does what about one once convinced or accused, after
+how long, and what it changes. Without these, persuading someone never reaches an ending. `feels` sets who starts out
+liking whom.
+
 ## Agreed, not checkable yet
 - Old-school adventure: mysteries, legends, lore, funny or perilous set pieces (D-020 to D-025).
 - People keep schedules, loosely rather than fixed (D-026).

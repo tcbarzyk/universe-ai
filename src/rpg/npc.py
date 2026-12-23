@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions
+from . import actions, sway
 from .save import World
 
 TURNS = 2  # recent exchanges fed back as dialogue turns. More makes the model imitate and copy its own replies (6: half copied one, tested)
@@ -273,9 +273,13 @@ NOT_A_HELPER = ("\n\nYou are a person with your own day to get on with, not a he
 
 def persona(world: World, cid: str, pid: str) -> str:
     """Everything a person is told before they speak."""
+    if thoughts := sway.mind(world, pid):
+        news_so_far = f"\n\nWhat has been put to you lately, and where you stand. Speak and behave accordingly:\n{thoughts}"
+    else:
+        news_so_far = ""
     news = world.state.news  # last, and overriding: small models otherwise go on as if it had not happened
-    return _persona(world, cid, pid) + NOT_A_HELPER + (f"\n\nWhat has happened since, which everyone here knows. It is over, and it "
-                                        f"overrides anything above that says otherwise: {news}" if news else "")
+    return _persona(world, cid, pid) + news_so_far + NOT_A_HELPER + (f"\n\nWhat has happened lately, which everyone here knows. It overrides "
+                                        f"anything above that says otherwise: {news}" if news else "")
 
 
 def _persona(world: World, cid: str, pid: str) -> str:
@@ -349,6 +353,12 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
         turns += [{"role": "user", "content": ex.said}, {"role": "assistant", "content": ex.reply}]
     turns.append({"role": "user", "content": said})
     reply = ""
+    tried = await sway.read(world, cid, pid, said, judge) if judge is not None else None
+    show = ""
+    if tried:
+        notices, show = sway.sway(world, cid, pid, tried)
+        for note in notices:
+            yield {"notice": note}
     offered = actions.clues_on_offer(world, cid, pid) if teller else []
     clue = None if teller else await asked_about(world, cid, pid, said, judge)
     system = persona(world, cid, pid)
@@ -357,6 +367,9 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
         turns[-1] = {"role": "user", "content": f"{said}\n\n[Note to you, not spoken aloud: answer them, and your answer MUST "
                      "include the following, in your own words and manner, adding nothing to it. You do know it, whatever "
                      f"else you have been told: {c.say or c.text}]"}
+    if show:  # the outcome is settled: the reply has to match it
+        turns[-1] = {"role": "user", "content": f"{turns[-1]['content']}\n\n[Note to you, not spoken aloud. This is "
+                     f"settled, so make your reply show it in your own words and manner: {show}]"}
     try:
         yield {"speaker": person.name}
         async for chunk in model.stream(turns, system=system, max_tokens=600 if teller else 250):
@@ -374,18 +387,15 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
         if judge is not None:
             for k in await conveyed(world, offered, reply, judge):
                 yield {"notice": actions.learn(world, cid, k)}
-            claims, told = await extract_claims(world, pid, said, reply, judge)
+            claims = await extract_claims(world, pid, said, reply, judge)
             keep = world.module.setting.rumours and not clue  # a clue is already noted, in exact words
             for text in (claims if keep else []):
                 actions.claim(world, cid, pid, text)
-            for text in told:
-                actions.disclose(world, cid, pid, text)
 
 
 CLAIMS_SCHEMA = {"type": "object",
-                 "properties": {"claims": {"type": "array", "items": {"type": "string"}},
-                                "told": {"type": "array", "items": {"type": "string"}}},
-                 "required": ["claims", "told"]}
+                 "properties": {"claims": {"type": "array", "items": {"type": "string"}}},
+                 "required": ["claims"]}
 
 CLAIMS = """Below is what a person said in reply to someone. List up to {n} specific pieces of information the speaker \
 stated or implied that the listener could investigate or act on: facts, rumours, accusations, named places or people, \
@@ -395,27 +405,21 @@ is already common knowledge here: {common}
 Combine points about the same thing into ONE sentence. Write each as one short third-person sentence beginning \
 with the speaker's name, such as "{name} says ...". If nothing qualifies, return an empty list.
 
-Also list, under "told", up to {n} specific pieces of new information that the LISTENER gave the speaker in what they \
-said (something they saw, did, know or accuse someone of). Write each as one short sentence about the listener, \
-for example "saw a stranger leave late last night". Not questions, greetings, opinions, their name, being new, or looking for work. Empty if none.
-
 {name} was asked: {said}
 {name} replied: {reply}"""
 
 
-async def extract_claims(world: World, pid: str, said: str, reply: str,
-                         judge: LLMClient) -> tuple[list[str], list[str]]:
-    """(what the player was just told, what the player just told them). Quietly empty on any failure."""
+async def extract_claims(world: World, pid: str, said: str, reply: str, judge: LLMClient) -> list[str]:
+    """What the player was just told. Quietly empty on any failure."""
     try:
         resp = await judge.complete(
             CLAIMS.format(n=actions.MAX_CLAIMS_PER_REPLY, common=" ".join(world.module.threads) or "nothing",
                           name=world.state.things[pid].name, said=said, reply=reply),
             schema=CLAIMS_SCHEMA, max_tokens=250)
-        p = resp.parsed if isinstance(resp.parsed, dict) else {}
-        pick = lambda k: [c for c in p.get(k, []) if isinstance(c, str)][:actions.MAX_CLAIMS_PER_REPLY]
-        return pick("claims"), pick("told")
+        found = resp.parsed.get("claims", []) if isinstance(resp.parsed, dict) else []
+        return [c for c in found if isinstance(c, str)][:actions.MAX_CLAIMS_PER_REPLY]
     except Exception:
-        return [], []
+        return []
 
 
 async def react(world: World, cid: str, pid: str, deed: str, model: LLMClient) -> AsyncIterator[dict]:

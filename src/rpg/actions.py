@@ -17,11 +17,9 @@ from .module import Person
 from .save import World
 from .world import CARRIED, Event, clock_text
 
-MAX_WAIT = 24 * 60
+MAX_WAIT = 14 * 24 * 60
 MAX_CLAIMS_PER_REPLY = 2
 VERDICTS = ('true', 'partly', 'disproved')
-MAX_OPEN_ENDS = 12  # loose ends open per world; beyond this, new ones are dropped
-PASS_ON_CHANCE = 0.6
 MAX_STRANGERS = 4  # people met out of one place's crowd
 MAX_LOOSE_FINDS = 8  # found things left lying in one place
 
@@ -364,6 +362,13 @@ CLOCK_WORDS = {"dawn": 6 * 60, "morning": 8 * 60, "noon": 12 * 60, "midday": 12 
 def minutes_until(world: World, when: str) -> int | None:
     """Minutes from now to the next time the clock reads `when` ("14:30", "noon", "dusk"). None if it isn't a time."""
     text = " ".join(when.lower().replace(".", ":").split())
+    if days := re.search(r"\b(\d{1,2}) days?\b", text):
+        return int(days[1]) * 24 * 60 or None
+    goal = world.module.goal
+    if goal and goal.deadline.lower() in text:  # "until <what the deadline is called>"
+        due = (goal.deadline_day - 1) * 24 * 60 + goal.deadline_minute
+        if due > world.state.minute:
+            return due - world.state.minute
     exact = re.search(r"\b([01]?\d|2[0-3]):([0-5]\d)\b", text)
     if exact:
         target = int(exact[1]) * 60 + int(exact[2])
@@ -559,7 +564,10 @@ def change(world: World, cid: str, deed: str) -> tuple[dict | None, str]:
     got = attempt(world, cid, c.deed, c.ability, c.skill, c.difficulty, c.danger)
     if got["tier"] not in rules.TIERS[2:]:
         return got, c.failed or "It does not work."
-    world.commit(Event(type="changed", character=cid, data={"stake": stake, "to": c.to}))
+    world.commit(Event(type="changed", character=cid, data={"stake": stake, "to": c.to, "news": c.news}))
+    spec, goal = world.module.stakes[stake], world.module.goal
+    if spec.lasts and goal and (goal.deadline_day - 1) * 24 * 60 + goal.deadline_minute - world.state.minute > spec.lasts:
+        return got, f"{c.done} It will not last until {goal.deadline}."
     return got, c.done
 
 
@@ -571,7 +579,7 @@ def current_block(world: World, person: str):
     return world.module.block_at(person, world.state.minute)
 
 
-def _holds(world: World, when: dict[str, str]) -> bool:
+def holds(world: World, when: dict[str, str]) -> bool:
     return all(stake_state(world, k) == v for k, v in when.items())
 
 
@@ -583,14 +591,14 @@ def due(world: World) -> tuple[str, str] | None:
     day, clock = s.minute // (24 * 60) + 1, s.minute % (24 * 60)
     for hid, h in world.module.happenings.items():
         key = f"{hid}@{day}"
-        if day in h.days and h.minute <= clock < h.minute + h.window and key not in s.over and _holds(world, h.when):
+        if day in h.days and h.minute <= clock < h.minute + h.window and key not in s.over and holds(world, h.when):
             return hid, key
     return None
 
 
 def _stage_from(world: World, happening: str, first: int) -> int | None:
     stages = world.module.happenings[happening].stages
-    return next((i for i in range(first, len(stages)) if _holds(world, stages[i].when)), None)
+    return next((i for i in range(first, len(stages)) if holds(world, stages[i].when)), None)
 
 
 def unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
@@ -626,7 +634,7 @@ def _next_start(world: World, cid: str) -> int | None:
     """Minutes until the next happening the player would want to be told of, so that waiting does not skip it."""
     s, here = world.state, world.state.characters[cid].place
     starts = [(day - 1) * 24 * 60 + h.minute - s.minute for h in world.module.happenings.values()
-              if (h.at == here or h.call) and _holds(world, h.when) for day in h.days]
+              if (h.at == here or h.call) and holds(world, h.when) for day in h.days]
     return min((x for x in starts if x > 0), default=None) if s.ending is None else None
 
 
@@ -840,30 +848,3 @@ def verify(world: World, cid: str, claim_id: str, verdict: str, evidence: str) -
     world.commit(Event(type="verified", character=cid, data={"claim": claim_id, "verdict": verdict,
                                                               "evidence": evidence}))
     return True
-
-
-def disclose(world: World, cid: str, person: str, text: str) -> bool:
-    """The character told someone something. It may spread; that is worked out later, once."""
-    text = " ".join(text.split())[:200]
-    open_ends = [e for e in world.state.loose_ends if not e.resolved]
-    if len(text) < 12 or len(open_ends) >= MAX_OPEN_ENDS or any(
-            e.person == person and norm(e.text) == norm(text) for e in world.state.loose_ends):
-        return False
-    delay = random.Random(f"{len(world.state.loose_ends)}:{person}:{text}").randint(120, 720)
-    world.commit(Event(type="disclosed", character=cid, data={"person": person, "text": text, "delay": delay}))
-    return True
-
-
-def catch_up(world: World) -> list[tuple[str, str | None]]:
-    """Work out every loose end that has fallen due. Returns (holder, recipient or None) for each."""
-    s, out = world.state, []
-    for end in [e for e in s.loose_ends if not e.resolved and e.due <= s.minute]:
-        rng = random.Random(f"{end.id}:{end.person}:{end.due}")  # same history, same outcome
-        candidates = sorted({o for t in s.statements if t.kind == "link" and end.person in t.about
-                             for o in t.about if o != end.person and s.things[o].kind == "person"})
-        to = rng.choice(candidates) if candidates and rng.random() < PASS_ON_CHANCE else None
-        teller = s.characters[end.source].name
-        text = f"{s.things[end.person].name} told you that {teller} said: {end.text}" if to else ""
-        world.commit(Event(type="gossiped", character=end.source, data={"end": end.id, "to": to, "text": text}))
-        out.append((end.person, to))
-    return out
