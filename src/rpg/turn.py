@@ -85,7 +85,7 @@ Do not introduce any new person, creature or object that could be picked up or t
 The player has not moved or touched anything: describe only what can be perceived from where they stand (no touching, entering or wading). \
 Nothing happens or changes. If the player cannot tell something just by looking, say so."""
 
-VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "change", "give", "break", "hit", "yield", "plead", "other"]
+VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "change", "give", "break", "hit", "yield", "plead", "flee", "follow", "other"]
 
 SCHEMA = {
     "type": "object",
@@ -105,7 +105,7 @@ INTERPRET = """You translate a player's words in a text adventure into engine ac
 Actions:
 - move: go somewhere (target = the place the player named). Climbing up or down, crossing or heading into one of the \
 listed ways on is a move, never an attempt.
-- take / drop: pick up, grab, collect or put down ANY thing, listed or not, including something small lying loose (target = just the thing)
+- take / drop: pick up, grab, collect or put down ANY thing, listed or not, including something small lying loose (target = just the thing). Cutting, picking or prying something loose in order to keep it is take
 - examine: look closely at, or ask about, one person, thing or feature (target = it)
 - look: look around in general (target = "")
 - wait: let time pass (target = "", minutes = how long). If the player names a time to wait for, do NOT work out \
@@ -130,11 +130,15 @@ not a trade.
 over attempt or talk whenever what they say or do carries out a listed deed, even if they address one person while \
 doing it. Only asking about it is talk.
 - give: hand something carried to a person (target = the thing; to = who)
-- break: smash, kick over, cut or damage a thing on purpose (target = the thing)
+- break: smash, kick over, cut or damage a thing on purpose, including hitting a thing (target = the thing; uses = \
+what it is done with, if anything)
 - hit: strike, punch, kick, stab or attack a person, or throw something at them (target = who; uses = the weapon or \
 thing thrown, if any; thrown = true if it leaves their hand). "Him", "them" or "again" means the one being talked with
 - yield: give yourself up to someone who has come for you
-- plead: apologise, explain, beg or argue so that someone will not act against you (target = who)
+- plead: apologise, explain, beg or argue so that someone will not act against you (target = who). A bare greeting or \
+a question is talk, not this
+- flee: run from someone who has come for you, or break out of where you are shut in (target = where to, or "")
+- follow: go after a person who has left or is leaving (target = who)
 - treat: tend your own wounds (bandage, clean, set a limb)
 - other: anything else (target = short summary of the attempt)
 For attempt and other, if it is done with an object (thrown, shown, poured, swung), name that object in uses. Parts of \
@@ -375,8 +379,49 @@ def _lacking(world: World, cid: str, step: dict) -> str:
 
 
 def _demander(world: World, cid: str) -> str:
-    demand = world.state.demands.get(cid)
+    demand = dict(world.state.demands.get(cid) or {})
     return world.state.things[demand["by"]].name if demand else "nobody"
+
+
+def _on_the_road(world: World, who: str) -> str:
+    """The person of that name, if they have just set off and are not yet anywhere."""
+    s = world.state
+    people = [actions.Thing(p["who"], s.things[p["who"]].name, "", tuple(s.things[p["who"]].aliases))
+              for p in s.plans if not s.things[p["who"]].at and p["who"] not in s.gone]
+    try:
+        return actions.match(who, people, "person").id
+    except actions.ActionError:
+        return ""
+
+
+async def _person_or_thing(world: World, cid: str, target: str, judge: LLMClient) -> tuple[str, str]:
+    """("hit", person id) or ("break", thing) for whatever is being struck at."""
+    scene = actions.observe(world, cid)
+    try:
+        actions.match(target, scene.items + scene.carried, "thing")
+        return "break", target
+    except actions.NotHere:
+        pass
+    except actions.ActionError:
+        return "break", target  # more than one thing: let breaking ask which
+    try:
+        return "hit", await find_person(world, cid, target, judge)
+    except actions.ActionError:
+        if found := await find(world, cid, target, judge):  # a thing under another name
+            return "break", found
+        raise
+
+
+def _whereabouts(world: World, cid: str, who: str) -> str:
+    """The place a person is in, or is on their way to."""
+    s = world.state
+    people = [actions.Thing(i, e.name, "", tuple(e.aliases)) for i, e in s.things.items() if e.kind == "person"]
+    pid = actions.match(who, people, "person").id
+    heading = next((p["at"] for p in s.plans if p["who"] == pid and p.get("at")), "") or s.things[pid].at
+    if not heading or heading == s.characters[cid].place:
+        raise actions.ActionError(f"{s.things[pid].name} is right here." if heading else
+                                  f"You can't tell where {s.things[pid].name} has gone.")
+    return world.module.places[heading].name
 
 
 async def perform(world: World, cid: str, steps: list[dict],
@@ -393,6 +438,8 @@ async def perform(world: World, cid: str, steps: list[dict],
     for step in steps:
         verb, target = step["action"], str(step.get("target") or "")
         try:
+            if verb == "hit":  # "hit the straw man": if it is a thing and not somebody, that is breaking it
+                verb, target = await _person_or_thing(world, cid, target, judge)
             if verb == "move":
                 if actions.is_here(world, cid, target):
                     continue  # "wait at the mill" while standing in it: not a trip
@@ -432,7 +479,7 @@ async def perform(world: World, cid: str, steps: list[dict],
                     actions.match(target, here_now.items + here_now.carried, "thing")
                 except actions.NotHere:  # an everyday thing nobody listed: a stool, a jug
                     target = await find(world, cid, target, judge) or target
-                said, reactions, got = await wrongs.smash(world, cid, target, judge)
+                said, reactions, got = await wrongs.smash(world, cid, target, judge, str(step.get("uses") or ""))
                 notices += [roll_line(got)] if got else []
                 facts.append(said)
                 wronged += reactions
@@ -447,7 +494,7 @@ async def perform(world: World, cid: str, steps: list[dict],
                     notices.append(f"{name_} thinks {'better' if 'better' in said else 'worse'} of you.")
                 wronged.append((who, f"given:{how}"))
             elif verb == "hit":
-                pid = await find_person(world, cid, target, judge)
+                pid = target  # already resolved above
                 using = str(step.get("uses") or "")
                 if step.get("thrown") and (lacking := _lacking(world, cid, step)):
                     notices.append(f"You have no {lacking} to throw.")
@@ -510,6 +557,38 @@ async def perform(world: World, cid: str, steps: list[dict],
                 got, healed = actions.treat(world, cid)
                 notices.append(roll_line(got))
                 facts.append("You tend your wounds. " + ("They are easier for it." if healed else "It does little good."))
+            elif verb == "flee":
+                held = cid in world.state.held_until
+                if not held and cid not in world.state.demands:
+                    notices.append("Nothing is holding you. Just say where you want to go.")
+                    break
+                got, ran = agency.slip_away(world, cid, "break out" if held else "run for it",
+                                            "hard" if held else "routine")
+                notices.append(roll_line(got))
+                if not ran:
+                    notices.append("The way out holds. You are still shut in." if held else
+                                   agency.detain(world, cid, world.state.demands[cid]["by"]))
+                    break
+                exits = actions.observe(world, cid).exits
+                wanted = next((e for e in exits if target and target.lower() in e.name.lower()), exits[0])
+                dest = actions.move(world, cid, wanted.name)
+                arrivals.append(dest)
+                facts.append(f"You {'break out' if held else 'run for it'} and get clear, to {dest.name}. "
+                             "You are now wanted.")
+            elif verb == "follow":
+                runner = _on_the_road(world, target)
+                if runner:  # just gone: you may catch them up
+                    got = actions.attempt(world, cid, "catch up with them", "Nimble", "", "routine", "none")
+                    notices.append(roll_line(got))
+                    if got["tier"] in actions.rules.TIERS[2:]:
+                        world.commit(actions.Event(type="overtaken", character=cid, data={
+                            "who": runner, "at": world.state.characters[cid].place,
+                            "until": world.state.minute + 15}))
+                        facts.append(f"You catch {world.state.things[runner].name} up before they are out of reach.")
+                        continue
+                dest = actions.move(world, cid, _whereabouts(world, cid, target))
+                arrivals.append(dest)
+                facts.append(f"You go after them, to {dest.name}.")
             elif verb == "yield":
                 by = world.state.demands.get(cid, {}).get("by")
                 if not by:
@@ -532,13 +611,6 @@ async def perform(world: World, cid: str, steps: list[dict],
                 facts.append("You look around.")
             elif verb == "talk":
                 talk_to = await find_person(world, cid, target, judge)
-                if world.state.demands.get(cid, {}).get("by") == talk_to or any(
-                        p["who"] == talk_to and p.get("target") == cid and p["do"] in agency.AGAINST_YOU
-                        for p in world.state.plans):  # talking to someone about to act on you is pleading
-                    got, won = agency.plead(world, cid, talk_to)
-                    notices.append(roll_line(got))
-                    notices.append(f"{world.state.things[talk_to].name} " +
-                                   ("lets it go." if won else "is not to be talked round."))
                 break
             elif verb in ("attempt", "other") and (lacking := _lacking(world, cid, step)):
                 notices.append(f"You have no {lacking} to do that with.")
@@ -551,7 +623,8 @@ async def perform(world: World, cid: str, steps: list[dict],
                 hurt = actions.harm(world, cid, got["harm"]) if got["harm"] else []
                 notices += hurt
                 facts.append(f"You attempt this: {target}. Result: {got['tier']}. {OUTCOME[got['tier']]}"
-                             + (f" You are hurt in the attempt: {hurt[0]}" if hurt else ""))
+                             + (f" You are hurt in the attempt: {hurt[0]}" if hurt else "")
+                             + " Nothing is picked up, broken, opened or handed over by this: do not say that it is.")
                 deed = f"{name} tried this: {target}."
                 if actions.witness(world, cid, deed):
                     deeds.append(deed)
@@ -792,22 +865,27 @@ async def deeds_of_others(world: World, cid: str, speaker: LLMClient,
                 actions.record(world, f'{world.state.things[pid].name} said: "{said.strip()}"')
 
 
+def _departures(world: World, cid: str) -> list[dict]:
+    return [{"notice": f"{world.state.things[p['who']].name} hurries away, meaning to {agency.intention(world, p)}."}
+            for p in agency.depart(world, cid)]
+
+
 async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     """One turn, followed by a line for anyone who came or went while you stayed where you were."""
     place = world.state.characters[cid].place
     before = set(world.state.people_at(place))
     happened, minute, running = len(world.history()), world.state.minute, world.state.running
     demand = world.state.demands.get(cid)
-    plans = len(world.state.plans)
     answered = False  # a turn that did anything at all, not one that was only refused
     async for event in _play_turn(world, cid, **kwargs):
         answered = answered or "t" in event or "say" in event
         yield event
     if demand and world.state.demands.get(cid) == demand and answered:
-        yield {"notice": agency.detain(world, cid, demand["by"])}  # no answer that served: they take you
-    for p in world.state.plans[plans:]:  # someone has set off because of what you did
-        if p["do"] in agency.AGAINST_YOU and p.get("target") == cid:
-            yield {"notice": f"{world.state.things[p['who']].name} means to {agency.intention(world, p)}."}
+        if demand.get("warned"):  # no answer that served, twice over: they take you
+            yield {"notice": agency.detain(world, cid, demand["by"])}
+        else:
+            world.commit(actions.Event(type="warned", character=cid, data={}))
+            yield {"notice": f"{world.state.things[demand['by']].name} will not ask again."}
     lingering = []  # set when a turn was spent on the scene itself
     if running and world.state.characters[cid].place == place:
         lingering = [e for e in world.history()[happened:] if e.type != "waited"]
@@ -819,12 +897,18 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
         for came in sorted(after - before):
             if world.state.things[came].origin == "authored":  # newcomers you called out of the crowd are not arrivals
                 yield {"notice": f"{world.state.things[came].name} arrives."}
+    if answered and agency.under_way(world) and (short := minute + agency.BEAT - world.state.minute) > 0:
+        world.commit(actions.Event(type="waited", character=cid, data={"minutes": short}))
+    for line in _departures(world, cid):
+        yield line
     spent = (world.state.running or {}).get("turns", 0) >= SCENE_TURNS  # events do not wait for ever
     if len(world.history()) > happened and (not lingering or spent):  # otherwise waiting or leaving moves a scene on
         async for event in scene_turn(world, cid, kwargs["speaker"], kwargs.get("teller")):
             yield event
     async for event in deeds_of_others(world, cid, kwargs["speaker"], kwargs.get("teller")):
         yield event
+    for line in _departures(world, cid):  # anyone who has just arrived and been sent on again
+        yield line
     if ending := actions.end_due(world):
         yield {"t": "\n\n" + ending}
 

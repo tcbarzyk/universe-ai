@@ -230,7 +230,8 @@ def _decide(world: World, cid: str, pid: str, act: str, target: str, claim: str,
     about_target = [b["text"] for b in world.state.beliefs.get(pid, []) if b["about"] == target]
     world.commit(Event(type="intends", data={"person": pid, "act": act, "target": target,
                                              "text": claim or (about_target[-1] if about_target else ""),
-                                             "from": world.state.characters[cid].name, "due": world.state.minute + DELAY,
+                                             "from": world.state.characters[cid].name, "now": _free(world, pid),
+                                             "due": world.state.minute + agency.hurry(world, pid, world.state.things[target].at),
                                              "matter": _matter(world, pid, claim or (about_target or [""])[-1])}))
     notices.append(f"{world.state.things[pid].name} means to {_plan(world, act, target)}.")
     return notices, decided
@@ -254,13 +255,18 @@ def _pass_on(world: World, cid: str, pid: str, claim: str, about: str) -> None:
                                                  "due": s.minute + PASS_DELAY, "matter": _matter(world, pid, claim)}))
 
 
+def _free(world: World, pid: str) -> bool:
+    """Able to set off this minute: up and about."""
+    return agency.free_at(world, pid, world.state.minute) == world.state.minute
+
+
 def stir(world: World, pid: str, matter: str) -> list[str]:
     """Being convinced of a matter, or accused of it, may set someone doing something about it."""
     s, notices = world.state, []
     for key, move in world.module.moves.items():
         if move.who == pid and move.matter == matter and key not in s.pending and key not in s.made \
                 and pid not in s.gone:
-            world.commit(Event(type="resolves", data={"move": key, "due": s.minute + move.delay}))
+            world.commit(Event(type="resolves", data={"move": key, "due": s.minute + move.delay, "now": _free(world, pid)}))
             notices.append(f"{s.things[pid].name} looks like someone who means to do something about it.")
     return notices
 
@@ -314,6 +320,8 @@ def act_due(world: World) -> list[dict]:
             continue
         act, text = intent["act"], intent["text"] or "something that has been on their mind"
         where = s.things[target].at
+        if not where:
+            continue  # they are on the road themselves
         names = {p: s.things[p].name for p in (pid, target)}
         world.commit(Event(type="acted", data={"person": pid, "target": target, "act": act, "at": where,
                                                "until": s.minute + STAY}))

@@ -1058,7 +1058,7 @@ hoard = "There is grain hidden under the old watchtower, or the miller is hoardi
 who = "rooke"
 matter = "hoard"
 at = "tower_cellar"
-delay = 360
+delay = 30
 when = { grain = "stored" }
 sets = { grain = "taken", company = "paid" }
 seen = "Boots on the ladder. Sergeant Rooke drops into the cellar with two of his men, looks about him once, and they begin carrying the sacks up."
@@ -1068,7 +1068,7 @@ news = "Sergeant Rooke took his men to the old watchtower, found grain hidden un
 who = "margery"
 matter = "hoard"
 at = "tower_cellar"
-delay = 1440
+delay = 90
 when = { grain = "stored" }
 sets = { grain = "taken", company = "paid" }
 seen = "Margery Cole comes down the ladder with a ledger under her arm, counts the sacks twice, and sends for carts."
@@ -1078,7 +1078,7 @@ news = "The reeve seized grain found under the old watchtower and settled the so
 who = "aldous"
 matter = "hoard"
 at = "tower_cellar"
-delay = 600
+delay = 45
 when = { grain = "stored" }
 sets = { grain = "moved" }
 seen = "Aldous Fenn scrambles down into the cellar, sweating, and starts hauling sacks up to a waiting cart as fast as he can lift them."

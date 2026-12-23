@@ -268,7 +268,25 @@ async def conveyed(world: World, offered: list[str], reply: str, judge: LLMClien
 NOT_A_HELPER = ("\n\nYou are a person with your own day to get on with, not a helper. Say your piece and stop. Do not end "
                 "by asking them something back or inviting them to say more; ask a question only when you cannot answer "
                 "or act without knowing, which is rare. A statement, an opinion, a refusal or saying nothing about the "
-                "rest are all good ways to finish.")
+                "rest are all good ways to finish. Give only the words you speak: never narrate what you do, and use no "
+                "asterisks.")
+
+
+def _right_now(world: World, pid: str) -> str:
+    """Who is beside them, and whether someone has just hurt them: things nobody would fail to notice."""
+    s = world.state
+    here = s.things[pid].at
+    if not here:  # already on the road
+        return ""
+    beside = [s.things[p].name for p in s.people_at(here) if p != pid] + \
+             [c.name for c in s.characters.values() if c.place == here]
+    out = f"\n\nIn the same place as you right now: {', '.join(beside) or 'nobody you know'}."
+    if s.hurt.get(pid, 0) > s.minute:
+        attackers = [s.characters[c].name for c, p in s.aimed.items() if p == pid]
+        if attackers:
+            out += (f" {attackers[0]} attacked you and you are still hurt. You are angry or afraid, and you do not "
+                    "chat or trade as if nothing had happened.")
+    return out
 
 
 def persona(world: World, cid: str, pid: str) -> str:
@@ -278,7 +296,7 @@ def persona(world: World, cid: str, pid: str) -> str:
     else:
         news_so_far = ""
     news = world.state.news  # last, and overriding: small models otherwise go on as if it had not happened
-    return _persona(world, cid, pid) + news_so_far + NOT_A_HELPER + (f"\n\nWhat has happened lately, which everyone here knows. It overrides "
+    return _persona(world, cid, pid) + news_so_far + _right_now(world, pid) + NOT_A_HELPER + (f"\n\nWhat has happened lately, which everyone here knows. It overrides "
                                         f"anything above that says otherwise: {news}" if news else "")
 
 

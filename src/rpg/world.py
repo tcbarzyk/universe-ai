@@ -181,8 +181,22 @@ def _place_people(state: WorldState, module: ModuleDef) -> None:
             state.things[pid].at = happening.at
 
 
+def _send(state: WorldState, who: str, to: str, until: int) -> None:
+    """Take someone to a place for a while ("" is on the road, out of sight), remembering where they belong."""
+    home = state.errands[who][2] if who in state.errands else state.things[who].at
+    state.errands[who] = [to, until, home]
+
+
+def _stay(state: WorldState, who: str) -> None:
+    """Whatever had them on the road is off: they turn back."""
+    if who in state.errands and not state.errands[who][0]:
+        state.errands[who][1] = state.minute
+
+
 def _forgo(state: WorldState, person: str) -> None:
     """Drop what they had meant to do about one another (one such thing at a time)."""
+    if any(p["who"] == person and p["do"] in ("confront", "tell", "shun") for p in state.plans):
+        _stay(state, person)
     state.plans = [p for p in state.plans if not (p["who"] == person and p["do"] in ("confront", "tell", "shun"))]
 
 
@@ -315,8 +329,10 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         if d["done"]:  # not if events overtook them
             for stake, to in move.sets.items():
                 state.stakes[stake] = [to, state.minute]
-            state.errands[move.who] = [move.at, d["until"], state.things[move.who].at]
+            _send(state, move.who, move.at, d["until"])
             state.news = f"{state.news} {move.news}".strip()
+        else:
+            _stay(state, move.who)
     elif event.type == "staged":
         if not state.running:
             state.scene_log = []
@@ -345,23 +361,39 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "acted":
         _forgo(state, d["person"])
         if d["act"] != "shun" and d["at"]:
-            state.errands[d["person"]] = [d["at"], d["until"], state.things[d["person"]].at]
+            _send(state, d["person"], d["at"], d["until"])
     elif event.type == "planned":
         state.plans.append(d)
+    elif event.type == "departed":  # said their piece, and gone
+        _send(state, d["who"], "", d["until"])
+        for p in state.plans:
+            if p["who"] == d["who"]:
+                p["left"] = True
+    elif event.type == "overtaken":  # someone on the road, caught up with
+        _send(state, d["who"], d["at"], d["until"])
+        for p in state.plans:
+            if p["who"] == d["who"]:
+                p["due"] = max(p["due"], d["until"])
     elif event.type == "carried":
         mine = next((p for p in state.plans if p["who"] == d["who"] and p["do"] == d["do"]), None)
         if mine:
             state.plans.remove(mine)
         if d["at"]:
-            state.errands[d["who"]] = [d["at"], d["until"], state.things[d["who"]].at]
+            _send(state, d["who"], d["at"], d["until"])
     elif event.type == "forgone":
         state.plans = [p for p in state.plans if not (p["who"] == d["who"] and p.get("target") == cid)]
+        _stay(state, d["who"])
     elif event.type == "demanded":
         state.demands[cid] = {"by": d["by"], "text": d["text"]}
+    elif event.type == "warned":
+        state.demands[cid]["warned"] = True
     elif event.type == "settled":
         state.demands.pop(cid, None)
     elif event.type == "detained":
         state.demands.pop(cid, None)
+        for p in state.plans:
+            if p.get("target") == cid and p["do"] not in ("confront", "tell", "shun"):
+                _stay(state, p["who"])
         state.plans = [p for p in state.plans if p.get("target") != cid or p["do"] in ("confront", "tell", "shun")]
         state.held_until[cid] = d["until"]
         state.locked_by[cid] = d["by"]

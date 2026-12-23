@@ -17,9 +17,9 @@ from .world import Event
 
 SOCIAL = ("confront", "tell", "shun")
 AGAINST_YOU = ("report", "summon", "arrest")
-SEVERITY = {"theft": 1, "damage": 1, "violence": 3}
-KNOWN_FOR = 4  # lesser wrongs are only taken further once you are known for them
-SETTING_OFF = 2  # minutes before someone leaves, in which you may stop them
+KNOWN_FOR = 4  # once you are known for this much, you are harder to forgive
+HASTE = 8  # nobody with news to carry takes longer than this to get anywhere
+BEAT = 5  # the least time a turn takes while someone is on their way, so that they arrive as you play
 TRIES = 2  # times they go after you if you are not where they thought
 AGAIN = 240  # minutes after you slip away before they come again
 SERVED = 8 * 60  # the hour a night in the lockup ends
@@ -36,6 +36,29 @@ def travel(world: World, a: str, b: str) -> int:
                 best[nxt] = cost + minutes
                 heapq.heappush(queue, (cost + minutes, nxt))
     return 60
+
+
+def hurry(world: World, who: str, to: str) -> int:
+    start = world.state.things[who].at
+    return max(2, min(HASTE, travel(world, start, to) if start and to else HASTE))
+
+
+def under_way(world: World) -> bool:
+    """Is anyone on the road to do something? While they are, time should be passing."""
+    return any(p.get("now") and p["who"] not in world.state.gone for p in world.state.plans)
+
+
+def depart(world: World, cid: str) -> list[dict]:
+    """Those who have announced they are going, go. Returns the plans of those who left your side."""
+    s, seen = world.state, []
+    for p in list(s.plans):
+        who = p["who"]
+        if not p.get("now") or p.get("left") or who in s.gone or not s.things[who].at or p["due"] <= s.minute:
+            continue
+        if s.things[who].at == s.characters[cid].place:
+            seen.append(p)
+        world.commit(Event(type="departed", character=cid, data={"who": who, "until": p["due"] + 720}))
+    return seen
 
 
 def with_power(world: World, power: str) -> str:
@@ -58,11 +81,10 @@ def in_hand(world: World, cid: str) -> bool:
 def plan(world: World, who: str, do: str, cid: str, what: str, to: str = "", tries: int = 0, delay: int = 0) -> None:
     """Set someone off: to another person, or to the player where they are now."""
     s = world.state
-    start = s.things[who].at
-    there = s.things[to].at if to else s.characters[cid].place
-    due = s.minute + delay + SETTING_OFF + (travel(world, start, there) if there and start else 0)
+    there = s.things[to].at or world.module.people[to].place if to else s.characters[cid].place
+    due = s.minute + delay + hurry(world, who, there)
     world.commit(Event(type="planned", character=cid, data={
-        "who": who, "do": do, "target": cid, "to": to, "at": there, "text": what, "due": due, "tries": tries}))
+        "who": who, "do": do, "target": cid, "to": to, "at": there, "text": what, "due": due, "tries": tries, "now": not delay}))
 
 
 def take_further(world: World, who: str, cid: str, what: str) -> bool:
@@ -86,7 +108,8 @@ def take_further(world: World, who: str, cid: str, what: str) -> bool:
 def respond(world: World, cid: str, kind: str, what: str, victim: str, witnesses: list[str]) -> None:
     """After a wrong done in the open, decide who does more than speak. One is enough to start it."""
     s = world.state
-    grave = SEVERITY[kind] >= 3 or s.standing.get(cid, 0) >= KNOWN_FOR
+    # blows and breakage are taken further at once; a theft only when it is not the first thing
+    grave = kind != "theft" or s.standing.get(cid, 0) >= 2
     if not grave:
         return
     people = world.module.people
@@ -204,6 +227,8 @@ def run_against_you(world: World) -> list[dict]:
             continue
         name = s.characters[cid].name
         there = s.things[p["to"]].at if p["to"] else s.characters[cid].place
+        if not there:
+            continue  # whoever they want is on the road themselves
         here = s.characters[cid].place
         if p["do"] == "arrest" and there != p["at"] and p["tries"] < TRIES:  # you moved: they come after you
             world.commit(Event(type="carried", character=cid, data={"who": who, "do": p["do"], "at": p["at"],
@@ -235,6 +260,10 @@ def run_against_you(world: World) -> list[dict]:
 def intention(world: World, p: dict) -> str:
     """What someone says they mean to do, so that their talk matches what they will do."""
     s = world.state
+    if p["do"] == "move":
+        return f"go to {world.module.places[world.module.moves[p['move']].at].name}"
+    if p["do"] in SOCIAL:
+        return f"take it up with {s.things[p['target']].name}"
     name = s.characters[p["target"]].name
     if p["do"] == "arrest":
         return f"find {name} and take them in hand for what they did"

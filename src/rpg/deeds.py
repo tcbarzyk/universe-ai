@@ -49,7 +49,8 @@ insult: filth, a threat or a mockery.
 Reply as JSON."""
 
 JUDGE = """A thing in a story: {name}. {description}
-breakable: could one person, with bare hands or what they might carry, visibly damage it?
+breakable: could one person, with bare hands or a small hand tool, visibly damage it? Stone, masonry, earth, water \
+and heavy iron: no.
 portion: if a small part of it could be taken away in the hand, what that part is called ("a handful of ..."), \
 else "". Only loose \
 or divisible material has one (grain, straw, soil, cloth, liquid); a whole object, or one of a set, does not.
@@ -183,7 +184,7 @@ async def take(world: World, cid: str, what: str, judge: LLMClient) -> tuple[str
     return f"You take {got_name}.", offence(world, cid, "theft", f"took {got_name}", theirs)
 
 
-async def smash(world: World, cid: str, what: str, judge: LLMClient) -> tuple[str, list[tuple[str, str]], dict | None]:
+async def smash(world: World, cid: str, what: str, judge: LLMClient, using: str = "") -> tuple[str, list[tuple[str, str]], dict | None]:
     scene = actions.observe(world, cid)
     thing = actions.match(what, scene.items + scene.carried, "thing")
     breakable, _ = await traits(world, thing.id, judge)
@@ -198,7 +199,9 @@ async def smash(world: World, cid: str, what: str, judge: LLMClient) -> tuple[st
     # what is nobody's in particular still matters to whoever keeps the place
     theirs = owner(world, thing.id) or world.module.places[world.state.characters[cid].place].keeper
     wrong = offence(world, cid, "damage", f"broke the {thing.name}", theirs) if theirs else []
-    return f"You break the {thing.name}.", wrong, got
+    tool = next((t for t in actions.observe(world, cid).carried
+                 if using and using.lower().removeprefix("the ") in t.name.lower()), None)
+    return f"You break the {thing.name}{f' with the {tool.name}' if tool else ''}, and only that.", wrong, got
 
 
 async def give(world: World, cid: str, what: str, to: str, judge: LLMClient) -> tuple[str, str, str]:

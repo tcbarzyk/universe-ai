@@ -67,11 +67,14 @@ async def test_the_owner_objects_and_the_reeve_hears_of_it(world, tmp_path):
 async def test_striking_people_makes_an_outlaw_who_is_shut_out(world, monkeypatch):
     cid = at(world, "kettle")
     rolls(monkeypatch, 12)
-    for _ in range(2):
-        await turn(world, cid, [("hit", "Isa Tanner", {})], MockLLM(default="Help!"))
+    await turn(world, cid, [("hit", "Isa Tanner", {})], MockLLM(default="Help!"))
+    assert world.state.things["isa"].at == ""  # gone for the reeve
+    world.commit(actions.Event(type="forgone", character=cid, data={"who": "isa"}))  # and back, for a second go
+    await turn(world, cid, [("hit", "Isa Tanner", {})], MockLLM(default="Help!"))
     assert world.state.hurt["isa"] > world.state.minute and not world.state.characters[cid].dead
     assert deeds.standing_text(world, cid) == "outlaw" and "not to be traded with" in world.state.news
     actions.move(world, cid, "the market square")
+    world.commit(actions.Event(type="forgone", character=cid, data={"who": "isa"}))  # home again, to bar the door
     with pytest.raises(actions.ActionError, match="will not have you"):
         actions.move(world, cid, "the kettle")
 
@@ -177,3 +180,11 @@ def test_something_thrown_leaves_your_hand(world, monkeypatch):
     rolls(monkeypatch, 12)
     said, *_ = deeds.strike(world, cid, "isa", "heel of bread", thrown=True)
     assert "throwing" in said and not actions.observe(world, cid).carried
+
+
+async def test_hitting_a_thing_breaks_it_rather_than_looking_for_a_person(world, monkeypatch):
+    cid = at(world, "the market square")
+    rolls(monkeypatch, 12)
+    world.commit(actions.Event(type="judged", data={"item": "strawman", "breakable": True, "portion": ""}))
+    await turn(world, cid, [("hit", "straw watchman", {})], MockLLM(default="Oi!"))
+    assert "strawman" in world.state.broken
