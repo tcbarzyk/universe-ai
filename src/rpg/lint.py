@@ -2,14 +2,50 @@
 
 from __future__ import annotations
 
-from .module import ModuleDef
+import re
+
+from .module import Item, ModuleDef
 
 WAYS = 3  # separate sources for each conclusion, so that one missed or refused does not stall the player
 
 
+# a verb of position followed by where: "hangs from", "lies in", "tucked behind". Not "made for hanging a pot"
+PLACED = re.compile(r"(?i)\b(hangs?|hung|hanging|lies|lying|sits?|sitting|stands?|standing|leans?|leaning|tucked|wedged|propped)"
+                    r"\s+(?:just\s+)?(on|in|from|by|behind|under|against|beside|near|inside|above|below|at)\b")
+
+
+def _names(item: Item, text: str) -> str:
+    """The name the text uses for this thing, if it does."""
+    for name in (item.name, item.name.split()[-1], *item.aliases):
+        if re.search(rf"(?i)\b{re.escape(name)}s?\b", text):
+            return name
+    return ""
+
+
+def stale(m: ModuleDef) -> list[str]:
+    """Descriptions that will turn untrue once the player does something: they say where a thing is, or name one
+    that can be taken, handed over or changed."""
+    found = []
+    offered = {o.item for p in m.people.values() for o in p.offers}
+    for k, item in m.items.items():
+        movable = item.portable or k in offered
+        if movable and (word := PLACED.search(item.description)):
+            found.append(f"Item {k!r} says where it is ({word[0]!r}) in its description: move that to `found`.")
+    for k, place in m.places.items():
+        for i, item in m.items.items():
+            changes = item.portable or item.props
+            if item.place == k and changes and (name := _names(item, place.description)):
+                found.append(f"Place {k!r} names {name!r}, which can be taken or changed: leave it to item {i!r}.")
+    for k, person in m.people.items():
+        for i, item in m.items.items():
+            if (item.place == k or any(o.item == i for o in person.offers)) and (name := _names(item, person.description)):
+                found.append(f"Person {k!r} is described with {name!r}, which they can part with: use `found` on item {i!r}.")
+    return found
+
+
 def problems(m: ModuleDef) -> list[str]:
     """What is wrong, in plain words. Empty when nothing is."""
-    found = []
+    found = stale(m)
     if m.goal:
         visible = {p for p, place in m.places.items() if place.known}
         visible |= {i for i, item in m.items.items() if item.hidden is None and item.place in visible}

@@ -151,6 +151,13 @@ def route(world: World, cid: str, goal: str) -> tuple[int, list[str]]:
     raise ActionError("You don't know a way there.")
 
 
+def _wearing(world: World, person: Thing) -> Thing:
+    """What can be seen on somebody is told only while it is still on them."""
+    seen = [spec.found for i, spec in world.module.items.items()
+            if spec.found and spec.place == person.id and world.state.things[i].at == person.id]
+    return replace(person, description=" ".join([person.description, *seen])) if seen else person
+
+
 def observe(world: World, cid: str) -> Scene:
     scene = _observe(world, cid)
     if keeper := doorkeeper(world, cid):  # only the doorway, and whoever fills it
@@ -167,9 +174,23 @@ def _observe(world: World, cid: str) -> Scene:
     looks = {v.item: v.looks[stake_state(world, k)] for k, v in m.stakes.items()
              if v.item and stake_state(world, k) in v.looks}
 
+    def _far_side(here: str, things) -> list[Thing]:
+        bars = {i for path in m.paths if here in path.between for i in path.barred}
+        others = {s.things[i].at for i in bars} - {here}
+        return [t for at in others for t in things("item", at) if t.id in bars]
+
+    def told(i: str, e) -> str:
+        """What it is like now, and where it lies if nobody has touched it."""
+        spec = m.items.get(i)
+        base = looks.get(i) or (spec.then if spec and spec.then and (i in s.opened or i in s.broken) else e.description)
+        if spec and spec.found and e.at == spec.place and i not in s.handled and i not in s.lowered:
+            base = f"{base} {spec.found}"
+        return base
+
     def things(kind: str, at: str) -> list[Thing]:
-        return [Thing(i, e.name, looks.get(i, e.description).replace("{days_left}", str(days_left(world)))
-                      + (" It has been burnt." if i in s.burnt else " It has been broken." if i in s.broken else "")
+        return [Thing(i, e.name, told(i, e).replace("{days_left}", str(days_left(world)))
+                      + ("" if i in m.items and m.items[i].then else " It has been burnt." if i in s.burnt
+                         else " It has been broken." if i in s.broken else " It stands open." if i in s.opened else "")
                       + (" They are hurt." if s.hurt.get(i, 0) > s.minute else ""),
                       tuple(e.aliases))
                 for i, e in s.things.items()
@@ -182,8 +203,8 @@ def _observe(world: World, cid: str) -> Scene:
         description=m.places[here].description,
         exits=[Exit(d, m.places[d].name, "", tuple(m.places[d].aliases), mins)
                for d, mins in m.exits(here).items()],
-        people=[_at_work(world, p) for p in things("person", here)],
-        items=[t for t in things("item", here) if s.things[t.id].hidden is None],
+        people=[_at_work(world, _wearing(world, p)) for p in things("person", here)],
+        items=[t for t in things("item", here) if s.things[t.id].hidden is None] + _far_side(here, things),
         carried=things("item", CARRIED + cid),
         mystery=mystery(world, cid),
         busy=[p.id for p in things("person", here) if (b := current_block(world, p.id)) and b.state != "free"],
@@ -432,6 +453,11 @@ def move(world: World, cid: str, where: str, slip: bool = False) -> Exit:
         minutes, via = route(world, cid, target.id)
         dest = Exit(target.id, target.name, "", target.aliases, minutes)
     here = world.state.characters[cid].place
+    for path in world.module.paths:  # nobody walks through a shut door, by any route
+        if {here, dest.id} == set(path.between) and path.barred and not any(
+                i in world.state.opened or i in world.state.broken for i in path.barred):
+            names = " and the ".join(world.state.things[i].name for i in path.barred)
+            raise ActionError(f"The way is shut: the {names} will not let you by.")
     if not via and not slip and (guard := closed(world, cid, here, dest.id)):
         try:  # go round, if a way round is known
             minutes, via = route(world, cid, dest.id)
@@ -578,6 +604,8 @@ def take(world: World, cid: str, what: str) -> Thing:
     thing = match(what, scene.items, "thing")
     if not portable(world, thing.id):
         raise ActionError(f"The {thing.name} isn't something you can carry off.")
+    if (spec := world.module.items.get(thing.id)) and spec.high and thing.id not in world.state.lowered:
+        raise ActionError(f"The {thing.name} is out of your reach.")
     world.commit(Event(type="took", character=cid, data={"item": thing.id}))
     return thing
 

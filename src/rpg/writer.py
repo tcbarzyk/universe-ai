@@ -21,6 +21,7 @@ TITLES = {"old", "young", "mr", "mrs", "master", "mistress", "sir", "lady", "bro
 ASKING = re.compile(r"(?i)\b(who|why|where|when|what happened|how did|tell me|about|remember)\b")  # facts are wanted
 NUMBER = (r"(?:\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|"
           r"hundred|half a|a few|[a-z]+ty-[a-z]+)")
+BRIEFING = re.compile(r"WHAT HAPPENED|PEOPLE HERE|THINGS HERE|FOR SALE|MUST APPEAR|THE PLAYER|(?i:\bnarrat|the player's)")
 MAX_TOKENS = 600  # room to finish; the length asked for in the prompt is what keeps it short
 
 SYSTEM = """You write one moment of a text adventure set in {setting}. Tell what happens as the player, \
@@ -32,9 +33,11 @@ Write plain, everyday English that anyone can follow. Explain any unusual word b
 people say and do; never remark on somebody's tone, and no clever figures of speech. At most 80 words, ending on a \
 finished sentence. Start a new paragraph for each person who speaks or acts, and put speech in quotation marks with \
 the speaker named. Only the one or two people it concerns react. A habit or pet subject shows only now and then, never \
-if it shows in what they remember. Only PEOPLE HERE can be seen or heard: nobody else speaks, moves or calls out.
+if it shows in what they remember. Only PEOPLE HERE can be seen or heard: nobody else speaks, moves or calls out. Never say \
+that nobody is there or that no one noticed; if nobody reacts, just tell what happened.
 
 What is true, and you may not change it:
+- THINGS HERE and CARRIED show how matters stand after it happened, so something just handed over is gone from them.
 - WHAT HAPPENED has been decided. Do not undo it, repeat a roll or add a result to it.
 - Only the people, places and things listed exist. Nobody gains, loses, hands over, sells, offers or prices anything \
 unless WHAT HAPPENED or FOR SALE says so. Never name a price or a sum of money, even in a joke or a tale: the player is shown \
@@ -44,6 +47,8 @@ relatives, friends or villages, even in a tall tale or in passing.
 - Asked for a thing that is not listed or for sale, nobody says who might have it, keeps it or sells it: they say \
 there is none to be had, in their own way.
 - No new keys, documents, doors, money, injuries or secrets, and nothing that solves a mystery.
+People do not remark on every small thing the player does: picking something up usually passes without comment. \
+Say where things are and what state they are in only as they are listed here.
 Free to invent: opinions, jokes, grumbles, gossip about each other, tall tales, moods, and small harmless things that \
 happen around what the player did."""
 
@@ -87,7 +92,7 @@ def _cue(world: World, cid: str, pid: str, act: str) -> str:
 
 def _taking_part(world: World, scene, wronged: list[tuple[str, str]], addressed: str) -> set[str]:
     """Who the writer is given: whoever it concerns, and only sometimes someone else, so that not everyone chimes in."""
-    concerned = {addressed, *(pid for pid, act in wronged if act != "ignore")} - {""}
+    concerned = {addressed, *(pid for pid, act in wronged if act != "ignore")} - {"", None}  # nobody is spoken to in most moments
     others = [p.id for p in scene.people if p.id not in concerned]
     turn = world.state.minute // 2
     if others and (not concerned or (len(concerned) == 1 and turn % 2)):
@@ -151,7 +156,10 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
     """Everything the writer is told about this moment."""
     scene = actions.observe(world, cid)
     chosen = _taking_part(world, scene, wronged, addressed)
-    names = lambda things: ", ".join(t.name for t in things) or "nothing"  # noqa: E731
+    new = " ".join(f for f in facts if f.startswith(("You take", "You pick")))  # not something they already had
+    described = lambda things: "\n".join(  # noqa: E731
+        f"- {t.name}{' (only now picked up)' if t.name in new else ''}: {t.description[:220]}"
+        for t in things) or "- nothing"
     people = "\n\n".join(_person(world, cid, p.id, p.id == addressed) for p in scene.people if p.id in chosen)
     must = [f"- {world.state.things[pid].name} {_cue(world, cid, pid, act)}"
             for pid, act in wronged if act != "ignore"]
@@ -159,7 +167,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
     return "\n\n".join(part for part in (
         "ALL THE PLACES THERE ARE: " + ", ".join(p.name for p in world.module.places.values()),
         f"WHERE: {scene.place}. {scene.description} It is {scene.time}.",
-        f"THINGS HERE: {names(scene.items)}\nCARRIED BY THE PLAYER: {names(scene.carried)}",
+        f"THINGS HERE:\n{described(scene.items)}\nCARRIED BY THE PLAYER:\n{described(scene.carried)}",
         "FOR SALE: " + ("; ".join(o["item"] for o in scene.offers) or "nothing"),
         "COMMON TALK: " + " ".join(world.module.threads + ([world.state.news] if world.state.news else [])),
         f"PEOPLE HERE:\n{people or 'nobody'}",
@@ -199,11 +207,11 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
             *done, waiting = (waiting + chunk).split("\n\n")
             for paragraph in done:
                 paragraph = unpriced(paragraph, world.module.rules.coin)
-                if paragraph and present(world, cid, paragraph):
+                if paragraph and not BRIEFING.search(paragraph) and present(world, cid, paragraph):
                     told += paragraph.strip() + "\n\n"
                     yield {"t": paragraph.strip() + "\n\n"}
         waiting = unpriced(waiting, world.module.rules.coin)
-        if waiting and present(world, cid, waiting):
+        if waiting and not BRIEFING.search(waiting) and present(world, cid, waiting):
             told += waiting.strip()
             yield {"t": waiting.strip()}
     except Exception as e:  # what happened still happened

@@ -146,7 +146,7 @@ y = 7
 crowd = "Two petitioners wait on the benches."
 aliases = ["reeve", "hall"]
 name = "Reeve's hall"
-description = "A single tall room of oak posts and limewashed walls. A heavy table stands at the far end with ledgers stacked on it. Petitioners' benches line the sides, and an iron-bound chest sits beneath the window."
+description = "A single tall room of oak posts and limewashed walls. A heavy table stands at the far end. Petitioners' benches line the sides, and an iron-bound chest sits beneath the window."
 
 [places.priory]
 keeper = "benet"
@@ -174,7 +174,7 @@ y = 1
 crowd = "Soldiers dice, mend and doze around the fires."
 aliases = ["camp", "soldiers"]
 name = "Fallow field camp"
-description = "Patched tents in rough rows across an unplanted field. Cook fires smoulder, pikes lean together in stacks, and washing hangs from a guy rope. A torn company banner droops from a pole."
+description = "Patched tents in rough rows across an unplanted field. Cook fires smoulder, and washing hangs from a guy rope."
 
 [places.woods]
 wild = true
@@ -540,7 +540,8 @@ description = "Hard, but food."
 [items.herbs]
 name = "bunch of dried herbs"
 place = "woods"
-description = "Tied with red thread and hung from a low branch."
+description = "Tied with red thread."
+found = "It hangs from a low branch."
 
 [items.barrier]
 name = "barrier pole"
@@ -616,6 +617,7 @@ breakable = true
 name = "ledgers"
 place = "hall"
 description = "Fat books of fines, rents and tolls, their pages ruled by hand."
+found = "They are stacked on the heavy table."
 portable = true
 
 [items.chest]
@@ -653,12 +655,14 @@ owner = "rooke"
 name = "company banner"
 place = "camp"
 description = "Faded blue, with a white tower half unpicked by weather."
+found = "It droops from a pole, torn."
 portable = true
 
 [items.pikes]
 name = "stacked pikes"
 place = "camp"
 description = "Long ash shafts, the heads oiled. Somebody still cares for them."
+found = "They lean together in stacks."
 portable = true
 
 [items.mound]
@@ -688,13 +692,15 @@ portable = false
 [items.snarewire]
 name = "snare wire"
 place = "tower"
-description = "A thin brass wire, twisted into a tight coil, lies in a corner, its ends secured with splintered wooden pegs, the metal dull and pitted from rain and time."
+description = "A thin brass wire, twisted into a tight coil, its ends secured with splintered wooden pegs, the metal dull and pitted from rain and time."
+found = "It lies in a corner."
 hidden = 7
 
 [items.blanket]
 name = "blanket roll"
 place = "tower"
-description = "A grey wool blanket, rolled tight and tied with cord, lies tucked behind fallen stones."
+description = "A grey wool blanket, rolled tight and tied with cord."
+found = "It is tucked behind fallen stones."
 hidden = 7
 
 [items.beacon]
@@ -1210,7 +1216,8 @@ schedule = [
 name = "tally stick"
 place = "bridge"
 owner = "ede"
-description = "A long stick notched once for every cart, hung just inside the open shutter. The notches run close and fresh."
+description = "A long stick notched once for every cart. The notches run close and fresh."
+found = "It hangs just inside the open shutter."
 portable = true
 breakable = true
 

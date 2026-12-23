@@ -90,3 +90,13 @@ arrivals are written as before.
 - What the writer invents is not recorded as a claim or a clue. Those still come only from authored clues.
 - Write the pack in plain words. An unexplained trade word reaches the player unexplained.
 - Known fault: asked for something that does not exist, people often make up who has it.
+
+## Descriptions
+`rpg/lint.py` checks every town for the usual ways of breaking the first three, and the tests fail if one does. It only
+notices names of real items and common words of position, so read what you write as well.
+- A place's description holds only what never moves or changes: no loose objects, no "locked door".
+- A thing's `description` is the thing itself. Where it lies goes in `found`, which stops being told once it is picked up
+  or brought down. What it is like after being opened or broken goes in `then`.
+- A person's description never names something they can hand over or lose. Give that item `found` instead: it is
+  told only while they still have it.
+- Anything a description mentions that a player might poke at should be a thing they can poke at.

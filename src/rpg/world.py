@@ -98,6 +98,12 @@ class WorldState(BaseModel):
     news: str = ""  # what everyone knows has happened
     judged: dict[str, dict] = {}  # item -> what a model said it is like
     broken: list[str] = []
+    opened: list[str] = []
+    handled: list[str] = []  # items that have been picked up: where they first lay no longer describes them
+    lowered: list[str] = []  # high things that are in reach now
+    rulings: dict[str, dict] = {}  # item -> ability -> {"works", "weak", "why"}, decided once
+    made_abilities: dict[str, list[str]] = {}  # things the player put together
+    warned_of: list[str] = []
     heard_of: dict[str, list[str]] = {}  # character -> places they have been told of
     forgiven: dict[str, list[str]] = {}  # character -> people who have let it all go
     wielded: dict[str, str] = {}  # what each character last struck with
@@ -247,6 +253,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "waited":
         state.minute += d["minutes"]
     elif event.type == "took":
+        state.handled.append(d["item"])
         state.things[d["item"]].at = CARRIED + cid
     elif event.type == "paid":
         state.characters[cid].purse -= d["coins"]
@@ -348,6 +355,23 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.things[d["item"]] = Entity(kind="item", name=d["name"], description=d["description"],
                                          at=CARRIED + cid, origin="improvised")
         state.parts[d["item"]] = d["of"]
+    elif event.type == "opened":
+        state.opened.append(d["item"])
+    elif event.type == "fell":
+        state.lowered.append(d["item"])
+    elif event.type == "lost":
+        for iid in d["items"]:
+            state.things[iid].at = "gone"
+    elif event.type == "ruled":
+        state.rulings.setdefault(d["item"], {})[d["ability"]] = {k: d[k] for k in ("works", "weak", "why")}
+    elif event.type == "joined":
+        state.things[d["item"]] = Entity(kind="item", name=d["name"], description=d["description"],
+                                         at=CARRIED + cid, origin="improvised")
+        for part in d["of"]:
+            state.things[part].at = "used"
+        state.made_abilities[d["item"]] = d["abilities"]
+    elif event.type == "cautioned":
+        state.warned_of.append(d["item"])
     elif event.type == "gifted":
         state.gifts[d["key"]] = d["took"]
     elif event.type == "broke":
@@ -357,6 +381,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "gave":
         state.things[d["item"]].at = d["person"]
     elif event.type == "taken":  # out of somebody's hands
+        state.handled.append(d["item"])
         state.things[d["item"]].at = CARRIED + cid
     elif event.type == "shifted":
         state.things[d["item"]].at = d["to"]

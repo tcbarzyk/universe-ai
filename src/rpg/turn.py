@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, check, deeds as wrongs, needs, npc, sway, writer
+from . import actions, agency, check, deeds as wrongs, needs, npc, sway, writer, craft
 from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
@@ -28,11 +28,12 @@ Never add a mark, stain, symbol, writing, damage, trace or sign that someone has
 player would take it for a clue. Do not say what it might mean.
 Rules: stay consistent with KNOWN details and do not repeat them back. Do not describe the rest of the scene. \
 Do not introduce any new person, creature or object that could be picked up or talked to. Nobody speaks. \
+Never say where the thing is, what it rests on or what holds it: things get moved. \
 The player has not moved or touched anything: describe only what can be perceived from where they stand (no touching, entering or wading). \
 Nothing happens or changes. Never suggest that something might be hidden, inside or underneath, or that looking or \
 reaching another way would show more: if they ask for what is not in KNOWN, say plainly that they find nothing more."""
 
-VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "sell", "change", "give", "break", "hit", "yield", "plead", "flee", "follow", "other"]
+VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "sell", "change", "give", "break", "hit", "use", "yield", "plead", "flee", "follow", "other"]
 
 SCHEMA = {
     "type": "object",
@@ -40,7 +41,7 @@ SCHEMA = {
         "type": "object",
         "properties": {"action": {"type": "string", "enum": VERBS},
                        "target": {"type": "string"}, "minutes": {"type": "integer"}, "until": {"type": "string"}, "to": {"type": "string"},
-                       "uses": {"type": "string"}, "thrown": {"type": "boolean"},
+                       "uses": {"type": "string"}, "thrown": {"type": "boolean"}, "how": {"type": "string"},
                        "ability": {"type": "string"}, "skill": {"type": "string"}, "difficulty": {"type": "string"},
                        "danger": {"type": "string", "enum": ["none", "low", "high"]}},
         "required": ["action", "target"]}}},
@@ -124,13 +125,13 @@ the outcome you describe must match it exactly.
 
 
 async def interpret(client: LLMClient, scene: actions.Scene, text: str, partner: str = "nobody",
-                    rules=None, deeds: list[str] = [], demand: str = "nobody") -> list[dict]:
+                    rules=None, deeds: list[str] = [], demand: str = "nobody", extra: str = "") -> list[dict]:
     prompt = INTERPRET.format(abilities=", ".join(rules.abilities) if rules else "", skills=", ".join(rules.skills) if rules else "",
                               difficulties=", ".join(rules.difficulties) if rules else "", exits=", ".join(e.name + (f" (also called: {', '.join(e.aliases)})" if e.aliases else "")
                                               for e in scene.exits), people=_names(scene.people), crowd=scene.crowd or "none",
                               items=_names(scene.items), carried=_names(scene.carried), offers="; ".join(f"{o['person']} will give {o['item']} for {o['price']}" for o in scene.offers) or "none",
                               partner=partner, text=text, deeds="; ".join(deeds) or "none", demand=demand)
-    resp = await client.complete(prompt, schema=SCHEMA, max_tokens=300)
+    resp = await client.complete(prompt + extra, schema=SCHEMA, max_tokens=300)
     found = resp.parsed.get("actions", []) if isinstance(resp.parsed, dict) else []
     return [a for a in found if isinstance(a, dict) and a.get("action") in VERBS][:MAX_STEPS]
 
@@ -246,6 +247,37 @@ def _by_way_of(world: World, cid: str, text: str, steps: list[dict]) -> list[dic
     return steps
 
 
+def _swap(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """Handing somebody the very thing they will trade for is making the trade."""
+    if not any(s["action"] in ("give", "trade") for s in steps):
+        return steps
+    scene = actions.observe(world, cid)
+    words = set(actions.norm(f"{text} " + " ".join(str(s.get("target") or "") for s in steps)).split())
+    for person in scene.people:
+        for offer in actions.open_offers(world, person.id):
+            held = next((t for t in scene.carried if t.id == offer.wants), None)
+            if held and words & set(actions.norm(held.name).split()) - {"of"}:
+                return [{"action": "trade", "target": world.state.things[offer.item].name}]
+    return steps
+
+
+PICK_UP = re.compile(r"(?i)^\s*(?:i )?(?:take|grab|pick up|get)\b(?!.*\b(?:with|using|off|apart|down)\b)")
+
+
+def _just_taking(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Take the hook" is picking it up, not doing something to it."""
+    if not PICK_UP.search(text) or len(steps) != 1 or steps[0]["action"] not in ("use", "break"):
+        return steps
+    scene = actions.observe(world, cid)
+    try:
+        thing = actions.match(str(steps[0].get("target") or ""), scene.items, "thing")
+    except actions.ActionError:
+        return steps
+    if actions.portable(world, thing.id) and not craft.out_of_reach(world, thing.id):
+        return [{"action": "take", "target": thing.name}]
+    return steps
+
+
 def _demander(world: World, cid: str) -> str:
     demand = dict(world.state.demands.get(cid) or {})
     return world.state.things[demand["by"]].name if demand else "nobody"
@@ -286,11 +318,11 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             steps = await interpret(interpreter, scene, text,
                                     next((p.name for p in scene.people if p.id == partner), "nobody"),
                                     world.module.rules, actions.deeds_here(world, cid),
-                                    _demander(world, cid))
+                                    _demander(world, cid), craft.PROMPT if craft.active(world.module) else "")
         except Exception as e:  # model down or bad output: say so, change nothing
             yield {"notice": f"Couldn't interpret that ({type(e).__name__}: {e})"}
             return
-    steps = _by_way_of(world, cid, text, _meant_for(world, cid, text, _trade_or_pay(world, cid, text, _only_blows_that_were_typed(steps, text)))) if direct is None else steps
+    steps = _just_taking(world, cid, text, _swap(world, cid, text, _by_way_of(world, cid, text, _meant_for(world, cid, text, _trade_or_pay(world, cid, text, _only_blows_that_were_typed(steps, text)))))) if direct is None else steps
     if said_to := _addressed(world, cid, text):
         words = [s for s in steps if s.get("action") in ("talk", "plead", "yield")] or [
             {"action": "talk", "target": said_to}]
@@ -669,13 +701,13 @@ async def close_up(world: World, cid: str, target: str, asked: str,
         yield {"notice": done}
     item = world.module.items.get(thing.id)
     changed = any(s.item == thing.id and actions.stake_state(world, k) in s.looks for k, s in world.module.stakes.items())
-    if changed or thing.id in world.state.broken or item and "{days_left}" in item.description:  # it changes by the day: never embroidered or remembered
+    if changed or thing.id in [*world.state.broken, *world.state.opened, *world.state.burnt] or item and "{days_left}" in item.description:  # it changes by the day: never embroidered or remembered
         yield {"t": thing.description}
         return
     # A first look gets what the author wrote; the narrator only adds to it on later looks, and is told not to repeat it
     known_thing = world.state.things.get(thing.id)  # None for the place itself, described on arrival
     if known_thing and known_thing.origin == "authored" and not world.state.details(thing.id):
-        actions.add_detail(world, cid, thing.id, thing.description)
+        actions.add_detail(world, cid, thing.id, known_thing.description)  # the thing itself, not where it lies
         yield {"t": thing.description}
         return
     said = ""

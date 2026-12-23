@@ -368,7 +368,8 @@ fuel = 15
 [items.cheese]
 name = "forgotten cheese"
 place = "seam"
-description = "A round of cheese on a ledge, wrapped in cloth, of tremendous age. It may now be a mineral."
+description = "A round of cheese wrapped in cloth, of tremendous age. It may now be a mineral."
+found = "It sits on a ledge."
 value = 1
 
 [items.pillar]
@@ -404,7 +405,8 @@ milestone = true
 [items.oildrum]
 name = "cache of oil"
 place = "deep"
-description = "A small cask of lamp oil tucked behind a prop, with a greasy cup beside it."
+description = "A small cask of lamp oil, with a greasy cup."
+found = "It is tucked behind a prop."
 fuel = 60
 
 [items.lace]
@@ -425,7 +427,8 @@ hidden = 7
 name = "captain's plan book"
 place = "deep"
 aliases = ["plan book", "book", "plans"]
-description = "A tin case wedged high in a crack, holding a book in a careful hand. The last page reads: 'Told Mr Crane again that the gallery pillars will not stand if robbed. He says rob them. I have written it here in case.'"
+found = "It is wedged high in a crack."
+description = "A tin case holding a book in a careful hand. The last page reads: 'Told Mr Crane again that the gallery pillars will not stand if robbed. He says rob them. I have written it here in case.'"
 hidden = 9
 gives = ["the plan book"]
 milestone = true

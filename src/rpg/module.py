@@ -44,6 +44,7 @@ class PathDef(_Strict):
     hazard: Hazard | None = None
     guard: str = ""  # person who can close this way to someone, while they are at one end of it
     aliases: list[str] = []  # what a player might call the way itself ("the ladder"), so that using it takes it
+    barred: list[str] = []  # items across this way: getting past any one of them opens it
 
 
 class Offer(_Strict):
@@ -243,6 +244,17 @@ class Item(_Strict):
     value: int = 0  # coins a buyer pays for it
     fuel: int = 0  # minutes of light it gives; poured into your lamp as you get it. A seller never runs out
     milestone: bool = False  # getting hold of it teaches you something
+    # doing things to things (rpg/craft.py)
+    props: list[Literal["locked", "burns", "breaks"]] = []
+    abilities: list[Literal["opens", "pries", "strikes", "flame", "reaches", "raises", "ties", "hooks"]] = []
+    key: str = ""  # the item that unlocks it
+    high: bool = False  # out of reach until reached, climbed to or brought down
+    drops: list[str] = []  # high items that come down when this gives way (it holds them up)
+    inside: list[str] = []  # hidden items shown once it is got past
+    lose: list[str] = []  # items that burn with it, unless carried off first
+    worked: str = ""  # said when it is got past
+    then: str = ""  # its description once opened, broken or burnt
+    found: str = ""  # where it lies. Told only until it is handled or brought down, never part of the thing itself
 
 
 class Rules(_Strict):
