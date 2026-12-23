@@ -340,6 +340,7 @@ async def perform(world: World, cid: str, steps: list[dict],
             elif verb == "examine":
                 t = actions.examine(world, cid, target)
                 facts.append(f"You look closely at {t.name}: {t.description}")
+                notices += actions.study(world, cid, t.id)
             elif verb == "wait":
                 who = str(step.get("target") or "").strip()
                 until = actions.minutes_until(world, f"{step.get('until') or ''} {who}")  # a clock time beats a guess
@@ -362,6 +363,8 @@ async def perform(world: World, cid: str, steps: list[dict],
             elif verb == "search":
                 got, found = actions.search(world, cid, str(step.get("skill") or ""))
                 notices.append(roll_line(got))
+                for f in found:
+                    notices += actions.study(world, cid, f.id)
                 facts.append("You search carefully. " + (f"You find: {', '.join(f.name for f in found)}." if found
                                                           else "You find nothing you had not already seen."))
             elif verb == "trade":
@@ -539,6 +542,12 @@ async def close_up(world: World, cid: str, target: str, asked: str,
     known = [thing.description, *world.state.details(thing.id)[-KEEP_DETAILS:]]
     prompt = (f"PLAYER IS AT: {actions.observe(world, cid).place}\nTHING: {thing.name}\nKNOWN:\n" + "\n".join(f"- {k}" for k in known)
               + f"\n\nPLAYER ASKED: {asked or 'look closely at ' + thing.name}")
+    for note in actions.study(world, cid, thing.id):
+        yield {"notice": note}
+    item = world.module.items.get(thing.id)
+    if item and "{days_left}" in item.description:  # it changes by the day: never embroidered or remembered
+        yield {"t": thing.description}
+        return
     said = ""
     try:
         async for chunk in narrator.stream([{"role": "user", "content": prompt}],

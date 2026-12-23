@@ -23,6 +23,7 @@ class Character(BaseModel):
     dead: bool = False
     treated_at: int = -10**9  # world minute of the last time wounds were tended
     crossed: list[str] = []  # hazards already faced ("a|b"); you learn the way
+    clues: list[str] = []  # clue ids, in the order learned
     traits: list[str] = []  # chosen at creation; abilities and skills are derived from these and the module's rules
     visited: list[str] = []  # places this character has been to (the first visit gets the full description)
 
@@ -173,6 +174,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "attempted":
         state.rolls.append({"character": cid, "minute": state.minute, **d})
         state.minute += d.get("minutes", 5)
+    elif event.type == "learned":
+        state.characters[cid].clues.append(d["clue"])
     elif event.type == "revealed":
         for iid in d["items"]:
             state.things[iid].hidden = None

@@ -67,6 +67,7 @@ class Scene:
     crowd: str = ""
     offers: list = ()  # exchanges on offer here: {person, item, price}
     busy: list = ()  # ids of people here who are busy or asleep
+    mystery: dict | None = None  # the question in hand, the time left and the clues found
     map: dict | None = None  # what this character knows of the world's layout
 
 
@@ -127,7 +128,8 @@ def observe(world: World, cid: str) -> Scene:
     here = s.characters[cid].place
 
     def things(kind: str, at: str) -> list[Thing]:
-        return [Thing(i, e.name, e.description, tuple(e.aliases)) for i, e in s.things.items()
+        return [Thing(i, e.name, e.description.replace("{days_left}", str(days_left(world))), tuple(e.aliases))
+                for i, e in s.things.items()
                 if e.kind == kind and e.at == at]
 
     return Scene(
@@ -140,6 +142,7 @@ def observe(world: World, cid: str) -> Scene:
         people=[_at_work(world, p) for p in things("person", here)],
         items=[t for t in things("item", here) if s.things[t.id].hidden is None],
         carried=things("item", CARRIED + cid),
+        mystery=mystery(world, cid),
         busy=[p.id for p in things("person", here) if (b := m.block_at(p.id, s.minute)) and b.state != "free"],
         offers=[{"person": p.name, "item": s.things[o.item].name, "price": _price(world, o)}
                 for p in things("person", here) for o in open_offers(world, p.id)],
@@ -514,6 +517,55 @@ def _at_work(world: World, person: Thing) -> Thing:
     if block is None:
         return person
     return replace(person, description=f"{person.description} Right now: {block.doing}.")
+
+
+def days_left(world: World) -> int:
+    goal = world.module.goal
+    return max(0, goal.deadline_day - (world.state.minute // (24 * 60) + 1)) if goal else 0
+
+
+def mystery(world: World, cid: str) -> dict | None:
+    goal = world.module.goal
+    if goal is None:
+        return None
+    s, clues = world.state, world.module.clues
+    found = [clues[k] for k in s.characters[cid].clues]
+    return {"title": goal.title, "question": goal.question, "deadline": goal.deadline, "days_left": days_left(world),
+            "clues": [{"text": c.text, "truth": c.truth, "from": s.things[c.source].name} for c in reversed(found)]}
+
+
+def _open(world: World, cid: str, source: str) -> list[str]:
+    """Clue ids from this source that are not yet known and whose earlier clues are."""
+    known = world.state.characters[cid].clues
+    return [k for k, c in world.module.clues.items()
+            if c.source == source and k not in known and all(n in known for n in c.needs)]
+
+
+def clues_on_offer(world: World, cid: str, person: str) -> list[str]:
+    """Clues this person would give this player right now, if asked about them. The gates are all here."""
+    block = world.module.block_at(person, world.state.minute)
+    state = block.state if block else "free"
+    if state == "asleep":
+        return []
+    return [k for k in _open(world, cid, person)
+            if world.state.regard_of(person, cid) >= world.module.clues[k].regard
+            and not (world.module.clues[k].free and state != "free")]
+
+
+def clue_named(world: World, clues: list[str], said: str) -> str | None:
+    """The first of these whose topic the player plainly named. Anything subtler is for a model to judge."""
+    asked = f" {norm(said)} "
+    return next((k for k in clues if any(f" {norm(t)} " in asked for t in world.module.clues[k].topics)), None)
+
+
+def learn(world: World, cid: str, clue: str) -> str:
+    world.commit(Event(type="learned", character=cid, data={"clue": clue}))
+    return f"Clue: {world.module.clues[clue].text}"
+
+
+def study(world: World, cid: str, item: str) -> list[str]:
+    """Looking closely at a thing gives up whatever it has to tell. Returns notices."""
+    return [learn(world, cid, k) for k in _open(world, cid, item)]
 
 
 def next_free(world: World, person: str) -> tuple[int, str]:

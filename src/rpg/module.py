@@ -59,6 +59,27 @@ class Block(_Strict):
         return int(self.at[:2]) * 60 + int(self.at[3:])
 
 
+class Clue(_Strict):
+    """A piece of a mystery. Code decides when it is learned; the model only puts it into a person's mouth."""
+
+    source: str  # a person id (learned by asking) or an item id (learned by examining or finding it)
+    text: str  # what goes in the player's notes
+    say: str = ""  # what a person is told to convey; defaults to `text`
+    topics: list[str] = []  # words in the player's question that draw it out of a person
+    needs: list[str] = []  # clue ids that must be known first
+    regard: int = -3  # the least this person must think of the player
+    free: bool = False  # only when they are not busy
+    truth: str = Field(default="true", pattern="^(legend|partly|true)$")
+    supports: str = ""  # the conclusion it points towards
+
+
+class Goal(_Strict):
+    title: str
+    question: str
+    deadline_day: int = Field(gt=0)
+    deadline: str  # what happens then, as the player knows it
+
+
 class Person(_Strict):
     name: str
     place: str
@@ -72,6 +93,7 @@ class Person(_Strict):
     voice: str = ""  # how they talk
     lines: list[str] = []  # two or three sample lines in their own voice
     offers: list[Offer] = []
+    refers: str = ""  # who they would send you to, and for what
     schedule: list[Block] = []  # empty = always where `place` says
 
 
@@ -135,6 +157,8 @@ class ModuleDef(_Strict):
     paths: list[PathDef]
     people: dict[str, Person] = {}
     items: dict[str, Item] = {}
+    clues: dict[str, Clue] = {}
+    goal: Goal | None = None
 
     @model_validator(mode="after")
     def _references_exist(self) -> "ModuleDef":
@@ -155,6 +179,13 @@ class ModuleDef(_Strict):
                 raise ValueError(f"person {pid!r} has schedule blocks out of order")
             for b in person.schedule:
                 need(b.place, f"the schedule of {pid!r}")
+        for kid, c in self.clues.items():
+            if c.source not in self.people and c.source not in self.items:
+                raise ValueError(f"clue {kid!r} comes from unknown {c.source!r}")
+            if c.source in self.people and not c.topics:
+                raise ValueError(f"clue {kid!r} comes from a person and needs topics")
+            if unknown := [n for n in c.needs if n not in self.clues]:
+                raise ValueError(f"clue {kid!r} needs unknown clues {unknown}")
         for iid, item in self.items.items():
             if item.place not in self.people:  # held by a person, or lying somewhere
                 need(item.place, f"item {iid!r}")

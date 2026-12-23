@@ -52,6 +52,8 @@ for something not here, say you know of nowhere that has it):
 
 {now}
 
+{refers}
+
 Where you are: {place}. It is {time}.
 You are talking with {speaker}{carrying}. They may describe what they say rather than quote it
 (for example "ask about their work"): answer as if they had said it.
@@ -115,6 +117,14 @@ def now_lines(world: World, pid: str) -> str:
             f"Your usual day (answer truthfully if asked when or where to find you): {day}.")
 
 
+def _refers(world: World, pid: str) -> str:
+    person = world.module.people.get(pid)
+    if not person or not person.refers:
+        return ""
+    return ("If asked about something you know little of, do not just deny it: say what little you can and name who "
+            f"would know better. {person.refers}")
+
+
 def persona(world: World, cid: str, pid: str) -> str:
     person = world.state.things[pid]
     scene = actions.observe(world, cid)
@@ -124,7 +134,7 @@ def persona(world: World, cid: str, pid: str) -> str:
     beliefs = [s.text for s in world.state.held(pid, "belief")] + world.module.threads
     return PERSONA.format(
         setting=world.module.setting.description, speech=world.module.setting.speech, name=person.name, description=person.description,
-        ties=ties(world, pid), directory=directory(world), deals=deals(world, pid), now=now_lines(world, pid),
+        ties=ties(world, pid), directory=directory(world), deals=deals(world, pid), now=now_lines(world, pid), refers=_refers(world, pid),
         background=person.background or "Nothing remarkable; say little about where you came from.", want=person.want or "to get by",
         private=person.private or "nothing in particular", place=scene.place,
         temperament=person.temperament or "ordinary", voice=person.voice or "plainly",
@@ -133,6 +143,41 @@ def persona(world: World, cid: str, pid: str) -> str:
         knows="\n".join(f"- {k}" for k in beliefs) or "- Nothing much.",
         speaker=world.state.characters[cid].name, carrying=f", who is carrying: {carried}" if carried else "",
         memories="\n".join(f"- {m.text}" for m in memories) or "- You have not met them before.")
+
+
+ASKED_SCHEMA = {"type": "object", "properties": {"subject": {"type": "string"}}, "required": ["subject"]}
+
+ASKED = """In a conversation, decide whether the player's latest line asks about, or presses on, one of these subjects. \
+Read past spelling mistakes, and use the earlier lines to work out what "it", "there" or "that" mean. Greetings, \
+trade and unrelated chat match nothing.
+
+Subjects (id: words that belong to it):
+{subjects}
+
+Earlier: {earlier}
+Player now says: {said}
+
+Reply as JSON: {{"subject": "<id, or empty>"}}"""
+
+
+async def asked_about(world: World, cid: str, pid: str, said: str, judge: LLMClient | None) -> str | None:
+    """Which clue, if any, this line draws out. Code limits the choice; the model only reads the question."""
+    offered = actions.clues_on_offer(world, cid, pid)
+    if not offered:
+        return None
+    if named := actions.clue_named(world, offered, said):
+        return named
+    if judge is None:
+        return None
+    earlier = " / ".join(f"Player: {e.said} Reply: {e.reply}" for e in recent_exchanges(world, cid, pid)) or "(nothing)"
+    subjects = "\n".join(f"{k}: {', '.join(world.module.clues[k].topics)}" for k in offered)
+    try:
+        resp = await judge.complete(ASKED.format(subjects=subjects, earlier=earlier, said=said),
+                                    schema=ASKED_SCHEMA, max_tokens=60)
+        found = resp.parsed.get("subject") if isinstance(resp.parsed, dict) else None
+    except Exception:
+        return None
+    return found if found in offered else None
 
 
 async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient,
@@ -146,9 +191,16 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
         turns += [{"role": "user", "content": ex.said}, {"role": "assistant", "content": ex.reply}]
     turns.append({"role": "user", "content": said})
     reply = ""
+    clue = await asked_about(world, cid, pid, said, judge)
+    system = persona(world, cid, pid)
+    if clue:  # placed beside the question: further up, in the persona, it gets skipped
+        c = world.module.clues[clue]
+        turns[-1] = {"role": "user", "content": f"{said}\n\n[Note to you, not spoken aloud: answer them, and your answer MUST "
+                     "include the following, in your own words and manner, adding nothing to it. You do know it, whatever "
+                     f"else you have been told: {c.say or c.text}]"}
     try:
         yield {"speaker": person.name}
-        async for chunk in model.stream(turns, system=persona(world, cid, pid), max_tokens=250):
+        async for chunk in model.stream(turns, system=system, max_tokens=250):
             reply += chunk
             yield {"say": chunk}
     except Exception as e:
@@ -158,9 +210,11 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
         note = actions.speak(world, cid, pid, said, reply.strip())
         if note:
             yield {"notice": note}
+        if clue:
+            yield {"notice": actions.learn(world, cid, clue)}
         if judge is not None:
             claims, told = await extract_claims(world, pid, said, reply, judge)
-            for text in claims:
+            for text in ([] if clue else claims):  # the clue is already noted, in exact words
                 actions.claim(world, cid, pid, text)
             for text in told:
                 actions.disclose(world, cid, pid, text)

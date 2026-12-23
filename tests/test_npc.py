@@ -18,9 +18,14 @@ def intent(*steps) -> str:
     return json.dumps({"actions": [{"action": a, "target": t} for a, t in steps]})
 
 
+def quiet_module():
+    """The pack without its mystery: these tests are about talk and claims, and clues would add model calls."""
+    return load_module(PACK).model_copy(update={"clues": {}})
+
+
 @pytest.fixture
 def world():
-    w = World.create(":memory:", load_module(PACK))
+    w = World.create(":memory:", quiet_module())
     yield w
     w.close()
 
@@ -92,7 +97,7 @@ async def test_silent_witness_says_nothing_but_remembers(world):
 
 async def test_memory_survives_reload_and_is_visible_to_later_characters(tmp_path):
     path = tmp_path / "w.world"
-    w = World.create(path, load_module(PACK))
+    w = World.create(path, quiet_module())
     cid = at_inn(w)
     await turn(w, cid, [("talk", "Isa")], MockLLM().script("Mind your boots."), text="hi")
     w.close()
@@ -253,7 +258,7 @@ async def test_what_you_tell_someone_can_spread_once_it_falls_due(world):
 async def test_the_same_history_gives_the_same_outcome(tmp_path):
     outcomes = []
     for n in range(2):
-        w = World.create(tmp_path / f"{n}.world", load_module(PACK))
+        w = World.create(tmp_path / f"{n}.world", quiet_module())
         cid = at_inn(w)
         await tell(w, cid, "Isa", "I saw lantern light", ["Ada saw lantern light at the mill."])
         actions.wait(w, cid, 1000)
@@ -364,7 +369,7 @@ async def test_a_person_repeating_themselves_never_settles_their_own_earlier_cla
 
 async def test_checking_happens_during_play_and_replays(tmp_path):
     path = tmp_path / "w.world"
-    w = World.create(path, load_module(PACK))
+    w = World.create(path, quiet_module())
     cid = actions.join(w, "Ada")
     claim_id = told_claim(w, cid)
     actions.move(w, cid, "market")

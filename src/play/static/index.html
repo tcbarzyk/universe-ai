@@ -62,6 +62,7 @@
     <h2>Things here</h2><div id="items"></div>
     <h2>Carried</h2><div id="carried"></div>
     <h2>Character</h2><div id="sheet"></div>
+    <h2>The mystery</h2><div id="mystery"></div>
     <h2>Journal</h2><div id="journal"></div>
   </aside>
 </div>
@@ -173,6 +174,9 @@ $('#map').onclick = e => {
   turn({ direct: { action: 'move', target: g.dataset.id } }, `Go: ${g.dataset.name}`);
 };
 function renderScene(s) {
+  const q = s.mystery;
+  $('#mystery').innerHTML = q ? `<div class="thing"><span><b>${esc(q.title)}</b></span><em>${esc(q.question)}</em><em>${q.days_left} days until ${esc(q.deadline)}</em></div>` +
+    q.clues.map(c => `<div class="thing"><span>${esc(c.text)}</span><em>${c.truth === 'legend' ? 'a legend' : c.truth === 'partly' ? 'a family story' : 'evidence'} · ${esc(c.from)}</em></div>`).join('') : '';
   renderMap(s.map);
   $('#place').textContent = s.place; $('#time').textContent = s.time;
   list('#exits', s.exits, [['Go', 'move']]);

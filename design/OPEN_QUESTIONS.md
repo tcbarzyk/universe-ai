@@ -56,3 +56,12 @@ Nothing below is decided. Work through them with Claude Code (or the Design chat
 - Which visible actions come first (a fight, a gift or theft, two people interacting)? Not chosen.
 - How does money work: coins, prices, wages? Not designed.
 - How much of the world moves while the player is away? Only that it must stay visible and understandable.
+
+## Automated playtesting (flagged by the user for later, 2026-12-22)
+The user should not have to replay a module over and over to find out whether a story is coherent and playable.
+- Wanted: agents that play content modules, explore particular situations and mysteries, and report problems.
+- Sketch only, not decided: (a) code checks with no model (every clue reachable, endings reachable, no single point of
+  failure); (b) player agents that do not see the solution and play naturally, typos and all, under a turn and cost cap;
+  (c) a reviewer that reads transcripts for contradictions, dead ends and clues noted but never spoken.
+- Problems found by hand so far, worth testing for: keyword matching missed natural questions; key evidence hidden behind
+  a search roll with no hint; people with nothing to say gave no pointer; a clue recorded without being said.

@@ -180,3 +180,10 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Decision:** People have a general daily schedule: time windows with a place, an activity and whether they are busy, free or asleep. Where someone is comes from the clock, not from stored simulation. What they are doing affects how they talk to the player: a busy person is curt and may put the player off, and a free person talks normally. The player can ask when someone is free and gets a true answer from the schedule, and can wait until someone is free or go to where they will be. The player sees people arrive and leave when they are present. Schedules are a general rule, not fixed: there can be reasons for a person to be somewhere unexpected, even in the middle of the night.
 - **Why:** Makes the town feel alive and gives the player something real to plan around, at almost no cost, in line with the lazy, illusion-of-life direction (D-014, D-022).
 - **Alternatives:** Everyone always standing in one place; fully simulated minute-by-minute movement.
+
+## D-027: Hollin Ford's first mystery is The Night the Beacon Stayed Dark
+- **Status:** accepted
+- **Date:** 2026-12-22
+- **Decision:** The first mystery is built on the town's legend of the Watchman who never lit the beacon. In truth townsfolk shut him in his own cellar, and the pattern is repeating as harvest comes. Almost everything has an ordinary cause, but one thing is never explained: a fresh tally line at the top of the tower. It has a deadline and several endings, and needs no combat, money or general item use. Full story in MYSTERY_BEACON.md.
+- **Why:** Gives the player a reason to act, uses the existing town and watchtower, and keeps legends worth chasing.
+- **Alternatives:** A drowned bell and a flooded passage; a race for an outlaw's hoard; real magic.

@@ -6,7 +6,7 @@ name = "Hollin Ford"
 intro = "A market town at the only good river crossing for two days in either direction."
 start = "bridge"
 start_minute = 480   
-threads = ["The toll has doubled since spring.", "The harvest was poor and bread is dear.", "Unpaid soldiers are camped outside town.", "The priory and the lord are quarrelling over the mill land."]
+threads = ["The toll has doubled since spring.", "The harvest was poor and bread is dear.", "Unpaid soldiers are camped outside town.", "The priory and the lord are quarrelling over the mill land.", "Every harvest the town burns a straw Watchman, after the one said never to have lit the beacon on the broken watchtower."]
 
 [[links]]
 a = "isa"
@@ -187,14 +187,14 @@ x = 9
 y = 9
 aliases = ["top", "top of the tower", "roof", "upstairs", "platform"]
 name = "The top of the tower"
-description = "The stair ends on a ragged platform of stone at the top of the wall. A low stone seat is built into the wall. Wind moves through the broken stones, and the river bend and the road lie wide below."
+description = "The stair ends on a ragged platform of stone at the top of the wall. A low stone seat is built into the wall. Wind moves through the broken stones, and the river bend and the road lie wide below. Something is scratched into the stone of the seat."
 
 [places.tower_cellar]
 x = 7
 y = 11
 aliases = ["cellar", "hatch", "below", "downstairs", "vault"]
 name = "The tower cellar"
-description = "A low vaulted room lies beneath the tower, reached by a rusty hatch and a short, crooked ladder. The air is thick with damp and the musty scent of old grain. Sacks are stacked tightly along the walls, their surfaces rough and worn."
+description = "A low vaulted room lies beneath the tower, reached by a rusty hatch and a short, crooked ladder. The air is thick with damp and the musty scent of old grain. Sacks are stacked tightly along the walls, their surfaces rough and worn. One of the sacks seems to have a dark mark on its side."
 
 # --- paths (two-way) --------------------------------------------------------
 
@@ -243,6 +243,7 @@ hazard = { text = "foul air hangs in the sealed cellar", ability = "Grit", diffi
 # `private` is never shown to the player; later the Director and NPC voices use it.
 
 [people.margery]
+refers = "For old stories about the watchtower, Old Hawise in Ashwell woods, or Prior Benet, who keeps old rolls. For the soldiers, Sergeant Rooke at the camp."
 schedule = [
   { at = "06:00", place = "hall", doing = "going through the toll ledgers", state = "busy" },
   { at = "12:00", place = "kettle", doing = "eating a quick dinner", state = "free" },
@@ -263,6 +264,7 @@ want = "Order until harvest."
 private = "The toll money is short."
 
 [people.aldous]
+refers = "For old tales, try Isa Tanner at the Kettle. For anything about land or records, the reeve."
 schedule = [
   { at = "00:00", place = "mill", doing = "asleep in the mill loft", state = "asleep" },
   { at = "05:00", place = "mill", doing = "weighing sacks at the scale", state = "busy" },
@@ -284,6 +286,7 @@ want = "To keep the lord's favour."
 private = "He has been hoarding grain."
 
 [people.benet]
+refers = "For the old women's version of any story, Hawise in the woods, little as you like sending people to her. For the town's telling, Isa Tanner."
 schedule = [
   { at = "05:00", place = "priory", doing = "at morning prayers", state = "busy" },
   { at = "07:00", place = "priory", doing = "tending the physic garden", state = "free" },
@@ -304,6 +307,7 @@ want = "The mill land back."
 private = "One of his charters is forged."
 
 [people.rooke]
+refers = "For local stories, Isa Tanner at the Kettle hears everything. For blades and tools, Osric at the smithy."
 schedule = [
   { at = "06:00", place = "camp", doing = "mending kit and watching the road", state = "free" },
   { at = "12:00", place = "camp", doing = "setting the watch", state = "busy" },
@@ -324,6 +328,7 @@ want = "Back pay for the company."
 private = "He can't hold them much longer."
 
 [people.isa]
+refers = "For how it really was, Old Hawise in Ashwell woods, or Prior Benet's old rolls. For what moves at night, Wat or Piers."
 schedule = [
   { at = "06:00", place = "kettle", doing = "wiping down the boards", state = "free" },
   { at = "12:00", place = "kettle", doing = "serving the midday meal", state = "busy" },
@@ -344,6 +349,7 @@ want = "Her brother home safe."
 private = "Her brother is with the poachers."
 
 [people.wat]
+refers = "For old stories, Isa at the Kettle. Piers gets about and notices carts and such."
 schedule = [
   { at = "06:00", place = "smithy", doing = "working the bellows", state = "busy" },
   { at = "12:00", place = "kettle", doing = "bolting down his dinner", state = "free" },
@@ -364,6 +370,7 @@ want = "To leave town."
 private = "He owes money to the wrong man."
 
 [people.osric]
+refers = "For stories, Isa at the Kettle. For what the soldiers mean to do, Sergeant Rooke."
 schedule = [
   { at = "06:00", place = "smithy", doing = "hammering at the forge", state = "busy" },
   { at = "12:00", place = "smithy", doing = "eating beside the anvil", state = "free" },
@@ -385,6 +392,7 @@ private = "He is going deaf in one ear and hides it."
 offers = [{ item = "knife", wants = "work", minutes = 480 }, { item = "hatchet", wants = "work", minutes = 720 }]
 
 [people.hawise]
+refers = "Prior Benet has rolls older than me, much good may he be. Isa Tanner tells it the way the town likes it."
 schedule = [
   { at = "06:00", place = "woods", doing = "sorting herbs outside her hut", state = "free" },
   { at = "10:00", place = "woods", doing = "gathering among the trees", state = "busy" },
@@ -404,6 +412,7 @@ want = "To be left alone."
 private = "Some of her remedies work when they shouldn't."
 
 [people.piers]
+refers = "For the old tale, Isa Tanner, or Hawise in the woods. For night-time goings on at the mill, Wat."
 schedule = [
   { at = "06:00", place = "market", doing = "crying his wares", state = "free" },
   { at = "18:00", place = "kettle", doing = "resting his pack and his feet", state = "free" },
@@ -612,9 +621,8 @@ hidden = 7
 [items.tallies]
 name = "scratched tallies"
 place = "tower_top"
-description = "Rows of short, deep scratches are cut into the stone seat, grouped in fives, with a crude wheel scratched beside them."
+description = "Rows of short, deep scratches are cut into the stone seat, grouped in fives, with a crude wheel scratched beside them. They are old and weathered. Below them is one newer row, its edges pale and sharp. Strokes in it: {days_left}."
 portable = false
-hidden = 9
 
 [items.grainsacks]
 name = "grain sacks"
@@ -628,3 +636,108 @@ place = "tower_cellar"
 description = "One sack in the stack has a black wheel stencilled on its side, faded to dull grey."
 portable = false
 hidden = 8
+
+# --- the mystery (see design/MYSTERY_BEACON.md) ---------------------------------
+
+[goal]
+title = "The straw Watchman"
+question = "Harvest is coming, and the town will burn its straw Watchman for never lighting the beacon. Why is everyone so uneasy this year? Ask about the Watchman, and look around the old tower."
+deadline_day = 8
+deadline = "harvest night"
+
+[clues.straw]
+source = "isa"
+text = "Isa says the town burns a straw Watchman each harvest because the real one saw raiders coming and never lit the beacon."
+truth = "legend"
+topics = ["watchman", "beacon", "legend", "straw", "tower", "watchtower", "story", "stories"]
+
+[clues.charms]
+source = "piers"
+text = "Piers sells straw charms, and says the Watchman still climbs the tower stair to light what he never lit."
+truth = "legend"
+topics = ["watchman", "beacon", "legend", "straw", "tower", "watchtower", "story", "stories", "charm"]
+
+[clues.shutin]
+source = "hawise"
+text = "Hawise's grandmother said the Watchman never fled: he was shut in under his own tower."
+truth = "partly"
+supports = "watchman"
+topics = ["watchman", "beacon", "legend", "straw", "tower", "watchtower", "story", "stories"]
+
+[clues.roll]
+source = "benet"
+text = "An old priory roll shows the far bank burned that year, while the mill on the near bank delivered its full dues."
+truth = "true"
+supports = "watchman"
+topics = ["watchman", "beacon", "legend", "straw", "tower", "watchtower", "story", "stories", "record", "history", "roll"]
+free = true
+regard = 0
+
+[clues.tallies]
+source = "tallies"
+text = "Tallies in the tower count sacks beside a wheel mark, cut by someone watching them being moved. One row of strokes is freshly cut."
+truth = "true"
+supports = "watchman"
+
+[clues.sack]
+source = "markedsack"
+text = "Grain hidden under the tower is in a sack stencilled with a black wheel."
+truth = "true"
+supports = "hoard"
+
+[clues.wheel]
+source = "wheel"
+text = "The black wheel is the Fenn mill's own mark."
+truth = "true"
+supports = "hoard"
+
+[clues.lantern]
+source = "wat"
+text = "Wat has twice seen a shuttered lantern moving at the mill long after dark."
+truth = "true"
+supports = "hoard"
+topics = ["mill", "lantern", "night", "miller", "aldous", "strange", "odd"]
+
+[clues.cart]
+source = "piers"
+text = "Piers says the miller sends a loaded cart out some nights, and that it goes toward the tower, not downriver."
+truth = "partly"
+supports = "hoard"
+topics = ["grain", "miller", "mill", "aldous", "cart", "harvest", "bread"]
+
+[clues.unpaid]
+source = "rooke"
+text = "Rooke says his company is owed two seasons' pay, and he cannot hold them past harvest night."
+truth = "true"
+supports = "company"
+topics = ["pay", "harvest", "soldier", "company", "men", "trouble"]
+regard = 0
+
+[clues.edges]
+source = "osric"
+text = "Osric says the soldiers are having far more blades sharpened than a resting company needs."
+truth = "true"
+supports = "company"
+topics = ["soldier", "company", "harvest", "pay", "rooke", "sergeant", "men", "blade"]
+
+[clues.boast]
+source = "isa"
+text = "Isa heard one of the soldiers say that at harvest home they will help themselves."
+truth = "true"
+supports = "company"
+topics = ["soldier", "company", "rooke", "sergeant", "men", "trouble"]
+
+[clues.sacks]
+source = "grainsacks"
+text = "Dry, newly tied sacks of grain are stored under the tower, in a year when every loft is said to be bare."
+truth = "true"
+supports = "hoard"
+
+[clues.pressed]
+source = "aldous"
+text = "Aldous turned sharp when pressed about the sacks under the tower, denied them too quickly and warned you off."
+say = "Become defensive and short. Deny, too quickly, that any sacks are yours, and warn them to stay away from that tower."
+truth = "partly"
+supports = "hoard"
+needs = ["sacks"]
+topics = ["sack", "cellar", "hoard", "hoarding", "tower", "watchtower"]
