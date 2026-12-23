@@ -213,7 +213,7 @@ class AnthropicClient:
     base_url: str = "https://api.anthropic.com"
     timeout: float = 300.0
     transport: Any = None  # httpx transport override, for tests
-    thinking: bool = False  # Haiku only: leave its hidden reasoning off so small max_tokens limits still leave an answer
+    thinking: bool = False  # leave hidden reasoning off (Haiku, Sonnet 5.5) so small max_tokens limits still leave an answer
 
     def _headers(self) -> dict[str, str]:
         key = self.api_key or os.environ.get("ANTHROPIC_API_KEY")
@@ -236,8 +236,11 @@ class AnthropicClient:
             body["system"] = system
         if stream:
             body["stream"] = True
+        # Hidden thinking comes out of max_tokens (and the bill) and can cut a reply off, so it is left off.
         if not self.thinking and "haiku" in self.model:
-            body["thinking"] = {"type": "disabled"}  # Haiku's hidden thinking can use the whole token budget; Sonnet and Opus 5.5 do not think by default and reject this
+            body["thinking"] = {"type": "disabled"}
+        elif not self.thinking and self.model == "claude-sonnet-5-5":
+            body["thinking"] = {"type": "between_tools"}  # how this one model turns it off; others reject it
         return body
 
     async def complete(self, prompt, *, system=None, schema=None, max_tokens=1024):

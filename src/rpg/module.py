@@ -43,6 +43,7 @@ class PathDef(_Strict):
     minutes: int = Field(gt=0)
     hazard: Hazard | None = None
     guard: str = ""  # person who can close this way to someone, while they are at one end of it
+    aliases: list[str] = []  # what a player might call the way itself ("the ladder"), so that using it takes it
 
 
 class Offer(_Strict):

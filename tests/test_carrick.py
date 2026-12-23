@@ -192,3 +192,17 @@ async def test_asking_a_price_gets_it_from_the_game(world):
     assert "For sale: flask of oil, 4 pennies." in said(events)
     assert writer.unpriced('"A drink is a penny," says Hettie. She grins.', "pennies") == "She grins."
     assert writer.unpriced('"Sit, it is a penny a cup." Mind.', "pennies") == "Mind."
+
+
+async def test_the_gap_can_be_squeezed_through_and_the_hat_is_for_the_pony(world):
+    from rpg import turn as turns
+    cid = actions.join(world, "Ada")
+    go(world, cid, "seam")
+    step = [{"action": "attempt", "target": "gap"}]
+    assert turns._by_way_of(world, cid, "squeeze through the gap", step)[0]["action"] == "move"
+    assert turns._by_way_of(world, cid, "look through the gap", step) == step
+    go(world, cid, "yard")
+    world.commit(actions.Event(type="took", character=cid, data={"item": "hat"}))
+    for text in ("give bishop the hat", "put hat on pony's head"):
+        assert turns._meant_for(world, cid, text, [])[0]["to"] == "Pip", text
+    assert turns._meant_for(world, cid, "give pony's hat to Bron", []) == []

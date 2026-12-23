@@ -115,7 +115,8 @@ def test_no_key_and_no_cli_is_a_clear_error(monkeypatch):
         llm.AnthropicClient()._headers()
 
 
-def test_only_haiku_gets_thinking_switched_off():
+def test_thinking_is_switched_off_the_way_each_model_accepts():
     msg = [{"role": "user", "content": "x"}]
     assert AnthropicClient(model="claude-haiku-5-5")._body(msg, None, 10, False)["thinking"] == {"type": "disabled"}
-    assert "thinking" not in AnthropicClient(model="claude-sonnet-5-5")._body(msg, None, 10, False)
+    assert AnthropicClient(model="claude-sonnet-5-5")._body(msg, None, 10, False)["thinking"] == {"type": "between_tools"}
+    assert "thinking" not in AnthropicClient(model="claude-opus-5-5")._body(msg, None, 10, False)

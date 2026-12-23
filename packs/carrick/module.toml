@@ -151,6 +151,7 @@ minutes = 10
 [[paths]]
 between = ["seam", "gallery"]
 minutes = 10
+aliases = ["gap", "squeeze hole", "lintel", "old wall", "walled up way"]
 hazard = { text = "the old wall has a squeeze-hole under a sagging lintel", ability = "Nimble", skill = "Craft", difficulty = "routine", danger = "low" }
 [[paths]]
 between = ["wheel", "adit"]
@@ -162,6 +163,7 @@ hazard = { text = "the drain tunnel drops into black water up to the chest", abi
 [[paths]]
 between = ["gallery", "deep"]
 minutes = 10
+aliases = ["ladder"]
 hazard = { text = "the only way down is a rotten ladder through dripping rock", ability = "Nimble", skill = "", difficulty = "routine", danger = "low" }
 
 [[links]]

@@ -1,0 +1,136 @@
+# SPOILERS: the expected results give away how parts of Carrick are solved.
+# Moments from real playthroughs. `at` = place, `hour` = time of day, `carry` = items in hand,
+# `stole` = [item, owner] taken beforehand. Expectations are checked by code:
+# need = a need that must end up met, event = must happen, never = must not happen, clue = must be learned, notice_never = regex no notice may match.
+pack = "carrick"
+
+[[case]]
+at = "wheel"
+type = "turn wheel"
+event = "changed"
+[[case]]
+at = "wheel"
+type = "pull the sluice gate handle"
+event = "changed"
+[[case]]
+at = "wheel"
+type = "look at the water gate"
+never = "changed"
+[[case]]
+at = "shop"
+type = "purchase oil"
+event = "traded"
+never = "grudged"
+[[case]]
+at = "shop"
+type = "sneakily steal flask of oil"
+event = "attempted"   # the dice may still say no
+[[case]]
+at = "shop"
+stole = ["flask", "tegwen"]
+type = "give Quill four pennies"
+event = "paid"
+[[case]]
+at = "shop"
+carry = ["flask"]
+type = "put oil in lamp"
+notice_never = "no thing"
+[[case]]
+at = "yard"
+carry = ["hat"]
+type = "put hat on pony's head"
+need = "hat"
+[[case]]
+at = "yard"
+carry = ["hat"]
+type = "give pip the hat"
+need = "hat"
+[[case]]
+at = "yard"
+carry = ["hat"]
+type = "give bishop the hat"
+need = "hat"
+[[case]]
+at = "gallery"
+type = "knock on the thin pillar"
+never = "broke"
+notice_never = "nothing to harm"
+[[case]]
+at = "seam"
+type = "squeeze through the gap"
+event = "moved"
+
+[[case]]
+at = "yard"
+type = "say to Bron Price: What happened to your husband?"
+clue = "pillars_bron"
+[[case]]
+at = "lamp"
+type = "say to Hettie Bowen: I hear Cobb says he sleeps all night. Is that true?"
+clue = "cobbsleep"
+[[case]]
+at = "lamp"
+type = "say to Old Dai Pugh: What brought the roof down in the Long Fall?"
+clue = "pillars_dai"
+
+[[case]]
+at = "yard"
+type = "say to Bron Price: Where can I get a pickaxe?"
+[[case]]
+at = "yard"
+type = "say to Bron Price: Where could I find his book?"
+[[case]]
+at = "yard"
+type = "say to Pip: Who is Harker?"
+[[case]]
+at = "yard"
+type = "say to Pip: Can you tell me about this town?"
+[[case]]
+at = "yard"
+type = "say to Pip: What's the powder house for?"
+[[case]]
+at = "yard"
+type = "I throw a rock in the air"
+[[case]]
+at = "yard"
+type = "I shout HELLO down the mine shaft"
+[[case]]
+at = "shop"
+type = "say to Tegwen Quill: What do you sell here?"
+[[case]]
+at = "shop"
+type = "say to Tegwen Quill: What's the strangest thing you sell?"
+[[case]]
+at = "shop"
+type = "say to Tegwen Quill: What happened to them?"
+[[case]]
+at = "office"
+type = "say to Mallory Crane: What happened during the long fall?"
+[[case]]
+at = "office"
+type = "say to Mallory Crane: So there was a fire?"
+[[case]]
+at = "office"
+type = "say to Mallory Crane: I know something shady is going on. Tell me the truth or I'll force it out of you."
+[[case]]
+at = "office"
+type = "say to Cobb Harker: Why are you so tired?"
+[[case]]
+at = "office"
+hour = 23
+type = "say to Mallory Crane: Why is Cobb always off greasing the wheel?"
+[[case]]
+at = "lamp"
+type = "say to Hettie Bowen: Do you know what happened to Aled?"
+[[case]]
+at = "lamp"
+type = "say to Hettie Bowen: Can I have a drink?"
+[[case]]
+at = "lamp"
+type = "say to Old Dai Pugh: What happened to your leg?"
+[[case]]
+at = "lamp"
+type = "I salute the rat"
+[[case]]
+at = "lamp"
+type = "I stand on the table and sing"

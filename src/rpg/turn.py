@@ -200,18 +200,20 @@ PUT = re.compile(r"(?i)^\s*(?:i )?(?:put|give|hand|return)\b")
 
 def _meant_for(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """"Put the hat on the pony": a thing somebody needs, used on what they need it for, is given to them."""
-    parts = re.split(r"(?i)\b(?:on|onto|to)\b", text, maxsplit=1)
-    if not PUT.search(text) or len(parts) < 2:
+    if not PUT.search(text):
         return steps
     scene = actions.observe(world, cid)
-    what, onto = (set(actions.norm(x).split()) for x in parts)
+    parts = re.split(r"(?i)\b(?:on|onto|to)\b", text, maxsplit=1)
+    what, onto = set(actions.norm(parts[0]).split()), set(actions.norm(parts[-1]).split())
     here = {p.id: p.name for p in scene.people}
     for _, need in needs.open_needs(world):
-        if need.who not in here or not need.gift:
+        others = {w for pid, name in here.items() if pid != need.who for w in actions.norm(name).split()}
+        if need.who not in here or not need.gift or onto & others:  # handed to somebody else by name
             continue
         for item in scene.carried:
             thing = actions.norm(item.name).split()
-            purpose = set(actions.norm(need.title).split()) - {thing[-1], "the", "a", "his", "her", "their", "of", "want"}
+            mine = {thing[-1]} if len(parts) > 1 else set(thing)  # "give bishop the hat": bishop is what it is for
+            purpose = set(actions.norm(need.title).split()) - mine - {"the", "a", "his", "her", "their", "of", "want"}
             if world.state.parts.get(item.id, item.id) == need.gift and what & set(thing) and onto & purpose:
                 return [{"action": "give", "target": item.name, "to": here[need.who]}]
     return steps
@@ -225,6 +227,23 @@ def _prices(world: World, cid: str, text: str) -> list[str]:
     if not PRICE.search(text) or not (offers := actions.observe(world, cid).offers):
         return []
     return ["For sale: " + "; ".join(f"{o['item']}, {o['price']}" for o in offers) + "."]
+
+
+THROUGH = re.compile(r"(?i)^\s*(?:i )?(?:(?:try|want) to )?(?:squeeze|crawl|climb|slip|wriggle|duck|go|get|head|walk|step)\b")
+
+
+def _by_way_of(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Squeeze through the gap": naming the way itself takes it, rather than looking for a thing called that."""
+    if not THROUGH.search(text):
+        return steps
+    here, said = world.state.characters[cid].place, f" {actions.norm(text)} "
+    exits = {e.id: e.name for e in actions.observe(world, cid).exits}
+    for path in world.module.paths:
+        if here in path.between and any(f" {actions.norm(a)} " in said for a in path.aliases):
+            there = path.between[1] if path.between[0] == here else path.between[0]
+            if there in exits:
+                return [{"action": "move", "target": exits[there]}]
+    return steps
 
 
 def _demander(world: World, cid: str) -> str:
@@ -271,7 +290,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         except Exception as e:  # model down or bad output: say so, change nothing
             yield {"notice": f"Couldn't interpret that ({type(e).__name__}: {e})"}
             return
-    steps = _meant_for(world, cid, text, _trade_or_pay(world, cid, text, _only_blows_that_were_typed(steps, text))) if direct is None else steps
+    steps = _by_way_of(world, cid, text, _meant_for(world, cid, text, _trade_or_pay(world, cid, text, _only_blows_that_were_typed(steps, text)))) if direct is None else steps
     if said_to := _addressed(world, cid, text):
         words = [s for s in steps if s.get("action") in ("talk", "plead", "yield")] or [
             {"action": "talk", "target": said_to}]
