@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, check, deeds as wrongs, npc, sway
+from . import actions, agency, check, deeds as wrongs, improv, npc, sway
 from .save import World
 
 MAX_STEPS = 4
@@ -105,7 +105,8 @@ INTERPRET = """You translate a player's words in a text adventure into engine ac
 Actions:
 - move: go somewhere (target = the place the player named). Climbing up or down, crossing or heading into one of the \
 listed ways on is a move, never an attempt.
-- take / drop: pick up, grab, collect or put down ANY thing, listed or not, including something small lying loose (target = just the thing). Cutting, picking or prying something loose in order to keep it is take
+- take / drop: pick up, grab, collect or put down (and nothing more: throwing or putting a thing into, at or onto \
+something is other) ANY thing, listed or not, including something small lying loose (target = just the thing). Cutting, picking or prying something loose in order to keep it is take
 - examine: look closely at, or ask about, one person, thing or feature (target = it)
 - look: look around in general (target = "")
 - wait: let time pass (target = "", minutes = how long). If the player names a time to wait for, do NOT work out \
@@ -113,6 +114,7 @@ minutes: put it in until, as 24-hour "HH:MM", the word they used (noon, dusk, mi
 words, or a number of days ("3 days"). To wait until a person is free or awake ("I'll wait \
 until you're done"), target = that person's name. ASKING someone whether or when you can talk later ("can I see you \
 after?") is talk, not wait: they must be able to answer.
+- Anything the player says TO someone is talk (or plead), whatever it tells them to do: it never makes the player do it
 - talk: say or ask something to a person (target = who). Quoted speech and questions put to a person are talk. \
 If the player speaks without naming anyone, target the person they are talking with.
 The People listed here are not the only ones about: there may be unnamed others. If the player asks for one of those, \
@@ -130,11 +132,11 @@ not a trade.
 over attempt or talk whenever what they say or do carries out a listed deed, even if they address one person while \
 doing it. Only asking about it is talk.
 - give: hand something carried to a person (target = the thing; to = who)
-- break: smash, kick over, cut or damage a thing on purpose, including hitting a thing (target = the thing; uses = \
+- break: smash, kick over, cut or damage a thing on purpose (setting it alight is other, never break), including hitting a thing (target = the thing; uses = \
 what it is done with, if anything)
 - hit: strike, punch, kick, stab or attack a person, or throw something at them (target = who; uses = the weapon or \
 thing thrown, if any; thrown = true if it leaves their hand). "Him", "them" or "again" means the one being talked with
-- yield: give yourself up to someone who has come for you
+- yield: give yourself up, surrender, ask to be arrested or agree to go quietly
 - plead: apologise, explain, beg or argue so that someone will not act against you (target = who). A bare greeting or \
 a question is talk, not this
 - flee: run from someone who has come for you, or break out of where you are shut in (target = where to, or "")
@@ -348,8 +350,10 @@ def pass_time(world: World, cid: str, minutes: int) -> tuple[int, list[str]]:
         step = minutes - waited if when is None else min(minutes - waited, when - world.state.minute)
         got = actions.wait(world, cid, step)
         waited += got
-        if got < step or seen and waited < minutes:
-            break  # something is about to happen in front of you
+        if got < step or seen and waited < minutes:  # something is about to happen in front of you
+            notices.append("You stop waiting: something is happening." if got < step else
+                           "You stop waiting: someone is coming this way.")
+            break
         if waited < minutes:
             wrongs.lost_things(world)
             notices += [f"Word reaches you: {world.module.moves[k].news}" for k, done in sway.moves_due(world) if done]
@@ -361,6 +365,12 @@ def pass_time(world: World, cid: str, minutes: int) -> tuple[int, list[str]]:
     if morning and world.state.minute == morning:  # only if nothing stopped the wait first
         notices.append(f"The day of {goal.deadline} has come. There is still time to act.")
     return waited, notices
+
+
+FIRE = re.compile(r"(?i)\b(on fire|set fire|alight|burn|ignite|torch)\b")
+
+BODY = {"fist", "fists", "hand", "hands", "foot", "feet", "head", "knee", "elbow", "shoulder", "boot", "boots",
+        "teeth", "finger", "fingers", "arm", "leg", "palm"}
 
 
 def _lacking(world: World, cid: str, step: dict) -> str:
@@ -376,6 +386,27 @@ def _lacking(world: World, cid: str, step: dict) -> str:
     except actions.ActionError:
         pass  # more than one would do
     return ""
+
+
+def _would_take(world: World, cid: str) -> str:
+    """Someone beside you with the power to take you in, when you are wanted for something."""
+    wanted = world.state.standing.get(cid, 0) >= agency.KNOWN_FOR or any(
+        p["do"] in agency.AGAINST_YOU and p["target"] == cid for p in world.state.plans)
+    force = agency.with_power(world, "detain")
+    here = world.state.characters[cid].place
+    return force if wanted and force and world.state.things[force].at == here else ""
+
+
+def _addressed(world: World, cid: str, text: str) -> str:
+    """The name of someone here whom the words open by calling on ("Name, ..." or "say to Name: ...")."""
+    opening = re.match(r"(?i)\s*(?:say to |tell )?([\w' ]{2,30}?)\s*[,:]", text)
+    if not opening:
+        return ""
+    people = actions.observe(world, cid).people
+    try:
+        return actions.match(opening[1], people, "person").name
+    except actions.ActionError:
+        return ""
 
 
 def _demander(world: World, cid: str) -> str:
@@ -425,7 +456,7 @@ def _whereabouts(world: World, cid: str, who: str) -> str:
 
 
 async def perform(world: World, cid: str, steps: list[dict],
-                  judge: LLMClient, wronged: list | None = None) -> tuple[list[str], list[str], list[str], str | None, list[actions.Exit]]:
+                  judge: LLMClient, wronged: list | None = None, text: str = "") -> tuple[list[str], list[str], list[str], str | None, list[actions.Exit]]:
     """Run steps in order, stopping at the first impossible one.
 
     Returns (facts for the narrator, notices for the player, noteworthy deeds that were
@@ -437,6 +468,8 @@ async def perform(world: World, cid: str, steps: list[dict],
     name = world.state.characters[cid].name
     for step in steps:
         verb, target = step["action"], str(step.get("target") or "")
+        if verb in ("break", "hit") and FIRE.search(text):
+            verb = "other"
         try:
             if verb == "hit":  # "hit the straw man": if it is a thing and not somebody, that is breaking it
                 verb, target = await _person_or_thing(world, cid, target, judge)
@@ -470,9 +503,17 @@ async def perform(world: World, cid: str, steps: list[dict],
             elif verb == "take":
                 if not re.match(r"(?i)(a |an |some )?(handful|piece|bit|chunk|part|sample) ", target):
                     target = await reach_for(world, cid, target, judge)
-                said, reactions = await wrongs.take(world, cid, target, judge)
-                facts.append(said)
-                wronged += reactions
+                try:
+                    said, reactions = await wrongs.take(world, cid, target, judge)
+                    facts.append(said)
+                    wronged += reactions
+                except actions.ActionError as e:  # not simply lying there: see what it would take
+                    got = await improv.perform(world, cid, text or f"take {target}", step, judge)
+                    if got is None:
+                        raise e
+                    facts += got.facts
+                    notices += got.notices
+                    wronged += got.reactions
             elif verb == "break":
                 here_now = actions.observe(world, cid)
                 try:
@@ -496,8 +537,8 @@ async def perform(world: World, cid: str, steps: list[dict],
             elif verb == "hit":
                 pid = target  # already resolved above
                 using = str(step.get("uses") or "")
-                if step.get("thrown") and (lacking := _lacking(world, cid, step)):
-                    notices.append(f"You have no {lacking} to throw.")
+                if (lacking := _lacking(world, cid, step)) and lacking.lower().split()[-1] not in BODY:
+                    notices.append(f"You have no {lacking}.")
                     break
                 said, reactions, got, hurts = wrongs.strike(world, cid, pid, using, bool(step.get("thrown")))
                 notices += [roll_line(got), *hurts]
@@ -590,9 +631,9 @@ async def perform(world: World, cid: str, steps: list[dict],
                 arrivals.append(dest)
                 facts.append(f"You go after them, to {dest.name}.")
             elif verb == "yield":
-                by = world.state.demands.get(cid, {}).get("by")
+                by = world.state.demands.get(cid, {}).get("by") or _would_take(world, cid)
                 if not by:
-                    notices.append("Nobody is asking you to give yourself up.")
+                    notices.append("There is nobody here who has come for you.")
                     break
                 notices.append(agency.detain(world, cid, by))
                 break
@@ -612,9 +653,16 @@ async def perform(world: World, cid: str, steps: list[dict],
             elif verb == "talk":
                 talk_to = await find_person(world, cid, target, judge)
                 break
-            elif verb in ("attempt", "other") and (lacking := _lacking(world, cid, step)):
-                notices.append(f"You have no {lacking} to do that with.")
-                break
+            elif verb in ("attempt", "other") and (
+                    got := await improv.perform(world, cid, text or target, step, judge)) is not None:
+                facts += got.facts
+                notices += got.notices
+                wronged += got.reactions
+                if got.seen and not got.reactions:
+                    deeds.append(got.seen)
+                if not got.facts:
+                    break  # it could not be done, so nothing that was to follow it happens either
+            # only reached when the model gave nothing usable: roll if it was risky, and claim no change
             elif verb == "attempt" and world.module.rules.abilities:
                 got = actions.attempt(world, cid, target, str(step.get("ability") or ""),
                                       str(step.get("skill") or ""), str(step.get("difficulty") or ""),
@@ -662,6 +710,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         except Exception as e:  # model down or bad output: say so, change nothing
             yield {"notice": f"Couldn't interpret that ({type(e).__name__}: {e})"}
             return
+    if said_to := _addressed(world, cid, text):
+        steps = [s for s in steps if s.get("action") in ("talk", "plead", "yield")] or [
+            {"action": "talk", "target": said_to}]
     if not steps:
         yield {"notice": "I couldn't tell what you meant to do."}
         return
@@ -692,7 +743,8 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         actions.wait(world, cid, 5)  # waiting mid-scene just lets it go on
         return
     wronged: list = []
-    facts, notices, deeds, talk_to, arrivals, authored = await perform(world, cid, steps, interpreter, wronged)
+    facts, notices, deeds, talk_to, arrivals, authored = await perform(world, cid, steps, interpreter, wronged,
+                                                                      text if len(steps) == 1 else "")
     for n in notices:
         yield {"notice": n}
     for line in authored:
@@ -714,7 +766,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         said_back = {"relent": "You have been talked round and will let it go. Say so, grudging or not.",
                      "refuse": "You are not talked round. Say so."}
         cue = woke + said_back.get(act, "") if act in said_back else woke + (f"{world.state.characters[cid].name} has just handed you something. {act[6:]}" if act.startswith("given:")
-               else wrongs.REACTION[act])
+               else wrongs.REACTION.get(act, "You saw what they just did. Say what you make of it."))
         voice = teller if teller and npc.has_account(world, pid) else speaker
         yield {"speaker": world.state.things[pid].name}
         said = ""

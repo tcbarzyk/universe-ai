@@ -153,14 +153,18 @@ def test_people_carry_on_while_you_wait_and_the_last_day_is_not_skipped(world):
 
 async def test_you_cannot_throw_what_you_do_not_have(world):
     cid = at(world, "kettle")
-    events = await turn(world, cid, [("other", "throw grain at Isa", {"uses": "grain"})], MockLLM())
-    assert {"notice": "You have no grain to do that with."} in events
+    would = json.dumps({"possible": True, "why_not": "", "risky": False,
+                        "effects": [{"kind": "move", "thing": "grain", "to": "Isa"}]})
+    reply = json.dumps({"actions": [{"action": "other", "target": "throw grain at Isa"}]})
+    events = [e async for e in play_turn(world, cid, interpreter=MockLLM().script(reply, would), narrator=MockLLM(),
+                                         speaker=MockLLM(), text="")]
+    assert {"notice": "There is no grain here."} in events
 
 
 def test_a_wait_cut_short_does_not_announce_the_last_day(world):
     cid = at(world, "the mill")  # the miller's cart comes that night
     waited, heard = pass_time(world, cid, actions.MAX_WAIT)
-    assert waited < 24 * 60 and heard == []
+    assert waited < 24 * 60 and heard == ["You stop waiting: something is happening."]
 
 
 async def test_a_blow_wakes_the_sleeper_who_then_reacts(world, monkeypatch):

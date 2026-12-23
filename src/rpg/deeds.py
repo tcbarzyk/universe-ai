@@ -77,7 +77,10 @@ async def traits(world: World, iid: str, judge: LLMClient) -> tuple[bool, str]:
 
 
 def owner(world: World, iid: str) -> str:
-    spec = world.module.items.get(world.state.parts.get(iid, iid))
+    source = world.state.parts.get(iid, iid)
+    if (thing := world.state.things.get(source)) and thing.kind == "person":
+        return source
+    spec = world.module.items.get(source)
     return spec.owner if spec else ""
 
 

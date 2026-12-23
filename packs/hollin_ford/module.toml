@@ -578,6 +578,7 @@ description = "A block of stone where news and the lord's orders are read out."
 portable = false
 
 [items.hearth]
+gives = ["fire"]
 name = "hearth"
 place = "kettle"
 description = "A broad fire with an iron pot of barley stew hung over it."
@@ -590,6 +591,7 @@ description = "Steep and polished by use, going up into the dark under the roof.
 portable = false
 
 [items.forge]
+gives = ["fire"]
 name = "forge"
 place = "smithy"
 description = "A bed of charcoal that brightens with each breath of the bellows."

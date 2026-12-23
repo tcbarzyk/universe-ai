@@ -92,6 +92,7 @@ class WorldState(BaseModel):
     news: str = ""  # what everyone knows has happened
     judged: dict[str, dict] = {}  # item -> what a model said it is like
     broken: list[str] = []
+    burnt: list[str] = []
     woken: dict[str, int] = {}  # sleeper -> the minute they settle again
     aimed: dict[str, str] = {}  # character -> the last person they went for
     parts: dict[str, str] = {}  # something taken from something bigger -> what it came from
@@ -305,8 +306,14 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.gifts[d["key"]] = d["took"]
     elif event.type == "broke":
         state.broken.append(d["item"])
+        if d.get("burnt"):
+            state.burnt.append(d["item"])
     elif event.type == "gave":
         state.things[d["item"]].at = d["person"]
+    elif event.type == "taken":  # out of somebody's hands
+        state.things[d["item"]].at = CARRIED + cid
+    elif event.type == "shifted":
+        state.things[d["item"]].at = d["to"]
     elif event.type == "struck":
         state.hurt[d["person"]] = d["until"]
         state.aimed[cid] = d["person"]

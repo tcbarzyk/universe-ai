@@ -130,7 +130,7 @@ def observe(world: World, cid: str) -> Scene:
 
     def things(kind: str, at: str) -> list[Thing]:
         return [Thing(i, e.name, looks.get(i, e.description).replace("{days_left}", str(days_left(world)))
-                      + (" It has been broken." if i in s.broken else "")
+                      + (" It has been burnt." if i in s.burnt else " It has been broken." if i in s.broken else "")
                       + (" They are hurt." if s.hurt.get(i, 0) > s.minute else ""),
                       tuple(e.aliases))
                 for i, e in s.things.items()
