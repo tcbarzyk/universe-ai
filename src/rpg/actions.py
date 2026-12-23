@@ -10,7 +10,7 @@ from __future__ import annotations
 import heapq
 import random
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from . import rules
 from .module import Person
@@ -66,6 +66,7 @@ class Scene:
     carried: list[Thing]
     crowd: str = ""
     offers: list = ()  # exchanges on offer here: {person, item, price}
+    busy: list = ()  # ids of people here who are busy or asleep
     map: dict | None = None  # what this character knows of the world's layout
 
 
@@ -136,9 +137,10 @@ def observe(world: World, cid: str) -> Scene:
         description=m.places[here].description,
         exits=[Exit(d, m.places[d].name, "", tuple(m.places[d].aliases), mins)
                for d, mins in m.exits(here).items()],
-        people=things("person", here),
+        people=[_at_work(world, p) for p in things("person", here)],
         items=[t for t in things("item", here) if s.things[t.id].hidden is None],
         carried=things("item", CARRIED + cid),
+        busy=[p.id for p in things("person", here) if (b := m.block_at(p.id, s.minute)) and b.state != "free"],
         offers=[{"person": p.name, "item": s.things[o.item].name, "price": _price(world, o)}
                 for p in things("person", here) for o in open_offers(world, p.id)],
         crowd=m.places[here].crowd,
@@ -348,6 +350,24 @@ def search(world: World, cid: str, skill: str = "") -> tuple[dict, list[Thing]]:
     return result, [Thing(i, world.state.things[i].name, world.state.things[i].description) for i in found]
 
 
+CLOCK_WORDS = {"dawn": 6 * 60, "morning": 8 * 60, "noon": 12 * 60, "midday": 12 * 60, "afternoon": 14 * 60,
+               "evening": 18 * 60, "dusk": 19 * 60, "nightfall": 20 * 60, "night": 21 * 60, "midnight": 0}
+
+
+def minutes_until(world: World, when: str) -> int | None:
+    """Minutes from now to the next time the clock reads `when` ("14:30", "noon", "dusk"). None if it isn't a time."""
+    text = " ".join(when.lower().replace(".", ":").split())
+    exact = re.search(r"\b([01]?\d|2[0-3]):([0-5]\d)\b", text)
+    if exact:
+        target = int(exact[1]) * 60 + int(exact[2])
+    else:
+        word = next((w for w in CLOCK_WORDS if re.search(rf"\b{w}\b", text)), None)
+        if word is None:
+            return None
+        target = CLOCK_WORDS[word]
+    return (target - world.state.minute) % (24 * 60) or 24 * 60
+
+
 def wait(world: World, cid: str, minutes: int = 60) -> None:
     if not 1 <= minutes <= MAX_WAIT:
         raise ActionError(f"You can wait between 1 and {MAX_WAIT} minutes.")
@@ -489,12 +509,63 @@ def regard_label(n: int) -> str:
             1: "warming to", 2: "fond of", 3: "devoted to"}[n]
 
 
-def speak(world: World, cid: str, person: str, said: str, reply: str) -> None:
+def _at_work(world: World, person: Thing) -> Thing:
+    block = world.module.block_at(person.id, world.state.minute)
+    if block is None:
+        return person
+    return replace(person, description=f"{person.description} Right now: {block.doing}.")
+
+
+def next_free(world: World, person: str) -> tuple[int, str]:
+    """(minutes until this person is next free, where they will be then). (0, here) if free now."""
+    m, now = world.module, world.state.minute
+    block = m.block_at(person, now)
+    if block is None or block.state == "free":
+        return 0, world.state.things[person].at
+    waits = [((b.start - now) % (24 * 60), b.place) for b in m.people[person].schedule if b.state == "free"]
+    if not waits:
+        raise ActionError(f"{world.state.things[person].name} never seems to have a free moment.")
+    return min(waits)
+
+
+def day_lines(world: World, person: str) -> list[str]:
+    blocks = world.module.people[person].schedule if person in world.module.people else []
+    return [f"from {b.at}, {b.doing} at {world.module.places[b.place].name} ({b.state})" for b in blocks]
+
+
+def wait_for(world: World, cid: str, who: str) -> tuple[str, int, str]:
+    """Pass the time until someone is free. Returns (name, minutes waited, the place they will be)."""
+    known = [Thing(i, p.name, "", tuple(p.aliases)) for i, p in world.module.people.items() if p.schedule]
+    person = match(who, known, "person")
+    minutes, place = next_free(world, person.id)
+    if not minutes:
+        raise ActionError(f"{person.name} is free now.")
+    wait(world, cid, minutes)
+    return person.name, minutes, world.module.places[place].name
+
+
+PATIENCE = 2  # exchanges a busy person will put up with before it starts to tell
+
+
+def speak(world: World, cid: str, person: str, said: str, reply: str) -> str:
     """Record an exchange with someone who is here."""
     if world.state.things[person].at != world.state.characters[cid].place:
         raise ActionError("They aren't here.")
+    now = world.state.minute
+    block = world.module.block_at(person, now)
+    cost = False
+    if block and block.state != "free":
+        began = now - (now % (24 * 60) - block.start) % (24 * 60)
+        before = [s for s in world.state.held(person, "memory") if s.source == cid and s.said and s.minute >= began]
+        cost = len(before) == (0 if block.state == "asleep" else PATIENCE)  # once per stretch
     world.commit(Event(type="spoke", character=cid,
                        data={"person": person, "said": said, "reply": reply, "minutes": 2}))
+    if not cost:
+        return ""
+    world.commit(Event(type="regarded", character=cid, data={"person": person, "delta": -1}))
+    name = world.state.things[person].name
+    return f"{name} did not thank you for waking them." if block.state == "asleep" else \
+        f"{name} is losing patience: they have work to do."
 
 
 def claim(world: World, cid: str, person: str, text: str) -> bool:

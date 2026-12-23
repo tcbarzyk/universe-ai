@@ -95,6 +95,7 @@ class WorldState(BaseModel):
         for iid, i in module.items.items():
             state.things[iid] = Entity(kind="item", name=i.name, description=i.description, at=i.place,
                                        portable=i.portable, hidden=i.hidden)
+        _place_people(state, module)
         return state
 
     def regard_of(self, person: str, character: str) -> int:
@@ -123,7 +124,20 @@ class Event(BaseModel):
     data: dict = {}
 
 
+def _place_people(state: WorldState, module: ModuleDef) -> None:
+    """People with a schedule are wherever the clock says. A pure function of the time, so replays agree."""
+    for pid in module.people:
+        block = module.block_at(pid, state.minute)
+        if block:
+            state.things[pid].at = block.place
+
+
 def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
+    _apply(state, module, event)
+    _place_people(state, module)
+
+
+def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     d, cid = event.data, event.character
     if event.type == "character_joined":
         state.characters[cid] = Character(name=d["name"], place=module.start, visited=[module.start],

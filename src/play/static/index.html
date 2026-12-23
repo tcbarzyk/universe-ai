@@ -178,6 +178,7 @@ function renderScene(s) {
   list('#exits', s.exits, [['Go', 'move']]);
   $('#offers').innerHTML = (s.offers || []).map(o => `<div class="thing"><span>${esc(o.person)} will give <b>${esc(o.item)}</b> for ${esc(o.price)}</span><button data-a="trade" data-t="${esc(o.item)}" data-l="Trade" data-n="${esc(o.item)}">Accept</button></div>`).join('');
   list('#people', s.people, [['Talk', 'talk'], ['Look', 'examine']]);
+  (s.busy || []).forEach(id => { const b = document.querySelector(`#people button[data-t="${id}"]`); if (b) b.insertAdjacentHTML('beforebegin', `<button data-a="wait" data-t="${esc(id)}" data-n="${esc(b.dataset.n)}" data-l="Wait for">Wait until free</button>`); });
   $('#crowd').textContent = s.crowd || '';
   list('#items', s.items, [['Look', 'examine'], ['Take', 'take']]);
   list('#carried', s.carried, [['Drop', 'drop']]);

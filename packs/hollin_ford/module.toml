@@ -243,6 +243,13 @@ hazard = { text = "foul air hangs in the sealed cellar", ability = "Grit", diffi
 # `private` is never shown to the player; later the Director and NPC voices use it.
 
 [people.margery]
+schedule = [
+  { at = "06:00", place = "hall", doing = "going through the toll ledgers", state = "busy" },
+  { at = "12:00", place = "kettle", doing = "eating a quick dinner", state = "free" },
+  { at = "13:00", place = "hall", doing = "hearing complaints", state = "busy" },
+  { at = "18:00", place = "hall", doing = "finishing the day's accounts", state = "free" },
+  { at = "22:00", place = "hall", doing = "asleep in the room above the hall", state = "asleep" },
+]
 background = "Born in Hollin Ford, a carter's daughter who learned her letters from the priory. Reeve for eleven years; widowed, with a grown daughter married in Ashwell."
 temperament = "Brisk, guarded and short of patience; treats strangers as one more demand on her time."
 voice = "Clipped, formal and numbers-minded; answers questions with questions about who is asking and why."
@@ -256,6 +263,14 @@ want = "Order until harvest."
 private = "The toll money is short."
 
 [people.aldous]
+schedule = [
+  { at = "00:00", place = "mill", doing = "asleep in the mill loft", state = "asleep" },
+  { at = "05:00", place = "mill", doing = "weighing sacks at the scale", state = "busy" },
+  { at = "12:00", place = "mill", doing = "taking bread beside the leat", state = "free" },
+  { at = "13:00", place = "mill", doing = "working the scale", state = "busy" },
+  { at = "19:00", place = "kettle", doing = "nursing a cup in the corner", state = "free" },
+  { at = "22:00", place = "mill", doing = "moving about the yard with a shuttered lantern", state = "busy" },
+]
 background = "Born here and took over the mill from his father, who held it by the lord's grant. A widower; his daughter keeps his house."
 temperament = "Careful and slow to warm; smiling and agreeable on the surface, always watching what people look at."
 voice = "Unhurried and homely, full of farming talk; never answers a question about grain directly."
@@ -269,6 +284,13 @@ want = "To keep the lord's favour."
 private = "He has been hoarding grain."
 
 [people.benet]
+schedule = [
+  { at = "05:00", place = "priory", doing = "at morning prayers", state = "busy" },
+  { at = "07:00", place = "priory", doing = "tending the physic garden", state = "free" },
+  { at = "12:00", place = "priory", doing = "at the midday office", state = "busy" },
+  { at = "14:00", place = "priory", doing = "sitting by the grain store", state = "free" },
+  { at = "20:00", place = "priory", doing = "asleep in the dormitory", state = "asleep" },
+]
 background = "Came nine years ago from the mother house at Stowe, a scholar's son who chose the cloister over the law. He has read the priory's old records more than anyone living."
 temperament = "Gentle, patient and a little too attentive; makes people feel they have already confessed."
 voice = "Soft-spoken and courteous; short plain sentences, an occasional blessing, never in a hurry."
@@ -282,6 +304,13 @@ want = "The mill land back."
 private = "One of his charters is forged."
 
 [people.rooke]
+schedule = [
+  { at = "06:00", place = "camp", doing = "mending kit and watching the road", state = "free" },
+  { at = "12:00", place = "camp", doing = "setting the watch", state = "busy" },
+  { at = "14:00", place = "camp", doing = "sitting on an upturned cask", state = "free" },
+  { at = "19:00", place = "kettle", doing = "drinking with a few of the company", state = "free" },
+  { at = "23:00", place = "camp", doing = "asleep in a tent", state = "asleep" },
+]
 background = "Hill-country born, and twenty years a soldier in the lord's wars. He took command of the company when the captain died of fever two winters ago."
 temperament = "Weary, blunt and watchful; respects people who stand their ground and has no time for those who don't."
 voice = "Short, rough and dry; soldier's slang, swears mildly, ends his sentences hard."
@@ -295,6 +324,13 @@ want = "Back pay for the company."
 private = "He can't hold them much longer."
 
 [people.isa]
+schedule = [
+  { at = "06:00", place = "kettle", doing = "wiping down the boards", state = "free" },
+  { at = "12:00", place = "kettle", doing = "serving the midday meal", state = "busy" },
+  { at = "14:00", place = "kettle", doing = "counting the barrels", state = "free" },
+  { at = "18:00", place = "kettle", doing = "serving a full room", state = "busy" },
+  { at = "23:30", place = "kettle", doing = "asleep behind the taproom", state = "asleep" },
+]
 background = "Born at the Kettle, which her mother kept before her. Her brother Rafe left two winters ago and has not come home."
 temperament = "Warm on top, sharp underneath; chatty with customers while sizing them up."
 voice = "Quick, teasing and homely; blunt with customers who dawdle."
@@ -308,6 +344,13 @@ want = "Her brother home safe."
 private = "Her brother is with the poachers."
 
 [people.wat]
+schedule = [
+  { at = "06:00", place = "smithy", doing = "working the bellows", state = "busy" },
+  { at = "12:00", place = "kettle", doing = "bolting down his dinner", state = "free" },
+  { at = "13:00", place = "smithy", doing = "back at the bellows", state = "busy" },
+  { at = "18:00", place = "kettle", doing = "making one cup last", state = "free" },
+  { at = "22:00", place = "smithy", doing = "asleep on sacking behind the forge", state = "asleep" },
+]
 background = "Born in Hollin Ford; both parents died of fever when he was ten. The smith took him on as an apprentice a year later."
 temperament = "Restless, anxious and eager to be liked; talks too much when nervous and keeps glancing at the door."
 voice = "Fast and tumbling, half-sentences and apologies; speaks of the smithy with pride and of the town with contempt."
@@ -321,6 +364,13 @@ want = "To leave town."
 private = "He owes money to the wrong man."
 
 [people.osric]
+schedule = [
+  { at = "06:00", place = "smithy", doing = "hammering at the forge", state = "busy" },
+  { at = "12:00", place = "smithy", doing = "eating beside the anvil", state = "free" },
+  { at = "13:00", place = "smithy", doing = "at the forge", state = "busy" },
+  { at = "18:00", place = "smithy", doing = "banking the fire and putting tools away", state = "free" },
+  { at = "21:00", place = "smithy", doing = "asleep above the workshop", state = "asleep" },
+]
 background = "Born in Hollin Ford, forty-five years at the forge. Took Wat on when the boy's parents died, and has never said he was glad to."
 temperament = "Gruff and blunt; no patience for chatter, but fair, and he respects anyone who works."
 voice = "Short flat sentences. Says what he means and stops."
@@ -335,6 +385,12 @@ private = "He is going deaf in one ear and hides it."
 offers = [{ item = "knife", wants = "work", minutes = 480 }, { item = "hatchet", wants = "work", minutes = 720 }]
 
 [people.hawise]
+schedule = [
+  { at = "06:00", place = "woods", doing = "sorting herbs outside her hut", state = "free" },
+  { at = "10:00", place = "woods", doing = "gathering among the trees", state = "busy" },
+  { at = "16:00", place = "woods", doing = "sitting by her fire", state = "free" },
+  { at = "21:00", place = "woods", doing = "asleep in her hut", state = "asleep" },
+]
 background = "Has lived in the hut in the woods for forty years. She was the town's midwife until the prior's infirmary took the work."
 temperament = "Prickly, direct and unimpressed; helpful only to those who earn it."
 voice = "Gruff and plain, short sentences, country sayings and no softening."
@@ -348,6 +404,11 @@ want = "To be left alone."
 private = "Some of her remedies work when they shouldn't."
 
 [people.piers]
+schedule = [
+  { at = "06:00", place = "market", doing = "crying his wares", state = "free" },
+  { at = "18:00", place = "kettle", doing = "resting his pack and his feet", state = "free" },
+  { at = "22:00", place = "kettle", doing = "asleep in the loft", state = "asleep" },
+]
 background = "Born in Wexcombe, a river town two days downstream, the son of a ropemaker. He took to the road at fifteen and has worked this valley for six years, sleeping in the Kettle's loft when he has the coin."
 temperament = "Friendly, glib and always working an angle; remembers everyone's name and what they might pay for."
 voice = "Quick, cheerful and businesslike; talks goods and prices in short everyday sentences."

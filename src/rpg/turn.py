@@ -91,7 +91,7 @@ SCHEMA = {
     "properties": {"actions": {"type": "array", "items": {
         "type": "object",
         "properties": {"action": {"type": "string", "enum": VERBS},
-                       "target": {"type": "string"}, "minutes": {"type": "integer"},
+                       "target": {"type": "string"}, "minutes": {"type": "integer"}, "until": {"type": "string"},
                        "ability": {"type": "string"}, "skill": {"type": "string"}, "difficulty": {"type": "string"},
                        "danger": {"type": "string", "enum": ["none", "low", "high"]}},
         "required": ["action", "target"]}}},
@@ -106,7 +106,10 @@ listed ways on is a move, never an attempt.
 - take / drop: pick up, grab, collect or put down ANY thing, listed or not, e.g. a rock or stick off the ground (target = just the thing)
 - examine: look closely at, or ask about, one person, thing or feature (target = it)
 - look: look around in general (target = "")
-- wait: let time pass (target = "", minutes = how long)
+- wait: let time pass (target = "", minutes = how long). If the player names a time to wait for, do NOT work out \
+minutes: put it in until, as 24-hour "HH:MM" or the word they used (noon, dusk, midnight). To wait until a person is free or awake ("I'll wait \
+until you're done"), target = that person's name. ASKING someone whether or when you can talk later ("can I see you \
+after?") is talk, not wait: they must be able to answer.
 - talk: say or ask something to a person (target = who). Quoted speech and questions put to a person are talk. \
 If the player speaks without naming anyone, target the person they are talking with.
 - attempt: try something risky or uncertain that could fail or hurt, such as climbing, forcing, sneaking, lifting, \
@@ -338,11 +341,22 @@ async def perform(world: World, cid: str, steps: list[dict],
                 t = actions.examine(world, cid, target)
                 facts.append(f"You look closely at {t.name}: {t.description}")
             elif verb == "wait":
-                minutes = step.get("minutes")
-                minutes = minutes if isinstance(minutes, int) and minutes > 0 else 60
-                actions.wait(world, cid, min(minutes, actions.MAX_WAIT))
-                facts.append(f"You wait. {minutes} minutes pass.")
-                if actions.rest(world, cid, min(minutes, actions.MAX_WAIT)):
+                who = str(step.get("target") or "").strip()
+                until = actions.minutes_until(world, f"{step.get('until') or ''} {who}")  # a clock time beats a guess
+                if until is None and who:
+                    name_, minutes, where = actions.wait_for(world, cid, who)
+                    ending = f"{name_} is free now; {name_} is at {where}."
+                else:
+                    minutes = until or step.get("minutes")
+                    minutes = minutes if isinstance(minutes, int) and minutes > 0 else 60
+                    minutes = min(minutes, actions.MAX_WAIT)
+                    actions.wait(world, cid, minutes)
+                    ending = ""
+                scene = actions.observe(world, cid)
+                here = ", ".join(p.name for p in scene.people) or "nobody you know"
+                facts.append(f"You wait, without moving from where you are, for {minutes // 60} hours and {minutes % 60} "
+                             f"minutes. It is now {scene.time}. Here now: {here}. {ending}")
+                if actions.rest(world, cid, minutes):
                     notices.append(f"Rested: you are now {actions.condition(world, cid)['name'].lower()}.")
                     facts.append("The rest does you good.")
             elif verb == "search":
@@ -386,7 +400,7 @@ async def perform(world: World, cid: str, steps: list[dict],
     return facts, notices, deeds, talk_to, arrivals
 
 
-async def play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator: LLMClient,
+async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator: LLMClient,
                     speaker: LLMClient, text: str = "", direct: dict | None = None) -> AsyncIterator[dict]:
     """Yields {"notice"}, {"t"} narration chunks, and {"speaker"} followed by {"say"} chunks.
 
@@ -453,6 +467,21 @@ async def play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator:
         for note in await check.check_claims(world, cid, happened, interpreter, heard_before,
                                              {talk_to} if talk_to else frozenset()):
             yield {"notice": note}
+
+
+async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
+    """One turn, followed by a line for anyone who came or went while you stayed where you were."""
+    place = world.state.characters[cid].place
+    before = set(world.state.people_at(place))
+    async for event in _play_turn(world, cid, **kwargs):
+        yield event
+    if world.state.characters[cid].place == place:
+        after = set(world.state.people_at(place))
+        for gone in sorted(before - after):
+            yield {"notice": f"{world.state.things[gone].name} has left."}
+        for came in sorted(after - before):
+            if world.state.things[came].origin == "authored":  # newcomers you called out of the crowd are not arrivals
+                yield {"notice": f"{world.state.things[came].name} arrives."}
 
 
 def back_again(world: World, cid: str, arrivals: list[actions.Exit]) -> str:

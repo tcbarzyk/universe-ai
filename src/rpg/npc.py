@@ -50,6 +50,8 @@ The whole town (only these exist; never send anyone to a shop, trade, person or 
 for something not here, say you know of nowhere that has it):
 {directory}
 
+{now}
+
 Where you are: {place}. It is {time}.
 You are talking with {speaker}{carrying}. They may describe what they say rather than quote it
 (for example "ask about their work"): answer as if they had said it.
@@ -92,6 +94,27 @@ def deals(world: World, pid: str) -> str:
             "nothing else can be bought, bartered or earned from you, and the player agrees by saying they accept.")
 
 
+MANNER = {
+    "free": "You have time to talk.",
+    "busy": "You are busy: keep it short, carry on with your work, and put them off if it is not worth stopping for. "
+            "You will next have time in about {hours}.",
+    "asleep": "They have just woken you. You are groggy and not pleased to be disturbed.",
+}
+
+
+def now_lines(world: World, pid: str) -> str:
+    block = world.module.block_at(pid, world.state.minute)
+    if block is None:
+        return ""
+    hours = ""
+    if block.state == "busy":
+        minutes, _ = actions.next_free(world, pid)
+        hours = f"{max(1, round(minutes / 60))} hour(s)"
+    day = "; ".join(actions.day_lines(world, pid))
+    return (f"Right now you are {block.doing}. {MANNER[block.state].format(hours=hours)}\n"
+            f"Your usual day (answer truthfully if asked when or where to find you): {day}.")
+
+
 def persona(world: World, cid: str, pid: str) -> str:
     person = world.state.things[pid]
     scene = actions.observe(world, cid)
@@ -101,7 +124,7 @@ def persona(world: World, cid: str, pid: str) -> str:
     beliefs = [s.text for s in world.state.held(pid, "belief")] + world.module.threads
     return PERSONA.format(
         setting=world.module.setting.description, speech=world.module.setting.speech, name=person.name, description=person.description,
-        ties=ties(world, pid), directory=directory(world), deals=deals(world, pid),
+        ties=ties(world, pid), directory=directory(world), deals=deals(world, pid), now=now_lines(world, pid),
         background=person.background or "Nothing remarkable; say little about where you came from.", want=person.want or "to get by",
         private=person.private or "nothing in particular", place=scene.place,
         temperament=person.temperament or "ordinary", voice=person.voice or "plainly",
@@ -132,7 +155,9 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
         yield {"notice": f"{person.name} can't answer right now ({type(e).__name__})."}
         return  # nothing is remembered for a failed exchange
     if reply.strip():
-        actions.speak(world, cid, pid, said, reply.strip())
+        note = actions.speak(world, cid, pid, said, reply.strip())
+        if note:
+            yield {"notice": note}
         if judge is not None:
             claims, told = await extract_claims(world, pid, said, reply, judge)
             for text in claims:

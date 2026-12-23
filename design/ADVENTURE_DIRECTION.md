@@ -42,5 +42,10 @@ the tower cellar). Clocks on ignored needs; another person covers it after a whi
 **Build order.** Lore structure; then one real Hollin Ford adventure around the old tower; then people acting in view; then
 tasks and incidents; then generation. Character creation (backgrounds, life-sim needs) comes with the later pass.
 
+## Built so far
+- Daily schedules (D-026): `schedule` blocks per person in the module; position comes from the clock; busy and asleep
+  change how they talk and cost a little regard if pressed; `wait` can target a person; arrivals and departures are
+  shown. Not built: one-off exceptions to a schedule (only authored night blocks, like the miller's).
+
 ## Open
 See `OPEN_QUESTIONS.md`, "Still open after that".

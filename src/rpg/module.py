@@ -46,6 +46,19 @@ class Offer(_Strict):
     minutes: int = 480  # how long the work takes
 
 
+class Block(_Strict):
+    """One stretch of a person's day, lasting until the next block starts (the last one runs past midnight)."""
+
+    at: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    place: str
+    doing: str  # "working the bellows"
+    state: str = Field(default="free", pattern="^(free|busy|asleep)$")
+
+    @property
+    def start(self) -> int:
+        return int(self.at[:2]) * 60 + int(self.at[3:])
+
+
 class Person(_Strict):
     name: str
     place: str
@@ -59,6 +72,7 @@ class Person(_Strict):
     voice: str = ""  # how they talk
     lines: list[str] = []  # two or three sample lines in their own voice
     offers: list[Offer] = []
+    schedule: list[Block] = []  # empty = always where `place` says
 
 
 class Item(_Strict):
@@ -135,6 +149,12 @@ class ModuleDef(_Strict):
         for pid, person in self.people.items():
             if person.place:  # an empty place means off-stage: real, but not anywhere you can walk to yet
                 need(person.place, f"person {pid!r}")
+        for pid, person in self.people.items():
+            starts = [b.start for b in person.schedule]
+            if starts != sorted(set(starts)):
+                raise ValueError(f"person {pid!r} has schedule blocks out of order")
+            for b in person.schedule:
+                need(b.place, f"the schedule of {pid!r}")
         for iid, item in self.items.items():
             if item.place not in self.people:  # held by a person, or lying somewhere
                 need(item.place, f"item {iid!r}")
@@ -191,6 +211,14 @@ class ModuleDef(_Strict):
         for i, d in depth.items():
             rows.setdefault(d, []).append(i)
         return {i: (k * 2.0, d * 2.0) for d, ids in rows.items() for k, i in enumerate(ids)}
+
+    def block_at(self, person: str, minute: int) -> Block | None:
+        """What this person is scheduled to be doing at this minute of the world clock."""
+        p = self.people.get(person)
+        if p is None or not p.schedule:
+            return None
+        now = minute % (24 * 60)
+        return next((b for b in reversed(p.schedule) if b.start <= now), p.schedule[-1])
 
     def hazard_between(self, a: str, b: str) -> Hazard | None:
         return next((p.hazard for p in self.paths if set(p.between) == {a, b}), None)
