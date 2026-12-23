@@ -146,11 +146,14 @@ def _place_people(state: WorldState, module: ModuleDef) -> None:
         block = module.block_at(pid, state.minute)
         if block:
             state.things[pid].at = block.place
-    for pid, (place, until) in state.errands.items():
+    for pid, (place, until, home) in list(state.errands.items()):
         if state.minute < until:
             state.things[pid].at = place
-        elif not module.people[pid].schedule:
-            state.things[pid].at = module.people[pid].place
+            continue
+        del state.errands[pid]
+        person = module.people.get(pid)  # None for someone who came out of a crowd
+        if person is None or not person.schedule:
+            state.things[pid].at = home
     for pid in state.gone:
         state.things[pid].at = ""
     if state.running:  # a scene gathers its people, whatever the clock says
@@ -263,7 +266,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         if d["done"]:  # not if events overtook them
             for stake, to in move.sets.items():
                 state.stakes[stake] = [to, state.minute]
-            state.errands[move.who] = [move.at, d["until"]]
+            state.errands[move.who] = [move.at, d["until"], state.things[move.who].at]
             state.news = f"{state.news} {move.news}".strip()
     elif event.type == "staged":
         if not state.running:
@@ -292,7 +295,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "acted":
         state.intents = [i for i in state.intents if i["person"] != d["person"]]
         if d["act"] != "shun" and d["at"]:
-            state.errands[d["person"]] = [d["at"], d["until"]]
+            state.errands[d["person"]] = [d["at"], d["until"], state.things[d["person"]].at]
     elif event.type == "ended":
         state.ending = d["ending"]
         ending = module.endings[d["ending"]]

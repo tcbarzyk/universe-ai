@@ -201,3 +201,10 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Decision:** Anything the player says may be an attempt to change a person. A model only reads it; code weighs it (roll, what the listener knows, what suits them, who they like) and records the result, and the reply must match. People then act on it: confront, tell, or have nothing more to do with someone.
 - **Why:** The player should be able to convince people and set them against each other without a scripted instance for each lie.
 - **Alternatives:** Judging only listed claims; letting the model decide whether someone is convinced.
+
+## D-030: Anything plausible may be attempted, and it has consequences
+- **Status:** accepted
+- **Date:** 2026-12-23
+- **Decision:** The player may attempt anything plausible; the game may still say it cannot be done, and the range widens over time. Extreme behaviour, including killing for its own sake, is allowed and leads to its own kind of story. Lesser offences, such as angering the reeve, make life harder in interesting ways rather than ending the game.
+- **Why:** Actions should change the world and people should respond, without the player being fenced in.
+- **Alternatives:** Only listed actions change anything; punishments that end the game.

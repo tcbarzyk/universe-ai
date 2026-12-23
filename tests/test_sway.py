@@ -169,3 +169,17 @@ def test_waiting_for_days_or_for_the_occasion_by_name(world):
 def test_the_first_object_is_read_from_a_chatty_reply():
     from orchestrator.llm import parse_json_text
     assert parse_json_text('Sure: {"a": 1}\n{"a": 2}') == {"a": 1}
+
+
+def test_someone_from_the_crowd_can_act_on_what_they_hear_and_go_home_again(world, monkeypatch, tmp_path):
+    cid = at_camp(world, monkeypatch, 11)
+    pid = actions.add_person(world, cid, {"name": "Hob Tennant", "description": "A carter.", "aliases": ["carter"]})
+    sway.sway(world, cid, pid, tried(act="confront", target="Aldous Fenn"))
+    actions.wait(world, cid, 90)
+    assert sway.act_due(world) and world.state.things[pid].at == "mill"
+    actions.wait(world, cid, 60)
+    assert world.state.things[pid].at == "camp"
+    actions.move(world, cid, "bridge")  # and the game goes on
+    again = World.load(tmp_path / "w.world")
+    assert again.state.things[pid].at == "camp"
+    again.close()

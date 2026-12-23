@@ -153,11 +153,15 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
                         lane = router.lane_for(lane_role or role, 0)
                         return Metered(router.client(lane), router.cfg.models[lane], log, role, task)
 
-                    async for ev in play_turn(
-                            w, body.character, text=text, direct=body.direct,
-                            interpreter=model("interpreter"), narrator=model("narrator"), speaker=model("npc"),
-                            teller=model("teller", None if "teller" in router.cfg.roles else "npc")):
-                        yield json.dumps(ev) + "\n"
+                    try:
+                        async for ev in play_turn(
+                                w, body.character, text=text, direct=body.direct,
+                                interpreter=model("interpreter"), narrator=model("narrator"), speaker=model("npc"),
+                                teller=model("teller", None if "teller" in router.cfg.roles else "npc")):
+                            yield json.dumps(ev) + "\n"
+                    except Exception as e:  # never a blank turn: say so, and leave the trace in the log
+                        logging.getLogger("uvicorn.error").exception("turn failed in %s", world)
+                        yield json.dumps({"notice": f"Something went wrong with that turn ({type(e).__name__})."}) + "\n"
                     yield json.dumps({"scene": asdict(actions.observe(w, body.character)),
                                       "journal": actions.leads(w, body.character),
                                       "sheet": actions.sheet(w, body.character),
