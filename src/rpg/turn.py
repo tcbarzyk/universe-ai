@@ -12,6 +12,7 @@ from collections.abc import AsyncIterator
 from orchestrator.llm import LLMClient
 
 from . import actions, agency, check, deeds as wrongs, needs, npc, sway
+from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
 from .verbs import perform
@@ -21,8 +22,10 @@ SCENE_TURNS = 2  # how often the player can speak or act before a scene moves on
 KEEP_DETAILS = 8  # most recent close-up details per thing fed back to the model
 
 CLOSEUP = """You describe one thing up close in a text adventure, second person, present tense, 3 to 5 sentences.
-Answer what the player actually asked. Add new, specific, grounded sensory detail about THIS thing only: material, \
-wear, marks, smell, how it was made, what it suggests. {look}
+Answer what the player actually asked. Add plain sensory detail about THIS thing only: material, shape, weight, \
+ordinary wear, smell. {look}
+Never add a mark, stain, symbol, writing, damage, trace or sign that someone has used it, unless it is in KNOWN: the \
+player would take it for a clue. Do not say what it might mean.
 Rules: stay consistent with KNOWN details and do not repeat them back. Do not describe the rest of the scene. \
 Do not introduce any new person, creature or object that could be picked up or talked to. Nobody speaks. \
 The player has not moved or touched anything: describe only what can be perceived from where they stand (no touching, entering or wading). \
@@ -130,6 +133,20 @@ async def interpret(client: LLMClient, scene: actions.Scene, text: str, partner:
     return [a for a in found if isinstance(a, dict) and a.get("action") in VERBS][:MAX_STEPS]
 
 
+BLOW = re.compile(r"(?i)\b(hit|punch|kick|stab|strike|attack|slash|swing|throw|hurl|shoot|slap|shove|push|beat|smash|"
+                  r"kill|cut|headbutt|bash|club|tackle|choke|trip|break|fight|lunge|charge|whack|clobber)\w*|"
+                  r"\bknock\w* (him|her|them|\w+) (out|down|over)\b|\bthrew\b|\bstruck\b")
+THREAT = re.compile(r"(?i)\b(or (i'll|i will)|or else)\b.*")
+
+
+def _only_blows_that_were_typed(steps: list[dict], text: str) -> list[dict]:
+    """"Knock harder" and "move, or I'll move you" are not attacks, whatever they were read as."""
+    if len(text.split()) < 3 or BLOW.search(THREAT.sub("", text)):
+        return steps
+    instead = "talk" if THREAT.search(text) else "attempt"
+    return [{**s, "action": instead} if s.get("action") == "hit" else s for s in steps]
+
+
 ANNOUNCED = re.compile(r"(?i)\bI(?:'m| am)\s+(?:now\s+|just\s+)?\w+ing\b")
 
 
@@ -152,10 +169,13 @@ def _demander(world: World, cid: str) -> str:
 
 async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator: LLMClient,
                     speaker: LLMClient, text: str = "", direct: dict | None = None,
-                    teller: LLMClient | None = None) -> AsyncIterator[dict]:
+                    teller: LLMClient | None = None, checker: LLMClient | None = None) -> AsyncIterator[dict]:
     """Yields {"notice"}, {"t"} narration chunks, and {"speaker"} followed by {"say"} chunks.
 
     `direct` (a panel click) skips the interpreter."""
+    if checker is not None:  # every spoken line is checked against what the speaker knows
+        speaker = Checked(speaker, checker)
+        teller = Checked(teller, checker) if teller else None
     if world.state.characters[cid].dead:
         yield {"notice": f"{world.state.characters[cid].name} is dead. Begin again with a new character."}
         return
@@ -173,6 +193,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         except Exception as e:  # model down or bad output: say so, change nothing
             yield {"notice": f"Couldn't interpret that ({type(e).__name__}: {e})"}
             return
+    steps = _only_blows_that_were_typed(steps, text) if direct is None else steps
     if said_to := _addressed(world, cid, text):
         words = [s for s in steps if s.get("action") in ("talk", "plead", "yield")] or [
             {"action": "talk", "target": said_to}]
@@ -398,9 +419,12 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     happened, minute, running = len(world.history()), world.state.minute, world.state.running
     demand = world.state.demands.get(cid)
     answered = False  # a turn that did anything at all, not one that was only refused
+    heard = []
     async for event in _play_turn(world, cid, **kwargs):
         answered = answered or "t" in event or "say" in event
+        heard.append(event.get("say", ""))
         yield event
+    actions.hear_of_places(world, cid, "".join(heard))
     if demand and world.state.demands.get(cid) == demand and answered:
         if demand.get("warned"):  # no answer that served, twice over: they take you
             yield {"notice": agency.detain(world, cid, demand["by"])}

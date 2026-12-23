@@ -92,6 +92,7 @@ class WorldState(BaseModel):
     news: str = ""  # what everyone knows has happened
     judged: dict[str, dict] = {}  # item -> what a model said it is like
     broken: list[str] = []
+    heard_of: dict[str, list[str]] = {}  # character -> places they have been told of
     forgiven: dict[str, list[str]] = {}  # character -> people who have let it all go
     wielded: dict[str, str] = {}  # what each character last struck with
     doors: dict[str, str] = {}  # character -> a place whose doorstep is as far as they got
@@ -405,6 +406,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         for p in [*state.plans, *([state.demands[cid]] if cid in state.demands else [])]:
             if (p.get("target") == cid or "by" in p) and d["what"] not in p.get("text", d["what"]):
                 p["text"] = f"{p['text']}, and {d['what']}"
+    elif event.type == "heard_of":
+        state.heard_of[cid] = sorted({*state.heard_of.get(cid, []), *d["places"]})
     elif event.type == "grudged":
         state.grudge_count += 1
         state.grudges.append({"id": state.grudge_count, "who": d["person"], "by": cid, "kind": d["kind"],

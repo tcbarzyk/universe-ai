@@ -29,6 +29,7 @@ def roll_line(r: dict) -> str:
 AT_THE_DOOR = ("move", "talk", "plead", "give", "hit", "wait", "look", "examine", "yield", "flee", "drop", "follow")
 RECLAIM = re.compile(r"(?i)\b(back|return|have)\b.*\b(weapons?|blades?|things|belongings)\b|\b(weapons?|things|belongings)\b.*\bback\b")
 OFFER = re.compile(r"(?i)\b(i(?:'ll| will| can)? (?:give|hand|offer)|you can (?:have|take|keep)|take (?:this|these|my)|here(?:'s| is| are))\b")
+RETURNS = re.compile(r"(?i)\b(put(ting)?|giv(e|ing)|hand(ing)?)\b.{0,40}\bback\b|\breturn(ing)?\b")
 SORRY = re.compile(r"(?i)\b(sorry|apologi[sz]e|forgive me|my apologies)\b")
 
 
@@ -180,7 +181,22 @@ async def _move(t: Doing) -> None:
             t.stop = True
             return
         t.notices.append("You are out, and wanted." if locked else "You get clear, and are now wanted.")
-    dest = actions.move(world, cid, target)
+    try:
+        dest = actions.move(world, cid, target)
+    except actions.NotHere:
+        scene = actions.observe(world, cid)
+        try:
+            actions.match(target, scene.items, "thing")
+        except actions.ActionError:
+            word = actions.norm(target).removeprefix("the ")
+            if not word or f" {word} " not in f" {actions.norm(scene.description)} ":
+                if any(word in map(actions.norm, (p.name, *p.aliases)) for p in world.module.places.values()):
+                    raise actions.NotHere(f"You do not know the way to {target} yet. Someone may tell you.")
+                raise
+            t.facts.append(f"You are already beside the {word}: it is part of this place.")
+            return
+        await _examine(t)
+        return
     for hazard, got, hurt in dest.mishaps:
         t.notices.append(f"Hazard: {hazard}. " + roll_line(got))
         t.notices += hurt
@@ -208,6 +224,7 @@ async def _take(t: Doing) -> None:
     cid = t.cid
     judge = t.judge
     target = t.target
+    named = target
     if not re.match(r"(?i)(a |an |some )?(handful|piece|bit|chunk|part|sample) ", target):
         target = await reach_for(world, cid, target, judge)
     try:
@@ -215,7 +232,7 @@ async def _take(t: Doing) -> None:
         t.facts.append(said)
         t.wronged += reactions
     except actions.ActionError as e:  # not simply lying there: see what it would take
-        got = await improv.perform(world, cid, t.text or f"take {target}", t.step, judge)
+        got = await improv.perform(world, cid, t.text or f"take {named}", t.step, judge)
         if got is None:
             raise e
         t.facts += got.facts
@@ -253,8 +270,15 @@ async def _give(t: Doing) -> None:
     judge = t.judge
     target = t.target
     lifted = _lifted(world, cid, target)
+    to = str(t.step.get("to") or "")
+    scene = actions.observe(world, cid)
+    if to and scene.crowd:
+        try:
+            actions.match(to, scene.people, "person")
+        except actions.NotHere:
+            to = world.state.things[await find_person(world, cid, to, judge)].name
     gave = actions.match(target, actions.observe(world, cid).carried, "thing").id
-    said, who, how = await wrongs.give(world, cid, target, str(t.step.get("to") or ""), judge)
+    said, who, how = await wrongs.give(world, cid, target, to, judge)
     t.facts.append(said)
     took = next(k for k, words in wrongs.TAKEN.items() if words == how)
     t.notices += needs.gift(world, cid, who, gave, took, lifted)
@@ -301,7 +325,13 @@ async def _examine(t: Doing) -> None:
     world = t.world
     cid = t.cid
     target = t.target
-    seen = actions.examine(world, cid, target)
+    try:
+        seen = actions.examine(world, cid, target)
+    except actions.NotHere:  # something the description mentions but nobody listed
+        found = await find(world, cid, target, t.judge)
+        if not found:
+            raise
+        seen = actions.examine(world, cid, found)
     t.facts.append(f"You look closely at {seen.name}: {seen.description}")
     t.notices += actions.study(world, cid, seen.id)
 
@@ -414,7 +444,31 @@ async def _follow(t: Doing) -> None:
     t.arrivals.append(dest)
     t.facts.append(f"You go after them, to {dest.name}.")
 
+def _give_back(t: Doing) -> None:
+    """"I'm putting it back" moves it: to its owner if they are here, and the wrong is made good."""
+    if not RETURNS.search(t.text):
+        return
+    world, cid = t.world, t.cid
+    here = [p.id for p in actions.observe(world, cid).people]
+    for thing in actions.observe(world, cid).carried:
+        if not re.search(rf"(?i)\b{re.escape(thing.name.split()[-1])}\b", t.text):
+            continue
+        source = world.state.parts.get(thing.id, thing.id)
+        owner = wrongs.owner(world, thing.id) or next(  # or whoever holds the taking of it against you
+            (g["who"] for g in world.state.grudges if g["by"] == cid and g["item"] == source and g["kind"] == "theft"), "")
+        if not owner:
+            continue
+        if owner in here:
+            world.commit(actions.Event(type="gave", character=cid, data={"item": thing.id, "person": owner}))
+        else:
+            world.commit(actions.Event(type="shifted", character=cid,
+                                       data={"item": thing.id, "to": world.state.characters[cid].place}))
+        needs.ease(world, cid, owner, 9, ("theft",), source)
+        t.notices.append(f"You give back the {thing.name}.")
+
+
 async def _yield(t: Doing) -> None:
+    _give_back(t)
     world = t.world
     cid = t.cid
     by = world.state.demands.get(cid, {}).get("by") or _would_take(world, cid)
@@ -427,6 +481,7 @@ async def _yield(t: Doing) -> None:
     return
 
 async def _plead(t: Doing) -> None:
+    _give_back(t)
     world = t.world
     cid = t.cid
     judge = t.judge

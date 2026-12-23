@@ -135,6 +135,9 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
             continue
         elif kind in ("hurt", "opinion") and person is None:
             continue
+        if kind == "move" and thing not in scene.carried and not actions.portable(world, thing.id):
+            out.notices.append(f"The {thing.name} will not be shifted.")
+            continue
         if kind == "burn" and not _flame(world, cid):
             return Result(notices=["You have nothing to light it with."])  # nothing else was asked for
         if kind == "hurt" and name.strip() and thing is None:

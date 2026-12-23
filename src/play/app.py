@@ -158,7 +158,9 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
                         async for ev in play_turn(
                                 w, body.character, text=text, direct=body.direct,
                                 interpreter=model("interpreter"), narrator=model("narrator"), speaker=model("npc"),
-                                teller=model("teller", None if "teller" in router.cfg.roles else "npc")):
+                                teller=model("teller", None if "teller" in router.cfg.roles else "npc"),
+                                # experimental: check each spoken line against what the speaker knows
+                                checker=model("checker", "npc") if os.environ.get("PLAY_CHECK") else None):
                             shown.append(ev)
                             yield json.dumps(ev) + "\n"
                     except Exception as e:  # never a blank turn: say so, and leave the trace in the log

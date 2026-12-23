@@ -103,3 +103,38 @@ async def test_a_name_called_and_an_action_announced_both_happen(world):
 def test_a_passer_by_never_takes_a_name_in_use(world):
     assert resolve._unshared(world, "Osric Hale") == "Hale" and resolve._unshared(world, "Wat") == "Young Wat"
     assert resolve._unshared(world, "Agnes Peddar") == "Agnes Peddar"
+
+
+async def test_hearing_of_a_place_teaches_the_way(world):
+    cid = at(world, "market")
+    events = await turn(world, cid, {"action": "move", "target": "woods"})
+    assert "do not know the way" in said(events)
+    actions.hear_of_places(world, cid, "Old Hawise is out in Ashwell woods.")
+    assert actions.move(world, cid, "woods").id == "woods"
+
+
+async def test_knocking_harder_and_threats_are_not_attacks(world):
+    from rpg.turn import _only_blows_that_were_typed as typed
+    hit = [{"action": "hit", "target": "Piers"}]
+    assert typed(hit, "knock on the shutter again, harder")[0]["action"] == "attempt"
+    assert typed(hit, "move your cart or I'll hit you")[0]["action"] == "talk"
+    assert typed(hit, "punch Piers in the face")[0]["action"] == "hit"
+
+
+async def test_giving_back_while_surrendering_moves_the_thing(world):
+    cid = at(world, "market", "smithy")
+    world.commit(actions.Event(type="made", character=cid, data={"item": "part9", "name": "hammer", "of": "tools",
+                                                                 "description": "."}))
+    deeds.offence(world, cid, "theft", "took a hammer", "osric", "part9")
+    world.commit(actions.Event(type="demanded", character=cid, data={"by": "rooke", "text": "x"}))
+    await turn(world, cid, {"action": "yield"}, text="I'm putting the hammer back, I'll come quietly")
+    assert not actions.observe(world, cid).carried and not needs.held(world, cid, "osric")
+
+
+async def test_an_unsupported_line_is_replaced_before_it_is_heard(world):
+    cid = at(world, "market")
+    checker = MockLLM(default=json.dumps({"ok": False, "problem": "no clerk", "line": "I couldn't say."}))
+    judge = MockLLM(default=json.dumps({})).script(json.dumps({"actions": [{"action": "talk", "target": "Piers"}]}))
+    events = [e async for e in play_turn(world, cid, interpreter=judge, narrator=MockLLM(),
+                                         speaker=MockLLM(default="The clerk is inside."), checker=checker, text="hello")]
+    assert "".join(e.get("say", "") for e in events) == "I couldn't say."

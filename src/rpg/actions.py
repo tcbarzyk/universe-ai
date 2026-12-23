@@ -89,7 +89,20 @@ def add_person(world: World, cid: str, sheet: dict) -> str:
 
 def known_places(world: World, cid: str) -> set[str]:
     """Places this character knows of: the module's basic local layout, plus anywhere they have been."""
-    return {i for i, p in world.module.places.items() if p.known} | set(world.state.characters[cid].visited)
+    return ({i for i, p in world.module.places.items() if p.known} | set(world.state.characters[cid].visited)
+            | set(world.state.heard_of.get(cid, [])))
+
+
+def _places_in(world: World, text: str) -> set[str]:
+    said = f" {norm(text)} "
+    return {i for i, p in world.module.places.items()
+            if any(f" {norm(n).removeprefix('the ')} " in said for n in (p.name, *p.aliases) if len(n) > 4)}
+
+
+def hear_of_places(world: World, cid: str, text: str) -> None:
+    """Being told of a place is enough to find your way there."""
+    if new := _places_in(world, text) - known_places(world, cid):
+        world.commit(Event(type="heard_of", character=cid, data={"places": sorted(new)}))
 
 
 def map_view(world: World, cid: str) -> dict:
