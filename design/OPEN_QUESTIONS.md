@@ -43,3 +43,16 @@ Nothing below is decided. Work through them with Claude Code (or the Design chat
 - Do improvised things (a found branch, a rock) have any use, and who decides what it does?
 - Can people take, give, trade or steal items, and what do they notice?
 - Today: items can only be taken, dropped and examined. `design/RPG_RULES.md` suggests weapons, armour and tools modify rolls; that is a sketch, not a decision.
+
+## Answered 2026-12-22 (see DECISIONS.md D-021 onward)
+- Ignored needs have consequences, but the player is never the only person who can meet a need. Settled.
+- The world gives an illusion of life: visible, meaningful change that never disrupts play. Settled.
+- Persuasion, bribery and threats come after people take visible actions. Settled.
+- Currency and weapons useful in combat: yes. How either works is still open.
+
+## Still open after that
+- What is the first adventure's mystery? To be drafted as options (ideas: tie it to the old tower). The user said later.
+- How do ignored needs actually play out: what is the visible cost when someone else covers them?
+- Which visible actions come first (a fight, a gift or theft, two people interacting)? Not chosen.
+- How does money work: coins, prices, wages? Not designed.
+- How much of the world moves while the player is away? Only that it must stay visible and understandable.

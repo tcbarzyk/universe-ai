@@ -21,3 +21,7 @@ The focus is the engine. Hollin Ford (FIRST_SLICE.md) is throwaway proof-of-conc
 - Python. One SQLite save file per world, with an event history so forking is possible later.
 - The placeholder code in src/rpg is replaced, not extended.
 - The play page is separate from the Control Room (players vs. builders).
+
+
+## Direction update (2026-12-22)
+The next milestones follow `design/ADVENTURE_DIRECTION.md`: lore, one real adventure around the old tower, people acting in view, then tasks, incidents and generation.

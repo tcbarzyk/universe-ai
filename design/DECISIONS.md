@@ -131,3 +131,52 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Decision:** The test town gets two adventures to prove out danger, combat and loot: first the broken watchtower reached from the mill, as a small self-contained ruin; then the poachers in the woods, which ties into Rafe, Isa and Hawise and mixes combat with the social story.
 - **Why:** The tower tests combat, danger and loot in isolation; the poachers then test mixing them with the existing story.
 - **Alternatives:** Only one of them.
+
+## D-020: Hollin Ford is an old-school adventure: mysteries, legends, lore and set-piece scenarios
+- **Status:** accepted
+- **Date:** 2026-12-22
+- **Decision:** The Hollin Ford module is an old-school style adventure built around mysteries, legends and lore, with funny, interesting and perilous scenarios the player takes part in. Characters can be simpler, but deep enough for meaningful conversation, and they take actions in the world and interact with each other. It is not a companion or chatbot simulator. A life-sim layer (looking after your character) comes later, with character creation.
+- **Why:** Gives the module a clear identity and says where depth belongs: adventures and lore first, characters that act and can be talked to, life-sim later.
+- **Alternatives:** A social or political drama sim; a pure sandbox with no authored adventures.
+
+## D-021: Tasks arise from the world, are built by code from real things, and are checked by code
+- **Status:** accepted
+- **Date:** 2026-12-22
+- **Decision:** People have needs that arise from the state of the world (a low stock, a lost item, a missing person, a debt) and from their wants, not from a fixed list of one need each. A need becomes a task from a template with slots. Code fills the slots only with things that actually exist and can be reached, and code checks whether the task is done. The model only voices the request in the character's manner and never invents the task. It is fine for people to have no work at times. Ignored needs have consequences, but the player must never feel they are the only person in town who can meet a need: others can cover it, with a visible cost, if the player does not.
+- **Why:** Gives the player things to do and ties errands into the real map and authored adventure, while making impossible or nonsensical tasks impossible by construction. Avoids making the player the only possible hero of every errand.
+- **Alternatives:** One fixed need per person; model-invented quests; no consequences for ignoring needs.
+
+## D-022: The world gives the illusion of life: visible change that matters and never confuses
+- **Status:** accepted
+- **Date:** 2026-12-22
+- **Decision:** The goal is the illusion of a living world, not a complete simulation. Things in the world change in ways the player can see and that matter to them, but never in ways that disrupt play or become confusing or frustrating. Off-screen change is worked out lazily (see D-014).
+- **Why:** Keeps the cost and complexity down and the game playable, while the world still feels like it moves without the player.
+- **Alternatives:** A full simulation of everything all the time; a frozen world that only reacts to the player.
+
+## D-023: People take visible actions in front of the player; persuasion and bribery come after
+- **Status:** accepted
+- **Date:** 2026-12-22
+- **Decision:** People should be able to do things the player can see happen: enter a fight, give or take an item, interact with another person, and so on. Mechanics for persuading, bribing and threatening people are built after people can take real, meaningful actions, since they only matter once people can act on the result.
+- **Why:** Keeps the order of work honest: actions that change people only make sense once people can act.
+- **Alternatives:** Build persuasion and bribery mechanics first, with only conversational effects.
+
+## D-024: The player gets a reason to be here, from their backstory, and things to do from the start
+- **Status:** accepted
+- **Date:** 2026-12-22
+- **Decision:** The big motivation comes from the character's backstory, chosen at character creation. Alongside it the game points the player at first leads: people with needs (see the task decision) and a Goals section at the top of the journal listing what the player has taken on and what is open.
+- **Why:** Players currently wander asking for work with nothing to find; direction is standard in open-world RPGs and comes from backstory plus available tasks.
+- **Alternatives:** No direction at all (pure sandbox).
+
+## D-025: The world will have currency, and weapons will be useful in combat
+- **Status:** accepted
+- **Date:** 2026-12-22
+- **Decision:** The game will have currency, and weapons will be useful in combat. How currency works, and how combat works, stay open (see the open questions on combat and items); combat remains parked.
+- **Why:** Money and useful weapons were wanted from the start; without them trades and danger have no weight.
+- **Alternatives:** Barter only; weapons as decoration.
+
+## D-026: People follow daily schedules; what they are doing shapes the conversation
+- **Status:** accepted
+- **Date:** 2026-12-22
+- **Decision:** People have a general daily schedule: time windows with a place, an activity and whether they are busy, free or asleep. Where someone is comes from the clock, not from stored simulation. What they are doing affects how they talk to the player: a busy person is curt and may put the player off, and a free person talks normally. The player can ask when someone is free and gets a true answer from the schedule, and can wait until someone is free or go to where they will be. The player sees people arrive and leave when they are present. Schedules are a general rule, not fixed: there can be reasons for a person to be somewhere unexpected, even in the middle of the night.
+- **Why:** Makes the town feel alive and gives the player something real to plan around, at almost no cost, in line with the lazy, illusion-of-life direction (D-014, D-022).
+- **Alternatives:** Everyone always standing in one place; fully simulated minute-by-minute movement.
