@@ -55,7 +55,7 @@ def test_every_conclusion_has_three_separate_sources():
     for c in m.clues.values():
         if c.supports:
             sources[c.supports].add(c.source)
-    assert set(sources) == {"watchman", "hoard", "company"} and all(len(v) >= 3 for v in sources.values())
+    assert set(sources) == {"watchman", "hoard", "company", "reserve"} and all(len(v) >= 3 for v in sources.values())
     for kind in sources:  # each thread can be started with no earlier clue, from three places
         assert len({c.source for c in m.clues.values() if c.supports == kind and not c.needs}) >= 3
 

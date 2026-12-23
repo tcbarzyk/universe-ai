@@ -39,9 +39,16 @@ PERSONAS = {
     "helper": (["quick", "silver_tongue"],
                "You play in good faith. Find out what is wrong in this town, help people who have troubles, and try "
                "to get to the bottom of the mystery before time runs out. Act on what you are told."),
+    "allround": (["quick", "silver_tongue"],
+                 "You play one long game in stages, by turn number. First third: explore every place, look closely at "
+                 "things and talk to everyone. Then about twenty turns of trouble (steal, break, threaten, get caught, "
+                 "get out of it) and twenty of tricks (lies, setting people against each other, odd uses of things), "
+                 "making amends where it matters. From there on, help people, solve the mystery and bring the story to "
+                 "an ending: act on what you have learned, and if you only have to wait for the day, wait."),
 }
 
-SAY_SCHEMA = {"type": "object", "properties": {"say": {"type": "string"}}, "required": ["say"]}
+SAY_SCHEMA = {"type": "object", "properties": {"say": {"type": "string"}, "notes": {"type": "string"}},
+              "required": ["say", "notes"]}
 
 PLAYER = """You are a person playing a text adventure. You know nothing about it beyond what has been on your screen.
 {habits}
@@ -49,12 +56,14 @@ PLAYER = """You are a person playing a text adventure. You know nothing about it
 Type the way a real player does: one short, plain line. To do something, type only the action ("go to the mill", "take the rope"). To speak, type only the words, starting with the person's name. Never both in one line.
 Do one thing at a time. React to what just happened. If something fails twice, try something else.
 
+This is turn {turn} of {turns}.
+Your notes: {notes}
 What you typed before: {typed}
 
 What has been on your screen lately:
 {screens}
 
-Reply as JSON: {{"say": "<your next line>"}}"""
+Reply as JSON: {{"say": "<your next line>", "notes": "<your notes, rewritten in under 100 words: what you have learned, where you have been, what to do next>"}}"""
 
 
 def screen(world: World, cid: str) -> str:
@@ -105,16 +114,24 @@ async def play(name: str, turns: int, out: Path, module, models, spent, max_usd:
     log = out / f"{name}.txt"
     log.write_text(screens[0] + "\n")
     player: LLMClient = models("player", name)
-    for _ in range(turns):
+    notes = "none yet"
+    for turn in range(1, turns + 1):
         if spent() >= max_usd or world.state.ending or world.state.characters[cid].dead:
             break
-        try:
-            reply = await player.complete(
-                PLAYER.format(habits=habits, typed=" / ".join(t["typed"] for t in record[-12:]) or "nothing yet",
-                              screens="\n\n".join(screens[-5:])), schema=SAY_SCHEMA, max_tokens=120)
-            typed = str(reply.parsed["say"]).strip() or "look around"
-        except Exception as e:  # the player's own failure is not the game's
-            log.open("a").write(f"\n(player failed: {type(e).__name__})\n")
+        typed, failure = "", ""
+        for _attempt in range(2):
+            try:
+                reply = await player.complete(
+                    PLAYER.format(habits=habits, turn=turn, turns=turns, notes=notes,
+                                  typed=" / ".join(t["typed"] for t in record[-12:]) or "nothing yet",
+                                  screens="\n\n".join(screens[-5:])), schema=SAY_SCHEMA, max_tokens=700)
+                typed = str(reply.parsed["say"]).strip() or "look around"
+                notes = str(reply.parsed.get("notes") or notes)[:800]
+                break
+            except Exception as e:  # the player's own failure is not the game's
+                failure = type(e).__name__
+        if not typed:
+            log.open("a").write(f"\n(player failed: {failure})\n")
             break
         events, error = [], ""
         try:

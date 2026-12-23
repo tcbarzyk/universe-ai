@@ -29,7 +29,8 @@ player would take it for a clue. Do not say what it might mean.
 Rules: stay consistent with KNOWN details and do not repeat them back. Do not describe the rest of the scene. \
 Do not introduce any new person, creature or object that could be picked up or talked to. Nobody speaks. \
 The player has not moved or touched anything: describe only what can be perceived from where they stand (no touching, entering or wading). \
-Nothing happens or changes. If the player cannot tell something just by looking, say so."""
+Nothing happens or changes. Never suggest that something might be hidden, inside or underneath, or that looking or \
+reaching another way would show more: if they ask for what is not in KNOWN, say plainly that they find nothing more."""
 
 VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "change", "give", "break", "hit", "yield", "plead", "flee", "follow", "other"]
 
@@ -162,6 +163,18 @@ def _addressed(world: World, cid: str, text: str) -> str:
         return ""
 
 
+def _absent(world: World, cid: str, text: str) -> str:
+    """The name of someone the words call on who is not here, so that nobody else answers for them."""
+    opening = re.match(r"(?i)\s*(?:say to |tell |ask )?([\w' ]{2,30}?)\s*[,:]", text)
+    if not opening or _addressed(world, cid, text):
+        return ""
+    known = [actions.Thing(i, e.name, "", tuple(e.aliases)) for i, e in world.state.things.items() if e.kind == "person"]
+    try:
+        return actions.match(opening[1], known, "person").name
+    except actions.ActionError:
+        return ""
+
+
 def _demander(world: World, cid: str) -> str:
     demand = dict(world.state.demands.get(cid) or {})
     return world.state.things[demand["by"]].name if demand else "nobody"
@@ -180,6 +193,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         yield {"notice": f"{world.state.characters[cid].name} is dead. Begin again with a new character."}
         return
     heard_before = {c.id for c in world.state.held(cid, "claim")}
+    if direct is None and (gone := _absent(world, cid, text)):
+        yield {"notice": f"{gone} isn't here."}
+        return
     if direct is not None:
         steps = [direct] if direct.get("action") in VERBS else []
     else:
@@ -385,7 +401,10 @@ async def deeds_of_others(world: World, cid: str, speaker: LLMClient,
     for key, happened in sway.moves_due(world):
         if happened:
             move = world.module.moves[key]
-            yield {"t": "\n\n" + move.seen} if move.at == here else {"notice": f"Word reaches you: {move.news}"}
+            if move.at == here:
+                yield {"t": "\n\n" + move.seen}
+            elif move.news:  # some things are done quietly
+                yield {"notice": f"Word reaches you: {move.news}"}
     for done in sway.act_due(world):
         if done["at"] != here or done["act"] == "shun":
             continue
@@ -520,11 +539,14 @@ async def close_up(world: World, cid: str, target: str, asked: str,
     known = list(dict.fromkeys([thing.description, *facts, *world.state.details(thing.id)[-KEEP_DETAILS:]]))
     prompt = (f"PLAYER IS AT: {actions.observe(world, cid).place}\nTHING: {thing.name}\nKNOWN:\n" + "\n".join(f"- {k}" for k in known)
               + f"\n\nPLAYER ASKED: {asked or 'look closely at ' + thing.name}")
+    done = actions.exhausted(world, cid, thing.id)
     for note in actions.study(world, cid, thing.id):
         yield {"notice": note}
+    if done:
+        yield {"notice": done}
     item = world.module.items.get(thing.id)
     changed = any(s.item == thing.id and actions.stake_state(world, k) in s.looks for k, s in world.module.stakes.items())
-    if changed or item and "{days_left}" in item.description:  # it changes by the day: never embroidered or remembered
+    if changed or thing.id in world.state.broken or item and "{days_left}" in item.description:  # it changes by the day: never embroidered or remembered
         yield {"t": thing.description}
         return
     # A first look gets what the author wrote; the narrator only adds to it on later looks, and is told not to repeat it

@@ -29,7 +29,7 @@ def world():
 
 def test_hollin_ford_loads_and_is_consistent():
     m = load_module(PACK)
-    assert len(m.places) == 12 and len(m.people) == 10
+    assert len(m.places) == 12 and len(m.people) == 11
 
 
 @pytest.mark.parametrize("change", [

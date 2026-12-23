@@ -1,6 +1,7 @@
-# The toll: sketch for review
+# The toll
 
-A draft, not a decision. Nothing here is in the town yet.
+In the town since 2026-12-23. Not yet built: showing the proof to Margery for a favour is only a quiet move that drops
+charges once Margery is convinced; there is no lord's man.
 
 ## The clerk
 **Ede Marsh**, toll clerk. In the toll house from 06:00 to 19:00, then at the Kettle. Careful, tired, counts everything
@@ -14,10 +15,9 @@ twice, and speaks to the queue through the shutter until there is a reason to op
 The lord doubled the toll "for bridge repairs" and takes the sealed bag each month. None of it goes to the company
 guarding his crossing. Margery has been holding part of it back before she writes it in the ledger.
 
-**Decided by the user: A, a winter reserve.**
-- **A (suggested): a winter reserve.** She means to buy grain for the town once the lord's eye is elsewhere. Exposing
+**Decided by the user: a winter reserve.**
+- **A: a winter reserve.** She means to buy grain for the town once the lord's eye is elsewhere. Exposing
   her gets the soldiers paid and leaves the town hungry.
-- **B: for herself.** Simpler, and she becomes a plain villain.
 
 ## How a player gets into it
 1. The notice and the angry queue lead to the shutter.
@@ -42,4 +42,4 @@ If the ledger is questioned, she will be blamed first. She needs her tally somew
 ## What it takes to build
 - **Town file:** the clerk, the tally stick, two or three clues, one need, one new thing to show or read out.
 - **Engine:** a guarded way between two places. Today only a place with a keeper can turn you away.
-- **Endings:** none new for now. "Paid and gone" covers the reserve.
+- **Endings:** one added, "The winter money": the company is paid from the reserve and there is nothing left to buy grain.

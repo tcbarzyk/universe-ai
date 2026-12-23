@@ -406,6 +406,13 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         for p in [*state.plans, *([state.demands[cid]] if cid in state.demands else [])]:
             if (p.get("target") == cid or "by" in p) and d["what"] not in p.get("text", d["what"]):
                 p["text"] = f"{p['text']}, and {d['what']}"
+    elif event.type == "pardoned":
+        state.demands.pop(cid, None)
+        for p in state.plans:
+            if p.get("target") == cid and p["do"] in ("report", "summon", "arrest"):
+                _stay(state, p["who"])
+        state.plans = [p for p in state.plans
+                       if not (p.get("target") == cid and p["do"] in ("report", "summon", "arrest"))]
     elif event.type == "heard_of":
         state.heard_of[cid] = sorted({*state.heard_of.get(cid, []), *d["places"]})
     elif event.type == "grudged":

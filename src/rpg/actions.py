@@ -30,6 +30,10 @@ class ActionError(Exception):
     """The action isn't possible; the message is safe to show the player."""
 
 
+class Barred(ActionError):
+    """The way is kept shut against you."""
+
+
 class NotHere(ActionError):
     """Nothing by that name is here (it may still be an everyday thing worth finding)."""
 
@@ -120,6 +124,15 @@ def map_view(world: World, cid: str) -> dict:
                                        and (p.between[0] in seen or p.between[1] in seen)]}
 
 
+def closed(world: World, cid: str, a: str, b: str) -> str:
+    """Who is keeping this character from going straight from one place to the other, if anyone."""
+    for path in world.module.paths:
+        if path.guard and set(path.between) == {a, b} and world.state.things[path.guard].at in path.between \
+                and barred(world, cid, path.guard):
+            return path.guard
+    return ""
+
+
 def route(world: World, cid: str, goal: str) -> tuple[int, list[str]]:
     """Quickest way from where the character is to `goal`, walking only through places they know."""
     m, start = world.module, world.state.characters[cid].place
@@ -130,7 +143,7 @@ def route(world: World, cid: str, goal: str) -> tuple[int, list[str]]:
         if here == goal:
             return cost, via
         for nxt, minutes in m.exits(here).items():
-            if nxt in seen and (nxt not in best or cost + minutes < best[nxt][0]):
+            if nxt in seen and not closed(world, cid, here, nxt) and (nxt not in best or cost + minutes < best[nxt][0]):
                 best[nxt] = (cost + minutes, via + ([here] if here != start else []))
                 heapq.heappush(queue, (cost + minutes, nxt, best[nxt][1]))
     raise ActionError("You don't know a way there.")
@@ -323,7 +336,7 @@ def attempt(world: World, cid: str, what: str, ability: str, skill: str, difficu
     return result
 
 
-def move(world: World, cid: str, where: str) -> Exit:
+def move(world: World, cid: str, where: str, slip: bool = False) -> Exit:
     """Go to a place next to you, or to any place you know of, by the quickest known way."""
     try:
         dest = match(where, observe(world, cid).exits, "way")
@@ -334,6 +347,16 @@ def move(world: World, cid: str, where: str) -> Exit:
         target = match(where, known, "way")  # raises NotHere if it isn't somewhere you know
         minutes, via = route(world, cid, target.id)
         dest = Exit(target.id, target.name, "", target.aliases, minutes)
+    here = world.state.characters[cid].place
+    if not via and not slip and (guard := closed(world, cid, here, dest.id)):
+        try:  # go round, if a way round is known
+            minutes, via = route(world, cid, dest.id)
+        except ActionError:
+            name = world.state.things[guard].name
+            raise Barred(f"{name} has the way shut and will not open it for you: "
+                         f"{barred(world, cid, guard).replace('them', name)}. You could try to slip past, "
+                         "or find another way round.") from None
+        dest = Exit(dest.id, dest.name, "", dest.aliases, minutes)
     if cid in world.state.held_until:
         raise ActionError("You are shut in. You can wait to be let out, or try to break out.")
     keeper = world.module.places[dest.id].keeper
@@ -416,6 +439,10 @@ def minutes_until(world: World, when: str) -> int | None:
         if due > world.state.minute:
             return due - world.state.minute
     exact = re.search(r"\b([01]?\d|2[0-3]):([0-5]\d)\b", text)
+    if re.search(r"\b(tomorrow|next day)\b", text):  # that time on the following day, the morning if none is named
+        word = next((w for w in CLOCK_WORDS if re.search(rf"\b{w}\b", text)), "morning")
+        at = int(exact[1]) * 60 + int(exact[2]) if exact else CLOCK_WORDS[word]
+        return 24 * 60 - world.state.minute % (24 * 60) + at
     if exact:
         target = int(exact[1]) * 60 + int(exact[2])
     else:
@@ -789,6 +816,14 @@ def secrets_open(world: World, cid: str, person: str) -> tuple[list[str], int]:
 def learn(world: World, cid: str, clue: str) -> str:
     world.commit(Event(type="learned", character=cid, data={"clue": clue}))
     return f"Clue: {world.module.clues[clue].text}"
+
+
+def exhausted(world: World, cid: str, item: str) -> str:
+    """Said when a thing that had something to tell has told it all, so that nobody goes on digging."""
+    sources = [k for k, c in world.module.clues.items() if c.source == item]
+    if not sources or set(sources) - set(world.state.characters[cid].clues):
+        return ""
+    return f"There is nothing more to learn from the {world.state.things[item].name}."
 
 
 def study(world: World, cid: str, item: str) -> list[str]:

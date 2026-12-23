@@ -176,9 +176,16 @@ async def take(world: World, cid: str, what: str, judge: LLMClient) -> tuple[str
             raise actions.ActionError(f"The {thing.name} isn't something you can carry off.")
         if any(t.name == portion for t in scene.carried):
             raise actions.ActionError(f"You already have {portion}.")
-        iid = f"part{sum(1 for i in world.state.things if i.startswith('part')) + 1}"
-        world.commit(Event(type="made", character=cid, data={"item": iid, "name": portion, "of": thing.id,
-                                                             "description": f"Taken from the {thing.name}."}))
+        left = next((t for t in scene.items if t.name == portion and world.state.parts.get(t.id) == thing.id), None)
+        if left:  # the piece put down earlier, not a fresh one
+            world.commit(Event(type="took", character=cid, data={"item": left.id}))
+        else:
+            iid = f"part{sum(1 for i in world.state.things if i.startswith('part')) + 1}"
+            known = [c.text for k, c in world.module.clues.items()
+                     if c.source == thing.id and k in world.state.characters[cid].clues]
+            world.commit(Event(type="made", character=cid, data={
+                "item": iid, "name": portion, "of": thing.id,
+                "description": " ".join([f"Taken from the {thing.name}.", *known])}))
         got_name, got_id = portion, thing.id
     else:
         got = actions.take(world, cid, what)

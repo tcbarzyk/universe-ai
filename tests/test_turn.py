@@ -61,7 +61,10 @@ async def test_talk_to_absent_person_and_odd_actions_change_nothing(world):
     events = await run(world, cid, MockLLM().script(intent(("talk", "Piers"))), MockLLM(), text="hi")
     assert "Piers isn't here" in events[0]["notice"] and world.state.improvised("person") == []
     await run(world, cid, MockLLM().script(intent(("other", "burn the bridge"))), MockLLM(), text="burn it")
-    assert world.state.model_dump() == before
+    after = world.state.model_dump()
+    for state in (before, after):  # the clerk at the bridge saw it, and will remember: nothing else is changed
+        state["statements"] = [x for x in state["statements"] if x["kind"] != "memory"]
+    assert after == before
 
 
 async def test_direct_click_skips_interpreter_and_narrator_failure_falls_back(world):

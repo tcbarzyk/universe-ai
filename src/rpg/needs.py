@@ -86,8 +86,9 @@ def phase(world: World, nid: str) -> int:
 
 
 def open_needs(world: World) -> list[tuple[str, object]]:
+    days = (world.state.minute - world.module.start_minute) // (24 * 60)
     return [(nid, n) for nid, n in world.module.needs.items()
-            if nid not in world.state.needs_met and n.who not in world.state.gone]
+            if nid not in world.state.needs_met and n.who not in world.state.gone and days >= n.phases[0].day]
 
 
 def settle(world: World, cid: str, nid: str, how: str = "done") -> list[str]:

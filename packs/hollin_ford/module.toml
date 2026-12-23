@@ -107,7 +107,7 @@ y = 1
 crowd = "Carters and drovers queue at the barrier, grumbling."
 aliases = ["toll house"]
 name = "The bridge and toll house"
-description = "A narrow bridge of weathered stone arches over fast brown water. At the town end squats the toll house, timber on a stone footing, its shutter propped open. Deep wheel ruts run up to a painted barrier pole."
+description = "A narrow bridge of weathered stone arches over fast brown water. At the town end squats the toll house, timber on a stone footing, its shutter propped open for the clerk who takes the toll. Deep wheel ruts run up to a painted barrier pole."
 
 [places.market]
 known = true
@@ -230,6 +230,7 @@ between = ["priory", "mill"]
 minutes = 15
 [[paths]]
 between = ["bridge", "camp"]
+guard = "ede"
 minutes = 25
 [[paths]]
 between = ["camp", "woods"]
@@ -277,7 +278,7 @@ name = "Margery Cole"
 place = "hall"
 description = "The reeve, a brisk woman of middle years with inky fingers and her keys on her belt. She is bent over a ledger, counting under her breath and starting again."
 want = "Order until harvest."
-private = "The toll money is short."
+private = "You have been holding back part of the toll before you write it down, to buy grain for the town this winter."
 
 [people.aldous]
 bold = -1
@@ -351,7 +352,7 @@ background = "Hill-country born, and twenty years a soldier in the lord's wars. 
 temperament = "Weary, blunt and watchful; respects people who stand their ground and has no time for those who don't."
 voice = "Short, rough and dry; soldier's slang, swears mildly, ends his sentences hard."
 lines = ["Say it plain or don't say it.", "Pay's late again. Ask me how the lads feel about that."]
-knows = ["There are poachers in Ashwell woods, and the old herb woman there deals with them. Isa at the Kettle is said to have a brother gone missing.", "Your company has not paid the smith for mending its pikes.", "Your company is owed two seasons' pay by the lord.", "Some of your men have been eyeing the farms along the river.", "You have heard the reeve's strongbox is fat with toll money (you are wrong to think so)."]
+knows = ["The toll clerk at the bridge is Ede Marsh, who counts every cart and says little.", "There are poachers in Ashwell woods, and the old herb woman there deals with them. Isa at the Kettle is said to have a brother gone missing.", "Your company has not paid the smith for mending its pikes.", "Your company is owed two seasons' pay by the lord.", "Some of your men have been eyeing the farms along the river.", "You have heard the reeve's strongbox is fat with toll money."]
 aliases = ["sergeant"]
 name = "Sergeant Rooke"
 place = "camp"
@@ -475,7 +476,7 @@ background = "Born in Wexcombe, a river town two days downstream, the son of a r
 temperament = "Friendly, glib and always working an angle; remembers everyone's name and what they might pay for."
 voice = "Quick, cheerful and businesslike; talks goods and prices in short everyday sentences."
 lines = ["Ribbons a penny, needles two for a farthing.", "Depends who's asking. And who's paying."]
-knows = ["Road talk has it that Isa Tanner's brother Rafe took to Ashwell woods, and that Old Hawise sees to the lads who hide out there.", "The miller sends a cart downriver some nights; you think it's flour, though you never saw inside.", "The toll is pushing traffic onto the woods paths.", "There's talk in other towns that the lord is deep in debt."]
+knows = ["The toll clerk at the bridge is Ede Marsh, who counts every cart and says little.", "Road talk has it that Isa Tanner's brother Rafe took to Ashwell woods, and that Old Hawise sees to the lads who hide out there.", "The miller sends a cart downriver some nights; you think it's flour, though you never saw inside.", "The toll is pushing traffic onto the woods paths.", "There's talk in other towns that the lord is deep in debt."]
 aliases = ["pedlar", "peddler"]
 name = "Piers"
 place = "market"
@@ -902,6 +903,13 @@ news = "The hidden grain was burned, the unpaid soldiers turned on the town on h
 text = "The company comes for the grain and finds ash. Unpaid and now unfed, they turn on the town. The straw Watchman is never burned; the square burns in its place, and Hollin Ford faces the winter with empty lofts."
 
 [[endings]]
+title = "The winter money"
+when = { company = "paid", toll = "spent" }
+gone = ["rooke"]
+news = "The soldiers were paid from the toll money the reeve had put by, and marched away. There is nothing left to buy grain with, and winter is coming."
+text = "The soldiers count their pay on the reeve's table and are gone before harvest night. The straw man burns in a quiet square. Margery watches it with an empty chest at home, and does the sum of what bread will cost by midwinter."
+
+[[endings]]
 title = "The bargain"
 when = { company = "paid", beacon = "lit" }
 gone = ["rooke"]
@@ -1064,6 +1072,7 @@ debt = "The company owes the smith for mending its pikes, and has not paid."
 smith_paid = "The smith's money from the company has been paid, or is on its way."
 rafe_alive = "Rafe Tanner, Isa's brother, is alive and well."
 rafe_home = "Rafe Tanner, Isa's brother, is coming home."
+reserve = "The reeve has been holding back toll money, and there is enough of it to pay the company."
 hoard = "There is grain hidden under the old watchtower, or the miller is hoarding grain."
 
 [moves.rooke_takes]
@@ -1176,3 +1185,111 @@ seen = "A second bowl is laid on the Kettle's end table, and left to go cold."
 day = 5
 seen = "Half the Kettle's shutters are still closed."
 heard = "you can barely keep the house going for thinking your brother is dead"
+
+[people.ede]
+name = "Ede Marsh"
+place = "bridge"
+aliases = ["clerk", "toll clerk", "the clerk", "toll-keeper", "tollkeeper", "tollman", "ede"]
+description = "The toll clerk, a careful, tired woman with inked cuffs, who speaks to the queue through the shutter."
+background = "Took over the shutter from her father, and counts as he did, with a notch for every cart."
+temperament = "Careful and civil. Says little, and nothing she could be blamed for."
+voice = "Dry and exact."
+lines = ["Fourpence a cart. I don't set it.", "Next."]
+want = "To keep her post and not be blamed."
+private = "Her own count of the toll comes to far more than what the reeve writes in the ledger."
+knows = ["The toll is fourpence a cart. It was twopence until the lord doubled it this spring, for bridge repairs that have not started.", "You keep your own count of every cart, notched on a stick by the shutter, and hand the day's coin to the reeve."]
+bold = -1
+refers = { rooke = "what the soldiers are owed", margery = "where the toll money goes" }
+schedule = [
+  { at = "06:00", place = "bridge", doing = "taking the toll at her shutter", state = "free" },
+  { at = "19:00", place = "kettle", doing = "eating alone, away from the carters", state = "free" },
+  { at = "22:00", place = "kettle", doing = "asleep in the loft", state = "asleep" },
+]
+
+[items.tallystick]
+name = "tally stick"
+place = "bridge"
+owner = "ede"
+description = "A long stick notched once for every cart, hung just inside the open shutter. The notches run close and fresh."
+portable = true
+breakable = true
+
+[clues.tally]
+source = "tallystick"
+text = "The toll clerk's tally stick counts every cart, and a week of it comes to a heavy sum."
+truth = "true"
+supports = "reserve"
+
+[clues.shortbooks]
+source = "ledgers"
+text = "The reeve's ledger shows little more than half the toll the clerk's stick does. The rest is taken out before it is written."
+needs = ["tally"]
+truth = "true"
+supports = "reserve"
+
+[clues.clerkword]
+source = "ede"
+text = "Ede Marsh says the sums she hands the reeve are not small ones, and that she has stopped asking what becomes of them."
+say = "That the sums you hand the reeve each week are not small ones, and that you have stopped asking what becomes of them."
+topics = ["toll", "money", "coin", "ledger", "tally", "count", "books"]
+regard = 0
+truth = "true"
+supports = "reserve"
+
+[clues.fullchest]
+source = "chest"
+text = "The reeve's chest is far too heavy to shift and clinks full, in a town that says it has no money to spare."
+truth = "true"
+supports = "reserve"
+
+[stakes.toll]
+name = "the missing toll money"
+initial = "hidden"
+others = ["spent"]
+
+[[stakes.toll.changes]]
+to = "exposed"
+deed = "read the two toll counts out in the square"
+at = "market"
+knows = ["shortbooks"]
+ability = "Presence"
+skill = "Persuasion"
+difficulty = "routine"
+done = "You read the two counts, the clerk's and the reeve's, one after the other. It takes the square a moment to subtract. Then every face turns toward the Reeve's hall."
+failed = "Numbers do not carry across a market. A few people frown, and go back to their bargaining."
+news = "It has been read out in the square that the reeve wrote down only part of the toll and kept the rest. Folk say the reeve is finished."
+
+[moves.rooke_reserve]
+who = "rooke"
+matter = "reserve"
+at = "hall"
+delay = 30
+when = { company = "hungry", toll = "hidden" }
+sets = { company = "paid", smithdebt = "paid", toll = "spent" }
+seen = "Sergeant Rooke walks in without knocking, sets a hand on the iron-bound chest and waits. Margery looks at him for a long time, and then takes the keys from her belt."
+news = "Sergeant Rooke has had the company's pay out of the reeve's chest."
+
+[moves.margery_hush]
+who = "margery"
+matter = "reserve"
+at = "hall"
+delay = 1
+sets = {}
+pardons = true
+seen = "Margery shuts the ledger and lowers her voice. Whatever has been said against you, she will not be hearing it, so long as you are not heard talking about her books."
+news = ""
+
+[needs.ede_blame]
+who = "ede"
+title = "The toll clerk fears she will be blamed for the reeve's books."
+stake = { toll = "exposed" }
+thanks = "Ede lets out a long breath: nobody will say now that it was the clerk."
+
+[[needs.ede_blame.phases]]
+day = 1
+seen = "Behind the shutter the toll clerk counts the same coins twice, and starts again."
+heard = "you are uneasy about the books, and afraid that when money goes missing it is the clerk who is blamed"
+
+[[needs.ede_blame.phases]]
+day = 4
+seen = "The shutter is opened late, and the clerk has not slept."

@@ -40,6 +40,7 @@ class PathDef(_Strict):
     between: tuple[str, str]
     minutes: int = Field(gt=0)
     hazard: Hazard | None = None
+    guard: str = ""  # person who can close this way to someone, while they are at one end of it
 
 
 class Offer(_Strict):
@@ -149,6 +150,7 @@ class Move(_Strict):
     sets: dict[str, str]
     seen: str  # what a player who is there sees
     news: str  # what everyone knows afterwards
+    pardons: bool = False  # whatever is being done about the player is dropped
 
 
 class Phase(_Strict):

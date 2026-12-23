@@ -54,3 +54,8 @@ Give a town two to four real lacks, each `[needs.<id>]`:
 
 Name results, not chores: a need should be fillable by fetching, buying, persuading, stealing or lying. Never ask for
 hours of work or waiting.
+
+## Ways that can be shut
+- A path may name a `guard`. While that person is at one end of it and will not deal with the player, it is closed to
+  them: they can go round by another way, or try to slip past (a roll). Offer another way round.
+- A move may `pardons = true`: whatever is being done about the player is dropped. Leave `news` empty if it is quiet.

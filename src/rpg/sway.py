@@ -50,7 +50,7 @@ Already put to {listener} before:
 {before}
 What the player has found out for themselves:
 {found}
-People (use these exact names): {people}
+People (use these exact names; in brackets, other things each is called): {people}
 Matters that would move people:
 {matters}
 
@@ -78,8 +78,34 @@ matter: the name of the matter above that the claim asserts, else "".
 blames: if they say that someone else, not the player, did something, that person's name, else ""."""
 
 
+ASSERTS = """A player in a story said this:
+{said}
+
+Does it actually state or clearly imply the following? Asking for information does not imply it, but a leading or \
+accusing question, one that already takes it to be so, does.
+"{claim}"
+
+Reply as JSON: asserts is true or false."""
+ASSERTS_SCHEMA = {"type": "object", "properties": {"asserts": {"type": "boolean"}}, "required": ["asserts"]}
+
+
+async def _only_asked(judge: LLMClient, talk: str, said: str, claim: str) -> bool:
+    """Whether the reader put words in the player's mouth. It is shown only what was said, not what they have found."""
+    try:
+        resp = await judge.complete(ASSERTS.format(said=f"{talk}\n{said}", claim=claim), schema=ASSERTS_SCHEMA,
+                                    max_tokens=30)
+        return resp.parsed.get("asserts") is False
+    except Exception:
+        return False
+
+
 def _people(world: World) -> dict[str, str]:
     return {i: e.name for i, e in world.state.things.items() if e.kind == "person" and i in world.module.people}
+
+
+def _called(world: World, pid: str) -> str:
+    entity = world.state.things[pid]
+    return f"{entity.name} ({', '.join(entity.aliases)})" if entity.aliases else entity.name
 
 
 def _find(world: World, name: str) -> str:
@@ -128,7 +154,7 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
     held = world.state.beliefs.get(pid, [])
     person = world.state.things[pid]
     prompt = READ.format(listener=person.name, knows=_knowledge(world, pid), want=person.want or "to get by",
-                         private=person.private or "nothing", people=", ".join(_people(world).values()), said=said,
+                         private=person.private or "nothing", people=", ".join(_called(world, i) for i in _people(world)), said=said,
                          talk=_talk(world, cid, pid),
                          matters="\n".join(f"{k}: {v}" for k, v in world.module.matters.items()) or "none",
                          found="\n".join(f"{i + 1}. {t}" for i, t in enumerate(_found(world, cid))) or "nothing",
@@ -136,7 +162,15 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
     try:
         resp = await judge.complete(prompt, schema=SCHEMA, max_tokens=300)
         got = resp.parsed
-        return got if isinstance(got, dict) and got.get("trying") is True else None
+        if not (isinstance(got, dict) and got.get("trying") is True):
+            return None
+        if "?" in said and got.get("claim"):
+            earlier = "\n".join(s.said for s in world.state.held(pid, "memory") if s.source == cid)[-400:]
+            if await _only_asked(judge, earlier, said, str(got["claim"])):
+                got = {**got, "claim": "", "about": "", "matter": "", "proof": [], "blames": "", "harms": False}
+                if not got.get("threat") and got.get("act") not in ACTS:
+                    return None
+        return got
     except Exception:
         return None
 
@@ -285,6 +319,9 @@ def moves_due(world: World) -> list[tuple[str, bool]]:
             continue
         done = move.who not in s.gone and actions.holds(world, move.when)
         world.commit(Event(type="resolved", data={"move": key, "done": done, "until": s.minute + STAY}))
+        if done and move.pardons:
+            for character in list(s.characters):
+                world.commit(Event(type="pardoned", character=character, data={}))
         out.append((key, done))
     return out
 

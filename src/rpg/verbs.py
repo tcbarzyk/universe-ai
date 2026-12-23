@@ -30,6 +30,7 @@ AT_THE_DOOR = ("move", "talk", "plead", "give", "hit", "wait", "look", "examine"
 RECLAIM = re.compile(r"(?i)\b(back|return|have)\b.*\b(weapons?|blades?|things|belongings)\b|\b(weapons?|things|belongings)\b.*\bback\b")
 OFFER = re.compile(r"(?i)\b(i(?:'ll| will| can)? (?:give|hand|offer)|you can (?:have|take|keep)|take (?:this|these|my)|here(?:'s| is| are))\b")
 RETURNS = re.compile(r"(?i)\b(put(ting)?|giv(e|ing)|hand(ing)?)\b.{0,40}\bback\b|\breturn(ing)?\b")
+SLIP = re.compile(r"(?i)\b(slip|sneak|creep|duck|dash|run|vault|climb|past)\b")
 SORRY = re.compile(r"(?i)\b(sorry|apologi[sz]e|forgive me|my apologies)\b")
 
 
@@ -80,7 +81,7 @@ def pass_time(world: World, cid: str, minutes: int) -> tuple[int, list[str]]:
             break
         if waited < minutes:
             wrongs.lost_things(world)
-            notices += [f"Word reaches you: {world.module.moves[k].news}" for k, done in sway.moves_due(world) if done]
+            notices += [f"Word reaches you: {world.module.moves[k].news}" for k, done in sway.moves_due(world) if done and world.module.moves[k].news]
             sway.act_due(world)
             agency.run_against_you(world)
             if agency.release(world, cid):
@@ -182,7 +183,16 @@ async def _move(t: Doing) -> None:
             return
         t.notices.append("You are out, and wanted." if locked else "You get clear, and are now wanted.")
     try:
-        dest = actions.move(world, cid, target)
+        try:
+            dest = actions.move(world, cid, target)
+        except actions.Barred as shut:
+            if not SLIP.search(t.text):
+                raise
+            got = actions.attempt(world, cid, "slip past", "Nimble", "Sneaking", "routine", "none")
+            t.notices.append(roll_line(got))
+            if got["tier"] not in actions.rules.TIERS[2:]:
+                raise shut from None
+            dest = actions.move(world, cid, target, slip=True)
     except actions.NotHere:
         scene = actions.observe(world, cid)
         try:
@@ -339,7 +349,8 @@ async def _wait(t: Doing) -> None:
     world = t.world
     cid = t.cid
     who = str(t.step.get("target") or "").strip()
-    until = actions.minutes_until(world, f"{t.step.get('until') or ''} {who}")  # a clock time beats a guess
+    later = "tomorrow" if "tomorrow" in t.text.lower() else ""
+    until = actions.minutes_until(world, f"{t.step.get('until') or ''} {who} {later}")  # a clock time beats a guess
     if until is None and who:
         name_, minutes, where = actions.wait_for(world, cid, who)
         ending = f"{name_} is free now; {name_} is at {where}."
@@ -547,6 +558,13 @@ async def _weird(t: Doing) -> None:
 
 async def _freeform(t: Doing) -> None:
     """Anything without an action of its own."""
+    scene = actions.observe(t.world, t.cid)
+    try:
+        aimed = actions.match(t.target, scene.items + scene.carried, "thing")
+        if done := actions.exhausted(t.world, t.cid, aimed.id):
+            t.notices.append(done)
+    except actions.ActionError:
+        pass
     got = await improv.perform(t.world, t.cid, t.text or t.target, t.step, t.judge)
     if got is None:  # nothing usable from the model: roll if it was risky, and claim no change
         risky = t.verb == "attempt" and t.world.module.rules.abilities
