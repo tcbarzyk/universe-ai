@@ -304,6 +304,6 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         yield {"notice": note}
     if clue:
         yield {"notice": actions.learn(world, cid, clue)}
-    elif npc.has_account(world, addressed) and judge is not None:
-        for k in await npc.conveyed(world, offered, told, judge):
+    elif npc.has_account(world, addressed) and judge is not None and addressed in said:
+        for k in await npc.conveyed(world, offered, said[addressed], judge):
             yield {"notice": actions.learn(world, cid, k)}

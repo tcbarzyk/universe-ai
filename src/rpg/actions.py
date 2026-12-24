@@ -332,6 +332,14 @@ def refusal(world: World, cid: str, error: ActionError) -> str:
             return f"You aren't holding the {thing.name}."
         except ActionError:
             pass
+        known = [Thing(i, e.name, e.description, tuple(e.aliases)) for i, e in world.state.things.items()
+                 if i in world.module.people or i in world.module.items and e.hidden is None]
+        try:  # somebody or something real, just not where you are
+            name = match(error.query, known, "thing").name
+            if not any(name == t.name for t in (*observe(world, cid).items, *observe(world, cid).people)):
+                return f"{name if name[0].isupper() else 'The ' + name} isn't here."
+        except ActionError:
+            pass
     return str(error)
 
 

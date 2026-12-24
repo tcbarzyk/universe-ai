@@ -206,6 +206,14 @@ SEARCHING = re.compile(r"(?i)\b(search|look|rummage|hunt|feel|check|dig|part|com
                        r"turn over|ransack|inspect|examine|peer)")
 
 
+HANDING_OVER = re.compile(r"(?i)^\s*(?:i )?(?:give|hand|offer)\s+(?!(?:me|us)\b)")
+
+
+def giving_not_asking(said: str, got: dict) -> dict:
+    """"Give Wren the mouse and ask what she saw" is a present and a question, never a request for the mouse."""
+    return {**got, "act": "none", "target": ""} if got.get("act") == "give" and HANDING_OVER.match(said) else got
+
+
 def _as_typed(text: str, steps: list[dict]) -> list[dict]:
     """One thing typed is not two done: no search nobody asked for, and a present is not also something else."""
     if len(steps) > 1 and not SEARCHING.search(text):

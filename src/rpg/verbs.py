@@ -63,10 +63,10 @@ class Doing:
         return self.world.state.characters[self.cid].name
 
 
-def pass_time(world: World, cid: str, minutes: int) -> tuple[int, list[str]]:
+def pass_time(world: World, cid: str, minutes: int, named: bool = False) -> tuple[int, list[str]]:
     """Wait, while others get on with what they meant to do. Returns (minutes waited, what you hear of)."""
     s, goal, notices, morning = world.state, world.module.goal, [], None
-    if goal and s.ending is None:  # no single wait skips the last day
+    if goal and s.ending is None and not named:  # no single vague wait skips the last day
         morning = (goal.deadline_day - 1) * 24 * 60 + 8 * 60
         early = goal.deadline_minute <= 8 * 60  # a dawn deadline: do not wait past it for the morning
         if not early and s.minute < morning < s.minute + minutes:
@@ -420,11 +420,26 @@ async def _sell(t: Doing) -> None:
     t.facts.append(actions.sell(t.world, t.cid, t.target, str(t.step.get("to") or "")))
 
 
+COUNTED = "one two three four five six seven eight nine ten eleven twelve".split()
+
+
+def _sums(line: str) -> set[int]:
+    """The amounts of money named in what was typed."""
+    words = re.findall(r"[a-z]+|\d+", line.lower())
+    return {int(w) for w in words if w.isdigit()} | {COUNTED.index(w) + 1 for w in words if w in COUNTED}
+
+
 async def _pay(t: Doing) -> None:
     world, cid = t.world, t.cid
     pid = t.target if t.target in world.state.things else (await find_person(world, cid, t.target, t.judge))
     owed, name = actions.debts(world, cid, pid), world.state.things[pid].name
     coin, purse = world.module.rules.coin, world.state.characters[cid].purse
+    if not owed:  # money offered with nothing to square: it buys what they sell at that price
+        for offer in actions.open_offers(world, pid):
+            if offer.wants == "coin" and offer.price in _sums(t.line):
+                _bargain(t, world.state.things[offer.item].name)
+                return
+        raise actions.ActionError(f"You owe {name} nothing. Say what you want to buy.")
     if purse < owed:
         raise actions.ActionError(f"{name} wants {owed} {coin} to put it right, and you have {purse}.")
     world.commit(Event(type="paid", character=cid, data={"coins": owed}))
@@ -445,7 +460,7 @@ async def _wait(t: Doing) -> None:
         minutes = until or t.step.get("minutes")
         minutes = minutes if isinstance(minutes, int) and minutes > 0 else 60
         minutes = min(minutes, actions.MAX_WAIT)
-        minutes, heard = pass_time(world, cid, minutes)
+        minutes, heard = pass_time(world, cid, minutes, named=until is not None)
         t.notices += heard
         ending = ""
     t.notices += actions.waited_out(world, cid)  # before saying who is here: some may just have gone home

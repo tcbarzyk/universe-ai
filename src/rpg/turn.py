@@ -459,6 +459,18 @@ async def _carry_out(world: World, cid: str, steps: list[dict], judge: LLMClient
     return [*({"notice": n} for n in did.notices), *({"t": a} for a in did.authored)], did.facts, did.wronged[:3]
 
 
+def _spoken_to(world: World, cid: str, steps: list[dict]) -> list[str]:
+    """Those the line was said to, if it was said to anyone here: they answer, and nobody is picked for them."""
+    people, out = actions.observe(world, cid).people, []
+    for step in steps:
+        if step["action"] == "talk":
+            try:
+                out.append(actions.match(str(step.get("target") or ""), people, "person").id)
+            except actions.ActionError:
+                pass  # said to the company
+    return list(dict.fromkeys(out))[:2]
+
+
 async def in_public(world: World, cid: str, steps: list[dict], text: str, judge: LLMClient,
                     speaker: LLMClient, teller: LLMClient | None) -> AsyncIterator[dict]:
     """Speaking or acting at a scene: everyone hears it, those it concerns answer, and the scene waits."""
@@ -477,7 +489,7 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
     shown, facts, wronged = await _carry_out(world, cid, now, judge)
     for event in shown:
         yield event
-    answering = await npc.who_answers(world, cid, f'"{text}"', judge)
+    answering = _spoken_to(world, cid, steps) or await npc.who_answers(world, cid, f'"{text}"', judge)
     if world.module.rules.scene_writer and (answering or wronged):
         run = world.state.running
         stage = actions.told_of(world, run["id"], world.module.happenings[run["id"]].stages[run["stage"]].text)

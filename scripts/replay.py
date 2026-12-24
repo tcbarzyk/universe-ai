@@ -140,7 +140,7 @@ CASES = [
     ("9", T, [carry("tinder"), warned("woodpile")], "y", event("caught"), True),
     ("10", T, [carry("tinder"), change("caught", "woodpile")], "watch the fire", quiet, False),
     ("11", T, [carry("coat"), change("lit", "brazier")], "push coat onto fire on brazier", event("caught", "broke"), False),
-    ("12", T, [], "unlock door", both(said(r"nothing that fits|no key|don't have"), lambda r: "opened" not in r.kinds), False),
+    ("12", T, [], "unlock door", both(said(r"nothing that fits|don't have|\bkey\b"), lambda r: "opened" not in r.kinds), False),
     ("13", T, [], "peek through plank door", both(quiet, place("yard")), False),
     ("14", T, [carry("iron")], "pry nails from window bar", event("broke", "opened"), False),
     ("15", T, [change("broke", "window")], "climb through the window", place("office"), False),

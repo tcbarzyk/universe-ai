@@ -264,7 +264,7 @@ function renderUsage(u) {
 }
 function renderScene(s) {
   const q = s.mystery;
-  $('#mystery').innerHTML = q ? `<div class="thing"><span><b>${esc(q.title)}</b></span><em>${esc(q.question)}</em><em>${q.days_left} days until ${esc(q.deadline)}</em></div>` +
+  $('#mystery').innerHTML = q ? `<div class="thing"><span><b>${esc(q.title)}</b></span><em>${esc(q.question)}</em><em>${q.days_left} day${q.days_left === 1 ? '' : 's'} until ${esc(q.deadline)}</em></div>` +
     q.clues.map(c => `<div class="thing"><span${c.truth === 'over' ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(c.text)}</span><em>${c.truth === 'over' ? 'dealt with' : c.truth === 'legend' ? 'a legend' : c.truth === 'partly' ? 'a family story' : 'evidence'} · ${esc(c.from)}</em></div>`).join('') : '';
   renderMap(s.map);
   $('#place').textContent = s.place; $('#time').textContent = s.time;

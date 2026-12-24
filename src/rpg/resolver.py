@@ -134,6 +134,10 @@ async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClie
     elif do == "climb":
         if thing.id in world.state.broken:
             raise actions.ActionError(f"The {thing.name} is broken; it will not bear you.")
+        if "raises" not in craft.abilities(world, thing.id) and any(
+                world.state.placed.get(t.id, ["", ""])[1] == thing.id and craft.out_of_reach(world, t.id)
+                for t in actions.observe(world, cid).items):
+            raise actions.ActionError(f"The {thing.name} gives you no way up. You would need something to stand on.")
         world.commit(Event(type="mounted", character=cid, data={"on": thing.id}))
         out.facts.append(f"You climb up onto the {thing.name}. You are standing on it now.")
         if actions.raised(world, cid):

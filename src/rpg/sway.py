@@ -11,7 +11,7 @@ import random
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, favours, needs
+from . import actions, agency, favours, needs, overrides
 from .save import World
 from .record import TOLD
 from .world import Event
@@ -252,7 +252,7 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
                 got = {**got, "claim": "", "about": "", "matter": "", "proof": [], "blames": "", "harms": False}
                 if not got.get("threat") and got.get("act") not in (*ACTS, *favours.ACTS):
                     return None
-        return {**got, "said": said}
+        return {**overrides.giving_not_asking(said, got), "said": said}
     except Exception:
         return None
 
