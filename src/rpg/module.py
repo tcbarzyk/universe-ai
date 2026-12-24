@@ -211,6 +211,7 @@ class Move(_Strict):
     who: str
     matter: str
     at: str  # where they go to do it
+    meets: str = ""  # who it is done to: it waits until they are there
     delay: int = Field(gt=0)  # minutes before they act
     when: dict[str, str] = {}  # only if this is still so by then
     sets: dict[str, str]
@@ -304,6 +305,7 @@ class Person(_Strict):
     # A person with an account talks freely from it (on the "teller" model) instead of being fed one line at a time.
     account: str = ""  # everything they will say to anyone, in prose, addressed to them ("You ...")
     offers: list[Offer] = []
+    purse: int = 0  # coins that can be got out of them
     bold: int = Field(default=0, ge=-2, le=2)  # -2 runs for help .. 2 settles things themselves
     powers: list[Literal["order", "detain"]] = []  # can order someone seized, or can do the seizing
     buys: bool = False  # pays coin for anything that has a value
@@ -462,7 +464,8 @@ class ModuleDef(_Strict):
                 if v not in states.get(stake, ()):
                     raise ValueError(f"deal {k!r} has {stake}={v}, which is not a state of it")
         for k, mv in self.moves.items():
-            if mv.who not in self.people or mv.at not in self.places or mv.matter not in self.matters:
+            if (mv.who not in self.people or mv.at not in self.places or mv.matter not in self.matters
+                    or mv.meets and mv.meets not in self.people):
                 raise ValueError(f"move {k!r} names an unknown person, place or matter")
             for stake, v in mv.sets.items():
                 if v not in states.get(stake, ()):

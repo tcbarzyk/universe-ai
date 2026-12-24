@@ -97,6 +97,8 @@ class WorldState(BaseModel):
     called: list[str] = []  # keys the player has been told of from afar
     facts: list[record.Fact] = []  # what each person has been through and been told (see record.py)
     company: dict[str, dict] = {}  # person -> {"with": character, "until": minute}
+    holds: dict[str, dict] = {}  # person -> what they have been threatened with, and what came of it
+    extorted: dict[str, int] = {}  # person -> coins got out of them that way
     allowed: list[str] = []  # people who have let something be done, and so are not watching against it
     meetings: list[dict] = []  # people got together: what it was about and how it goes, until it is over
     scene_log: list[str] = []  # what has been said and done in the scene now (or last) being played
@@ -629,6 +631,18 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.regard[key] = max(-3, min(3, state.regard.get(key, 0) + d["delta"]))
     elif event.type == "unintended":
         _forgo(state, d["person"])
+    elif event.type == "held":  # threatened with being told on
+        if state.holds.get(d["person"], {}).get("outcome") != "gave" or d["outcome"] == "gave":
+            state.holds[d["person"]] = {k: d[k] for k in ("secret", "matter", "to", "outcome", "ask", "so", "got")} | {"by": cid}
+        if d["outcome"] == "gave" and d["ask"] == "silence":
+            _forgo(state, d["person"])
+            state.plans = [p for p in state.plans if not (p["who"] == d["person"] and p.get("target") == cid)]
+            state.demands.pop(cid, None) if state.demands.get(cid, {}).get("by") == d["person"] else None
+    elif event.type == "exposed_hold":
+        state.holds[d["person"]]["spent"] = True
+    elif event.type == "extorted":
+        state.extorted[d["person"]] = state.extorted.get(d["person"], 0) + d["coins"]
+        state.characters[cid].purse += d["coins"]
     elif event.type == "intends":  # a new one about the same person replaces the old; others wait their turn
         state.plans = [p for p in state.plans if not (p["who"] == d["person"] and p["do"] in DOING
                                                       and p.get("target") == d["target"])]
@@ -690,6 +704,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.broken = [i for i in state.broken if i != d["item"]]
     elif event.type == "fulfilled":
         state.needs_met[d["need"]] = d["how"]
+        state.company.pop(module.needs[d["need"]].who, None)
         for iid in d["reward"]:
             state.things[iid].at = CARRIED + cid
     elif event.type == "unmet":

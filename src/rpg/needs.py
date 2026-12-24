@@ -52,8 +52,11 @@ def _outcome(world: World, cid: str, pid: str) -> str:
 
 def apologise(world: World, cid: str, pid: str) -> str:
     """Words make up for a little, once for each wrong."""
+    mine = [e.name.lower() for i, e in world.state.things.items() if e.at == f"character:{cid}"]
     for g in held(world, cid, pid):
         if not g.get("sorry"):
+            if kept := g["kind"] == "theft" and next((n for n in mine if n in g["what"].lower()), ""):
+                return f"{world.state.things[pid].name} will not hear sorry while you still have the {kept}."
             world.commit(Event(type="apologised", character=cid, data={"id": g["id"]}))
             ease(world, cid, pid, 1)
             return _outcome(world, cid, pid)

@@ -247,7 +247,8 @@ async def give(world: World, cid: str, what: str, to: str, judge: LLMClient) -> 
         world.commit(Event(type="regarded", character=cid, data={"person": person.id, "delta": delta}))
     actions.remember(world, cid, person.id, f"{world.state.characters[cid].name} gave you {thing.name}.")
     warmth = " They think better of you." if delta > 0 else " They think worse of you." if delta < 0 else ""
-    return f"You give the {thing.name} to {person.name}.{warmth}", person.id, TAKEN[took]
+    return (f"You give the {thing.name} to {person.name}, who has it now and does not hand it back.{warmth}",
+            person.id, TAKEN[took])
 
 
 async def _taken(world: World, pid: str, iid: str, key: str, judge: LLMClient) -> str:

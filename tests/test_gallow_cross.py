@@ -260,7 +260,8 @@ def test_someone_sent_can_get_it_out_of_another(tmp_path):
 def test_asking_what_cannot_be_done_is_only_talk_and_an_opened_gate_is_known(tmp_path):
     w, c = god(tmp_path)
     go(w, c, "gaol")
-    assert sway.sway(w, c, "nye", asked(act="go", target="the night")) == ([], "")
+    notices, told = sway.sway(w, c, "nye", asked(act="go", target="the night"))
+    assert not notices and "will not happen" in told
     sway.sway(w, c, "bram", asked(act="open", target="Nye"))
     assert any("nothing keeps you in" in x for x in actions.stands(w, "nye"))
     assert any("iron gate is open" in x for x in actions.stands(w, "bram"))

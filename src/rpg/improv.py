@@ -88,6 +88,12 @@ def _flame(world: World, cid: str) -> bool:
                if (spec := world.module.items.get(t.id)))
 
 
+def _exists(world: World, name: str) -> bool:
+    """Is there already a thing called this? Then it is somewhere else, and there is no second one to be had."""
+    wanted = actions.norm(name).removeprefix("the ")
+    return any(wanted in map(actions.norm, (t.name, *t.aliases)) for t in world.state.things.values() if t.kind == "item")
+
+
 def _new_thing(world: World, cid: str, name: str, of: str) -> str:
     iid = f"part{sum(1 for i in world.state.things if i.startswith('part')) + 1}"
     world.commit(Event(type="made", character=cid, data={"item": iid, "name": name[:60], "of": of,
@@ -124,6 +130,9 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
             kind = "handle"
         e = {**e, "kind": kind}
         said = line or text
+        if kind in ("break", "move") and re.search(r"(?i)\bunlock", said) and not use_on.HARM.search(said):
+            out.notices.append("That does not unlock it. You need a key that fits, used on the lock itself.")
+            continue
         if kind == "break" and thing and PART.search(said) and not use_on.HARM.search(said):  # a slice is not ruin
             kind, e = "take", {**e, "kind": "take", "off": thing.id, "thing": f"{PART.search(said)[1].lower()} of {thing.name}"}
         if kind == "handle":
@@ -218,6 +227,9 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
                 _wrong(world, cid, "theft", f"used up the {thing.name}", theirs, quiet, out)
         elif kind == "take":
             keeper = world.module.places[world.state.characters[cid].place].keeper
+            if (e.get("off") or person and not thing) and _exists(world, str(e["thing"])):
+                out.notices.append(f"There is no {e['thing']} to be had there.")
+                continue
             if e.get("off"):
                 _new_thing(world, cid, str(e["thing"]), e["off"])
                 out.facts.append(f"You take a {e['thing']} from the {thing.name}. You now carry it.")

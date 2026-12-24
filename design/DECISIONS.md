@@ -297,3 +297,12 @@ New entries are appended by the Control Room when you click Accept on a proposal
   in her head. It moves once. After the ending, a short line each says what became of people.
 - **Why:** The first town to try D-041 on.
 - **Alternatives:** One ending list only.
+
+## D-043: Blackmail
+- **Status:** accepted
+- **Date:** 2026-12-24
+- **Decision:** Build the blackmail part of `PHONES_BLACKMAIL.md`: a hold is made of something recorded (or a bluff),
+  rolls on persuasion with no help from weapons, can ask for money, a thing, silence, a deal or an errand, goes in the
+  journal, and can be spent by telling. Townspeople blackmailing the player, and phones, are not part of this.
+- **Why:** It uses what the game already records, and the detective town will want it.
+- **Alternatives:** Leave it an ordinary threat.

@@ -34,7 +34,7 @@ SILENT = {
     "told through how they feel or what they were told": "felt regarded heard_of noted eased mended "
     "apologised grudged fulfilled unmet needed filled lied exposed claimed verified disclosed asked "
     "remembered spoke",
-    "told through how things stand now": "learned opened lost taken broke lit caught flared doused fell shifted "
+    "told through how things stand now": "extorted exposed_hold learned opened lost taken broke lit caught flared doused fell shifted "
     "mounted unseated struck gifted revealed pardoned charged released warned demanded confiscated reclaimed deferred settled",
     "the player's own affair, seen by nobody in particular": "character_joined moved waited took paid "
     "fuelled milestone improved attempted harmed healed met found detailed judged made ruled joined cautioned woken "
@@ -240,6 +240,17 @@ def _agreed(state, module, event):
          weight=4, about=[event.character])
 
 
+def _held(state, module, event):
+    d, asker = event.data, _player(state, event)
+    want = {"money": "you paid them", "silence": "you kept quiet about them", "deal": "you gave your word",
+            "errand": "you did an errand for them", "give": "you handed something over", "open": "you opened something",
+            "come": "you went with them", "go": "you went where they said", "answer": "you told them what they asked"}[d["ask"]]
+    end = {"broke": "You had nothing to give.", "gave": "You gave way.", "stalled": "You have not answered.", "called": "You told them it would not stick.",
+           "refused": "You refused.", "confessed": "You mean to tell it yourself first."}[d["outcome"]]
+    _add(state, d["person"], f"{asker} threatened to tell {d['to']} this unless {want}: {d['secret']} {end}",
+         weight=4, about=[event.character])
+
+
 def _changed(state, module, event):
     d = event.data
     if not (news := d.get("news")):
@@ -303,7 +314,7 @@ WRITERS = {"rescheduled": _rescheduled, "believed": _believed, "gossiped": _goss
            "placed": _put_down, "doubted": _doubted,
            "departed": _departed, "forgone": _forgone, "detained": _detained, "gave": _gave, "sold": _sold,
            "agreed": _agreed, "changed": _changed, "stood": _stood, "ended": _ended,
-           "finished": _finished, "assaulted": _assaulted}
+           "held": _held, "finished": _finished, "assaulted": _assaulted}
 
 
 def note(state, module, event) -> None:

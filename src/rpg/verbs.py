@@ -326,6 +326,9 @@ async def _give(t: Doing) -> None:
     target = t.target
     if _done(t):
         return
+    if _money(world, target):
+        await _pay(t)
+        return
     scene = actions.observe(world, cid)
     try:
         actions.match(target, scene.carried, "thing")
@@ -429,8 +432,17 @@ def _sums(line: str) -> set[int]:
     return {int(w) for w in words if w.isdigit()} | {COUNTED.index(w) + 1 for w in words if w in COUNTED}
 
 
+def _money(world: World, said: str) -> bool:
+    """Is it coin that is being named, however much of it?"""
+    coin = actions.norm(world.module.rules.coin)
+    words = actions.norm(said).split()
+    return bool(words) and words[-1] in {coin, coin.rstrip("s"), "penny", "pennies", "coin", "coins", "money"}
+
+
 async def _pay(t: Doing) -> None:
     world, cid = t.world, t.cid
+    if _money(world, t.target):  # "a penny" names what is paid, not who
+        t.target = str(t.step.get("to") or world.state.characters[cid].talking_to or "")
     pid = t.target if t.target in world.state.things else (await find_person(world, cid, t.target, t.judge))
     owed, name = actions.debts(world, cid, pid), world.state.things[pid].name
     coin, purse = world.module.rules.coin, world.state.characters[cid].purse
@@ -439,7 +451,9 @@ async def _pay(t: Doing) -> None:
             if offer.wants == "coin" and offer.price in _sums(t.line):
                 _bargain(t, world.state.things[offer.item].name)
                 return
-        raise actions.ActionError(f"You owe {name} nothing. Say what you want to buy.")
+        sells = any(o.wants == "coin" for o in actions.open_offers(world, pid))
+        raise actions.ActionError(f"You owe {name} nothing. " + ("Say what you want to buy." if sells else
+                                                                  f"{name} has nothing to sell for {coin}."))
     if purse < owed:
         raise actions.ActionError(f"{name} wants {owed} {coin} to put it right, and you have {purse}.")
     world.commit(Event(type="paid", character=cid, data={"coins": owed}))
@@ -824,12 +838,13 @@ def _hold(world: World, cid: str, t: Doing, unclear: actions.Unclear) -> None:
 
 
 async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, text: str = "",
-                  line: str = "") -> Doing:
+                  line: str = "", reread=None) -> Doing:
     """Run steps in order, stopping at the first that cannot go on. Talking ends the chain."""
     t = Doing(world, cid, judge, text, line=line or text)
     if text and len(steps) > 1 and all(s["action"] in ("attempt", "other") for s in steps):
         steps = steps[:1]  # one free-form sentence is judged once, whole
-    for step in steps:
+    steps = list(steps)
+    for i, step in enumerate(steps):
         t.step, t.verb, t.target = step, step["action"], str(step.get("target") or "")
         if t.verb in ("attempt", "other", "break") and (deed := await _as_deed(world, cid, t.text, judge)):
             t.verb, t.target = "change", deed
@@ -842,6 +857,9 @@ async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, t
             if t.verb not in AT_THE_DOOR and (keeper := actions.doorkeeper(world, cid)):
                 raise actions.ActionError(f"{world.state.things[keeper].name} is in the doorway. You are not let in.")
             await HANDLERS.get(t.verb, _weird)(t)
+            if t.verb == "move" and reread and not t.stop and i + 1 < len(steps):
+                if again := await reread():  # what came next was read from the last room: read it from this one
+                    steps[i + 1:] = again
         except actions.Unclear as e:
             _hold(world, cid, t, e)
             t.notices.append(str(e))

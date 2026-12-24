@@ -37,7 +37,7 @@ ANNOUNCED = re.compile(r"(?i)\bI(?:'m| am)\s+(?:now\s+|just\s+)?\w+ing\b")
 
 def called(opening: str, people: list):
     """Who is called by name: the words before the comma must BE the name, not a phrase that happens to hold it."""
-    said = actions.norm(re.sub(r"(?i)^(?:(?:hey|oi|so|well|and|but|now|listen)\s+)+", "", opening.strip()))
+    said = actions.norm(re.sub(r"(?i)^(?:(?:hey|oi|so|well|and|but|now|listen|right|ok|okay|alright)[,]?\s+)+", "", opening.strip()))
     for p in people:
         names = [actions.norm(n) for n in (p.name, *p.aliases)]
         if said and (said in names or set(said.split()) <= set(names[0].split())):
@@ -214,6 +214,39 @@ def giving_not_asking(said: str, got: dict) -> dict:
     return {**got, "act": "none", "target": ""} if got.get("act") == "give" and HANDING_OVER.match(said) else got
 
 
+TO_FETCH = re.compile(r"(?i)^\s*(?:take|pick up|grab)\s+(?:the |a |an )?(.+?)\s+to\s+(?:fetch|get|reach|hook)\b")
+
+
+def _take_first(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Take the ladder to reach it", said where "it" is not: the ladder is still taken."""
+    if not (m := TO_FETCH.match(text)) or any(s["action"] == "take" for s in steps):
+        return steps
+    scene = actions.observe(world, cid)
+    for thing in scene.items:
+        said = {actions.norm(n) for n in (thing.name, *thing.aliases)}
+        here = {t.name for t in (*scene.items, *scene.carried)}
+        if actions.norm(m[1]) in said and all(str(s.get("target") or "") not in here for s in steps):
+            return [{"action": "take", "target": thing.name}]
+    return steps
+
+
+OR_I_TELL = re.compile(r"(?i)(\bor\b.{0,40}\b(i(?:'ll| will| am going to)? (?:tell|report)|hears?|knows?|finds? out)\b"
+                       r"|\bi(?:'ll| will) keep quiet\b.{0,80}\bif\b|^\s*pay up\b|\band i(?:'ll| will)? keep (?:it )?quiet\b"
+                       r"|\bor\b.{0,30}\b(i(?:'ll| will)? show|sees? (?:it|this|them))\b)")
+
+
+def _threatened(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Hand it over or everyone hears" is said to somebody: nothing is taken, paid or sneaked by saying it."""
+    if not OR_I_TELL.search(text) or any(s["action"] in ("move", "follow") for s in steps):
+        return steps
+    people = actions.observe(world, cid).people
+    named = [p for p in people if any(re.search(rf"(?i)\b{re.escape(n)}\b", text)
+                                      for n in (p.name, p.name.split()[0], p.name.split()[-1], *p.aliases))]
+    who = addressed(world, cid, text) or next((p.name for p in people if p.id == world.state.characters[cid].talking_to),
+                                              (named or list(people))[0].name if len(named or people) == 1 else "")
+    return [{"action": "talk", "target": who}] if who else steps
+
+
 def _as_typed(text: str, steps: list[dict]) -> list[dict]:
     """One thing typed is not two done: no search nobody asked for, and a present is not also something else."""
     if len(steps) > 1 and not SEARCHING.search(text):
@@ -248,4 +281,4 @@ def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     steps = _only_blows_that_were_typed(steps, text, actions.observe(world, cid).people)
     steps = _by_way_of(world, cid, text, _to_whom(world, cid, steps))
     steps = _put_down(world, cid, text, _called_by_name(world, cid, text, _swap(world, cid, text, steps)))
-    return _as_typed(text, _examine_named(world, cid, text, use_on.one_way(world, cid, text, _shown_not_given(text, steps))))
+    return _threatened(world, cid, text, _take_first(world, cid, text, _as_typed(text, _examine_named(world, cid, text, use_on.one_way(world, cid, text, _shown_not_given(text, steps))))))

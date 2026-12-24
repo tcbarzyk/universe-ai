@@ -39,7 +39,8 @@ SCHEMA = {
         "fits": {"type": "string", "enum": list(FITS)}, "suits": {"type": "string", "enum": list(SUITS)},
         "same_as": {"type": "string"}, "corrects": {"type": "boolean"},
         "proof": {"type": "array", "items": {"type": "integer"}}, "matter": {"type": "string"}, "blames": {"type": "string"},
-        "deal": {"type": "string"}},
+        "deal": {"type": "string"}, "tell": {"type": "string"},
+        "price": {"type": "string", "enum": ["", "money", "silence"]}},
     "required": ["trying", "claim", "about", "harms", "threat", "act", "target", "doer", "purpose", "tone", "reason",
                  "fits", "suits", "same_as",
                  "corrects", "proof", "matter", "blames"],
@@ -71,7 +72,7 @@ What {listener} could be brought to agree to:
 The conversation so far (use it to work out who "he", "she", "him" or "there" mean):
 {talk}
 
-The player's latest line: "{said}"
+The player's latest line, said to {listener}, so that "you" in it means {listener}: "{said}"
 
 Reply as JSON. Keep what is so apart from what to do about it. \
 Telling {listener} to confess, to admit it or to tell the truth about something they did is trying: claim that they did \
@@ -82,6 +83,10 @@ never a request or a "should". "" if their latest line states nothing.
 about: the one person the claim or request is chiefly about, other than the player ("" if nobody).
 harms: true if it reflects badly on that person or turns {listener} against them.
 threat: true if they back it with a threat.
+tell: if they threaten to tell, show, expose or report something unless {listener} does what they want ("or I tell Ned", \
+"unless you want this known"): who would hear it, by name, or "everyone". Else "". The claim is then the thing they \
+would tell, and act is what they want {listener} to do, never the telling.
+price: if they want money, "money"; if they want {listener} to keep quiet or report nothing, "silence"; else "".
 act: what they ask {listener} to do, if anything, even put as a question or with an offer attached (that is trying). A \
 question {listener} can simply answer where they stand asks them to do nothing: none. Otherwise one of: \
 confront (go and have it out with someone), tell (take the news to someone else; "tell me what you saw" asks {listener} something and is not this), visit \
@@ -109,7 +114,8 @@ proof: the numbers of the things the player has found out that back the claim up
 matter: the name of the matter above that the claim asserts, else "".
 blames: if they say that someone else, not the player, did something, that person's name, else "".
 deal: if the latest line asks {listener} to agree to, promise or sign up to one of the things listed above, its name, \
-else "". Asking only what they think of it is not asking them to agree."""
+else "". Asking only what they think of it is not asking them to agree. Nor is offering to buy, sell or swap something, \
+or asking some other favour of them: the line must ask for that very thing."""
 
 
 ASSERTS = """A player in a story said this:
@@ -121,6 +127,66 @@ accusing question, one that already takes it to be so, does.
 
 Reply as JSON: asserts is true or false."""
 ASSERTS_SCHEMA = {"type": "object", "properties": {"asserts": {"type": "boolean"}}, "required": ["asserts"]}
+
+
+SAME_DEAL = """A player in a story said this to {listener}:
+{said}
+
+Is the player asking {listener} to agree to this: "{asks}"? Offering to buy, sell or swap something else, or asking \
+some other favour, is not asking for it.
+
+Reply as JSON: same is true or false."""
+SAME_DEAL_SCHEMA = {"type": "object", "properties": {"same": {"type": "boolean"}}, "required": ["same"]}
+
+
+async def _asks_for(judge: LLMClient, listener: str, said: str, asks: str) -> bool:
+    """A deal changes the story, so the line is held up against it once more on its own."""
+    try:
+        resp = await judge.complete(SAME_DEAL.format(listener=listener, said=said, asks=asks),
+                                    schema=SAME_DEAL_SCHEMA, max_tokens=20)
+        return resp.parsed.get("same") is not False
+    except Exception:
+        return True
+
+
+HELD_OVER = """In a story, these things are really so:
+{truth}
+
+The player said this to {listener}:
+{said}
+
+"threat": is the player telling {listener} to do something, pay something or keep quiet, or else the player will tell or \
+report something? Asking {listener}'s advice, or merely saying who the player will talk to, is not that.
+"what": the thing they say they would tell or report, as one plain sentence about the people concerned, by name, \
+never "you" or "the player" ("you" in their line means {listener}). "" if the line does not say what it is.
+"answer": true if what they demand is to be told something.
+"theirs": true if it would shame, cost or trouble {listener}, or somebody of theirs, for that to get out.
+"so": do the things above bear "what" out ("supports"), rule it out ("contradicts"), or not say ("unknown")? A vague hint that names no particular deed or fact is "unknown".
+
+Reply as JSON: threat, answer and theirs are true or false, what is a sentence, so is one of supports, contradicts, unknown."""
+HELD_SCHEMA = {"type": "object", "properties": {"threat": {"type": "boolean"}, "what": {"type": "string"},
+               "so": {"type": "string", "enum": list(FITS)}, "answer": {"type": "boolean"},
+               "theirs": {"type": "boolean"}}, "required": ["threat", "what", "so", "answer", "theirs"]}
+
+
+async def _held_over(world: World, judge: LLMClient, listener: str, said: str, got: dict) -> dict:
+    """A threat to tell is looked at once more: is it one, and is the thing so, whoever happens to know it?"""
+    truth = [f"{world.state.things[p].name}: {world.state.things[p].private}" for p in _people(world)
+             if world.state.things[p].private]
+    truth += [c.text for c in world.module.clues.values()]
+    try:
+        resp = await judge.complete(HELD_OVER.format(truth="\n".join(truth), listener=listener, said=said),
+                                    schema=HELD_SCHEMA, max_tokens=120)
+        if resp.parsed.get("threat") is False:
+            return {**got, "threat": False, "tell": ""}
+        what = str(resp.parsed.get("what") or "").strip()
+        price = "answer" if resp.parsed.get("answer") and got.get("price") != "money" else got.get("price")
+        so = resp.parsed.get("so") or got.get("fits")
+        if not what:  # nothing was named: it can only be a bluff
+            what, so = f"something {listener} has done", "unknown"
+        return {**got, "claim": what, "price": price, "fits": so, "theirs": resp.parsed.get("theirs") is not False}
+    except Exception:
+        return got
 
 
 ASKS_DEED = """A player in a story said this to {listener}:
@@ -236,7 +302,10 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
         got = resp.parsed
         if not (isinstance(got, dict) and got.get("trying") is True):
             return None
-        if got.get("deal") not in _open_deals(world, pid):
+        if got.get("threat") and str(got.get("tell") or "").strip():
+            got = await _held_over(world, judge, person.name, said, got)
+        deals = _open_deals(world, pid)
+        if got.get("deal") not in deals or not await _asks_for(judge, person.name, said, deals[got["deal"]].asks):
             got = {**got, "deal": ""}
         if not any(got.get(k) for k in ("about", "matter", "threat", "blames", "harms", "deal")) and got.get("act") not in (*ACTS, *favours.ACTS):
             return None  # "I found it": nothing hangs on it, so nothing is rolled
@@ -246,7 +315,7 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
             got = {**got, "act": "none", "target": "", "purpose": ""}
             if not got.get("claim"):
                 return None
-        if "?" in said and got.get("claim") and not got.get("deal"):
+        if "?" in said and got.get("claim") and not got.get("deal") and not (got.get("threat") and got.get("tell")):
             earlier = "\n".join(s.said for s in world.state.held(pid, "memory") if s.source == cid)[-400:]
             if await _only_asked(judge, earlier, said, str(got["claim"])):
                 got = {**got, "claim": "", "about": "", "matter": "", "proof": [], "blames": "", "harms": False}
@@ -279,16 +348,25 @@ def bargain(world: World, cid: str, pid: str, key: str) -> tuple[list[str], str]
                f"{name} {'agrees' if total >= need else 'will not agree'}."]
     if total < need:
         return notices, f"You will not agree to {deal.asks}. Refuse in your own way, and promise nothing."
+    return (notices + agree(world, cid, key),
+            f"You agree to {deal.asks}, here and now and without new conditions. Give your word as your temper has it.")
+
+
+def agree(world: World, cid: str, key: str) -> list[str]:
+    """What was agreed to is now so."""
+    deal = world.module.deals[key]
     world.commit(Event(type="agreed", character=cid, data={"deal": key}))
     for stake, to in deal.sets.items():
         world.commit(Event(type="changed", character=cid,
                            data={"stake": stake, "to": to, "news": deal.entry, "gone": []}))
-    return (notices + [f"Journal: {deal.entry}"],
-            f"You agree to {deal.asks}, here and now and without new conditions. Give your word as your temper has it.")
+    return [f"Journal: {deal.entry}"]
 
 
 def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     """Weigh one attempt and record what came of it. Returns (notices, what the person is now to show)."""
+    from . import blackmail  # it builds on what is here
+    if blackmail.is_one(got):
+        return blackmail.weigh(world, cid, pid, got)
     if (key := str(got.get("deal") or "")) in _open_deals(world, pid):  # whatever else was said is weighed first
         notices, show = sway(world, cid, pid, {**got, "deal": "", "act": "none"})
         more, settled = bargain(world, cid, pid, key)
@@ -326,6 +404,8 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
         if old["held"] != "believe" and not threat:
             return [], f"You still {old['held']} it, so you will not do what they ask."
         return _decide(world, cid, pid, act, target, old["text"], [])
+    if act == "come" and s.company.get(pid, {}).get("with") == cid and not claim and not threat:
+        return [], "You are already going along with them."
     if not claim and not act and not deed:
         return [], ""
     owns = ("", "")
@@ -365,7 +445,7 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
                f"(needs {BELIEVES}): {name} {held_as.replace('are', 'is').replace('believe', 'believes')} you."
                .replace("do not believes", "does not believe")]
     if settled is not None:
-        notices = [f"{name} {'will' if settled else 'will not'}."]
+        notices = [] if settled else [f"{name} will not."]
     if threat and (act or deed):  # nobody is persuaded at knifepoint: they give way or not
         notices = [f"Roll: {dice} + {ability + skill}{'; ' + against if against else ''} = {total} "
                    f"(needs {BELIEVES}): {name} {'gives way' if total >= BELIEVES else 'stands firm'}."]
@@ -373,7 +453,8 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
         plan, doing = favours.can(world, cid, pid, deed, what)
         if not plan:  # nothing of the sort they could do: take it as ordinary talk
             if not claim and not act and not threat:  # a threat is felt whatever it asks
-                return [], ""
+                return [], (f"They ask something of you that will not happen: you {doing}. Say so in your own way, and "
+                            "do not show yourself doing it or setting off.")
             deed = ""
     if deed:
         need = BELIEVES + favours.COST[deed]
@@ -418,6 +499,8 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
                                                   "matter": matter, "harms": harms}))
         if held_as == "believe" or accused:
             notices += stir(world, pid, matter)
+    if claim and harms and about and about != pid:
+        notices += blackmail.spend(world, cid, pid, about)
     if deed:
         if agreed:
             favours.do(world, cid, pid, {**plan, "words": words, **({"purpose": purpose} if purpose else {})})
@@ -615,7 +698,8 @@ def moves_due(world: World) -> list[tuple[str, bool]]:
     out = []
     for key, due in sorted(world.state.pending.items(), key=lambda x: (x[1], x[0])):
         s, move = world.state, world.module.moves[key]
-        if move.who in actions.seated(world) or s.ending is not None or s.minute < due or actions.confined(world, move.who):
+        alone = move.meets and move.meets not in s.gone and s.things[move.meets].at != move.at
+        if move.who in actions.seated(world) or s.ending is not None or s.minute < due or actions.confined(world, move.who) or alone:
             continue
         done = move.who not in s.gone and actions.holds(world, move.when)
         world.commit(Event(type="resolved", data={"move": key, "done": done, "until": s.minute + STAY}))
@@ -879,7 +963,8 @@ def act_due(world: World) -> list[dict]:
                 favours.do(world, cid, target, plan)
             actions.remember(world, cid, target, f"{names[pid]} {verb}: {text} "
                                                  f"They had it from {intent['from']}.")
-            actions.remember(world, cid, pid, f"You went to {names[target]} about this: {text}")
+            actions.remember(world, cid, pid, f"Since then you have been to {names[target]}, so that is done: you said "
+                                              f"your piece to them about this: {text}")
             testify(world, cid, target, pid, text)  # the one come to says what they themselves saw
             if act == "tell" and held == "believe" and intent.get("about") not in ("", None, pid, target):
                 if target == agency.with_power(world, "order") and s.things[intent["about"]].at:

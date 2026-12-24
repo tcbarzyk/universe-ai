@@ -678,6 +678,11 @@ def minutes_until(world: World, when: str) -> int | None:
         due = (goal.deadline_day - 1) * 24 * 60 + goal.deadline_minute
         if due > world.state.minute:
             return due - world.state.minute
+    for hid in world.module.happenings:  # "until supper": when that is now set for
+        if re.search(rf"\b{re.escape(hid.replace('_', ' '))}\b", text):
+            days, at = slot(world, hid)
+            if ahead := [due for d in days if (due := (d - 1) * 24 * 60 + at) > world.state.minute]:
+                return min(ahead) - world.state.minute
     exact = re.search(r"\b([01]?\d|2[0-3]):([0-5]\d)\b", text)
     if re.search(r"\b(tomorrow|next day)\b", text):  # that time on the following day, the morning if none is named
         word = next((w for w in CLOCK_WORDS if re.search(rf"\b{w}\b", text)), "morning")
@@ -1603,6 +1608,12 @@ def leads(world: World, cid: str) -> list[dict]:
         leads[f"deal:{key}"] = {"id": deal.who, "name": s.things[deal.who].name, "kind": "agreed", "go": "", "seen": set(),
                                 "notes": [{"id": f"deal:{key}", "text": deal.entry, "from": "", "when": "",
                                            "status": "true", "note": ""}]}
+    from . import blackmail  # it builds on what is here
+    for pid, hold in s.holds.items():
+        if hold["by"] == cid:
+            leads[f"hold:{pid}"] = {"id": pid, "name": s.things[pid].name, "kind": "hold", "go": "", "seen": set(),
+                                    "notes": [{"id": f"hold:{pid}", "text": blackmail.journal_line(world, hold),
+                                               "from": "", "when": "", "status": "true", "note": ""}]}
     if coming := _coming(world):
         leads["coming"] = {"id": "coming", "name": "What is coming", "kind": "story", "go": "", "seen": set(),
                            "notes": [{"id": f"coming:{i}", "text": text, "from": "", "when": "", "status": "true",

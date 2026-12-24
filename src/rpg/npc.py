@@ -502,7 +502,9 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
             yield {"t": f"{person.name} hears you out, and turns to {other}."}
             return
     offered = actions.clues_on_offer(world, cid, pid) if teller else []
-    clue = None if teller else await asked_about(world, cid, pid, said, judge)
+    from . import blackmail  # it builds on what this imports
+    faced = bool(tried) and blackmail.is_one(tried) and world.state.holds.get(pid, {}).get("outcome") != "gave"
+    clue = None if teller or faced else await asked_about(world, cid, pid, said, judge)  # a threat seen off gets nothing
     system = persona(world, cid, pid)
     if clue:  # placed beside the question: further up, in the persona, it gets skipped
         c = world.module.clues[clue]

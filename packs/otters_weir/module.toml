@@ -194,6 +194,7 @@ bold = 1
 feels = { lambert = 3, ulf = -1 }
 
 [people.lambert]
+purse = 6
 name = "Lambert Harcastle"
 place = "stables"
 aliases = ["lambert", "groom", "bridegroom"]
@@ -209,6 +210,7 @@ bold = 0
 feels = { jessamy = 3, constance = 2 }
 
 [people.jessamy]
+purse = 4
 name = "Jessamy Reed"
 place = "cottage"
 aliases = ["jessamy", "bride"]
@@ -224,6 +226,7 @@ bold = 1
 feels = { lambert = 2, ulf = 3 }
 
 [people.ulf]
+purse = 3
 name = "Ulf Reed"
 place = "boathouse"
 aliases = ["ulf", "ferryman", "uncle"]
@@ -238,6 +241,7 @@ bold = 1
 feels = { jessamy = 3, constance = -1, perpetua = 2 }
 
 [people.perpetua]
+purse = 12
 name = "Perpetua Vane"
 place = "gatehouse"
 aliases = ["perpetua", "vane", "notary", "clerk"]
@@ -253,6 +257,7 @@ bold = -1
 feels = { ulf = 3 }
 
 [people.barnaby]
+purse = 2
 name = "Barnaby Stitch"
 place = "kitchen"
 aliases = ["barnaby", "stitch", "cook", "baker"]
@@ -267,6 +272,7 @@ bold = 0
 wants = ["knife"]
 
 [people.fenwick]
+purse = 5
 name = "Fenwick Tallow"
 place = "chandlery"
 aliases = ["fenwick", "tallow", "chandler"]
@@ -625,6 +631,7 @@ found = "A claim that Perpetua Vane took or hid the dowry box, or has been trace
 [moves.jessamy_knows]
 who = "jessamy"
 matter = "broke"
+meets = "constance"
 at = "parlour"
 delay = 30
 when = { wedding = "planned", debts = "hidden" }
@@ -635,6 +642,7 @@ settles = ["broke", "cheat"]
 [moves.ulf_calls_off]
 who = "ulf"
 matter = "broke"
+meets = "constance"
 at = "parlour"
 delay = 30
 when = { wedding = "planned", debts = "hidden" }
@@ -644,6 +652,7 @@ news = "Ulf Reed has called off the wedding over the Harcastle debts."
 [moves.ulf_cheated]
 who = "ulf"
 matter = "cheat"
+meets = "constance"
 at = "parlour"
 delay = 30
 when = { wedding = "planned", debts = "hidden" }
@@ -653,6 +662,7 @@ news = "Ulf Reed has called off the wedding: he says the Harcastles kept his box
 [moves.jessamy_breaks]
 who = "jessamy"
 matter = "faithless"
+meets = "lambert"
 at = "stables"
 delay = 30
 when = { wedding = "planned" }
@@ -662,6 +672,7 @@ news = "Jessamy Reed has broken it off with Lambert."
 [moves.lambert_breaks]
 who = "lambert"
 matter = "flame"
+meets = "jessamy"
 at = "cottage"
 delay = 30
 when = { wedding = "planned" }
@@ -671,6 +682,7 @@ news = "Lambert Harcastle has broken it off with Jessamy."
 [moves.constance_throws_out]
 who = "constance"
 matter = "reeds"
+meets = "ulf"
 at = "boathouse"
 delay = 30
 when = { wedding = "planned" }
@@ -680,6 +692,7 @@ news = "Dame Constance has forbidden the wedding."
 [moves.perpetua_speaks]
 who = "perpetua"
 matter = "found"
+meets = "ulf"
 at = "boathouse"
 delay = 30
 when = { wedding = "planned", debts = "hidden" }
@@ -773,7 +786,7 @@ text = "There was no cake. Barnaby has not forgiven anyone, and prices have gone
 
 [needs.veil]
 who = "jessamy"
-title = "Jessamy's veil is caught up in the pear tree."
+title = "Jessamy's veil blew off into the pear tree."
 gift = "veil"
 thanks = "Jessamy shakes it out and checks it for tears before she checks you. 'Twenty years of pennies and it's a yard of linen I nearly cried over,' she says. 'I owe you an honest answer to one thing.'"
 [[needs.veil.phases]]
@@ -818,7 +831,7 @@ heard = "twenty years of your family's savings have vanished"
 
 [goal]
 title = "The wedding"
-question = "The Reeds' dowry box is gone and there is a wedding to be got through. Find it, or don't. See them married, or stop it. It is up to you."
+question = "The Reeds' dowry box went missing and there is a wedding to be got through. Find it, or don't. See them married, or stop it. It is up to you."
 deadline_day = 2
 deadline = "the wedding"
 deadline_minute = 720

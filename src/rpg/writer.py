@@ -16,6 +16,7 @@ from .save import World
 
 KEPT = 300  # characters of any one memory or line that goes to an onlooker
 SO_FAR = 6  # lines of a gathering that whoever answers is reminded of
+STAGED = re.compile(r"\*[^*\n]{0,200}\*\s*")  # *sets down the cup*: the telling is not marked up
 QUOTED = re.compile(r'["\u201c]([^"\u201c\u201d]*)["\u201d]')
 TITLES = {"old", "young", "mr", "mrs", "master", "mistress", "sir", "lady", "brother", "sister", "the"}
 ASKING = re.compile(r"(?i)\b(who|why|where|when|what happened|how did|did you|have you|tell me|about|remember)\b")  # facts are wanted
@@ -265,10 +266,12 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
             for paragraph in done:
                 paragraph = unpriced(paragraph, world.module.rules.coin)
                 if paragraph and not BRIEFING.search(paragraph) and present(world, cid, paragraph, addressed or ""):
+                    paragraph = STAGED.sub("", paragraph)
                     told += paragraph.strip() + "\n\n"
                     yield {"t": paragraph.strip() + "\n\n"}
         waiting = unpriced(waiting, world.module.rules.coin)
         if waiting and not BRIEFING.search(waiting) and present(world, cid, waiting, addressed or ""):
+            waiting = STAGED.sub("", waiting)
             told += waiting.strip()
             yield {"t": waiting.strip()}
     except Exception as e:  # what happened still happened

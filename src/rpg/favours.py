@@ -82,6 +82,9 @@ def done(world: World, cid: str, pid: str, plan: dict) -> str:
     if plan["act"] == "give":
         thing = s.things[plan["item"]].name
         return f"{name} has given the {thing} to {you}, who is holding it now. {name} no longer has it."
+    if plan["act"] == "come":
+        return (f"{name} will come with {you}. Only walking there together begins now: nothing is fetched, taken or "
+                "used yet, so do not show that, or yourself holding anything you were not already holding.")
     return told(world, cid, pid, plan)
 
 

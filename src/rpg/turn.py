@@ -253,19 +253,30 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     if direct is None and (seen := craft.view(world, cid, text)):
         yield {"t": seen}
         return
+    async def read_here() -> list[dict]:
+        """What the words ask for, read with the room the player is in now."""
+        scene = actions.observe(world, cid)
+        partner = world.state.characters[cid].talking_to or world.state.aimed.get(cid)
+        return await interpret(interpreter, scene, text, resolver.picture(world, cid),
+                               next((p.name for p in scene.people if p.id == partner), "nobody"),
+                               world.module.rules, actions.deeds_here(world, cid),
+                               _demander(world, cid), _further(world, scene)
+                               + (resolver.PROMPT if craft.active(world.module) else ""))
+
+    async def reread() -> list[dict]:
+        try:
+            again = overrides.apply(world, cid, text, await read_here())
+        except Exception:
+            return []
+        return [step for step in again if step["action"] not in ("move", "follow", "nothing")]
+
     if direct is not None:
         steps = [direct] if direct.get("action") in VERBS else []
     elif steps := use_on.plain(world, cid, text):
         pass
     else:
         try:
-            scene = actions.observe(world, cid)
-            partner = world.state.characters[cid].talking_to or world.state.aimed.get(cid)
-            steps = await interpret(interpreter, scene, text, resolver.picture(world, cid),
-                                    next((p.name for p in scene.people if p.id == partner), "nobody"),
-                                    world.module.rules, actions.deeds_here(world, cid),
-                                    _demander(world, cid), _further(world, scene)
-                                    + (resolver.PROMPT if craft.active(world.module) else ""))
+            steps = await read_here()
         except Exception as e:  # model down or bad output: say so, change nothing
             yield {"notice": f"Couldn't interpret that ({type(e).__name__}: {e})"}
             return
@@ -318,7 +329,8 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         actions.wait(world, cid, 1)  # waiting on people who are having it out is listening to them
         yield {"t": "You listen."}
         return
-    done = await perform(world, cid, steps, interpreter, text if len(steps) == 1 else "", text)
+    done = await perform(world, cid, steps, interpreter, text if len(steps) == 1 else "", text,
+                         reread if direct is None else None)
     facts, notices, deeds, talk_to, arrivals, authored, wronged = (
         done.facts, done.notices, done.deeds, done.talk_to, done.arrivals, done.authored, done.wronged)
     for meeting in list(world.state.meetings):
@@ -366,6 +378,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         cue = woke + said_back.get(act, "") if act in said_back else woke + (f"{world.state.characters[cid].name} has just handed you something. {act[6:]}" if act.startswith("given:")
                else wrongs.REACTION.get(act, "You saw what they just did. Say what you make of it."))
         voice = teller if teller and npc.has_account(world, pid) else speaker
+        if world.state.things[pid].at != world.state.characters[cid].place:
+            yield {"notice": f"{world.state.things[pid].name} calls after you as you go."}
+            cue += " They are already walking off: call it after them."
         yield {"speaker": world.state.things[pid].name}
         said = ""
         try:

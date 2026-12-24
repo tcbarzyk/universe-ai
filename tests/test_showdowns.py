@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 from orchestrator.llm import MockLLM
-from rpg import actions, turn
+from rpg import actions, overrides, sway, turn
 from rpg.module import load_module
 from rpg.save import World
 from rpg.world import Event
@@ -134,11 +134,10 @@ def test_you_cannot_climb_what_gives_no_way_up(tmp_path):
     w, c = start(tmp_path)
     w.state.characters[c].place = "green"
     said = play(w, c, "climb the pear tree", [{"action": "climb", "target": "old pear tree"}])
-    assert "gives you no way up" in said and c not in w.state.placed
+    assert "no way up" in said and c not in w.state.placed
 
 
 def test_giving_something_is_not_asking_for_it(tmp_path):
-    from rpg import overrides
     got = {"act": "give", "target": "mouse"}
     assert overrides.giving_not_asking("give Wren the sugar mouse and ask what she saw", got)["act"] == "none"
     for asked in ("give me the sugar mouse", "Wren, hand me that", "Wren, will you give him the mouse?"):
@@ -165,3 +164,31 @@ def test_the_one_you_speak_to_at_a_gathering_is_the_one_who_answers(tmp_path):
     to(w, c, 1, 19)
     assert turn._spoken_to(w, c, [{"action": "talk", "target": "Ulf"}]) == ["ulf"]
     assert turn._spoken_to(w, c, [{"action": "talk", "target": "everyone"}]) == []
+
+
+def test_coins_offered_are_money_and_not_a_thing_to_look_for(tmp_path):
+    w, c = start(tmp_path)
+    said = play(w, c, "give Barnaby one penny", [{"action": "give", "target": "one penny", "to": "Barnaby"}])
+    assert "nothing to sell" in said and "no thing like" not in said
+
+
+def test_whoever_came_along_leaves_off_once_they_have_what_they_wanted(tmp_path):
+    w, c = start(tmp_path)
+    w.commit(Event(type="favour", character=c, data={"act": "come", "who": "ulf", "until": w.state.minute + 120}))
+    w.commit(Event(type="fulfilled", character=c, data={"need": "dowry", "how": "done", "reward": []}))
+    assert "ulf" not in w.state.company
+
+
+def test_a_thing_is_taken_even_when_what_it_is_wanted_for_is_elsewhere(tmp_path):
+    w, c = start(tmp_path)
+    w.state.characters[c].place = "boathouse"
+    steps = overrides.apply(w, c, "take the long boathook to fetch the dowry box",
+                            [{"action": "use_on", "target": "dowry box", "uses": "long boathook"}])
+    assert [s["action"] for s in steps] == ["take"]
+
+
+def test_nobody_is_told_a_thing_while_they_are_somewhere_else(tmp_path):
+    w, c = start(tmp_path)
+    w.state.plans.append({"who": "perpetua", "do": "move", "move": "perpetua_speaks", "due": w.state.minute})
+    w.state.things["ulf"].at = "jetty"
+    assert sway.moves_due(w) == [] and "perpetua_speaks" in w.state.pending
