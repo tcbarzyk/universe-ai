@@ -18,7 +18,7 @@ from . import fire
 from .record import lately
 from .lint import PLACED
 from .save import World
-from .world import CARRIED, Event, clock_text
+from .world import cast, CARRIED, Event, clock_text
 
 BARRED = 2  # a grudge this heavy and they will not have you, or deal with you
 MAX_WAIT = 14 * 24 * 60
@@ -1107,7 +1107,7 @@ def change(world: World, cid: str, deed: str) -> tuple[dict | None, str]:
 def current_block(world: World, person: str):
     """What the schedule has them doing now, unless a scene has taken them away from it."""
     run = world.state.running
-    if run and person in world.module.happenings[run["id"]].stages[run["stage"]].present:
+    if run and person in seated_in(world, run):
         return None
     block = world.module.block_at(person, world.state.minute)
     if block and world.state.things[person].at != block.place:
@@ -1119,6 +1119,73 @@ def holds(world: World, when: dict[str, str]) -> bool:
     return all(stake_state(world, k) == v for k, v in when.items())
 
 
+def slot(world: World, hid: str) -> tuple[list[int], int]:
+    """(days, time of day) a scene is now set for."""
+    h = world.module.happenings[hid]
+    moved = world.state.times.get(hid)
+    return ([moved[0]], moved[1]) if moved else (h.days, h.minute)
+
+
+def told_of(world: World, hid: str, text: str) -> str:
+    """A scene's words, with whoever it is about named."""
+    who = cast(world.state, world.module.happenings[hid], "culprit")
+    return text.replace("{culprit}", world.state.things[who].name) if who else text
+
+
+def _toward(world: World, person: str) -> bool:
+    """Has anyone talked them into thinking ill of somebody, or of a matter?"""
+    return any(b.get("harms") or b.get("matter") for b in world.state.beliefs.get(person, []) if b["held"] == "believe")
+
+
+def reschedule(world: World, cid: str) -> list[str]:
+    """Move any scene something has given cause to move. Returns what the player hears of it."""
+    s, out = world.state, []
+    for hid, h in world.module.happenings.items():
+        first = (h.days[0] - 1) * 24 * 60 + h.minute
+        if (not h.shifts or hid in s.times or s.ending is not None or s.minute > first or not holds(world, h.when)
+                or any(k.split("@")[0] == hid for k in s.over) or s.running and s.running["id"] == hid):
+            continue
+        for x in h.shifts:
+            ready = not x.after or s.minute >= (x.after[0] - 1) * 24 * 60 + x.after[1]
+            if (ready and (x.day - 1) * 24 * 60 + x.minute > s.minute and holds(world, x.when)
+                    and (not x.doubts or _toward(world, x.doubts))):
+                world.commit(Event(type="rescheduled", data={"id": hid, "day": x.day, "minute": x.minute, "news": x.news}))
+                with_them = x.doubts and s.things[x.doubts].at == s.characters[cid].place
+                out.append(x.news if with_them else f"Word reaches you: {x.news}")
+                break
+    return out
+
+
+def _blamed_at(world: World, there: list[str]) -> str:
+    """Whom the company believes ill of: the one most of them have been persuaded against, the latest if level."""
+    s, against = world.state, []
+    for pid in there:
+        against += [b["about"] for b in s.beliefs.get(pid, []) if b["held"] == "believe" and b.get("harms")
+                    and b["about"] != pid and b["about"] in world.module.people]
+    against += [lie_["about"] for lie_ in s.lies if lie_["to"] in there and lie_["about"] in world.module.people]
+    return max(reversed(against), key=against.count) if against else ""
+
+
+def _conclude(world: World, cid: str, hid: str, there: list[str]) -> tuple[dict, list[str]]:
+    """What a scene settles as it ends: (what goes into the event, the news it makes)."""
+    h, s = world.module.happenings[hid], world.state
+    out, news = {}, []
+    for o in h.outcomes:
+        if holds(world, o.when) and (not o.met or o.met in s.needs_met):
+            out["sets"] = o.sets
+            news += [o.news] if o.news else []
+            break
+    if h.blames and (who := _blamed_at(world, there)):
+        out["blamed"] = who
+        news.append(f"At {h.title[0].lower() + h.title[1:]}, the blame fell on {s.things[who].name}.")
+        for pid in there:
+            if pid != who:
+                world.commit(Event(type="felt", data={"person": pid, "toward": who, "delta": -1}))
+    if news:
+        out["news"] = " ".join(news)
+    return out, news
+
+
 def due(world: World) -> tuple[str, str] | None:
     """(id, key) of a happening that is on now and has not been played out."""
     s = world.state
@@ -1127,7 +1194,9 @@ def due(world: World) -> tuple[str, str] | None:
     day, clock = s.minute // (24 * 60) + 1, s.minute % (24 * 60)
     for hid, h in world.module.happenings.items():
         key = f"{hid}@{day}"
-        if day in h.days and h.minute <= clock < h.minute + h.window and key not in s.over and holds(world, h.when):
+        days, minute = slot(world, hid)
+        if (day in days and minute <= clock < minute + h.window and key not in s.over and holds(world, h.when)
+                and h.unless_met not in s.needs_met):
             return hid, key
     return None
 
@@ -1140,7 +1209,7 @@ def _stage_from(world: World, happening: str, first: int) -> int | None:
 def _span(world: World, hid: str, key: str) -> tuple[int, int]:
     """(when it began, when its time is up), in minutes since the story's first midnight."""
     h = world.module.happenings[hid]
-    start = (int(key.split("@")[1]) - 1) * 24 * 60 + h.minute
+    start = (int(key.split("@")[1]) - 1) * 24 * 60 + slot(world, hid)[1]
     return start, start + h.window
 
 
@@ -1164,7 +1233,12 @@ def seated(world: World) -> set[str]:
     if not run:
         return set()
     h = world.module.happenings[run["id"]]
-    return {p for p in h.stages[run["stage"]].present if world.state.things[p].at == h.at}
+    return {p for p in seated_in(world, run) if world.state.things[p].at == h.at}
+
+
+def seated_in(world: World, run: dict) -> list[str]:
+    h = world.module.happenings[run["id"]]
+    return [cast(world.state, h, p) for p in h.stages[run["stage"]].present]
 
 
 def still_to_come(world: World) -> bool:
@@ -1179,10 +1253,36 @@ def going_on(world: World, cid: str) -> str:
     if not (run := attending(world, cid)):
         return ""
     stage = world.module.happenings[run["id"]].stages[run["stage"]]
-    return stage.now or stage.text
+    return told_of(world, run["id"], stage.now or stage.text)
+
+
+def _finish(world: World, cid: str) -> list[str]:
+    """End the running scene and settle what it settles. Returns what the player hears of it."""
+    run = world.state.running
+    h = world.module.happenings[run["id"]]
+    present = world.state.characters[cid].place == h.at
+    there = [i for i, e in world.state.things.items() if e.kind == "person" and e.at == h.at]
+    result, news = _conclude(world, cid, run["id"], there)
+    world.commit(Event(type="finished", data={"key": run["key"], "present": there, **result,
+                                              "leaves": {k: v for k, v in h.leaves.items() if not h.culprit or k in there}}))
+    return [n if present else f"Word reaches you: {n}" for n in news]
+
+
+def waited_out(world: World, cid: str) -> list[str]:
+    """A wait that ran past a scene's time has seen it out: nothing of it is left to play."""
+    run = world.state.running
+    over = run and world.state.minute >= _span(world, run["id"], run["key"])[1]
+    return _finish(world, cid) if over else []
 
 
 def unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
+    """Move any scene's time, then the scene. Returns (notices, the stage to play now or None, the happening's id)."""
+    moved = reschedule(world, cid)
+    notices, stage, hid = _unfold(world, cid)
+    return moved + notices, stage, hid
+
+
+def _unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
     """Move any scene on. It runs by the clock whether or not the player is there; while they are, it moves a stage
     a turn. Returns (notices, the stage to play now or None, the happening's id)."""
     s, m, here = world.state, world.module, world.state.characters[cid].place
@@ -1192,10 +1292,9 @@ def unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
         nxt = _stage_from(world, hid, run["stage"] + 1)
         # watched to its end it is over, unless it is a gathering, which keeps its seats until its time is up
         if over and not (present and nxt is not None) or present and not h.stays and nxt is None and not run.get("away"):
-            there = [i for i, e in s.things.items() if e.kind == "person" and e.at == h.at]
-            world.commit(Event(type="finished", data={"key": run["key"], "leaves": h.leaves, "present": there}))
-            then = unfold(world, cid)  # whatever starts next is not kept waiting
-            return then if then[2] else ([], None, hid)
+            word = _finish(world, cid)
+            then = _unfold(world, cid)  # whatever starts next is not kept waiting
+            return (word + then[0], then[1], then[2]) if then[2] else (word, None, hid)
         kept = {k: run[k] for k in ("id", "key", "stage")}
         if not present:
             notices = []
@@ -1229,7 +1328,7 @@ def unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
     if not present:
         if h.call and key not in s.called:
             world.commit(Event(type="called", data={"key": key}))
-            notices = [h.call]
+            notices = [told_of(world, hid, h.call)]
         return notices, None, hid
     if h.clue and h.clue not in s.characters[cid].clues:
         notices.append(learn(world, cid, h.clue))
@@ -1239,8 +1338,9 @@ def unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
 def _next_start(world: World, cid: str) -> int | None:
     """Minutes until the next happening the player would want to be told of, so that waiting does not skip it."""
     s, here = world.state, world.state.characters[cid].place
-    starts = [(day - 1) * 24 * 60 + h.minute - s.minute for h in world.module.happenings.values()
-              if (h.at == here or h.call) and holds(world, h.when) for day in h.days]
+    starts = [(day - 1) * 24 * 60 + slot(world, hid)[1] - s.minute for hid, h in world.module.happenings.items()
+              if (h.at == here or h.call) and holds(world, h.when) and h.unless_met not in s.needs_met
+              for day in slot(world, hid)[0]]
     return min((x for x in starts if x > 0), default=None) if s.ending is None else None
 
 
@@ -1250,7 +1350,7 @@ def end_due(world: World) -> str:
     if s.ending is not None or not m.goal or not m.endings:
         return ""
     finale = any(m.happenings[k.split("@")[0]].final for k in s.over)
-    if not finale and s.minute < (m.goal.deadline_day - 1) * 24 * 60 + m.goal.deadline_minute:
+    if not finale and s.minute < _deadline(world):
         return ""
     due_now = due(world)
     if s.running or due_now and m.happenings[due_now[0]].final:
@@ -1258,12 +1358,31 @@ def end_due(world: World) -> str:
     return _decide(world)
 
 
+def _deadline(world: World) -> int:
+    """When the story is settled whatever has happened: later if the last scene has been put off."""
+    m, goal = world.module, world.module.goal
+    at = (goal.deadline_day - 1) * 24 * 60 + goal.deadline_minute
+    moved = [(d - 1) * 24 * 60 + t for hid, (d, t) in world.state.times.items()
+             if m.happenings[hid].final and holds(world, m.happenings[hid].when)]
+    return max([at, *moved])
+
+
+def _afterwards(world: World) -> str:
+    """A line each for what became of people, chosen from what is on record."""
+    s, lines = world.state, {}
+    for a in world.module.aftermath:
+        if a.who not in lines and holds(world, a.when) and a.blamed in ("", s.blamed) and (not a.met or a.met in s.needs_met):
+            lines[a.who] = a.text
+    return "\n".join(lines.values())
+
+
 def _decide(world: World) -> str:
     m = world.module
     for i, e in enumerate(m.endings):
         if all(stake_state(world, k) == v for k, v in e.when.items()):
+            after = _afterwards(world)  # before the ending's own effects, which say what comes later
             world.commit(Event(type="ended", data={"ending": i}))
-            return f"{e.title}. {e.text}"
+            return f"{e.title}. {e.text}" + (f"\n\n{after}" if after else "")
     return ""
 
 
@@ -1289,9 +1408,13 @@ def mystery(world: World, cid: str) -> dict | None:
         return {"title": goal.title, "question": f"It is over: {world.module.endings[s.ending].title}.",
                 "deadline": goal.deadline, "days_left": 0,
                 "clues": word + [{"text": c.text, "truth": c.truth, "from": _source_name(world, c.source)} for c in reversed(found)]}
-    return {"title": goal.title, "question": goal.question, "days_left": days_left(world),
-            "deadline": goal.deadline + ("" if days_left(world) else
-                                         f", today at {goal.deadline_minute // 60:02d}:{goal.deadline_minute % 60:02d}"),
+    at = _deadline(world)
+    for hid, (d, t) in s.times.items():  # brought forward counts too
+        if world.module.happenings[hid].final and holds(world, world.module.happenings[hid].when):
+            at = (d - 1) * 24 * 60 + t
+    today = at // (24 * 60) == s.minute // (24 * 60)
+    return {"title": goal.title, "question": goal.question, "days_left": max(0, at // (24 * 60) - s.minute // (24 * 60)),
+            "deadline": goal.deadline + (f", today at {at % (24 * 60) // 60:02d}:{at % 60:02d}" if today else ""),
             "clues": word + [{"text": c.text, "truth": c.truth, "from": _source_name(world, c.source)} for c in reversed(found)]}
 
 
@@ -1420,6 +1543,21 @@ def journal(world: World, cid: str) -> list[dict]:
              "status": c.status, "note": c.note} for c in reversed(s.held(cid, "claim"))]
 
 
+def _coming(world: World) -> list[str]:
+    """What the journal warns of: each scene still ahead, at the time it is now set for, soonest first."""
+    s, today, out = world.state, world.state.minute // (24 * 60) + 1, []
+    for hid, h in world.module.happenings.items():
+        days, minute = slot(world, hid)
+        ahead = [d for d in days if f"{hid}@{d}" not in s.over and (d - 1) * 24 * 60 + minute > s.minute]
+        unheard = h.unless_met and h.unless_met not in s.noted  # not until the trouble is known of
+        if not h.warn or not ahead or unheard or h.unless_met in s.needs_met or not holds(world, h.when):
+            continue
+        day = "today" if ahead[0] == today else "tomorrow" if ahead[0] == today + 1 else f"on day {ahead[0]}"
+        text = told_of(world, hid, h.warn.replace("{when}", f"{day} at {minute // 60:02d}:{minute % 60:02d}"))
+        out.append(((ahead[0], minute), text))
+    return [text for _, text in sorted(out)]
+
+
 def leads(world: World, cid: str) -> list[dict]:
     """Leads: real places, people and things this character has been told about, with what was said.
 
@@ -1457,6 +1595,10 @@ def leads(world: World, cid: str) -> list[dict]:
         leads[f"deal:{key}"] = {"id": deal.who, "name": s.things[deal.who].name, "kind": "agreed", "go": "", "seen": set(),
                                 "notes": [{"id": f"deal:{key}", "text": deal.entry, "from": "", "when": "",
                                            "status": "true", "note": ""}]}
+    if coming := _coming(world):
+        leads["coming"] = {"id": "coming", "name": "What is coming", "kind": "story", "go": "", "seen": set(),
+                           "notes": [{"id": f"coming:{i}", "text": text, "from": "", "when": "", "status": "true",
+                                      "note": ""} for i, text in enumerate(coming)][::-1]}
     # how things stand: what the town says only while the story is a certain way
     if stands := [t.text for t in m.threads if not isinstance(t, str) and holds(world, t.when)]:
         leads["story"] = {"id": "story", "name": "How things stand", "kind": "story", "go": "", "seen": set(),

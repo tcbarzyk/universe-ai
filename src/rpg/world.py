@@ -136,6 +136,8 @@ class WorldState(BaseModel):
     gifts: dict[str, str] = {}  # "person|thing" -> how they took it the first time
     standing: dict[str, int] = {}  # character -> how much harm they are known for
     deals: list[str] = []  # agreements struck
+    times: dict[str, tuple[int, int]] = {}  # scene -> (day, minute) it was moved to
+    blamed: str = ""  # who last had the blame fixed on them in front of everyone
     heard: list[str] = []  # scenes the player has seen any of
     missed: list[dict] = []  # losses not yet noticed
     hurt: dict[str, int] = {}  # person -> the minute they are over it
@@ -220,6 +222,15 @@ def _meet(state: WorldState, meeting: dict) -> None:
     state.meetings.append({**meeting, "beat": 0, "until": state.minute + MEETING})
 
 
+def cast(state, happening, who: str) -> str:
+    """"culprit" in a scene stands for whoever has the blame, or failing that whoever the scene names."""
+    if who != "culprit":
+        return who
+    other = state.blamed and state.blamed not in {l.who for s in happening.stages for l in s.lines} | {
+        p for s in happening.stages for p in s.present}
+    return state.blamed if other else happening.culprit
+
+
 def _place_people(state: WorldState, module: ModuleDef) -> None:
     """People with a schedule are wherever the clock says. A pure function of the time, so replays agree."""
     for pid in module.people:
@@ -238,7 +249,7 @@ def _place_people(state: WorldState, module: ModuleDef) -> None:
         state.things[pid].at = ""
     if state.running:  # a scene gathers its people, whatever the clock says
         happening = module.happenings[state.running["id"]]
-        for pid in happening.stages[state.running["stage"]].present:
+        for pid in (cast(state, happening, who) for who in happening.stages[state.running["stage"]].present):
             # someone sent or talked into going elsewhere stays away, except from the story's last scene
             if pid not in state.gone and (happening.final or pid not in state.errands):
                 state.things[pid].at = happening.at
@@ -585,7 +596,14 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.running = {"id": d["id"], "key": d["key"], "stage": d["stage"], **({"away": True} if d.get("away") else {})}
         if not d.get("away") and d["key"] not in state.heard:
             state.heard.append(d["key"])
+    elif event.type == "rescheduled":
+        state.times[d["id"]] = (d["day"], d["minute"])
+        state.news = f"{state.news} {d['news']}".strip()
     elif event.type == "finished":
+        for stake, to in d.get("sets", {}).items():
+            state.stakes[stake] = [to, state.minute]
+        state.blamed = d.get("blamed") or state.blamed
+        state.news = f"{state.news} {d.get('news', '')}".strip()
         state.running = None
         state.over.append(d["key"])
         state.unmasked = []
@@ -605,7 +623,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "believed":
         held = state.beliefs.setdefault(d["person"], [])
         held[:] = [b for b in held if b["text"] != d["text"]]
-        held.append({k: d.get(k, 0) for k in ("text", "held", "about", "from", "backing", "matter")})
+        held.append({k: d.get(k, 0) for k in ("text", "held", "about", "from", "backing", "matter", "harms")})
     elif event.type == "felt":  # how someone feels about a character or another person
         key = f"{d['person']}|{d['toward']}"
         state.regard[key] = max(-3, min(3, state.regard.get(key, 0) + d["delta"]))

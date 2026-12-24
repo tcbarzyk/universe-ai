@@ -95,7 +95,7 @@ def problems(m: ModuleDef) -> list[str]:
                 if x not in named or not any(n.lower() in c.text.lower() for n in named[x]):
                     found.append(f"Clue {k!r} points to {x!r}, which its text does not name.")
     for k, h in m.happenings.items():
-        for pid in {p for s in h.stages for p in s.present} & set(h.leaves) | set(h.masks):
+        for pid in {p for s in h.stages for p in s.present if p != "culprit"} & set(h.leaves) | set(h.masks):
             if any(b.place == h.at for b in m.people[pid].schedule
                    if h.minute <= b.start < h.minute + h.window) or \
                     (block := m.block_at(pid, h.minute)) and block.place == h.at:

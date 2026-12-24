@@ -151,6 +151,36 @@ class Mask(_Strict):
     clue: str = ""  # learned by seeing who it is
 
 
+class Shift(_Strict):
+    """A reason a scene's time moves, earlier or later. It moves once, before it has begun, and everyone hears."""
+
+    day: int
+    minute: int
+    news: str  # what everyone knows, and the player is told: why, as far as anyone can say
+    when: dict[str, str] = {}
+    doubts: str = ""  # only once this person has been persuaded of something against somebody
+    after: tuple[int, int] | None = None  # (day, minute): not decided before then
+
+
+class Outcome(_Strict):
+    """How a scene came out, read from what is true when it ends. The first that fits applies."""
+
+    when: dict[str, str] = {}
+    met: str = ""  # a need that has been filled
+    sets: dict[str, str] = {}
+    news: str = ""
+
+
+class After(_Strict):
+    """What became of somebody, said after the ending. The first line for each person that fits is used."""
+
+    who: str
+    text: str
+    when: dict[str, str] = {}
+    blamed: str = ""  # only if this person had the blame
+    met: str = ""  # only if this need was filled
+
+
 class Happening(_Strict):
     """Something that takes place at a set time whether or not anyone watches, played a stage per turn to who does."""
 
@@ -165,6 +195,12 @@ class Happening(_Strict):
     call: str = ""  # what the player hears if they are elsewhere when it starts
     clue: str = ""  # learned by being there
     final: bool = False  # the story's ending is decided when it is over
+    shifts: list[Shift] = []
+    outcomes: list[Outcome] = []
+    blames: bool = False  # it ends with whoever the company believes ill of carrying the blame
+    culprit: str = ""  # who "culprit" stands for in this scene if nobody has been blamed
+    unless_met: str = ""  # it never happens once this need is filled
+    warn: str = ""  # the journal's notice that it is coming; {when} is its time
     masks: dict[str, Mask] = {}  # person -> how they look until the player goes up to them
     leaves: dict[str, str] = {}  # person -> where they go when it is over, so nobody is left standing there
 
@@ -387,6 +423,7 @@ class ModuleDef(_Strict):
     goal: Goal | None = None
     stakes: dict[str, Stake] = {}
     endings: list[Ending] = []  # the first whose conditions hold wins
+    aftermath: list[After] = []
     happenings: dict[str, Happening] = {}
     law: str = ""  # person who hears of wrongs done in the open
     lockup: str = ""  # where the seized are shut
@@ -408,6 +445,8 @@ class ModuleDef(_Strict):
                     raise ValueError(f"stake {k!r} uses an unknown ability or difficulty")
         for k, h in self.happenings.items():
             people = {p for s in h.stages for p in [*s.present, *(l.who for l in s.lines)]}
+            if h.culprit:
+                people = (people - {"culprit"}) | {h.culprit}
             if h.at not in self.places or people - set(self.people):
                 raise ValueError(f"happening {k!r} has an unknown place or person")
             if set(h.masks) - set(self.people) or set(h.leaves) - set(self.people) or set(h.leaves.values()) - set(self.places):
@@ -457,6 +496,16 @@ class ModuleDef(_Strict):
         conditions += [(f"deed {c.deed!r}", c.when) for s in self.stakes.values() for c in s.changes]
         conditions += [(f"happening {k!r}", h.when) for k, h in self.happenings.items()]
         conditions += [(f"a stage of {k!r}", s.when) for k, h in self.happenings.items() for s in h.stages]
+        for k, h in self.happenings.items():
+            conditions += [(f"a shift of {k!r}", x.when) for x in h.shifts]
+            conditions += [(f"an outcome of {k!r}", y) for x in h.outcomes for y in (x.when, x.sets)]
+            needs = {x.met for x in h.outcomes} | {h.unless_met}
+            if needs - set(self.needs) - {""} or {x.doubts for x in h.shifts} - set(self.people) - {""}:
+                raise ValueError(f"happening {k!r} names an unknown need or person")
+        conditions += [("an aftermath line", a.when) for a in self.aftermath]
+        for a in self.aftermath:
+            if {a.who, a.blamed} - set(self.people) - {""} or a.met and a.met not in self.needs:
+                raise ValueError("an aftermath line names an unknown person or need")
         for what, when in conditions:
             for k, v in when.items():
                 if v not in states.get(k, ()):

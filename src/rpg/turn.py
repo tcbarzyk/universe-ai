@@ -410,13 +410,15 @@ async def scene_turn(world: World, cid: str, speaker: LLMClient,
             yield {"t": "\n\n" + line}
         return
     now = world.module.happenings[hid].stages[stage]
-    yield {"t": "\n\n" + now.text}
-    actions.record(world, now.text)
+    said_of = actions.told_of(world, hid, now.text)
+    yield {"t": "\n\n" + said_of}
+    actions.record(world, said_of)
     for note in notices:
         if note.startswith("Clue:"):
             yield {"notice": note}
     for said in now.lines:
-        async for event in aloud(world, cid, said.who, said.cue, speaker, teller):
+        who = actions.cast(world.state, world.module.happenings[hid], said.who)
+        async for event in aloud(world, cid, who, actions.told_of(world, hid, said.cue), speaker, teller):
             yield event
     if stage == 0:
         yield {"notice": "Speak or act now; things will not wait long. You can also just wait."}
@@ -431,7 +433,8 @@ async def aloud(world: World, cid: str, pid: str, cue: str, speaker: LLMClient,
     yield {"speaker": name}
     reply = ""
     try:
-        async for chunk in npc.line(world, cid, pid, happening.stages[run["stage"]].text, cue, voice):
+        async for chunk in npc.line(world, cid, pid, actions.told_of(world, run["id"], happening.stages[run["stage"]].text),
+                                    cue, voice):
             reply += chunk
             yield {"say": chunk}
     except Exception as e:  # the scene goes on without them
@@ -477,7 +480,7 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
     answering = await npc.who_answers(world, cid, f'"{text}"', judge)
     if world.module.rules.scene_writer and (answering or wronged):
         run = world.state.running
-        stage = world.module.happenings[run["id"]].stages[run["stage"]].text
+        stage = actions.told_of(world, run["id"], world.module.happenings[run["id"]].stages[run["stage"]].text)
         async for event in writer.scene(world, cid, text, [*facts, f"Meanwhile: {stage}"], wronged,
                                         answering[0] if answering else "", speaker, judge, teller, in_scene=True):
             yield event
@@ -721,7 +724,8 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     if line := await agency.disarm(world, cid, kwargs["interpreter"]):
         yield {"notice": line}
     lingering = []  # set when a turn was spent on the scene itself
-    if running and world.state.characters[cid].place == place:
+    still = running and (world.state.running or {}).get("key") == running["key"]  # not ended during the turn
+    if still and world.state.characters[cid].place == place:
         lingering = [e for e in world.history()[happened:] if e.type != "waited"]
         lingering = lingering or ([True] if world.state.minute == minute else [])
     if world.state.characters[cid].place == place:

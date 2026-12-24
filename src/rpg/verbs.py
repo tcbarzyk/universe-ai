@@ -448,6 +448,7 @@ async def _wait(t: Doing) -> None:
         minutes, heard = pass_time(world, cid, minutes)
         t.notices += heard
         ending = ""
+    t.notices += actions.waited_out(world, cid)  # before saying who is here: some may just have gone home
     scene = actions.observe(world, cid)
     here = ", ".join(p.name for p in scene.people) or "nobody you know"
     span = " and ".join(f"{n} {unit}{'s' * (n != 1)}" for n, unit in ((minutes // 60, "hour"), (minutes % 60, "minute")) if n)

@@ -4,7 +4,7 @@ name = "The Wedding at Otter's Weir"
 intro = "Otter's Weir, a river crossing with more opinions than houses. At noon tomorrow Lambert Harcastle marries Jessamy Reed, and two families who cannot stand each other will have to share a table. There is one difficulty. The dowry box, all the Reeds have saved, was delivered last night and this morning it is gone."
 start = "green"
 start_minute = 840
-threads = [{ text = "Lambert Harcastle marries Jessamy Reed at noon tomorrow on the green.", when = { wedding = "planned" } }, { text = "The wedding is off.", when = { wedding = "off" } }, { text = "Jessamy and Lambert have gone across the river together.", when = { wedding = "eloped" } }, { text = "The Reeds' dowry box disappeared from the Harcastle house last night, and each family has its own idea who has it.", when = { dowry = "missing" } }, { text = "The dowry box is back with Ulf Reed.", when = { dowry = "returned" } }, "The Harcastles and the Reeds have quarrelled over the river crossing for longer than anyone can remember.", "There is a supper on the green this evening for both families.", { text = "It is out that the Harcastles are ruined.", when = { debts = "known" } }, { text = "Jessamy keeps the Reeds' savings.", when = { savings = "kept" } }]
+threads = [{ text = "Lambert Harcastle is to marry Jessamy Reed on the green.", when = { wedding = "planned" } }, { text = "The wedding is off.", when = { wedding = "off" } }, { text = "Jessamy and Lambert have gone across the river together.", when = { wedding = "eloped" } }, { text = "The Reeds' dowry box disappeared from the Harcastle house last night, and each family has its own idea who has it.", when = { dowry = "missing" } }, { text = "The dowry box is back with Ulf Reed.", when = { dowry = "returned" } }, "The Harcastles and the Reeds have quarrelled over the river crossing for longer than anyone can remember.", "There is a supper on the green this evening for both families.", { text = "It is out that the Harcastles are ruined.", when = { debts = "known" } }, { text = "Jessamy keeps the Reeds' savings.", when = { savings = "kept" } }]
 
 [setting]
 rumours = false
@@ -518,6 +518,8 @@ minute = 1140
 window = 90
 when = { wedding = "planned" }
 call = "Someone bangs a pan on the green. The supper for both families is starting."
+blames = true
+warn = "Supper for both families is on the green {when}. What is said there will stick."
 leaves = { constance = "parlour", lambert = "stables", jessamy = "cottage", ulf = "boathouse", perpetua = "gatehouse", fenwick = "chandlery" }
 [[happenings.supper.stages]]
 present = ["constance", "lambert", "jessamy", "ulf", "perpetua", "fenwick"]
@@ -535,18 +537,31 @@ text = "The candles burn low and nobody is quite ready to get up. There is time 
 now = "The supper is nearly done. The candles are low and nobody has got up yet."
 
 [happenings.noon]
-title = "Noon on the green"
+title = "The wedding"
+warn = "The wedding is to be held on the green {when}."
 at = "green"
 days = [2]
 minute = 720
 window = 60
 when = { wedding = "planned" }
-call = "A fiddle strikes up on the green. It is noon, and the wedding is starting."
+call = "A fiddle strikes up on the green. The wedding is starting."
 final = true
+[[happenings.noon.shifts]]
+when = { debts = "known", wedding = "planned" }
+day = 1
+minute = 1260
+news = "The Harcastle debts are out, and the families will not sit on it: the wedding is to be had out on the green at nine tonight."
+[[happenings.noon.shifts]]
+when = { dowry = "missing", wedding = "planned" }
+doubts = "jessamy"
+after = [2, 480]
+day = 2
+minute = 1080
+news = "Jessamy has put the wedding off until six this evening: the box is still gone, there has been talk in her ear, and she wants the day to think."
 [[happenings.noon.stages]]
 present = ["constance", "lambert", "jessamy", "ulf", "perpetua", "barnaby", "fenwick"]
-text = "Both families stand in the sun. Lambert waits under the ribbons, pink to the hairline, and Jessamy comes up from the river on her uncle's arm."
-now = "The wedding is starting: both families stand in the sun, and Lambert waits under the ribbons."
+text = "Both families stand on the green. Lambert waits under the ribbons, pink to the hairline, and Jessamy comes up from the river on her uncle's arm."
+now = "The wedding is starting: both families are on the green, and Lambert waits under the ribbons."
 lines = [{ who = "ulf", cue = "Say whether you will give your niece away, and on what terms, as things now stand." }]
 [[happenings.noon.stages]]
 present = ["constance", "lambert", "jessamy", "ulf", "perpetua", "barnaby", "fenwick"]
@@ -673,6 +688,89 @@ seen = "Perpetua stands before Ulf twisting her cuffs. 'I am released from nothi
 news = "Perpetua Vane has told Ulf Reed that she hid the box, and that the Harcastles are ruined."
 confesses = true
 
+[happenings.knife]
+title = "Barnaby and the knife"
+at = "green"
+days = [2]
+minute = 540
+window = 60
+culprit = "wren"
+unless_met = "knife"
+warn = "Barnaby means to have it out over his knife {when}, and will not finish the cake without it."
+call = "From the green comes Barnaby's voice, raised: he has cornered {culprit} about his knife."
+leaves = { barnaby = "kitchen", constance = "parlour", lambert = "stables", jessamy = "cottage", ulf = "boathouse", perpetua = "gatehouse", fenwick = "chandlery" }
+[[happenings.knife.stages]]
+present = ["barnaby", "culprit"]
+text = "Barnaby has {culprit} backed against the trestles, flour to the elbows. He wants his knife."
+now = "Barnaby and {culprit} are having it out over the missing knife."
+lines = [{ who = "barnaby", cue = "Accuse {culprit} to their face of having your best knife, and say you will not ice another thing until it is back." }, { who = "culprit", cue = "Answer Barnaby about the knife, as your temper has you, telling only what you know." }]
+[[happenings.knife.stages]]
+present = ["barnaby", "culprit"]
+text = "Barnaby folds his arms. The cake, he says, can wait as long as he can."
+now = "Barnaby stands with his arms folded, waiting for his knife, and the cake waits with him."
+[[happenings.knife.outcomes]]
+met = "knife"
+[[happenings.knife.outcomes]]
+when = { cake = "unfinished" }
+sets = { cake = "none" }
+news = "Barnaby has downed tools: there will be no cake."
+
+[stakes.cake]
+name = "the wedding cake"
+initial = "unfinished"
+others = ["finished", "none"]
+item = "cake"
+looks = { finished = "Three tiers of fruit cake, iced white and standing very nearly straight.", none = "Three bare tiers of fruit cake, abandoned without a lick of icing." }
+changes = []
+
+[deals.cake]
+who = "barnaby"
+asks = "finish the wedding cake whether or not the knife ever turns up"
+entry = "Barnaby has said he will finish the cake, knife or no knife."
+when = { wedding = "planned", cake = "unfinished" }
+sets = { cake = "finished" }
+
+[[aftermath]]
+who = "wren"
+blamed = "wren"
+text = "Wren is still the one who took the box, as far as half the river knows, and has given up explaining that they did not."
+[[aftermath]]
+who = "constance"
+blamed = "constance"
+text = "Dame Constance never quite shakes off what was said of the Harcastles at supper, and finds the ferry oddly slow to take their custom."
+[[aftermath]]
+who = "perpetua"
+blamed = "perpetua"
+text = "Perpetua hears the word thief behind them for a year, and answers to it more calmly than anyone expects."
+[[aftermath]]
+who = "fenwick"
+blamed = "fenwick"
+text = "Fenwick sells very few candles that winter. People remember who was blamed at supper."
+[[aftermath]]
+who = "ulf"
+blamed = "ulf"
+text = "Ulf is said to have hidden their own money for the fuss of it, and weeps every time somebody says so."
+[[aftermath]]
+who = "jessamy"
+blamed = "jessamy"
+text = "Jessamy keeps the river's accounts as well as ever, and people count their change twice."
+[[aftermath]]
+who = "lambert"
+blamed = "lambert"
+text = "Lambert is thought to have had the box for his grandmother, and blushes at it, which does not help."
+[[aftermath]]
+who = "barnaby"
+met = "knife"
+text = "Barnaby has the good knife back and will not lend it to anyone again, ever."
+[[aftermath]]
+who = "barnaby"
+when = { cake = "finished" }
+text = "Barnaby iced the cake without his best knife and mentions it to every customer."
+[[aftermath]]
+who = "barnaby"
+when = { cake = "none" }
+text = "There was no cake. Barnaby has not forgiven anyone, and prices have gone up."
+
 [needs.veil]
 who = "jessamy"
 title = "Jessamy's veil is caught up in the pear tree."
@@ -687,6 +785,7 @@ heard = "your veil is stuck up in the pear tree on the green"
 who = "barnaby"
 title = "Barnaby's best knife has gone."
 gift = "knife"
+sets = { cake = "finished" }
 thanks = "Barnaby tests the edge on his thumb, nods, and looks at you properly for the first time. He sets a sugar mouse on the table. 'You didn't get that from me.'"
 reward = ["mouse"]
 [[needs.knife.phases]]
@@ -718,8 +817,8 @@ seen = "Ulf keeps looking at his empty hands."
 heard = "twenty years of your family's savings have vanished"
 
 [goal]
-title = "The wedding at noon"
-question = "The Reeds' dowry box is gone and the wedding is tomorrow at noon. Find it, or don't. See them married, or stop it. It is up to you."
+title = "The wedding"
+question = "The Reeds' dowry box is gone and there is a wedding to be got through. Find it, or don't. See them married, or stop it. It is up to you."
 deadline_day = 2
 deadline = "the wedding"
 deadline_minute = 720
@@ -733,31 +832,31 @@ text = "A week later a letter comes from the far bank. Jessamy has found work do
 
 [[endings]]
 title = "Her own purse"
-news = "Jessamy Reed and Lambert Harcastle are married: the wedding was held on the green at noon today. The box was brought back, and Jessamy keeps what is in it."
+news = "Jessamy Reed and Lambert Harcastle are married: the wedding was held on the green. The box was brought back, and Jessamy keeps what is in it."
 when = { wedding = "planned", dowry = "returned", savings = "kept" }
-text = "They are married at noon, and the box stays under Jessamy's own arm while she says her vows. Dame Constance gave her word and, with the whole river knowing it, cannot take it back. Ulf cries from the first note to the last."
+text = "They are married on the green, and the box stays under Jessamy's own arm while she says her vows. Dame Constance gave her word and, with the whole river knowing it, cannot take it back. Ulf cries from the first note to the last."
 
 [[endings]]
 title = "A promise and no box"
-news = "Jessamy Reed and Lambert Harcastle are married: the wedding was held on the green at noon today. The box is still missing."
+news = "Jessamy Reed and Lambert Harcastle are married: the wedding was held on the green. The box is still missing."
 when = { wedding = "planned", savings = "kept" }
 text = "Jessamy marries him with nothing on the table. Dame Constance has given her word that the savings are Jessamy's, which will mean something the day anybody finds them."
 
 [[endings]]
 title = "Eyes open"
-news = "Jessamy Reed and Lambert Harcastle are married: the wedding was held on the green at noon today. The dowry was handed over and the Harcastle debts are known."
+news = "Jessamy Reed and Lambert Harcastle are married: the wedding was held on the green. The dowry was handed over and the Harcastle debts are known."
 when = { wedding = "planned", dowry = "returned", debts = "known" }
-text = "They are married at noon with nothing hidden. Everyone now knows what the Harcastles owe, so every penny of the box will be watched, Dame Constance has sworn off cards until at least Sunday, and Ulf cries from the first note to the last. It is the only wedding anyone can remember where both families stayed to the end."
+text = "They are married with nothing hidden. Everyone now knows what the Harcastles owe, so every penny of the box will be watched, Dame Constance has sworn off cards until at least Sunday, and Ulf cries from the first note to the last. It is the only wedding anyone can remember where both families stayed to the end."
 
 [[endings]]
 title = "Paid in pearls"
-news = "Jessamy Reed and Lambert Harcastle are married: the wedding was held on the green at noon today, and the dowry was handed over."
+news = "Jessamy Reed and Lambert Harcastle are married: the wedding was held on the green, and the dowry was handed over."
 when = { wedding = "planned", dowry = "returned", debts = "hidden" }
 text = "A lovely wedding. Everyone says so. By harvest the Reeds' twenty years of pennies have gone to a man who plays cards, and Jessamy, who can count, has stopped speaking to her husband's grandmother for good."
 
 [[endings]]
 title = "No dowry, no difference"
-news = "Jessamy Reed and Lambert Harcastle are married: the wedding was held on the green at noon today, with no dowry on the table. The Harcastle debts are known."
+news = "Jessamy Reed and Lambert Harcastle are married: the wedding was held on the green, with no dowry on the table. The Harcastle debts are known."
 when = { wedding = "planned", debts = "known" }
 text = "Jessamy marries him with nothing on the table and everything said. The box is still wherever it is. Ulf calls this the best and worst day of his life, and Dame Constance starts eyeing the ferry takings."
 
@@ -765,7 +864,7 @@ text = "Jessamy marries him with nothing on the table and everything said. The b
 title = "Everyone goes home"
 news = "The wedding was called off. Ulf Reed has his box back and has taken Jessamy home."
 when = { wedding = "off", dowry = "returned" }
-text = "Noon comes and the tables stand empty. Ulf has his box under one arm and his niece by the other. Lambert polishes harness until spring."
+text = "The hour comes and the tables stand empty. Ulf has his box under one arm and his niece by the other. Lambert polishes harness until spring."
 
 [[endings]]
 title = "War on the river"
@@ -776,4 +875,4 @@ text = "No wedding and no box. By nightfall the ferry has been cut adrift, the H
 [[endings]]
 title = "The empty table"
 news = "There was no wedding: Dame Constance would not have a bride without a dowry, and the two families are quarrelling over it."
-text = "Noon comes. Dame Constance will not hear of a bride without a dowry, and Ulf will not hear of anything else. They are still shouting when the cake falls over."
+text = "The hour comes. Dame Constance will not hear of a bride without a dowry, and Ulf will not hear of anything else. They are still shouting when the cake falls over."

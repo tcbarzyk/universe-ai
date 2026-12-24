@@ -115,7 +115,7 @@ def now_lines(world: World, pid: str) -> str:
             return ""
         happening = world.module.happenings[run["id"]]
         seen = " ".join(stage.text for stage in happening.stages[:run["stage"] + 1])
-        return f"Right now, around you, this is happening: {seen}"
+        return f"Right now, around you, this is happening: {actions.told_of(world, run['id'], seen)}"
     hours = ""
     if block.state == "busy":
         minutes, _ = actions.next_free(world, pid)

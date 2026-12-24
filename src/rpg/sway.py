@@ -393,7 +393,7 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
                    f"(needs {need}): {name} {'gives in' if total >= need else 'will not own to it'}."]
         world.commit(Event(type="felt", data={"person": pid, "toward": cid, "delta": -1}))
         world.commit(Event(type="believed", data={"person": pid, "text": claim, "held": "are accused of", "about": about,
-                                                  "from": player, "backing": backing, "matter": matter}))
+                                                  "from": player, "backing": backing, "matter": matter, "harms": True}))
         if total < need:
             return notices, "You are accused of this and you will not own to it. Deny it or dodge, as your temper has you."
         more, show = own_up(world, cid, pid, *owns)
@@ -415,7 +415,7 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     if claim:
         world.commit(Event(type="believed", data={"person": pid, "text": claim, "held": held_as, "about": about,
                                                   "from": player, "backing": backing,
-                                                  "matter": matter}))
+                                                  "matter": matter, "harms": harms}))
         if held_as == "believe" or accused:
             notices += stir(world, pid, matter)
     if deed:

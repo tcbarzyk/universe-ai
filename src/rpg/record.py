@@ -261,6 +261,10 @@ def _stood(state, module, event):
 def _finished(state, module, event):
     """What everyone at a scene came away with: that it happened, and what the player did in it."""
     d = event.data
+    if d.get("news"):
+        _news(state, d["news"], [])
+    if who := d.get("blamed"):
+        _add(state, who, "You were blamed for it, in front of everyone.", weight=3)
     if not (there := d.get("present")):
         return
     happening = module.happenings[d["key"].split("@")[0]]
@@ -290,7 +294,11 @@ def _ended(state, module, event):
         _news(state, ending.news, ending.settles)
 
 
-WRITERS = {"believed": _believed, "gossiped": _gossiped, "intends": _intends, "unintended": _unintended,
+def _rescheduled(state, module, event):
+    _news(state, event.data["news"], [])
+
+
+WRITERS = {"rescheduled": _rescheduled, "believed": _believed, "gossiped": _gossiped, "intends": _intends, "unintended": _unintended,
            "acted": _acted, "resolves": _resolves, "resolved": _resolved, "favour": _favour, "refused": _refused, "looked": _looked, "came_upon": _came_upon, "traded": _traded, "dropped": _put_down,
            "placed": _put_down, "doubted": _doubted,
            "departed": _departed, "forgone": _forgone, "detained": _detained, "gave": _gave, "sold": _sold,

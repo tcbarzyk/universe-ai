@@ -202,3 +202,14 @@ notices names of real items and common words of position, so read what you write
   is over (a visitor leaves, a cart drives off).
 - People with their own errand stay away from a scene, except from the last one.
 - Give `leaves` to anyone without a daily routine, or they are left standing where the scene put them.
+
+## Showdowns (D-041)
+A showdown is a scene that settles something. On a happening:
+- `warn`: the journal's notice, with `{when}` for its time.
+- `shifts`: reasons its time moves (`when` stake states, `doubts` a person, `after`), each with a new `day`, `minute`
+  and the `news` that says why. It moves once, before it begins. Write nothing of the scene that names an hour.
+- `outcomes`: what it settles as it ends; the first that fits (`when`, `met`) applies its `sets` and `news`.
+- `blames = true`: whoever the company has been persuaded against carries the blame. `culprit` names who the word
+  "culprit" means in a later scene if nobody was blamed; write `{culprit}` in its text.
+- `unless_met`: it never happens once that need is filled.
+Module-level `[[aftermath]]` lines say what became of each person, by `when`, `blamed` and `met`.

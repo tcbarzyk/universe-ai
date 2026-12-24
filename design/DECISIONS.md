@@ -287,3 +287,13 @@ New entries are appended by the Control Room when you click Accept on a proposal
   Townspeople may move a showdown on their own, not only because of the player, but the player must be able to see it.
 - **Why:** Not every matter turns on the same moment, and towns differ.
 - **Alternatives:** One ending list per town; every town shaped the same way.
+
+## D-042: The wedding's showdowns
+- **Status:** accepted
+- **Date:** 2026-12-24
+- **Decision:** Otter's Weir has three: supper on the first evening (who gets blamed for the box), Barnaby's knife
+  (whether there is a cake) and the wedding (central; ends the town's story). The wedding comes that night if the
+  Harcastle debts are out, or is put off to six the next evening if the box is missing and Jessamy has had doubts put
+  in her head. It moves once. After the ending, a short line each says what became of people.
+- **Why:** The first town to try D-041 on.
+- **Alternatives:** One ending list only.
