@@ -20,8 +20,10 @@ def world(tmp_path):
     return World.create(tmp_path / "w.world", load_module(PACK))
 
 
-def proposing(*changes, kind="act", why=""):
-    return MockLLM(default="{}").script(json.dumps({"kind": kind, "changes": list(changes), "why": why}))
+def proposing(*changes, why=""):
+    steps = [{"action": c["do"], "target": c["thing"], "uses": c.get("with", ""), "where": c.get("where"),
+              "other": c.get("other", "")} for c in changes] or [{"action": "nothing", "target": "", "why": why}]
+    return MockLLM(default="{}").script(json.dumps({"actions": steps}))
 
 
 async def turn(world, cid, judge, text):
@@ -63,12 +65,6 @@ async def test_a_refusal_stops_what_was_to_follow_and_nothing_is_narrated(world)
     assert "rope" not in carried(world, cid) and not any("t" in e for e in events)
     events = await turn(world, cid, proposing(why="It is solid stone."), "kick the step")
     assert not notices(events) and any("t" in e for e in events) and not world.state.broken
-
-
-async def test_speech_and_travel_are_left_to_the_ordinary_reader(world):
-    cid = actions.join(world, "Ada")
-    assert await resolver.read(world, cid, "hello there", proposing(kind="other")) is False
-    assert await resolver.read(world, cid, "hello there", MockLLM(default="nonsense")) is None
 
 
 async def test_no_tool_is_chosen_for_the_player_and_no_fire_starts_unasked(world):
@@ -173,7 +169,6 @@ async def test_watching_the_fire_looks_at_what_is_burning(world):
     cid = actions.join(world, "Ada")
     craft.ignite(world, cid, "woodpile")
     heard = MockLLM(default=json.dumps({"actions": [{"action": "examine", "target": "brazier"}]}))
-    heard.script(json.dumps({"kind": "other", "changes": [], "why": ""}))
     events = await turn(world, cid, heard, "watch the fire")
     assert "on fire" in "".join(e.get("t", "") for e in events)
 
@@ -188,13 +183,18 @@ def test_every_reader_is_given_the_same_facts_until_the_thing_is_broken(world):
     assert not actions.facts(world, "window")
 
 
-async def test_the_old_reader_cannot_break_what_the_scene_reader_says_is_untouched(world):
+async def test_a_line_that_changes_nothing_is_told_and_changes_nothing(world):
     cid = actions.join(world, "Ada")
     actions.take(world, cid, "jug")
-    heard = MockLLM(default=json.dumps({"actions": [{"action": "break", "target": "jug of cider"}]}))
-    heard.script(json.dumps({"kind": "other", "changes": [], "why": ""}))
-    events = await turn(world, cid, heard, "shake the jug and listen")
+    events = await turn(world, cid, proposing(why="It only sloshes."), "shake the jug and listen")
     assert not notices(events) and not world.state.broken and not world.state.warned_of
+
+
+async def test_no_fire_is_started_or_put_out_by_a_line_that_did_not_ask(world):
+    cid = actions.join(world, "Ada")
+    craft.ignite(world, cid, "woodpile")
+    events = await turn(world, cid, proposing({"do": "put_out", "thing": "woodpile"}), "watch it")
+    assert "woodpile" in world.state.fires and not notices(events).strip()
 
 
 async def test_climbing_gets_what_is_up_there_but_not_from_something_broken(world):
@@ -254,11 +254,3 @@ async def test_what_is_put_on_a_lit_hearth_catches(world):
     judge = proposing({"do": "put", "thing": "old coat", "where": "on", "other": "brazier"}, {"do": "put_out", "thing": "brazier"})
     events = await turn(world, cid, judge, "throw the coat on the fire")
     assert "coat" in world.state.fires and "not on fire" not in notices(events)
-
-
-@pytest.mark.parametrize("line", ["punch wenna", "kick old Wenna", "hit wenna with the fire iron"])
-async def test_a_blow_at_somebody_is_left_to_the_ordinary_reader(world, line):
-    from rpg import resolver
-    cid = actions.join(world, "Ada")
-    unused = MockLLM(default="{}")
-    assert await resolver.read(world, cid, line, unused) is None and not unused.calls

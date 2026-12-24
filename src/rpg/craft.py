@@ -21,16 +21,6 @@ ABILITIES = {"opens": "unlock", "pries": "prise", "strikes": "break", "flame": "
              "raises": "get up to", "ties": "tie on to", "hooks": "hook on to"}
 JOINS = {frozenset({"ties", "hooks"}): "reaches"}  # what two abilities make when joined
 
-PROMPT = """
-
-This place has things that can be worked. Add the action "use" for doing something to a thing, with or without another \
-thing, including breaking, burning, opening, tying two things together, or getting hold of something out of reach:
-- use: target = the thing acted on; uses = what it is done with, in the player's words ("" for bare hands); how = one \
-of: opens (unlock with a key), pries (lever or force open), strikes (hit, kick, smash, knock down), flame (set alight), \
-reaches (get something from a distance), raises (stand on or climb something to get at it), ties (join one thing to \
-another: target one, uses the other).
-Prefer use over take, break, attempt and other for these. Simply picking up something within reach is still take."""
-
 REFEREE = """In an adventure game, the player wants to use "{tool}" to {how} the {target}.
 {detail}
 Would this work, as a sensible person would judge it? Jokes and wild stretches do not work: a feather prises nothing, \

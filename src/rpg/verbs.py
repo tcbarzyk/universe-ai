@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, craft, deeds as wrongs, improv, needs, sway
+from . import actions, agency, craft, deeds as wrongs, improv, needs, resolver, sway
 from .resolve import find, find_person, reach_for
 from .save import World
 from .world import Event
@@ -676,7 +676,22 @@ async def _freeform(t: Doing) -> None:
         t.stop = True  # it could not be done, so nothing that was to follow it happens either
 
 
-HANDLERS = {"use": _use, "pay": _pay, "sell": _sell, "move": _move, "take": _take, "break": _break, "give": _give, "hit": _hit, "drop": _drop, "examine": _examine, "wait": _wait, "search": _search, "trade": _trade, "change": _change, "treat": _treat, "flee": _flee, "follow": _follow, "yield": _yield, "plead": _plead, "look": _look, "talk": _talk, "attempt": _freeform, "other": _freeform}
+async def _physical(t: Doing) -> None:
+    """Acting on things where things can be worked: reach, locks, fire and the rest are settled by rpg/resolver.py."""
+    out = await resolver.act(t.world, t.cid, {**t.step, "action": t.verb, "target": t.target}, t.line, t.judge)
+    t.notices += [*map(roll_line, out.rolls), *out.notices]
+    t.facts += out.facts
+    t.wronged += out.reactions
+
+
+def _by_craft(plain):
+    """Where things can be worked, the one set of rules for doing so; elsewhere, what it has always been."""
+    async def handle(t: Doing) -> None:
+        await (_physical if craft.active(t.world.module) else plain)(t)
+    return handle
+
+
+HANDLERS = {"use": _use, "pay": _pay, "sell": _sell, "move": _move, "take": _by_craft(_take), "break": _by_craft(_break), **{v: _by_craft(_freeform) for v in ("put", "open", "pry", "light", "burn", "put_out", "knock_down", "join", "use_up")}, "give": _give, "hit": _hit, "drop": _drop, "examine": _examine, "wait": _wait, "search": _search, "trade": _trade, "change": _change, "treat": _treat, "flee": _flee, "follow": _follow, "yield": _yield, "plead": _plead, "look": _look, "talk": _talk, "attempt": _freeform, "other": _freeform}
 
 
 DEED = """A player in a story types: "{text}"
@@ -718,8 +733,6 @@ async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, t
         if t.verb == "break" and _workable(world, cid, t.target):
             t.verb, step["how"] = "use", "strikes"
         try:
-            if t.verb == "take" and (iid := _workable(world, cid, t.target)) and craft.out_of_reach(world, iid):
-                raise actions.ActionError(f"The {world.state.things[iid].name} is out of your reach.")
             if t.verb == "hit":  # "hit the straw man": if it is a thing and not somebody, that is breaking it
                 t.verb, t.target = await _person_or_thing(world, cid, t.target, judge)
             if t.verb not in AT_THE_DOOR and (keeper := actions.doorkeeper(world, cid)):

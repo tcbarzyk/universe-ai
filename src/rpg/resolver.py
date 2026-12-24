@@ -1,9 +1,4 @@
-"""Reading a physical act against the whole scene (on where a module sets `[rules] resolver`).
-
-A model sees what is here and in what state, and says which changes the player's line would make, from a fixed list.
-It never tells the story. Code checks each change and records it; anything that opens, breaks, burns or reaches goes
-through the rules of rpg/craft.py. Speech, travel, looking, waiting and dealing are left to the ordinary reader.
-"""
+"""Physical acts on things: the reader in rpg/turn.py names one, and code here allows or refuses it."""
 
 from __future__ import annotations
 
@@ -17,7 +12,7 @@ from .resolve import find
 from .save import World
 from .world import CARRIED, Event
 
-DO = ["take", "drop", "put", "open", "break", "burn", "light", "knock_down", "join", "use_up", "put_out"]
+DO = ["take", "drop", "put", "open", "pry", "break", "burn", "light", "knock_down", "join", "use_up", "put_out"]
 WHERE = ["on", "under", "against", "in", "beside", "behind"]
 MAX_CHANGES = 3
 CLIMBING = re.compile(r"(?i)\b(climb|jump|stand|step|clamber|hop|get)\b.*\b(on|onto|up)\b")
@@ -28,42 +23,25 @@ KINDLE = re.compile(r"(?i)\b(light|lit|kindle|fire|flame|burn\w*|ignite|torch|sp
 BODY = {"hand", "hands", "fist", "fists", "boot", "boots", "foot", "feet", "finger", "fingers", "shoulder", "body",
         "my", "your", "their", "own", "bare", "and"}
 
-SCHEMA = {"type": "object", "required": ["kind", "changes", "why"], "properties": {
-    "kind": {"type": "string", "enum": ["act", "other"]}, "why": {"type": "string"},
-    "changes": {"type": "array", "items": {"type": "object", "required": ["do", "thing"], "properties": {
-        "do": {"type": "string", "enum": DO}, "thing": {"type": "string"}, "with": {"type": "string"},
-        "where": {"type": "string", "enum": WHERE}, "other": {"type": "string"}}}}}}
+# what the reader is told about acting on things, in places where things can be worked
+PROMPT = """
 
-PROMPT = """A player in an adventure game types: "{text}"
-
-{scene}
-
-First decide kind. "other": speaking to someone, going somewhere (including through a door or window), only looking or \
-examining, searching, waiting, buying, trading, or giving something to someone. "act": doing something physical to \
-things. Give only what they set out to do, never a side effect they did not ask for: shaking, sniffing, tapping or \
-weighing a thing changes nothing. A question or a thought ("could this work?") is "other". For "other", give no changes.
-
-For "act", say what would change, as at most {limit} changes in order, only what the player's words ask for:
-- climbing, jumping or standing on something changes nothing unless it gets them a thing that is out of reach (then it \
-is take, with = what they climb)
-- throwing, pushing or laying something into or onto a fire or what holds one is put (on or in it), never put_out\n\
-- put_out: a fire on the thing is stamped, smothered or doused; with = what they use
-- take: they end up holding the thing. If it is out of reach, `with` = what they use to get to it (stand on, climb, \
-hook, poke)
-- drop: they put down something carried
-- put: they move a thing to a place by another thing (where, other)
-- open: unlock, prise open, uncork or unfasten it. `with` = the tool, "" for their hands
-- break: damage it. `with` = what they hit or lever it with, "" for body alone
-- burn: destroy it with fire.  light: set a fire going in it.  `with` = what gives the flame
-- knock_down: get a high thing to fall (with = what is thrown or swung)
+This place has things that can be worked. For doing something to them, use these (target = the thing acted on; uses = \
+what it is done with, only if the player named it). Prefer these over attempt and other for anything done to a thing. \
+move is only the player going somewhere: shifting a thing is put:
+- take: they end up holding it. If it is out of reach, uses = what they stand on, climb, hook or poke it with. Climbing, \
+jumping or standing on something is take only if that gets them a thing that is out of reach
+- put: move a thing to a place by another thing (where = on, in, under, against or beside; other = that thing). \
+Throwing or laying something into or onto a fire, or what holds one, is put
+- pry: lever, prise or pry something open or loose, such as a lid, a board, a bar or its nails
+- open: unlock, force, uncork or unfasten something that is shut. Opening or leafing through a book or paper in order to \
+read it is examine
+- break: damage it
+- light: set a fire going in it.  burn: destroy it with fire where it is (throwing it on a fire is put)
+- put_out: stamp, smother or douse a fire on it
+- knock_down: get a high thing to fall
 - join: tie or fit the thing to `other`
-- use_up: eat or drink it all
-Name things exactly as listed. Name something unlisted only if the scene or the last reply mentions it.
-If what they try would change nothing (a jump, a shove at solid stone, something impossible), give no changes and put \
-one short plain sentence to the player in `why`, saying what about the thing decides it, without inventing anything. \
-Otherwise why = "".
-Reply as JSON."""
-
+- use_up: eat or drink all of it"""
 
 @dataclass
 class Outcome:
@@ -85,44 +63,28 @@ def picture(world: World, cid: str) -> str:
             f"They carry:\n{listed(s.carried)}" + (f"\nThe last reply they read: {before[0][-600:]}" if before else ""))
 
 
-def _climb(world: World, cid: str, text: str) -> dict | None:
+def climbing(world: World, cid: str, text: str) -> list[dict]:
     """Getting up on something made for it is settled here, so that it goes the same way every time."""
     if not CLIMBING.search(text):
-        return None
+        return []
     scene, said = actions.observe(world, cid), set(actions.norm(text).split())
     stand = next((t for t in scene.items if "raises" in craft.abilities(world, t.id)
                   and said & set(actions.norm(t.name).split())), None)
     up = next((t for t in scene.items if craft.out_of_reach(world, t.id)), None)
-    if not stand or not up:
-        return None
-    return {"changes": [{"do": "take", "thing": up.name, "with": stand.name}], "why": "", "text": f"{text} ({stand.name})"}
+    return [{"action": "take", "target": up.name, "uses": stand.name}] if stand and up else []
 
 
-def _attacks_someone(world: World, cid: str, text: str) -> bool:
-    """A blow aimed at a person is not a change to a thing: the ordinary reader knows how to strike."""
-    if not (blow := wrongs.BLOW.search(wrongs.THREAT.sub("", text))):
-        return False
-    after = actions.norm(text[blow.end():]).split()
-    names = {w for p in actions.observe(world, cid).people for n in (p.name, *p.aliases) for w in actions.norm(n).split()}
-    return bool(names & set(after[:2])) or after in (["him"], ["her"], ["them"])
-
-
-async def read(world: World, cid: str, text: str, judge: LLMClient) -> dict | bool | None:
-    """What the line would change; False if it changes no thing; None if the model gave nothing usable."""
-    if _attacks_someone(world, cid, text):
-        return None
-    if climbed := _climb(world, cid, text):
-        return climbed
-    try:
-        resp = await judge.complete(PROMPT.format(text=text, scene=picture(world, cid), limit=MAX_CHANGES),
-                                    schema=SCHEMA, max_tokens=350)
-        got = resp.parsed
-        if got["kind"] != "act":
-            return False
-        changes = [c for c in got["changes"] if c.get("do") in DO and str(c.get("thing") or "").strip()]
-        return {"changes": changes[:MAX_CHANGES], "why": craft.to_player(str(got.get("why") or "").strip()), "text": text}
-    except Exception:
-        return None
+def grounded(steps: list[dict], text: str) -> list[dict]:
+    """Nobody starts or stops a fire by accident, and a part of the body is not a thing to be moved about."""
+    out = []
+    for s in steps:
+        act, target = s.get("action"), set(actions.norm(str(s.get("target") or "")).split())
+        if act in DO and target and target <= BODY:
+            continue
+        if act in ("light", "burn") and not KINDLE.search(text) or act == "put_out" and not DOUSING.search(text):
+            s = {"action": "nothing", "target": s.get("target") or ""}
+        out.append(s)
+    return out
 
 
 async def _thing(world: World, cid: str, name: str, judge: LLMClient):
@@ -201,30 +163,17 @@ async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClie
         out.facts += await use("strikes", tool)
     else:
         spec = world.module.items.get(thing.id)
-        how = {"break": "strikes", "burn": "flame", "light": "flame", "open": "opens"}[do]
+        how = {"break": "strikes", "burn": "flame", "light": "flame", "open": "opens", "pry": "pries"}[do]
         if do == "open" and tool and spec and "breaks" in spec.props:
             named = await _thing(world, cid, tool, judge)
             how = "opens" if named.id == spec.key else "pries"
         out.facts += await use(how, tool)
 
 
-async def carry_out(world: World, cid: str, got: dict, judge: LLMClient) -> Outcome:
-    out, text = Outcome(), got["text"]
-    # nobody starts a fire by accident, and a part of the body is not a thing to be moved about
-    changes = [c for c in got["changes"] if not (c["do"] in ("light", "burn") and not KINDLE.search(text))
-               and not (c["do"] == "put_out" and not DOUSING.search(text))
-               and set(actions.norm(c["thing"]).split()) - BODY]
-    for change in changes:
-        try:
-            await _apply(world, cid, change, text, judge, out)
-        except actions.ActionError as e:  # this cannot be done, so nothing meant to follow it happens either
-            if isinstance(e, actions.NotHere) and (who := actions.person_here(world, cid, e.query)):
-                said, reactions = wrongs.handled(world, who.id)
-                out.facts.append(said)
-                out.reactions += reactions
-            else:
-                out.notices.append(actions.refusal(world, cid, e))
-            break
-    if not changes:
-        out.notices.append(got["why"] or "Nothing comes of it.")
+async def act(world: World, cid: str, step: dict, text: str, judge: LLMClient) -> Outcome:
+    """One physical step. Raises ActionError with the reason when it cannot be done."""
+    out = Outcome()
+    change = {"do": step["action"], "thing": str(step.get("target") or ""), "with": str(step.get("uses") or ""),
+              "where": step.get("where"), "other": str(step.get("other") or "")}
+    await _apply(world, cid, change, text, judge, out)
     return out

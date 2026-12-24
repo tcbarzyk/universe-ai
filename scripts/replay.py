@@ -22,7 +22,7 @@ from orchestrator.events import EventLog
 from orchestrator.llm import MockLLM
 from orchestrator.meter import Metered
 from orchestrator.router import Router
-from rpg import actions, agency, deeds, resolver, turn
+from rpg import actions, agency, deeds, turn
 from rpg.module import load_module
 from rpg.save import World
 from rpg.turn import play_turn
@@ -180,19 +180,14 @@ class Result:
 # ---- recording who read the line ---------------------------------------------------------------------------------
 
 def watch() -> None:
-    read, interpret = resolver.read, turn.interpret
+    interpret = turn.interpret
 
-    async def new_reader(*args):
-        got = await read(*args)
-        TRACE.get()["readers"].append({"reader": "new", "read": got["changes"] if isinstance(got, dict) else got})
-        return got
-
-    async def old_reader(*args, **kwargs):
+    async def reader(*args, **kwargs):
         got = await interpret(*args, **kwargs)
-        TRACE.get()["readers"].append({"reader": "old", "read": got})
+        TRACE.get()["readers"].append({"reader": "one", "read": got})
         return got
 
-    resolver.read, turn.interpret = new_reader, old_reader
+    turn.interpret = reader
 
 
 class Kept:

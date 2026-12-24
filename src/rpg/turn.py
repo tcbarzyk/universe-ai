@@ -34,7 +34,8 @@ The player has not moved or touched anything: describe only what can be perceive
 Nothing happens or changes. Never suggest that something might be hidden, inside or underneath, or that looking or \
 reaching another way would show more: if they ask for what is not in KNOWN, say plainly that they find nothing more."""
 
-VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "sell", "change", "give", "break", "hit", "use", "yield", "plead", "flee", "follow", "other"]
+VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "sell", "change", "give", "break", "hit", "use", "yield", "plead", "flee", "follow", "put", "open", "pry", "light", "burn", "put_out", "knock_down", "join",
+         "use_up", "nothing", "other"]
 
 SCHEMA = {
     "type": "object",
@@ -42,7 +43,8 @@ SCHEMA = {
         "type": "object",
         "properties": {"action": {"type": "string", "enum": VERBS},
                        "target": {"type": "string"}, "minutes": {"type": "integer"}, "until": {"type": "string"}, "to": {"type": "string"},
-                       "uses": {"type": "string"}, "thrown": {"type": "boolean"}, "how": {"type": "string"},
+                       "uses": {"type": "string"}, "where": {"type": "string"}, "other": {"type": "string"},
+                       "why": {"type": "string"}, "thrown": {"type": "boolean"}, "how": {"type": "string"},
                        "ability": {"type": "string"}, "skill": {"type": "string"}, "difficulty": {"type": "string"},
                        "danger": {"type": "string", "enum": ["none", "low", "high"]}},
         "required": ["action", "target"]}}},
@@ -92,18 +94,21 @@ a question is talk, not this
 - flee: run from someone who has come for you, or break out of where you are shut in (target = where to, or "")
 - follow: go after a person who has left or is leaving (target = who)
 - treat: tend your own wounds (bandage, clean, set a limb)
-- other: anything else (target = short summary of the attempt)
+- nothing: they do something that would change nothing at all, such as shaking, tapping, tossing and catching, \
+jumping on the spot or watching (target = what they do it to; why = one short sentence saying what about it decides \
+that, inventing nothing). Never pick a drastic action for a harmless line: eating, drinking, breaking, burning and \
+putting out happen only if the player asks for them
+- other: anything else that might change something (target = short summary of the attempt)
 For attempt and other, if it is done with an object (thrown, shown, poured, swung), name that object in uses. Parts of \
 the body are not objects.
 
 Use several actions only if the player clearly asked for several, in order. Do not add actions they did not ask for.
 If the player names a place that is not listed, keep their word as the target.
 
-Ways on: {exits}
-People here: {people}
+THE SCENE
+{scene}
+Ways on are also called: {exits}
 Unnamed others about: {crowd}
-Things here: {items}
-Carried: {carried}
 Offers here: {offers}
 Deeds possible here: {deeds}
 Currently talking with: {partner}
@@ -125,14 +130,13 @@ the outcome you describe must match it exactly.
 - No purple prose, no questions to the player, no list of options."""
 
 
-async def interpret(client: LLMClient, scene: actions.Scene, text: str, partner: str = "nobody",
+async def interpret(client: LLMClient, scene: actions.Scene, text: str, seen: str, partner: str = "nobody",
                     rules=None, deeds: list[str] = [], demand: str = "nobody", extra: str = "") -> list[dict]:
     prompt = INTERPRET.format(abilities=", ".join(rules.abilities) if rules else "", skills=", ".join(rules.skills) if rules else "",
-                              difficulties=", ".join(rules.difficulties) if rules else "", exits=", ".join(e.name + (f" (also called: {', '.join(e.aliases)})" if e.aliases else "")
-                                              for e in scene.exits), people=_names(scene.people), crowd=scene.crowd or "none",
-                              items=_names(scene.items), carried=_names(scene.carried), offers="; ".join(f"{o['person']} will give {o['item']} for {o['price']}" for o in scene.offers) or "none",
+                              difficulties=", ".join(rules.difficulties) if rules else "", scene=seen, exits="; ".join(f"{e.name}: {', '.join(e.aliases)}" for e in scene.exits if e.aliases) or "-",
+                              crowd=scene.crowd or "none", offers="; ".join(f"{o['person']} will give {o['item']} for {o['price']}" for o in scene.offers) or "none",
                               partner=partner, text=text, deeds="; ".join(deeds) or "none", demand=demand)
-    resp = await client.complete(prompt + extra, schema=SCHEMA, max_tokens=300)
+    resp = await client.complete(prompt + extra, schema=SCHEMA, max_tokens=350)
     found = resp.parsed.get("actions", []) if isinstance(resp.parsed, dict) else []
     return [a for a in found if isinstance(a, dict) and a.get("action") in VERBS][:MAX_STEPS]
 
@@ -345,41 +349,22 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     if direct is None and (seen := craft.view(world, cid, text)):
         yield {"t": seen}
         return
-    got = None
-    if (direct is None and world.module.rules.resolver and not world.state.running
-            and not (YES.match(text) and len(text.split()) <= 3)  # "do it", with nothing waiting to be confirmed
-            and not _addressed(world, cid, text)):
-        got = await resolver.read(world, cid, text, interpreter)
-    if got and not got["changes"]:  # its reason is for the writer to put in the game's own words, not to be printed
-        facts = ["Nothing comes of it."]
-        if actions.observe(world, cid).people:
-            facts = ["Nothing is altered by it.", got["why"]]
-        async for event in writer.scene(world, cid, text, [f for f in facts if f], [], None, speaker, interpreter, teller):
-            yield event
-        return
-    if got:
-        async for event in _acted(world, cid, text, got, interpreter, narrator, speaker, teller):
-            yield event
-        return
     if direct is not None:
         steps = [direct] if direct.get("action") in VERBS else []
-    else:
+    elif not (steps := craft.active(world.module) and not _addressed(world, cid, text)
+              and resolver.climbing(world, cid, text)):
         try:
             scene = actions.observe(world, cid)
             partner = world.state.characters[cid].talking_to or world.state.aimed.get(cid)
-            steps = await interpret(interpreter, scene, text,
+            steps = await interpret(interpreter, scene, text, resolver.picture(world, cid),
                                     next((p.name for p in scene.people if p.id == partner), "nobody"),
                                     world.module.rules, actions.deeds_here(world, cid),
-                                    _demander(world, cid), craft.PROMPT if craft.active(world.module) else "")
+                                    _demander(world, cid), resolver.PROMPT if craft.active(world.module) else "")
+            steps = resolver.grounded(steps, text)
         except Exception as e:  # model down or bad output: say so, change nothing
             yield {"notice": f"Couldn't interpret that ({type(e).__name__}: {e})"}
             return
     steps = _just_taking(world, cid, text, _swap(world, cid, text, _by_way_of(world, cid, text, _meant_for(world, cid, text, _trade_or_pay(world, cid, text, _only_blows_that_were_typed(steps, text)))))) if direct is None else steps
-    if got is False and steps and all(s.get("action") in ("use", "break") for s in steps):
-        # the whole scene was read and nothing in it changes: a narrower reading may not decide otherwise
-        async for ev in writer.scene(world, cid, text, ["Nothing is altered by it."], [], None, speaker, interpreter, teller):
-            yield ev
-        return
     if said_to := _addressed(world, cid, text):
         words = [s for s in steps if s.get("action") in ("talk", "plead", "yield")] or [
             {"action": "talk", "target": said_to}]
@@ -388,6 +373,16 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         steps = acting + words
     if not steps:
         yield {"notice": "I couldn't tell what you meant to do."}
+        return
+
+    idle = [step for step in steps if step["action"] == "nothing"]
+    steps = [step for step in steps if step not in idle]
+    if idle and not steps:  # its reason is for the writer to put in the game's own words, not to be printed
+        facts = ["Nothing is altered by it.", craft.to_player(str(idle[0].get("why") or "").strip())]
+        if not actions.observe(world, cid).people:
+            facts[0] = "Nothing comes of it."
+        async for event in writer.scene(world, cid, text, [f for f in facts if f], [], None, speaker, interpreter, teller):
+            yield event
         return
 
     if len(steps) == 1:
@@ -479,22 +474,6 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         for note in await check.check_claims(world, cid, happened, interpreter, heard_before,
                                              {talk_to} if talk_to else frozenset()):
             yield {"notice": note}
-
-
-async def _acted(world: World, cid: str, text: str, got: dict, judge: LLMClient, narrator: LLMClient,
-                 speaker: LLMClient, teller: LLMClient | None) -> AsyncIterator[dict]:
-    """Make the changes the line asked for, as far as they can be made, and tell only those."""
-    done = await resolver.carry_out(world, cid, got, judge)
-    for note in [*map(roll_line, done.rolls), *done.notices]:
-        yield {"notice": note}
-    if not done.facts:
-        return
-    if world.module.rules.scene_writer:
-        async for event in writer.scene(world, cid, text, done.facts, done.reactions[:3], None, speaker, judge, teller):
-            yield event
-    else:
-        async for event in narrate(world, cid, done.facts, narrator, False):
-            yield event
 
 
 async def scene_turn(world: World, cid: str, speaker: LLMClient,
