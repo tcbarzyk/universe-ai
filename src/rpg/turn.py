@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire
+from . import actions, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on
 from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
@@ -35,7 +35,7 @@ Nothing happens or changes. Never suggest that something might be hidden, inside
 reaching another way would show more: if they ask for what is not in KNOWN, say plainly that they find nothing more."""
 
 VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "sell", "change", "give", "pay", "break", "hit", "use", "yield", "plead", "flee", "follow", "put", "open", "pry", "light", "burn", "put_out", "knock_down", "join",
-         "use_up", "climb", "nothing", "other"]
+         "use_up", "climb", "use_on", "nothing", "other"]
 
 SCHEMA = {
     "type": "object",
@@ -44,7 +44,7 @@ SCHEMA = {
         "properties": {"action": {"type": "string", "enum": VERBS},
                        "target": {"type": "string"}, "minutes": {"type": "integer"}, "until": {"type": "string"}, "to": {"type": "string"},
                        "uses": {"type": "string"}, "where": {"type": "string"}, "other": {"type": "string"},
-                       "why": {"type": "string"}, "thrown": {"type": "boolean"}, "how": {"type": "string"},
+                       "why": {"type": "string"}, "aim": {"type": "string", "enum": use_on.AIMS}, "thrown": {"type": "boolean"}, "how": {"type": "string"},
                        "ability": {"type": "string"}, "skill": {"type": "string"}, "difficulty": {"type": "string"},
                        "danger": {"type": "string", "enum": ["none", "low", "high"]}},
         "required": ["action", "target"]}}},
@@ -255,6 +255,8 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         return
     if direct is not None:
         steps = [direct] if direct.get("action") in VERBS else []
+    elif steps := use_on.plain(world, cid, text):
+        pass
     else:
         try:
             scene = actions.observe(world, cid)

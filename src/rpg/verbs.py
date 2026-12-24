@@ -10,6 +10,7 @@ from orchestrator.llm import LLMClient
 from . import actions, agency, craft, deeds as wrongs, improv, needs, resolver, sway
 from .resolve import find, find_person, reach_for
 from .save import World
+from . import use_on
 from .world import Event
 
 OUTCOME = {
@@ -253,14 +254,16 @@ async def _take(t: Doing) -> None:
         t.notices += got.notices
         t.wronged += got.reactions
 
-async def _reach(t: Doing) -> None:
-    """Get at something high with a long thing: feel for it if it has not been seen, then bring it down."""
-    world, cid, iid, rolls = t.world, t.cid, t.target, []
-    thing, tool = world.state.things[iid], str(t.step.get("uses") or "")
-    if thing.hidden is not None:
-        world.commit(Event(type="revealed", character=cid, data={"items": [iid], "minutes": 0}))
-        t.facts.append(f"You feel about with the {tool} and there is something up there: {thing.name}.")
-    said = await craft.use(world, cid, thing.name, "reaches", tool, t.judge, rolls)
+async def _use_on(t: Doing) -> None:
+    """One thing on another: by what the two things are, and failing that, judged like any free-form act."""
+    rolls: list = []
+    said = await use_on.carry_out(t.world, t.cid, {**t.step, "target": t.target}, t.judge, rolls)
+    if said is None:
+        names = {k: t.world.state.things[v].name for k, v in (("target", t.target), ("uses", str(t.step.get("uses") or "")))
+                 if v in t.world.state.things}
+        t.step, t.verb, t.target = {**t.step, "action": "other", **names}, "other", names.get("target", t.target)
+        await _freeform(t)
+        return
     t.notices += [roll_line(r) for r in rolls]
     t.facts += said
 
@@ -736,7 +739,7 @@ def _by_craft(plain):
     return handle
 
 
-HANDLERS = {"reach": _reach, "use": _use, "pay": _pay, "sell": _sell, "move": _move, "take": _by_craft(_take), "break": _by_craft(_break), **{v: _by_craft(_freeform) for v in ("put", "open", "pry", "light", "burn", "put_out", "knock_down", "join", "use_up", "climb")}, "give": _give, "hit": _hit, "drop": _drop, "examine": _examine, "wait": _wait, "search": _search, "trade": _trade, "change": _change, "treat": _treat, "flee": _flee, "follow": _follow, "yield": _yield, "plead": _plead, "look": _look, "talk": _talk, "attempt": _freeform, "other": _freeform}
+HANDLERS = {"use_on": _use_on, "use": _use, "pay": _pay, "sell": _sell, "move": _move, "take": _by_craft(_take), "break": _by_craft(_break), **{v: _by_craft(_freeform) for v in ("put", "open", "pry", "light", "burn", "put_out", "knock_down", "join", "use_up", "climb")}, "give": _give, "hit": _hit, "drop": _drop, "examine": _examine, "wait": _wait, "search": _search, "trade": _trade, "change": _change, "treat": _treat, "flee": _flee, "follow": _follow, "yield": _yield, "plead": _plead, "look": _look, "talk": _talk, "attempt": _freeform, "other": _freeform}
 
 
 DEED = """A player in a story types: "{text}"

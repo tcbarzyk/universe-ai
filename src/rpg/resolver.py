@@ -26,6 +26,10 @@ PROMPT = """
 This place has things that can be worked. For doing something to them, use these (target = the thing acted on; uses = \
 what it is done with, only if the player named it). Prefer these over attempt and other for anything done to a thing. \
 move is only the player going somewhere: shifting a thing is put:
+- use_on: use one thing on another, in whatever words (use, poke, hook, lever, cut, unlock with, set about with). \
+Choose this whenever two things are involved, except putting or throwing one somewhere (put), or showing or handing one \
+to a person. target = the thing acted on, uses = the thing used, aim = what they want of it: get, open, damage, burn, \
+put_out, tie, or "" if they did not say
 - take: they end up holding it, including getting out what is sewn or fixed into something (uses = what they cut, \
 stand on, hook or poke it with)
 - climb: get up onto a thing and stay there (target = that thing), or get down again (target = "")

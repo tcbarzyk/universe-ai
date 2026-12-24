@@ -190,15 +190,17 @@ def at_the_dovecote_with_the_hook(tmp_path):
 
 def test_the_hook_put_to_the_nest_holes_reaches_for_what_is_up_there(tmp_path):
     w, c = at_the_dovecote_with_the_hook(tmp_path)
-    reach = [{"action": "reach", "target": "dowrybox", "uses": "long boathook"}]
+    used = [("use_on", "pigeons", "boathook")]
     holes = {"action": "break", "target": "nest holes", "uses": "long boathook"}
     tried = {"action": "attempt", "target": "use boathook to reach the high nest holes", "uses": "long boathook"}
-    assert overrides.apply(w, c, "use the boathook on the nest holes", [holes]) == reach
-    assert overrides.apply(w, c, "use hook on nest holes", [tried]) == reach
-    assert overrides.apply(w, c, "smash the nest holes with the boathook", [holes]) == [holes]
+    def read(line, step):
+        return [(s["action"], s["target"], s["uses"]) for s in overrides.apply(w, c, line, [step])]
+
+    assert read("use the boathook on the nest holes", holes) == used
+    assert read("use hook on nest holes", tried) == used
     w.commit(Event(type="revealed", character=c, data={"items": ["dowrybox"], "minutes": 0}))
     take = {"action": "take", "target": "dowry box", "uses": "long boathook"}
-    assert overrides.apply(w, c, "use hook to get dowry box", [take]) == reach
+    assert read("use hook to get dowry box", take) == [("use_on", "dowrybox", "boathook")]
 
 
 def test_reaching_finds_the_box(tmp_path):
@@ -260,11 +262,42 @@ def test_a_worn_phrase_is_noticed(tmp_path):
     assert any("hungry" in g for g in npc.worn(w, "wren"))
 
 
-def test_the_hook_read_as_put_or_as_two_steps_still_reaches(tmp_path):
+def test_every_reading_of_one_thing_on_another_goes_the_same_way(tmp_path):
+    from rpg import use_on
     w, c = at_the_dovecote_with_the_hook(tmp_path)
-    reach = [{"action": "reach", "target": "dowrybox", "uses": "long boathook"}]
-    put_it = {"action": "put", "target": "long boathook", "where": "against", "other": "nest holes"}
-    assert overrides.apply(w, c, "use the hook on the nest holes", [put_it]) == reach
-    assert overrides.apply(w, c, "lean the hook against the nest holes", [put_it]) == [put_it]
-    two = [{"action": "take", "target": "dowry box"}, put_it]
-    assert overrides.apply(w, c, "use hook to get at the nest holes", two) == reach
+    for action in sorted(use_on.READ_AS - {"burn", "light"}):  # fire nobody asked for is refused before this
+        step = {"action": action, "target": "nest holes", "uses": "long boathook"}
+        got = overrides.apply(w, c, "use the hook on the nest holes", [step])
+        assert [(s["action"], s["target"]) for s in got] == [("use_on", "pigeons")], action
+    lean = {"action": "put", "target": "long boathook", "where": "against", "other": "nest holes"}
+    assert overrides.apply(w, c, "lean the hook against the nest holes", [lean]) == [lean]
+
+
+def test_use_x_on_y_needs_no_reader(tmp_path):
+    w, c = at_the_dovecote_with_the_hook(tmp_path)
+
+    async def go():
+        kw = dict(interpreter=MockLLM(default="not json"), narrator=MockLLM(), speaker=MockLLM())
+        return [e async for e in turn.play_turn(w, c, text="use the hook on the nest holes", **kw)]
+    asyncio.run(go())
+    assert w.state.things["dowrybox"].at == f"character:{c}"
+
+
+def test_nothing_is_broken_that_nobody_said_to_break(tmp_path):
+    w, c = new(tmp_path)
+    w.state.characters[c].place = "parlour"
+    w.commit(Event(type="took", character=c, data={"item": "deskkey"}))
+    misread = {"action": "break", "target": "little brass key"}
+    assert overrides.apply(w, c, "unlock desk", [misread]) == \
+        [{"action": "use_on", "target": "desk", "uses": "deskkey", "aim": "open"}]
+
+
+def test_use_prybar_on_gate_keeps_which_is_which(tmp_path):
+    from rpg import use_on
+    w = World.create(tmp_path / "g.world", load_module(PACK.parent / "gallow_cross"))
+    c = actions.join(w, "Ash", [])
+    w.state.characters[c].place = "gaol"
+    w.commit(Event(type="took", character=c, data={"item": "bar"}))
+    step = use_on.plain(w, c, "use prybar on gate")
+    assert overrides.apply(w, c, "use prybar on gate", step) == \
+        [{"action": "use_on", "target": "cellgate", "uses": "bar", "aim": ""}]

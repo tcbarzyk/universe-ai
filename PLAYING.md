@@ -1,0 +1,57 @@
+# How to play
+
+A text adventure in a small town full of people with their own wants, secrets and tempers. You type what you do and
+say, and the town answers. There is no one right way through.
+
+## Set up (once)
+
+These steps are for a Mac or Linux computer.
+
+1. **Get the game** onto your computer (download or clone this folder) and open a terminal in it.
+2. **Install `uv`**, which sets up everything the game needs to run:
+
+   ```
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   uv sync
+   ```
+
+3. **Connect it to Claude**, the AI that voices the town. This uses a Claude Console account, which is separate from
+   a claude.ai subscription and needs credit on it. Playing costs money, usually a few cents for a short game and
+   more for a long one.
+
+   ```
+   ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+   ```
+
+## Start a game
+
+```
+PLAY_LANE=haiku PLAY_TELLER=sonnet ./play-web
+```
+
+Then open <http://127.0.0.1:8095> in your browser. Pick a town, type your name and press **Start a fresh game**.
+"The Wedding at Otter's Weir" is a good first one. Your game saves itself; to go back to it, choose it from the list
+on the start page. To stop the game, press `Ctrl+C` in the terminal.
+
+## Playing
+
+Type what you want to do, in ordinary words:
+
+- `look around`
+- `examine the door`
+- `take the lantern`
+- `say to the baker: busy morning?`
+- `use the hammer on the lock`
+- `wait until noon`
+
+The panel beside the story shows where you can go, who is there, what you can see and carry, and what you have found
+out. You can click most of it instead of typing.
+
+## Tips
+
+- **Talk to people.** Ask them about each other. They know different things, and not all of it is true.
+- **Show them things**, tell them what you have heard, and watch what they do about it.
+- **Look closely** at anything that seems odd, and search when you think something is hidden.
+- **Time passes.** Things happen whether or not you are there to see them.
+- If something does not work, say it more plainly: `use [this] on [that]` is the surest way to use one thing on another.
+- Try things. The worst that usually happens is that somebody gets cross with you.
