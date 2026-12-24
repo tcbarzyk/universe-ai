@@ -312,6 +312,9 @@ def persona(world: World, cid: str, pid: str) -> str:
     else:
         news_so_far = ""
     news = world.state.news  # last, and overriding: small models otherwise go on as if it had not happened
+    if settled := actions.stands(world, pid):
+        news_so_far += "\n\nHow things stand now. This overrides anything above that says otherwise:\n" + "\n".join(
+            f"- {x}" for x in settled)
     return _persona(world, cid, pid) + news_so_far + _right_now(world, pid) + needs.on_their_mind(world, cid, pid) + _meaning_to(world, cid, pid) + NOT_A_HELPER + (f"\n\nWhat has happened lately, which everyone here knows. It overrides "
                                         f"anything above that says otherwise: {news}" if news else "")
 
@@ -324,7 +327,7 @@ def _persona(world: World, cid: str, pid: str) -> str:
     carried = ", ".join(t.name for t in scene.carried)
     shown = {id(s) for s in recent_exchanges(world, cid, pid)}  # these go in as dialogue turns instead
     memories = [m for m in world.state.held(pid, "memory") if id(m) not in shown][-MEMORY_WINDOW:]
-    beliefs = [s.text for s in world.state.held(pid, "belief")] + world.module.threads
+    beliefs = [s.text for s in world.state.held(pid, "belief")] + actions.common_talk(world)
     return PERSONA.format(
         setting=world.module.setting.description, speech=world.module.setting.speech, name=person.name, description=person.description,
         ties=ties(world, pid), directory=directory(world), deals=deals(world, pid), now=now_lines(world, pid), refers=_refers(world, cid, pid),
@@ -447,7 +450,7 @@ async def extract_claims(world: World, pid: str, said: str, reply: str, judge: L
     """What the player was just told. Quietly empty on any failure."""
     try:
         resp = await judge.complete(
-            CLAIMS.format(n=actions.MAX_CLAIMS_PER_REPLY, common=" ".join(world.module.threads) or "nothing",
+            CLAIMS.format(n=actions.MAX_CLAIMS_PER_REPLY, common=" ".join(actions.common_talk(world)) or "nothing",
                           name=world.state.things[pid].name, said=said, reply=reply),
             schema=CLAIMS_SCHEMA, max_tokens=250)
         found = resp.parsed.get("claims", []) if isinstance(resp.parsed, dict) else []

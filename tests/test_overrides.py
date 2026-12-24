@@ -33,6 +33,8 @@ def test_only_a_named_tool_is_used(line, tool, used):
     assert overrides.named_tool(tool, line) == used
 
 
-@pytest.mark.parametrize("line,becomes", [("Wenna, open the door", ["talk"]), ("open the door", ["open"])])
+@pytest.mark.parametrize("line,becomes", [("Wenna, open the door", ["talk"]), ("hey wenna: open up", ["talk"]),
+                                          ("open the door", ["open"]), ("come on wenna, lets get out of here", ["open"]),
+                                          ("wenna has said so, open the door", ["open"])])
 def test_calling_a_name_is_speech(world, line, becomes):
     assert after(world, line, action="open", target="plank door") == becomes

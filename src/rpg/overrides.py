@@ -35,17 +35,21 @@ def openings(world: World, cid: str) -> dict[str, list[str]]:
 ANNOUNCED = re.compile(r"(?i)\bI(?:'m| am)\s+(?:now\s+|just\s+)?\w+ing\b")
 
 
+def called(opening: str, people: list):
+    """Who is called by name: the words before the comma must BE the name, not a phrase that happens to hold it."""
+    said = actions.norm(re.sub(r"(?i)^(?:(?:hey|oi|so|well|and|but|now|listen)\s+)+", "", opening.strip()))
+    for p in people:
+        names = [actions.norm(n) for n in (p.name, *p.aliases)]
+        if said and (said in names or set(said.split()) <= set(names[0].split())):
+            return p
+    return None
+
+
 def addressed(world: World, cid: str, text: str) -> str:
     """The name of someone here whom the words open by calling on ("Name, ..." or "say to Name: ...")."""
     opening = re.match(r"(?i)\s*(?:say to |tell )?([\w' ]{2,30}?)\s*[,:]", text)
-    if not opening:
-        return ""
-    people = actions.observe(world, cid).people
-    try:
-        return actions.match(opening[1], people, "person").name
-    except actions.ActionError:
-        return ""
-
+    who = opening and called(opening[1], actions.observe(world, cid).people)
+    return who.name if who else ""
 
 
 def _no_unasked_fire(steps: list[dict], text: str) -> list[dict]:

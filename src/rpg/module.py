@@ -84,6 +84,7 @@ class Clue(_Strict):
     free: bool = False  # only when they are not busy
     truth: str = Field(default="true", pattern="^(legend|partly|true)$")
     supports: str = ""  # the conclusion it points towards
+    points: list[str] = []  # where to go next: places, people or things, each named in `text`
 
 
 class Change(_Strict):
@@ -103,6 +104,11 @@ class Change(_Strict):
     knows: list[str] = []  # any one of these clues is needed to back it up
     during: str = ""  # a happening: only possible while that is going on
     cost: int = 0  # coins it takes; paying needs no roll
+    when: dict[str, str] = {}  # only while the story stands this way
+    after: list[str] = []  # items that must first be got past: opened, broken or burnt
+    unwatched: list[str] = []  # not while any of these is here and awake
+    gone: list[str] = []  # people who leave for good once it is done
+    confirm: str = ""  # it cannot be undone: said, with (y/n), before it is tried
 
 
 class Stake(_Strict):
@@ -131,6 +137,15 @@ class Stage(_Strict):
     lines: list[Line] = []
 
 
+class Mask(_Strict):
+    """How someone looks in a scene to a player who has not yet gone up to them."""
+
+    name: str  # "cloaked figure"
+    description: str
+    aliases: list[str] = []
+    clue: str = ""  # learned by seeing who it is
+
+
 class Happening(_Strict):
     """Something that takes place at a set time whether or not anyone watches, played a stage per turn to who does."""
 
@@ -144,6 +159,8 @@ class Happening(_Strict):
     call: str = ""  # what the player hears if they are elsewhere when it starts
     clue: str = ""  # learned by being there
     final: bool = False  # the story's ending is decided when it is over
+    masks: dict[str, Mask] = {}  # person -> how they look until the player goes up to them
+    leaves: dict[str, str] = {}  # person -> where they go when it is over, so nobody is left standing there
 
 
 class Move(_Strict):
@@ -175,6 +192,7 @@ class Need(_Strict):
     title: str
     gift: str = ""  # handing them this item, or part of it, fills it
     stake: dict[str, str] = {}  # or this coming to be so
+    put: tuple[str, str] | None = None  # or this item being on that one
     matters: dict[str, bool] = {}  # or their believing one of these; False marks a comforting untruth
     deny: str = ""  # who would know it for one
     phases: list[Phase] = Field(min_length=1)
@@ -200,6 +218,13 @@ class Goal(_Strict):
     seen_in: list[str] = []  # places or things in plain view that show the player what the goal is about
 
 
+class Known(_Strict):
+    """Something held true only while the story stands a certain way."""
+
+    text: str
+    when: dict[str, str]  # stake id -> state
+
+
 class Person(_Strict):
     name: str
     place: str
@@ -207,7 +232,7 @@ class Person(_Strict):
     want: str = ""
     private: str = ""  # never shown to the player
     aliases: list[str] = []
-    knows: list[str] = []  # what they know or believe (not all of it true)
+    knows: list[str | Known] = []  # what they know or believe (not all of it true)
     background: str = ""  # their past as plain fact: origin, family, how they came to be here
     temperament: str = ""  # how they carry themselves and treat people
     voice: str = ""  # how they talk
@@ -247,6 +272,7 @@ class Item(_Strict):
     value: int = 0  # coins a buyer pays for it
     fuel: int = 0  # minutes of light it gives; poured into your lamp as you get it. A seller never runs out
     milestone: bool = False  # getting hold of it teaches you something
+    writing: str = ""  # what is written on it, shown word for word to whoever looks
     # doing things to things (rpg/craft.py)
     props: list[Literal["locked", "burns", "breaks"]] = []
     abilities: list[Literal["opens", "pries", "strikes", "flame", "reaches", "raises", "ties", "hooks", "cuts"]] = []
@@ -325,7 +351,7 @@ class ModuleDef(_Strict):
     rules: Rules = Rules()
     traits: dict[str, Trait] = {}
     links: list[Link] = []
-    threads: list[str] = []  # troubles everyone has heard of; new people are tied to them
+    threads: list[str | Known] = []  # troubles everyone has heard of; new people are tied to them
     places: dict[str, Place]
     paths: list[PathDef]
     people: dict[str, Person] = {}
@@ -356,6 +382,10 @@ class ModuleDef(_Strict):
             people = {p for s in h.stages for p in [*s.present, *(l.who for l in s.lines)]}
             if h.at not in self.places or people - set(self.people):
                 raise ValueError(f"happening {k!r} has an unknown place or person")
+            if set(h.masks) - set(self.people) or set(h.leaves) - set(self.people) or set(h.leaves.values()) - set(self.places):
+                raise ValueError(f"happening {k!r} hides or sends away an unknown person or place")
+            if any(m.clue and m.clue not in self.clues for m in h.masks.values()):
+                raise ValueError(f"happening {k!r} has a mask with an unknown clue")
             if h.clue and h.clue not in self.clues:
                 raise ValueError(f"happening {k!r} teaches unknown clue {h.clue!r}")
         for k, mv in self.moves.items():
@@ -382,6 +412,9 @@ class ModuleDef(_Strict):
             if unknown:
                 raise ValueError(f"need {k!r} names unknown things: {unknown}")
         conditions = [(f"move {k!r}", mv.when) for k, mv in self.moves.items()]
+        conditions += [("something known", x.when) for x in [*self.threads, *(y for p in self.people.values() for y in p.knows)]
+                       if isinstance(x, Known)]
+        conditions += [(f"deed {c.deed!r}", c.when) for s in self.stakes.values() for c in s.changes]
         conditions += [(f"happening {k!r}", h.when) for k, h in self.happenings.items()]
         conditions += [(f"a stage of {k!r}", s.when) for k, h in self.happenings.items() for s in h.stages]
         for what, when in conditions:
@@ -390,6 +423,8 @@ class ModuleDef(_Strict):
                     raise ValueError(f"{what} waits for {k}={v}, which can never be")
         for s in self.stakes.values():
             for c in s.changes:
+                if set(c.after) - set(self.items) or set(c.unwatched + c.gone) - set(self.people):
+                    raise ValueError(f"deed {c.deed!r} names an unknown item or person")
                 if (c.during and c.during not in self.happenings) or set(c.knows) - set(self.clues):
                     raise ValueError(f"deed {c.deed!r} names an unknown happening or clue")
         for e in self.endings:

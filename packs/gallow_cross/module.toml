@@ -1,0 +1,777 @@
+# SPOILERS. Gallow Cross is to be played blind: do not read this if you mean to play it.
+id = "gallow_cross"
+name = "The Hanging at Gallow Cross"
+intro = "Gallow Cross, a market town where two roads meet. In the square they have just finished putting up a gallows. Nye Fletcher, a thief everyone knows and most people rather like, is to hang at dawn for stealing the church silver. He says he did not. He would say that."
+start = "square"
+start_minute = 600
+law = "reeve"
+lockup = "gaol"
+threads = [{ text = "Nye Fletcher hangs at dawn tomorrow for stealing the church silver.", when = { nye = "condemned" } }, { text = "Nye Fletcher has been cleared. He will not hang.", when = { nye = "cleared" } }, { text = "Nye Fletcher has got clean away from the gaol.", when = { nye = "fled" } }, { text = "The reeve has put the hanging off for a week.", when = { nye = "respited" } }, "One of the two tall candlesticks was found in his loft. The rest of the plate has not been found.", "The Bishop is due at noon tomorrow to see the church.", "It was a hard winter, and nobody starved, which surprised everyone.", "Marged at the Wet Week bakes the best pies in town."]
+
+[setting]
+rumours = false
+description = "a crossroads market town in a late-medieval world"
+speech = "Speak like ordinary townsfolk: plain, quick and dry, each with their own habits. No flowery talk."
+look = "Plain, muddy, smoky, late medieval. No magic."
+never_found = ["silver", "gold", "coin", "penny", "key", "candlestick", "plate", "cup", "letter", "book"]
+
+[rules]
+abilities = ["Might", "Nimble", "Wits", "Presence", "Grit"]
+skills = ["Sneaking", "Persuasion", "Craft", "Lore"]
+purse = 8
+coin = "pennies"
+advances = true
+scene_writer = true
+resolver = true
+
+[traits.light_fingers]
+name = "Light fingers"
+description = "Things come to your hand without their owners noticing."
+bonuses = { Nimble = 1, Sneaking = 1 }
+[traits.honest_face]
+name = "Honest face"
+description = "People believe you, sometimes against their better judgement."
+bonuses = { Presence = 1, Persuasion = 1 }
+[traits.magpie]
+name = "Magpie eye"
+description = "You notice what is out of place."
+bonuses = { Wits = 1, Lore = 1 }
+[traits.carter]
+name = "Carter's back"
+description = "You have shifted heavier things than this."
+bonuses = { Might = 1, Craft = 1 }
+
+[places.square]
+name = "The market square"
+aliases = ["square", "market", "crossroads"]
+known = true
+x = 3.0
+y = 3.0
+description = "A cobbled square where the two roads cross. Stalls are packing and unpacking around a new gallows of pale, fresh timber, and people keep finding reasons not to look at it."
+crowd = "Stallholders, carters and people pretending not to stare."
+
+[places.gaol]
+name = "The gaol"
+aliases = ["gaol", "jail", "lockup", "cell", "cells", "prisoner", "the prisoner"]
+known = true
+x = 5.0
+y = 3.0
+description = "A squat stone room that smells of wet straw and onions. The back half is for whoever is being held. There is a stool, a brazier gone grey, and a peg for keys with nothing on it."
+
+[places.hall]
+name = "The reeve's hall"
+aliases = ["hall", "reeve's hall", "reeve's house"]
+known = true
+keeper = "reeve"
+x = 5.0
+y = 1.0
+description = "A long plain room with one good table, scrubbed white, and ledgers squared up along it. Nothing in here is crooked."
+
+[places.church]
+name = "Saint Ebba's church"
+aliases = ["church", "saint ebbas", "chapel", "vestry"]
+known = true
+x = 3.0
+y = 1.0
+description = "A small cold church with a painted Saint Ebba holding a sheaf of barley. The altar is bare where the plate used to stand, and someone has dusted the two clean rings it left."
+
+[places.alehouse]
+name = "The Wet Week"
+aliases = ["wet week", "alehouse", "tavern", "inn"]
+known = true
+keeper = "marged"
+x = 1.0
+y = 3.0
+description = "A warm, low alehouse with a sign showing a man under a cloud. Pies cool on a board by the hearth, and there is a jar for the hanging sweepstake."
+crowd = "Drinkers arguing about how long it takes."
+
+[places.shop]
+name = "Pardew's shop"
+aliases = ["shop", "pardew", "pardews", "pawnshop"]
+known = true
+keeper = "gyles"
+x = 1.0
+y = 1.0
+description = "A narrow shop stacked with other people's things, each with a paper ticket. A stuffed pike in a bonnet watches the door."
+
+[places.lane]
+name = "Fletcher's lane"
+aliases = ["lane", "fletcher's lane", "cottages", "cottage"]
+known = true
+x = 3.0
+y = 5.0
+description = "A crooked lane of small cottages behind the market. Nye Fletcher's is the one with the sagging roof, its door taken off for the debt and a ladder hatch in the gable end."
+
+[places.loft]
+name = "Nye's loft"
+aliases = ["loft", "nye's loft", "attic"]
+known = true
+x = 1.0
+y = 5.0
+description = "A low loft under the thatch, with a straw bed, a goose-shaped hollow in the straw beside it, and a shelf of things that very probably belong to other people."
+
+[places.house]
+name = "Widow Crouch's house"
+aliases = ["crouch house", "widow crouch's", "aveline's house"]
+known = true
+x = 5.0
+y = 5.0
+description = "The neatest house in town: a swept step, a blue door, bee skeps along the wall and a smell of baking that reaches the road."
+
+[places.shed]
+name = "The tinker's shed"
+aliases = ["shed", "tinker's shed", "workshop"]
+known = true
+x = 1.0
+y = 7.0
+description = "A tarred shed out past the last house, hung with pans, with a little furnace and a bench crowded with clay moulds."
+
+[[paths]]
+between = ["square", "gaol"]
+minutes = 2
+[[paths]]
+between = ["square", "hall"]
+minutes = 3
+[[paths]]
+between = ["square", "church"]
+minutes = 2
+[[paths]]
+between = ["square", "alehouse"]
+minutes = 2
+[[paths]]
+between = ["square", "shop"]
+minutes = 2
+[[paths]]
+between = ["square", "lane"]
+minutes = 4
+[[paths]]
+between = ["lane", "loft"]
+minutes = 1
+barred = ["hatch"]
+aliases = ["hatch", "gable"]
+[[paths]]
+between = ["lane", "house"]
+minutes = 3
+[[paths]]
+between = ["lane", "shed"]
+minutes = 8
+
+[[links]]
+a = "tib"
+b = "nye"
+text = "Tib lives next door to Nye Fletcher, who is the nearest thing to an uncle Tib has."
+[[links]]
+a = "odo"
+b = "aveline"
+text = "Aveline Crouch is churchwarden and has looked after Father Odo for years."
+
+[people.nye]
+name = "Nye Fletcher"
+place = "gaol"
+aliases = ["nye", "fletcher", "prisoner", "thief"]
+description = "A skinny, cheerful, frightened man with ears like jug handles, chewing a straw."
+lies = ["behind", "cellgate"]
+found = "He is sitting on the floor behind the iron gate."
+persona = "A thief who is offended to be hanged for the wrong theft. Counts his real crimes on his fingers to show this is not one of them. Fond of his neighbour's goose, Alderman, who sleeps in his loft. Jokes when scared."
+temperament = "Cheeky, loyal and more frightened than he lets on."
+voice = "Fast, joking, then suddenly small."
+lines = ["Geese, yes. A bishop's glove, once. Never a candlestick.", "Do they give you breakfast first, do you know?"]
+want = "Not to hang."
+knows = ["You did not take the church silver and you do not know who did.", "Your loft hatch sticks but is never locked, and Alderman the goose, who belongs to the child Tib next door, honks the roof down at anyone he does not like.", "Your mother's thimble is silver, small and dented, and you dropped it in the square.", { text = "You have been cleared. You will not hang, and you are to be let out in the morning. You are giddy with it and grateful.", when = { nye = "cleared" } }]
+
+[people.reeve]
+name = "Joan Harbin"
+place = "hall"
+aliases = ["reeve", "harbin", "joan", "mistress harbin"]
+description = "The reeve: broad, grey and tidy, with ink on one thumb and the look of someone who has not slept."
+persona = "She squares things up while she talks. Takes no pleasure in the gallows and will not be seen to dodge it. Believes what is put on the table in front of her and nothing else."
+temperament = "Fair, stubborn and literal."
+voice = "Short, exact sentences. Asks for proof."
+lines = ["Put it on the table.", "I did not ask what you think."]
+want = "To have it done properly before the Bishop arrives."
+knows = ["The candlestick was found in Nye Fletcher's loft, and the churchwarden, Aveline Crouch, told you to look there.", { text = "You will hang him at dawn unless someone gives you proof that another hand put it there, or that nothing was stolen.", when = { nye = "condemned" } }, { text = "You have burnt Nye Fletcher's death warrant. He will not hang. You want no more proof from anyone, and he is to be let out in the morning.", when = { nye = "cleared" } }, { text = "You have put the hanging off for a week.", when = { nye = "respited" } }]
+powers = ["order"]
+bold = 1
+schedule = [
+  { at = "00:00", place = "hall", doing = "asleep in the chair at her table", state = "asleep" },
+  { at = "05:00", place = "square", doing = "seeing to the rope", state = "busy" },
+  { at = "07:00", place = "hall", doing = "squaring up her ledgers", state = "free" },
+]
+
+[people.bram]
+name = "Bram Stott"
+place = "gaol"
+aliases = ["bram", "stott", "gaoler", "jailer"]
+description = "The gaoler, large and soft, with crumbs in his beard."
+persona = "Thinks about food constantly and describes it. Has grown fond of his prisoner and resents it. Goes for a jug at the Wet Week at ten every night and tells nobody, though everybody knows."
+temperament = "Lazy, kindly, and short-tempered when hungry."
+voice = "Grumbling and slow."
+lines = ["I only hold him. I don't do the other thing.", "There was a pie. I'm not saying where it went."]
+want = "A decent pie and no trouble."
+knows = ["The key to the iron gate stays on your belt.", "The candlestick is at the reeve's hall, as evidence."]
+powers = ["detain"]
+bold = 1
+wants = ["pie"]
+schedule = [
+  { at = "00:00", place = "gaol", doing = "snoring on his stool", state = "asleep" },
+  { at = "05:00", place = "gaol", doing = "scratching and yawning", state = "free" },
+  { at = "22:00", place = "alehouse", doing = "having the jug he never has", state = "free" },
+  { at = "23:30", place = "gaol", doing = "settling on to his stool", state = "free" },
+]
+
+[people.odo]
+name = "Father Odo"
+place = "church"
+aliases = ["odo", "priest", "father"]
+description = "A thin young-old priest with chilblains, a patched gown and a habit of apologising to furniture."
+persona = "Gives away whatever is in his hand. Cannot lie well: he answers a different question and then blushes. Keeps a pressed barley ear in his sleeve. Is dreading the Bishop."
+temperament = "Gentle, anxious, honest to a fault and failing at it just now."
+voice = "Hesitant, scripture half remembered, trailing off."
+lines = ["Saint Ebba fed the whole valley. I only... well.", "I have prayed about the gallows. At length."]
+want = "For nobody to go hungry and nobody to hang, and he cannot see how to have both."
+private = "You sold the candlesticks and the cup over the winter to buy barley for the town, and had the tinker cast pewter copies. You told only your churchwarden. You do not know who put the candlestick in Nye's loft and you are afraid to ask."
+knows = ["The plate vanished from the altar three nights ago, and the churchwarden was the one who raised the alarm.", { text = "You have told the reeve that you sold the silver for barley. It is out, and you no longer hide it.", when = { plate = "sold" } }, { text = "Nye Fletcher is cleared and will not hang.", when = { nye = "cleared" } }]
+bold = -1
+feels = { aveline = 2 }
+
+[people.aveline]
+name = "Aveline Crouch"
+place = "house"
+aliases = ["aveline", "crouch", "widow crouch", "churchwarden", "mistress crouch"]
+description = "A comfortable, smiling widow in a spotless apron, who smells of beeswax and baking."
+persona = "Organises everyone and is thanked for it. Feeds people whether they ask or not; her honey cakes are famous and she carries them in a lidded basket. Speaks of Nye with real pity. Looks after Father Odo as if he were hers."
+temperament = "Warm, capable, and quite immovable."
+voice = "Motherly and brisk. 'Sit down, you look peaky.'"
+lines = ["Poor lamb. But there it was, in his own loft.", "Have a cake. No, have it."]
+want = "Father Odo safe from the Bishop, whatever it costs."
+private = "Father Odo sold the church plate to feed the town. To save him you took the pewter copies off the altar, put one candlestick in Nye Fletcher's loft and told the reeve where to look. It sickens you and you will not undo it unless you are shown you are found out."
+knows = ["You raised the alarm that the plate was gone.", { text = "Nye Fletcher has been cleared and the reeve knows he did not take it. You no longer claim he did.", when = { nye = "cleared" } }]
+bold = 0
+feels = { odo = 3 }
+schedule = [
+  { at = "00:00", place = "house", doing = "sitting up, not sleeping", state = "free" },
+  { at = "07:00", place = "house", doing = "baking", state = "busy" },
+  { at = "11:00", place = "church", doing = "sweeping round the bare altar", state = "free" },
+  { at = "15:00", place = "house", doing = "packing cakes into her basket", state = "free" },
+]
+
+[people.marged]
+name = "Marged Pugh"
+place = "alehouse"
+aliases = ["marged", "pugh", "alewife", "landlady"]
+description = "The alewife, small and fierce, with flour to the elbows and a slate on a string."
+persona = "Runs the hanging sweepstake and hates herself for it. Sells the best pies in town and will tell you. Knows what everyone owes and where their money came from."
+temperament = "Sharp, nosy, secretly soft."
+voice = "Loud and quick."
+lines = ["Pies are two pennies and worth a king.", "I'm not saying. I'm only saying."]
+want = "To know where the winter money came from."
+offers = [ { item = "pie", wants = "coin", price = 2 } ]
+knows = ["All winter carts of barley came, and the carter was paid in good silver.", "Bram the gaoler comes in at ten at night."]
+
+[people.gyles]
+name = "Gyles Pardew"
+place = "shop"
+aliases = ["gyles", "pardew", "shopkeeper", "pawnbroker"]
+description = "A long, dusty man with a jeweller's glass screwed into one eye."
+persona = "Prices everything, including compliments. Talks to the stuffed pike, whose name is Mother. Still sore that Nye stole the same kettle from him twice and sold it back to him."
+temperament = "Mean, exact and easily flattered."
+voice = "Dry and nasal."
+lines = ["Mother doesn't care for you.", "Is that for sale, or are you just holding it at me?"]
+want = "To get something for nothing."
+knows = ["The tinker Wat Sorrel bought good tin and lead from you in the autumn and paid in silver, which tinkers never do.", "Nobody has offered you any church silver, and you would know."]
+buys = true
+offers = [ { item = "tinder", wants = "coin", price = 3 }, { item = "bell", wants = "coin", price = 3 } ]
+
+[people.tib]
+name = "Tib"
+place = "lane"
+aliases = ["tib", "child", "kid"]
+description = "A child of about eight with a muddy face, minding a very large goose called Alderman."
+persona = "Gives everything in careful detail and gets the order wrong. Believes Alderman is a great judge of character and lists who has been bitten. Has not been told that Nye is really going to die."
+temperament = "Solemn, stubborn and observant."
+voice = "Small, serious, one long sentence at a time."
+lines = ["Alderman bit the reeve. Twice. She said a word.", "Nye says he's going on a long visit."]
+want = "Alderman's bell back."
+knows = ["Alderman sleeps in Nye's loft and honks at everybody except people who feed him.", "Alderman lost his brass bell and you saw one just like it in Pardew's shop."]
+bold = -2
+schedule = [
+  { at = "00:00", place = "lane", doing = "asleep in a doorway with the goose", state = "asleep" },
+  { at = "07:00", place = "lane", doing = "drilling the goose", state = "free" },
+  { at = "20:00", place = "alehouse", doing = "asleep on a sack by the fire", state = "asleep" },
+]
+
+[people.wat]
+name = "Wat Sorrel"
+place = "shed"
+aliases = ["wat", "sorrel", "tinker"]
+description = "A wiry tinker with burnt fingers and singed eyebrows."
+persona = "Proud of his work to the point of danger: praise a casting and he cannot stop. Wants no trouble and has a bag half packed. Calls his furnace Old Bess."
+temperament = "Nervous, vain about his craft."
+voice = "Jumpy, then boastful."
+lines = ["I mend pans. I only mend pans.", "Now that is a clean pour. Who did that? Well."]
+want = "To be well away before the Bishop comes."
+knows = ["In the autumn you cast two candlesticks and a cup in pewter and washed them bright, for Father Odo, who paid you in real silver and asked you not to speak of it."]
+bold = -2
+
+[items.gallows]
+name = "gallows"
+place = "square"
+aliases = ["gibbet", "scaffold"]
+description = "Two posts and a crossbeam of pale new timber, pegged together, with sawdust still round the feet."
+portable = false
+facts = "Fresh pine, thick as a man's thigh, green and slow to burn. A good axe and a long while would fell it, and so would a proper fire."
+
+[items.candlestick]
+name = "church candlestick"
+place = "hall"
+owner = "reeve"
+aliases = ["candlestick", "evidence", "exhibit"]
+description = "A tall church candlestick, bright all over, standing exactly in the middle of the reeve's table."
+facts = "It is very heavy and oddly soft: a thumbnail marks it. Where the foot has been scraped, the metal underneath is dull grey pewter. Stamped inside the foot are the letters W.S."
+
+[items.straw]
+name = "loft straw"
+place = "loft"
+aliases = ["straw", "bed", "hollow"]
+description = "Flattened straw, a few goose feathers and a scatter of pale crumbs."
+portable = false
+facts = "The crumbs are sticky, sweet with honey and spiced, and fresh within a few days. They lie in a trail from the hatch to the corner where the candlestick was found."
+
+[items.shelfstuff]
+name = "shelf of borrowed things"
+place = "loft"
+aliases = ["shelf", "things"]
+description = "A kettle, one boot, a bishop's left glove and a spoon with somebody else's initials."
+portable = false
+
+[items.hatch]
+name = "loft hatch"
+place = "lane"
+aliases = ["hatch"]
+description = "A plank hatch in the gable end, reached by a short ladder. It sticks."
+shut = "loose"
+portable = false
+then = "The loft hatch, standing open above its ladder."
+
+[items.daybook]
+name = "shop daybook"
+place = "shop"
+owner = "gyles"
+aliases = ["daybook", "ledger", "book"]
+description = "Gyles's book of what came in and what went out, in tiny writing."
+portable = false
+writing = "October. W. Sorrel, tinker: 9 lb tin, 3 lb lead. Paid in SILVER, weighed twice."
+
+[items.moulds]
+name = "clay moulds"
+place = "shed"
+aliases = ["moulds", "mould"]
+description = "Halves of clay moulds, stacked and dusty. Some have been broken up in a hurry."
+portable = false
+
+[items.axe]
+name = "wood axe"
+place = "shed"
+owner = "wat"
+aliases = ["axe", "hatchet"]
+description = "A heavy wood axe with a sweat-dark handle."
+abilities = ["strikes"]
+gives = ["an axe"]
+weapon = true
+
+[items.bar]
+name = "iron pry bar"
+place = "shed"
+owner = "wat"
+aliases = ["pry bar", "crowbar"]
+description = "A yard of iron with a flattened claw at one end."
+abilities = ["pries"]
+weapon = true
+
+[items.file]
+name = "old file"
+place = "tib"
+aliases = ["file"]
+description = "A coarse iron file, stout enough to lever with, that Nye left lying about."
+abilities = ["pries"]
+crude = true
+
+[items.cellgate]
+name = "iron gate"
+place = "gaol"
+owner = "bram"
+aliases = ["gate", "cell door", "bars", "cell gate"]
+description = "A gate of crossed iron bars across the back of the room, with a heavy lock."
+portable = false
+props = ["locked", "breaks"]
+key = "gaolkey"
+then = "The iron gate, no longer keeping anyone in."
+facts = "Old iron, rusty at the lower hinge, set in crumbling mortar. A strong lever at the hinge would tell on it."
+
+[items.gaolkey]
+name = "gaol key"
+place = "bram"
+owner = "bram"
+aliases = ["key"]
+description = "A thick iron key."
+found = "The gaol key hangs at his belt."
+abilities = ["opens"]
+
+[items.pie]
+name = "mutton pie"
+place = "marged"
+aliases = ["pie"]
+description = "A hot mutton pie with a thumb dent in the crust."
+
+[items.tinder]
+name = "tinder box"
+place = "gyles"
+aliases = ["tinder", "flint"]
+description = "A tin box of flint, steel and dry lint."
+abilities = ["flame"]
+gives = ["fire"]
+
+[items.bell]
+name = "small brass bell"
+place = "gyles"
+aliases = ["bell"]
+description = "A little brass bell on a chewed red ribbon."
+
+[items.thimble]
+name = "lost silver thimble"
+place = "square"
+aliases = ["thimble"]
+description = "A silver thimble trodden in between two cobbles."
+hidden = 8
+milestone = true
+
+[items.ring]
+name = "bent silver ring"
+place = "nye"
+aliases = ["ring"]
+description = "A thin silver ring, bent out of round."
+value = 8
+
+[items.honeycakes]
+name = "honey cakes"
+place = "house"
+owner = "aveline"
+aliases = ["honey cake", "cakes", "cake"]
+description = "Small spiced cakes, sticky with honey."
+lies = ["in", "basket"]
+facts = "Pale, soft and spiced, about a palm across. They crumble and stick to the fingers."
+
+[items.goose]
+name = "Alderman the goose"
+place = "lane"
+aliases = ["goose", "alderman", "bird"]
+description = "A very large white goose with one eye on your ankles."
+portable = false
+facts = "Heavy, loud and vain. He will take cake from the few people he likes and bite anyone else. Around his neck is a chewed bit of red ribbon with nothing on it."
+
+[items.pike]
+name = "stuffed pike"
+place = "shop"
+aliases = ["pike", "mother", "fish"]
+description = "A very long pike in a lace bonnet, with glass eyes that do not match."
+portable = false
+
+[items.jar]
+name = "sweepstake jar"
+place = "alehouse"
+aliases = ["jar", "sweepstake"]
+description = "A clay jar with slips of paper in it, each with a name and a guess at how long it will take."
+portable = false
+
+[items.basket]
+name = "wicker basket"
+place = "house"
+owner = "aveline"
+aliases = ["basket", "lidded basket"]
+description = "A wicker basket with a checked cloth."
+portable = false
+facts = "Caught in the weave underneath are bits of dirty bed straw and one long white goose feather. The cakes are pale, sticky and spiced."
+
+[clues.pewter]
+source = "candlestick"
+points = ["wat"]
+text = "The candlestick is pewter washed bright, not silver, and stamped W.S. The tinker, Wat Sorrel, might know those letters."
+supports = "copies"
+[clues.daybook]
+source = "daybook"
+points = ["wat"]
+text = "Gyles's daybook shows Wat Sorrel buying tin and lead in the autumn and paying in silver. Ask Wat what he made."
+supports = "copies"
+[clues.barley]
+source = "marged"
+points = ["odo"]
+topics = ["winter", "barley", "money", "bread", "starve", "priest", "odo", "silver"]
+say = "All winter the barley carts were paid for in good silver, and it was Father Odo who met them."
+text = "Marged says the winter's barley was paid for in silver, and that Father Odo met the carts."
+supports = "copies"
+[clues.casting]
+source = "wat"
+points = ["odo"]
+topics = ["candlestick", "pewter", "cast", "mould", "silver", "plate", "w s", "autumn", "tin", "made"]
+say = "You cast the candlesticks and cup in pewter last autumn for Father Odo, who paid in real silver. There was nothing silver on that altar to steal."
+text = "Wat cast pewter copies of the church plate last autumn for Father Odo. There was no silver on the altar to steal."
+supports = "copies"
+
+[clues.crumbs]
+source = "straw"
+points = ["aveline"]
+text = "Honey cake crumbs trail across Nye's loft to where the candlestick was found. Aveline Crouch is the one famous for honey cakes."
+supports = "planted"
+[clues.goose]
+source = "tib"
+points = ["aveline"]
+topics = ["goose", "alderman", "honk", "night", "loft", "noise", "cake", "feed"]
+say = "Alderman honks at everybody but did not honk the night before they found it. Apart from yourself, Tib, the only ones he lets by are Nye and Widow Aveline Crouch, because of her cake."
+text = "Tib says Alderman the goose did not honk that night, and lets only Nye, Tib and Aveline Crouch past, because she gives him cake."
+supports = "planted"
+[clues.seenher]
+source = "nye"
+points = ["aveline"]
+topics = ["night", "see", "saw", "lane", "visit", "who", "loft", "goose", "came"]
+say = "The night before they found it you passed Aveline Crouch in your own lane with her basket. You thought nothing of it: she is always taking someone cake."
+text = "Nye passed Aveline Crouch in the lane with her basket the night before the candlestick was found."
+supports = "planted"
+[clues.feather]
+source = "basket"
+points = ["aveline"]
+text = "Loft straw and a goose feather are caught under the basket of Aveline Crouch. That basket has been up in Nye's loft."
+supports = "planted"
+[clues.goosecall]
+source = "visit"
+points = ["loft", "tib"]
+text = "Someone with a lidded basket went up to Nye's loft after dark and the goose let them. Look in the loft, and ask Tib whom Alderman lets past."
+supports = "planted"
+[clues.caught]
+source = "visit"
+points = ["aveline", "reeve"]
+text = "You saw for yourself that it was Aveline Crouch who went up to Nye's loft by night. Face her, or take it to the reeve."
+supports = "planted"
+
+[clues.confession]
+source = "aveline"
+points = ["reeve", "odo"]
+needs_any = ["crumbs", "goose", "seenher", "feather", "caught"]
+topics = ["loft", "candlestick", "nye", "crumbs", "cake", "goose", "basket", "straw", "feather", "saw", "you put", "did you", "why", "truth"]
+say = "Cornered, you sit down and admit it: you put the candlestick in Nye's loft, to stop anyone finding out what became of the silver before the Bishop comes. You will not say it was Father Odo's doing, only that the reeve may hear your part."
+text = "Aveline admits she put the candlestick in Nye's loft. The reeve would free him on this; why she did it is for Father Odo to answer."
+regard = -3
+
+[happenings.visit]
+title = "A light in the lane"
+at = "lane"
+days = [1]
+minute = 1260
+window = 150
+call = "Someone says there is a light moving in Fletcher's lane, where nobody has any business."
+clue = "goosecall"
+leaves = { aveline = "church" }
+masks = { aveline = { name = "cloaked figure", description = "Someone in a long hooded cloak, carrying a lidded basket.", aliases = ["cloaked figure", "figure", "hooded figure", "cloak"], clue = "caught" } }
+
+[[happenings.visit.stages]]
+present = ["aveline"]
+text = "A hooded figure with a shuttered lantern comes softly down the lane with a lidded basket on one arm, and stops under Nye Fletcher's loft. A large goose puts its head up, considers, and does not honk."
+[[happenings.visit.stages]]
+present = ["aveline"]
+text = "The figure breaks something small in pieces for the goose, then stands a long while with one hand on the ladder, looking up at the hatch, shoulders shaking."
+[[happenings.visit.stages]]
+present = ["aveline"]
+text = "The figure wipes its face with the edge of the cloak, picks up the lantern and turns to go, up the lane toward the church."
+
+[happenings.dawn]
+title = "First light"
+at = "square"
+days = [2]
+minute = 300
+window = 60
+when = { nye = "condemned", gallows = "standing" }
+call = "A drum starts up in the square. It is nearly dawn."
+final = true
+[[happenings.dawn.stages]]
+text = "The sky goes grey over the square. Bram leads Nye out, blinking, with his wrists tied. Half the town has turned out in its nightclothes. Joan Harbin stands by the gallows with a paper, not reading it yet."
+present = ["nye", "bram", "reeve", "odo", "aveline"]
+lines = [{ who = "reeve", cue = "Say what he is condemned for, and ask whether anyone here has anything to put before you." }]
+[[happenings.dawn.stages]]
+text = "Nye is brought to the foot of the steps. He looks round the faces until he finds Tib's, and pulls a silly one. Father Odo is shaking. Aveline Crouch looks at nothing."
+present = ["nye", "bram", "reeve", "odo", "aveline"]
+lines = [{ who = "nye", cue = "You are about to hang. Say what you have to say." }]
+[[happenings.dawn.stages]]
+text = "The reeve folds the paper and looks to the east, where the edge of the sun is coming. There is time for one more thing to be said or done."
+present = ["nye", "bram", "reeve", "odo", "aveline"]
+
+[stakes.nye]
+name = "Nye Fletcher"
+initial = "condemned"
+others = ["respited"]
+[[stakes.nye.changes]]
+to = "cleared"
+deed = "lay the proof before the reeve that Nye was framed"
+at = "hall"
+knows = ["confession", "caught"]
+ability = "Presence"
+skill = "Persuasion"
+difficulty = "routine"
+done = "You set it out on her clean table, piece by piece. Joan Harbin squares each piece to the next, reads them over twice, and is silent a long time. Then she takes the death warrant, folds it once, exactly, and puts it in the stove."
+failed = "You get it in the wrong order, and she stops you. 'Again,' she says. 'From the start.'"
+news = "The reeve has burnt the warrant: somebody else put the candlestick in Nye Fletcher's loft."
+[[stakes.nye.changes]]
+to = "cleared"
+deed = "lay the proof before the reeve that Nye was framed"
+at = "square"
+knows = ["confession", "caught"]
+ability = "Presence"
+skill = "Persuasion"
+difficulty = "routine"
+done = "You say it in front of the whole square. The reeve listens without moving, then walks to Nye and cuts the cord on his wrists herself."
+failed = "The drum drowns half of it. The reeve waits, not yet persuaded, for you to say it again."
+news = "Nye Fletcher was freed at the foot of the gallows: somebody else put the candlestick in his loft."
+[[stakes.nye.changes]]
+to = "fled"
+deed = "escape with Nye: get him out of the gaol and away"
+when = { nye = "condemned" }
+confirm = "If he runs, he runs for good."
+at = "gaol"
+after = ["cellgate"]
+unwatched = ["bram"]
+gone = ["nye"]
+ability = "Nimble"
+skill = "Sneaking"
+difficulty = "easy"
+done = "Nye needs no telling twice. He is through the door, over a wall and away between the cottages, pausing only to take Bram's hat."
+failed = "Nye catches his foot in the stool with a tremendous clatter, and you both freeze. Nothing stirs. Try again, quietly."
+news = "The gaol is empty. Nye Fletcher has gone, and someone let him."
+
+[stakes.plate]
+name = "the church plate"
+initial = "stolen"
+others = ["sold"]
+changes = []
+
+[stakes.gallows]
+name = "the gallows"
+initial = "standing"
+item = "gallows"
+looks = { down = "A wreck of new timber lying across the cobbles." }
+[[stakes.gallows.changes]]
+to = "down"
+deed = "chop down the gallows"
+when = { nye = "condemned" }
+confirm = "There is no putting it back up."
+at = "square"
+needs = "an axe"
+ability = "Might"
+skill = "Craft"
+difficulty = "routine"
+done = "The axe bites, and bites, and the whole frame leans and goes over with a crash that opens every shutter in the square. Green pine, the carpenter says later: there is no more of it seasoned."
+failed = "The axe glances off the green wood and rings. A shutter opens, then closes."
+news = "Somebody has chopped down the gallows."
+[[stakes.gallows.changes]]
+to = "down"
+deed = "set fire to the gallows"
+when = { nye = "condemned" }
+confirm = "There is no putting it back up."
+at = "square"
+needs = "fire"
+ability = "Wits"
+skill = "Craft"
+difficulty = "routine"
+done = "You bank straw and a broken stall round the feet and coax it until the sap spits. It burns for an hour, and most of the town comes out to warm their hands."
+failed = "The green wood smokes and will not take."
+news = "Somebody has burnt the gallows."
+
+[matters]
+copies = "It is about to come out that the church plate on the altar was only pewter, so keeping quiet will no longer protect anyone, and Nye Fletcher will die of it."
+doubt = "There is real doubt that Nye Fletcher put the candlestick in his own loft, enough that hanging him at dawn may be murder."
+
+[moves.odo_confesses]
+who = "odo"
+matter = "copies"
+at = "hall"
+delay = 45
+when = { nye = "condemned" }
+sets = { nye = "cleared", plate = "sold" }
+seen = "Father Odo comes in without knocking, grey to the lips, and empties a cloth bag of corn merchants' receipts on to the reeve's clean table. 'Nothing was stolen,' he says. 'I sold it. We ate it.'"
+news = "Father Odo has told the reeve that he sold the silver himself, for barley. Nothing was ever stolen."
+[moves.reeve_doubts]
+who = "reeve"
+matter = "doubt"
+at = "gaol"
+delay = 30
+when = { nye = "condemned" }
+sets = { nye = "respited" }
+seen = "Joan Harbin comes to the gate, looks at Nye for a long while, and says one week. 'Not for him,' she adds. 'For me.'"
+news = "The reeve has put off the hanging for a week."
+
+[needs.bell]
+who = "tib"
+title = "Alderman the goose has lost his bell."
+gift = "bell"
+put = ["bell", "goose"]
+thanks = "Tib ties the bell on with enormous care. Alderman rings it at you, which is apparently an honour. Tib thinks, then brings out the old file Nye left behind. 'It's for opening things,' says Tib. 'He said not to tell.'"
+reward = ["file"]
+[[needs.bell.phases]]
+day = 0
+seen = "The goose keeps shaking its neck and looking round, as if it expected to hear something."
+heard = "Alderman has lost his bell and doesn't feel like himself"
+
+[needs.pie]
+who = "bram"
+title = "Bram has not had his dinner."
+gift = "pie"
+thanks = "Bram eats the pie in four bites with his eyes shut, then looks almost ashamed. 'Best thing that has happened all week,' he says. 'And if you find this stool empty at ten tonight, you never saw me at the Wet Week.'"
+[[needs.pie.phases]]
+day = 0
+seen = "Bram's stomach makes a noise like a cart on a bridge."
+heard = "nobody has brought the gaoler his dinner"
+
+[needs.thimble]
+who = "nye"
+title = "Nye has lost the thimble that was his mother's."
+gift = "thimble"
+thanks = "Nye holds the thimble on the end of his little finger for some time. Then he works a bent ring off another and pushes it through the bars. 'Sell it,' he says. 'Buy something that opens something.'"
+reward = ["ring"]
+[[needs.thimble.phases]]
+day = 0
+seen = "Nye keeps feeling in a pocket with a hole in it."
+heard = "you have lost your mother's thimble, somewhere in the square, and you would like to have it on you at dawn"
+
+[goal]
+title = "The hanging at dawn"
+question = "Nye Fletcher hangs at dawn for stealing the church silver. Did he, and if not, who wants it to look so? Stop it however you can."
+deadline_day = 2
+deadline = "the hanging"
+deadline_minute = 360
+seen_in = ["square", "gallows"]
+
+[[endings]]
+title = "Nothing was stolen"
+when = { nye = "cleared", plate = "sold" }
+text = "The Bishop arrives at noon to a full account, a priest on his knees and a town that stands up one by one to say what it ate. He is a long time deciding. He keeps the pewter candlestick for his own table, and leaves Father Odo his church. Nye is let out in time for dinner and steals the Bishop's other glove."
+
+[[endings]]
+title = "The goose knew"
+when = { nye = "cleared" }
+text = "Nye walks out into the morning and cannot think what to do with it. Aveline Crouch will answer for what she did. The Bishop arrives at noon, asks where his church's silver is, and does not like any of the answers; by evening Father Odo has been taken away in a cart, and there is nobody to say who will feed the town next winter."
+
+[[endings]]
+title = "Over the wall"
+when = { nye = "fled" }
+text = "Dawn finds an empty cell and a rope with nothing to do. Nye Fletcher is three hills away and a wanted man for good, and the whole town knows he stole the church silver, because why else would he run? Tib is told he has gone on a long visit, which for once is true."
+
+[[endings]]
+title = "A week's grace"
+when = { nye = "respited" }
+text = "No drum at dawn. The reeve has given it a week, and the Bishop will be gone by then. It is not a pardon. Somebody still put that candlestick in the loft, and somebody still has not said so."
+
+[[endings]]
+title = "Not today"
+when = { gallows = "down" }
+text = "There is nothing to hang him from. The Bishop arrives at noon to a heap of pine and a prisoner, takes charge of both, and Nye rides away in irons to be tried in the city. He is alive as he goes over the hill. That is as much as anyone can say."
+
+[[endings]]
+title = "First light"
+text = "The sun comes up and it is done. The Bishop arrives at noon, admires the pewter, blesses Father Odo, and goes. At night a goose sits under an empty loft and will not be fed."

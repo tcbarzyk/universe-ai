@@ -180,6 +180,30 @@ def _wearing(world: World, person: Thing) -> Thing:
     return replace(person, description=" ".join([person.description, *seen])) if seen else person
 
 
+def masks(world: World) -> dict:
+    """People here in a scene whom the player has not yet made out: person -> how they look."""
+    run = world.state.running
+    if not run:
+        return {}
+    return {p: m for p, m in world.module.happenings[run["id"]].masks.items() if p not in world.state.unmasked}
+
+
+def unmask(world: World, cid: str, named: str) -> list[str]:
+    """Going up to a figure shows who it is. Returns what to tell the player."""
+    hidden = masks(world)
+    if not hidden or not named.strip():
+        return []
+    who = person_here(world, cid, named)
+    if not who or who.id not in hidden:
+        return []
+    world.commit(Event(type="unmasked", character=cid, data={"person": who.id}))
+    out = [f"Close to, you can see who it is: {world.state.things[who.id].name}."]
+    clue = hidden[who.id].clue
+    if clue and clue not in world.state.characters[cid].clues:
+        out.append(learn(world, cid, clue))
+    return out
+
+
 def observe(world: World, cid: str) -> Scene:
     scene = _observe(world, cid)
     if keeper := doorkeeper(world, cid):  # only the doorway, and whoever fills it
@@ -236,7 +260,8 @@ def _observe(world: World, cid: str) -> Scene:
         description=m.places[here].description,
         exits=[Exit(d, m.places[d].name, "", tuple(m.places[d].aliases), mins)
                for d, mins in m.exits(here).items()],
-        people=[_at_work(world, _wearing(world, p)) for p in things("person", here)],
+        people=[Thing(p.id, (m_ := masks(world)[p.id]).name, m_.description, (*m_.aliases, "figure", "stranger"))
+                if p.id in masks(world) else _at_work(world, _wearing(world, p)) for p in things("person", here)],
         items=[t for t in things("item", here) if s.things[t.id].hidden is None] + _far_side(here, things),
         carried=things("item", CARRIED + cid),
         mystery=mystery(world, cid),
@@ -510,6 +535,9 @@ def move(world: World, cid: str, where: str, slip: bool = False) -> Exit:
     for path in world.module.paths:  # nobody walks through a shut door, by any route
         if {here, dest.id} == set(path.between) and path.barred and not any(
                 i in world.state.opened or i in world.state.broken for i in path.barred):
+            if loose := next((i for i in path.barred if world.state.shut.get(i) == "loose"), ""):
+                world.commit(Event(type="opened", character=cid, data={"item": loose}))  # only pushed to
+                continue
             names = " and the ".join(world.state.things[i].name for i in path.barred)
             raise ActionError(f"The way is shut: the {names} will not let you by.")
     if not via and not slip and (guard := closed(world, cid, here, dest.id)):
@@ -571,6 +599,13 @@ def _hazards(world: World, cid: str, route: list[str]) -> tuple[list[str], list[
         if world.state.characters[cid].dead:
             break
     return crossed, mishaps
+
+
+def overlooked(world: World, cid: str) -> bool:
+    """Is something here still hidden that a better search could turn up?"""
+    here, top = world.state.characters[cid].place, max(world.module.rules.difficulties.values())
+    return any(e.kind == "item" and e.at == here and e.hidden is not None and e.hidden <= top
+               for e in world.state.things.values())
 
 
 def search(world: World, cid: str, skill: str = "") -> tuple[dict, list[Thing]]:
@@ -663,7 +698,7 @@ def posture(world: World, pid: str) -> str:
         return ""
     if s.placed.get(pid) == list(spec.lies) and s.things[pid].at == spec.place:
         return spec.found
-    return f"Not on the {s.things[spec.lies[1]].name} now."
+    return f"Not {spec.lies[0]} the {s.things[spec.lies[1]].name} now."
 
 
 def raised(world: World, cid: str) -> bool:
@@ -800,6 +835,11 @@ def hides(world: World, cid: str, what: str) -> bool:
         return False
 
 
+def writing(world: World, iid: str) -> str:
+    spec = world.module.items.get(iid)
+    return f"It reads: \u201c{spec.writing}\u201d" if spec and spec.writing else ""
+
+
 def examine(world: World, cid: str, what: str) -> Thing:
     s = observe(world, cid)
     place = Thing(s.place_id, s.place, s.description)  # the place itself can be looked at
@@ -888,8 +928,35 @@ def stake_state(world: World, stake: str) -> str:
 def _possible(world: World, cid: str) -> list:
     here, running = world.state.characters[cid].place, world.state.running
     return [(k, c) for k, s in world.module.stakes.items() for c in s.changes
-            if c.at == here and c.to != stake_state(world, k)
+            if c.at == here and c.to != stake_state(world, k) and holds(world, c.when)
             and (not c.during or running and running["id"] == c.during)]
+
+
+def common_talk(world: World) -> list[str]:
+    """What everyone has heard of, as things stand now."""
+    return [t if isinstance(t, str) else t.text for t in world.module.threads
+            if isinstance(t, str) or holds(world, t.when)]
+
+
+def stands(world: World, pid: str) -> list[str]:
+    """What is so for this person because of what has happened. It overrides what was written beforehand."""
+    person, s = world.module.people.get(pid), world.state
+    out = [k.text for k in (person.knows if person else []) if not isinstance(k, str) and holds(world, k.when)]
+    for c in s.characters.values():  # what they have admitted or told stays told
+        out += [f"You have already told {c.name} this, and you do not deny it or forget it: {x.say or x.text}"
+                for k, x in world.module.clues.items() if x.source == pid and k in c.clues]
+    if confined(world, pid):
+        out.append("You are locked in and cannot go anywhere until someone lets you out.")
+    return out
+
+
+def confined(world: World, pid: str) -> bool:
+    """Behind something locked that nobody has yet got past."""
+    person, s = world.module.people.get(pid), world.state
+    if not person or not person.lies or person.lies[0] != "behind" or s.placed.get(pid) != list(person.lies):
+        return False
+    bar = person.lies[1]
+    return "locked" in world.module.items[bar].props and bar not in s.opened and bar not in s.broken
 
 
 def deeds_here(world: World, cid: str) -> list[str]:
@@ -909,6 +976,17 @@ def change(world: World, cid: str, deed: str) -> tuple[dict | None, str]:
     if c.needs and not any(c.needs in getattr(world.module.items.get(t.id), "gives", ())
                            for t in observe(world, cid).carried):
         raise Unbacked(f"You have nothing that gives you {c.needs}.")
+    for iid in c.after:
+        if iid not in world.state.opened and iid not in world.state.broken:
+            raise Unbacked(f"The {world.state.things[iid].name} is still shut.")
+    for pid in c.unwatched:
+        block = current_block(world, pid)
+        if world.state.things[pid].at == world.state.characters[cid].place and not (block and block.state == "asleep"):
+            raise Unbacked(f"{world.state.things[pid].name} is watching you.")
+    if c.confirm and f"deed:{c.deed}" not in world.state.warned_of:
+        world.commit(Event(type="cautioned", character=cid,
+                           data={"item": f"deed:{c.deed}", "step": {"action": "change", "target": c.deed}}))
+        raise ActionError(f"{c.confirm} Go ahead? (y/n)")
     if c.cost:
         purse = world.state.characters[cid].purse
         if purse < c.cost:
@@ -919,7 +997,7 @@ def change(world: World, cid: str, deed: str) -> tuple[dict | None, str]:
         got = attempt(world, cid, c.deed, c.ability, c.skill, c.difficulty, c.danger)
     if got and got["tier"] not in rules.TIERS[2:]:
         return got, c.failed or "It does not work."
-    world.commit(Event(type="changed", character=cid, data={"stake": stake, "to": c.to, "news": c.news}))
+    world.commit(Event(type="changed", character=cid, data={"stake": stake, "to": c.to, "news": c.news, "gone": c.gone}))
     spec, goal = world.module.stakes[stake], world.module.goal
     if spec.lasts and goal and (goal.deadline_day - 1) * 24 * 60 + goal.deadline_minute - world.state.minute > spec.lasts:
         return got, f"{c.done} It will not last until {goal.deadline}."
@@ -963,7 +1041,7 @@ def unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
         h = m.happenings[run["id"]]
         stage = _stage_from(world, run["id"], run["stage"] + 1) if here == h.at else None
         if stage is None:
-            world.commit(Event(type="finished", data={"key": run["key"]}))
+            world.commit(Event(type="finished", data={"key": run["key"], "leaves": h.leaves}))
             return ([] if here == h.at else ["You leave it behind you."]), None, run["id"]
         world.commit(Event(type="staged", data={**run, "stage": stage}))
         return [], stage, run["id"]
@@ -1031,14 +1109,15 @@ def mystery(world: World, cid: str) -> dict | None:
         return None
     s, clues = world.state, world.module.clues
     found = [clues[k] for k in s.characters[cid].clues]
+    word = [{"text": s.news, "truth": "true", "from": "word in town"}] if s.news else []
     if s.ending is not None:
         return {"title": goal.title, "question": f"It is over: {world.module.endings[s.ending].title}.",
                 "deadline": goal.deadline, "days_left": 0,
-                "clues": [{"text": c.text, "truth": c.truth, "from": _source_name(world, c.source)} for c in reversed(found)]}
+                "clues": word + [{"text": c.text, "truth": c.truth, "from": _source_name(world, c.source)} for c in reversed(found)]}
     return {"title": goal.title, "question": goal.question, "days_left": days_left(world),
             "deadline": goal.deadline + ("" if days_left(world) else
                                          f", today at {goal.deadline_minute // 60:02d}:{goal.deadline_minute % 60:02d}"),
-            "clues": [{"text": c.text, "truth": c.truth, "from": _source_name(world, c.source)} for c in reversed(found)]}
+            "clues": word + [{"text": c.text, "truth": c.truth, "from": _source_name(world, c.source)} for c in reversed(found)]}
 
 
 def _open(world: World, cid: str, source: str) -> list[str]:

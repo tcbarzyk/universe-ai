@@ -77,6 +77,24 @@ def problems(m: ModuleDef) -> list[str]:
             found.append(f"Person {k!r} is on something: it must be an item where they are, and `found` must say so.")
     found += [f"The barred way between {a!r} and {b!r} needs aliases: what the opening is called."
               for a, b, barred, names in ((*p.between, p.barred, p.aliases) for p in m.paths) if barred and not names]
+    if any(c.points for c in m.clues.values()):
+        named = {**{k: [p.name, *p.aliases] for k, p in m.places.items()},
+                 **{k: [p.name, *p.aliases] for k, p in m.people.items()},
+                 **{k: [p.name, *p.aliases] for k, p in m.items.items()}}
+        for k, c in m.clues.items():
+            if not c.points:
+                found.append(f"Clue {k!r} does not say where to go next (`points`).")
+            for x in c.points:
+                if x not in named or not any(n.lower() in c.text.lower() for n in named[x]):
+                    found.append(f"Clue {k!r} points to {x!r}, which its text does not name.")
+    for k, h in m.happenings.items():
+        for pid in {p for s in h.stages for p in s.present} & set(h.leaves) | set(h.masks):
+            if any(b.place == h.at for b in m.people[pid].schedule
+                   if h.minute <= b.start < h.minute + h.window) or \
+                    (block := m.block_at(pid, h.minute)) and block.place == h.at:
+                found.append(f"Happening {k!r} brings {pid!r} somewhere their day already has them.")
+        if set(h.masks) & {line.who for s in h.stages for line in s.lines}:
+            found.append(f"Happening {k!r} gives a line to someone unrecognised, which would name them.")
     if m.goal:
         visible = {p for p, place in m.places.items() if place.known}
         visible |= {i for i, item in m.items.items() if item.hidden is None and item.place in visible}
@@ -116,7 +134,7 @@ def problems(m: ModuleDef) -> list[str]:
     earnable = m.rules.purse + sum(i.value for i in m.items.values())
     found += [f"Deed {c.deed!r} costs {c.cost}, more than the {earnable} there is to be had." for s in m.stakes.values()
               for c in s.changes if c.cost > earnable]
-    taught = {h.clue for h in m.happenings.values()}
+    taught = {h.clue for h in m.happenings.values()} | {x.clue for h in m.happenings.values() for x in h.masks.values()}
     found += [f"Clue {k!r} comes from a happening that does not teach it." for k, c in m.clues.items()
               if c.source in m.happenings and k not in taught]
     if m.goal and (not m.endings or m.endings[-1].when):

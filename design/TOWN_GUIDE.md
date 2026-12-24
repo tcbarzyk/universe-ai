@@ -102,6 +102,26 @@ so expect trouble in a whole town.
   picked up.
 - Give the pet, the pony or the mascot a name in the description of whoever minds it, or no model knows what is meant.
 
+## Scenes, leads and things that cannot be undone
+
+- On a scene: `leaves = { person = "place" }` sends them off when it ends, so the words and the map agree.
+  `masks = { person = { name, description, aliases, clue } }` lists them as a stranger until the player goes up to
+  them; give a masked person no lines. A person a scene brings somewhere must not already be there by their schedule.
+- On a clue: `points = [...]` names where to go next, and `text` must name each one. If any clue has it, all must.
+- On a deed: `after = [items]` (opened or broken first), `unwatched = [people]` (not while awake and present),
+  `gone = [people]`, `confirm = "..."` (asks y/n; use it for anything that cannot be undone).
+- Say in `threads` anything a passer-by would surely know, or they will make up the opposite.
+- Do not have a thank-you promise something the rules will not then honour.
+
+## Nothing may go out of date
+
+- Anything a person knows that the story can overturn is `{ text = "...", when = { stake = "state" } }`, in `knows`
+  and in `threads`. Write what they hold after, not only before.
+- Give a deed `when` so it goes away once it makes no sense (no jailbreak for a cleared man).
+- A thing with words on it has `writing`; do not leave the words in `facts`.
+- A need that can be met by putting something somewhere has `put = ["item", "on what"]`.
+- Anything a description says is in or on a thing is its own item.
+
 ## What a player may try that fails
 
 A scripted change that needs knowledge, a tool or money is still attempted where people can see, and they answer it.

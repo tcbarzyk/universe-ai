@@ -214,7 +214,7 @@ async def meet(world: World, cid: str, target: str, judge: LLMClient, anyone: bo
     try:
         resp = await judge.complete(
             MEET.format(setting=world.module.setting.description, roles=_roles(world), place=scene.place, crowd=scene.crowd, listed=_names(scene.people),
-                        threads=" ".join(world.module.threads) or "none", target=target),
+                        threads=" ".join(actions.common_talk(world)) or "none", target=target),
             schema=MEET_SCHEMA, max_tokens=800)  # a whole person; 350 cut it off mid-reply
         p = resp.parsed
         if str(p.get("listed", "")).strip():

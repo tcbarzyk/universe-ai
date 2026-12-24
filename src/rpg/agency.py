@@ -55,7 +55,7 @@ def depart(world: World, cid: str) -> list[dict]:
     s, seen = world.state, []
     for p in list(s.plans):
         who = p["who"]
-        if not p.get("now") or p.get("left") or who in s.gone or not s.things[who].at or p["due"] <= s.minute:
+        if not p.get("now") or p.get("left") or who in s.gone or actions.confined(world, who) or not s.things[who].at or p["due"] <= s.minute:
             continue
         if s.things[who].at == s.characters[cid].place:
             seen.append(p)
@@ -150,7 +150,7 @@ def next_due(world: World, here: str) -> tuple[int | None, bool]:
     s, due = world.state, []
     later = lambda minute: minute if minute > s.minute else s.minute + 60  # overdue: they were busy, look again soon
     for p in s.plans:
-        if p["who"] in s.gone:
+        if p["who"] in s.gone or actions.confined(world, p["who"]):
             continue
         if p["do"] == "move":
             due.append((later(p["due"]), world.module.moves[p["move"]].at == here))

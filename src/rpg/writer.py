@@ -78,6 +78,8 @@ def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] =
     out += [f"- {a}" for a in about if a] + [npc.ties(world, pid), npc.deals(world, pid)]
     if thoughts := sway.mind(world, pid):
         out.append(f"What has been put to them lately: {thoughts}")
+    if settled := actions.stands(world, pid):
+        out.append("How things stand for them now, whatever is said above: " + " ".join(settled))
     return "\n".join(out)
 
 
@@ -202,7 +204,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         f"THINGS HERE:\n{described(scene.items)}\nCARRIED BY THE PLAYER:\n{described(scene.carried)}",
         "FOR SALE: " + ("; ".join(o["item"] for o in scene.offers) or "nothing"),
         "SOMEWHERE ELSE, so nobody here can see, hold or use them: " + ", ".join(away) if away else "",
-        "COMMON TALK: " + " ".join(world.module.threads + ([world.state.news] if world.state.news else [])),
+        "COMMON TALK: " + " ".join(actions.common_talk(world) + ([world.state.news] if world.state.news else [])),
         f"PEOPLE HERE:\n{people or 'nobody'}",
         "MUST APPEAR:\n" + "\n".join(must) if must else "",
         f"THE PLAYER (\"you\"; people call them {world.state.characters[cid].name}) typed: {text}",

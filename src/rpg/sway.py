@@ -120,6 +120,7 @@ def _knowledge(world: World, pid: str) -> str:
     person = world.module.people.get(pid)
     lines = [person.account.strip()] if person and person.account else []
     lines += [f"- {s.text}" for s in world.state.held(pid, "belief")]
+    lines += [f"- {x}" for x in actions.stands(world, pid)]
     return "\n".join(lines) or "- nothing in particular"
 
 
@@ -317,7 +318,7 @@ def moves_due(world: World) -> list[tuple[str, bool]]:
     out = []
     for key, due in sorted(world.state.pending.items(), key=lambda x: (x[1], x[0])):
         s, move = world.state, world.module.moves[key]
-        if s.running or s.ending is not None or s.minute < due:
+        if s.running or s.ending is not None or s.minute < due or actions.confined(world, move.who):
             continue
         done = move.who not in s.gone and actions.holds(world, move.when)
         world.commit(Event(type="resolved", data={"move": key, "done": done, "until": s.minute + STAY}))
@@ -358,7 +359,7 @@ def act_due(world: World) -> list[dict]:
     for intent in list(world.state.intents):
         s = world.state
         pid, target = intent["person"], intent["target"]
-        if s.running or s.minute < intent["due"] or pid in s.gone or target in s.gone:
+        if s.running or s.minute < intent["due"] or pid in s.gone or target in s.gone or actions.confined(world, pid):
             continue
         if agency.free_at(world, pid, s.minute) != s.minute:
             continue

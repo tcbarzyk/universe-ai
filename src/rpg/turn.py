@@ -67,7 +67,7 @@ words, or a number of days ("3 days"). To wait until a person is free or awake (
 until you're done"), target = that person's name. ASKING someone whether or when you can talk later ("can I see you \
 after?") is talk, not wait: they must be able to answer.
 - Anything the player says TO someone is talk (or plead), whatever it tells them to do: it never makes the player do it
-- talk: say or ask something to a person (target = who). Quoted speech and questions put to a person are talk. \
+- talk: say or ask something to a person (target = who it is said to, never merely whom it is about). Quoted speech and questions put to a person are talk. \
 If the player speaks without naming anyone, target the person they are talking with.
 The People listed here are not the only ones about: there may be unnamed others. If the player asks for one of those, \
 or for "another" or "other" someone, the target is the player's own words ("another one of the guards"), never a \
@@ -83,7 +83,7 @@ scrapes), high (a fall, a blade, fire, drowning)). Things that cannot fail are n
 not a trade.
 - change: do one of the listed Deeds, in any words that mean the same (target = the deed, exactly as listed). Choose this \
 over attempt or talk whenever what they say or do carries out a listed deed, even if they address one person while \
-doing it. Only asking about it is talk.
+doing it, and also when the deed is to take or lead that person somewhere and the player calls on them to come. Only asking about it is talk.
 - give: hand something carried to a person or animal there and then (target = the thing; to = who): holding it out, \
 putting it on them, or saying "here is your X" or "take the X, Name". Saying what they WILL give, or that someone can \
 have it if something happens first, hands over nothing: that is talk
@@ -155,10 +155,8 @@ def _absent(world: World, cid: str, text: str) -> str:
     if not opening or overrides.addressed(world, cid, text):
         return ""
     known = [actions.Thing(i, e.name, "", tuple(e.aliases)) for i, e in world.state.things.items() if e.kind == "person"]
-    try:
-        return actions.match(opening[1], known, "person").name
-    except actions.ActionError:
-        return ""
+    who = overrides.called(opening[1], known)
+    return who.name if who else ""
 
 
 PRICE = re.compile(r"(?i)\b(how much|price|cost|worth)\b")
@@ -287,6 +285,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
                     yield {"notice": note}
             return
 
+    for step in steps:
+        for note in actions.unmask(world, cid, str(step.get("target") or "")):
+            yield {"notice": note}
     run = world.state.running
     if run and text and any(step["action"] in ("talk", "other", "change", "attempt") for step in steps):
         async for event in in_public(world, cid, steps, text, interpreter, speaker, teller):
@@ -649,6 +650,12 @@ async def close_up(world: World, cid: str, target: str, asked: str,
             thing = actions.examine(world, cid, found)
     except actions.ActionError as e:
         yield {"notice": str(e)}
+        return
+    if said := actions.writing(world, thing.id):  # the words themselves, not a description of the page
+        for note in actions.study(world, cid, thing.id):
+            yield {"notice": note}
+        yield {"t": said}
+        actions.record(world, said)
         return
     facts = [c.text for c in world.module.clues.values() if c.source == thing.id]  # a close-up may not contradict these
     spec = world.module.items.get(thing.id) or world.module.places.get(thing.id)

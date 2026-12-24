@@ -111,7 +111,8 @@ def come_about(world: World, cid: str) -> list[str]:
     """Needs that something in the world has filled. A reward waits until you are with the one giving it."""
     out, here = [], world.state.characters[cid].place
     for nid, need in open_needs(world):
-        if need.stake and actions.holds(world, need.stake) and (not need.reward or world.state.things[need.who].at == here):
+        done = need.stake and actions.holds(world, need.stake) or need.put and world.state.placed.get(need.put[0]) == ["on", need.put[1]]
+        if done and (not need.reward or world.state.things[need.who].at == here):
             out += settle(world, cid, nid)
     return out
 

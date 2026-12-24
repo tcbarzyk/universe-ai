@@ -92,6 +92,7 @@ class WorldState(BaseModel):
     ending: int | None = None  # index into the module's endings, once decided
     running: dict | None = None  # the happening being watched: {"id", "key", "stage"}
     over: list[str] = []  # keys of happenings that have finished
+    unmasked: list[str] = []  # people seen for who they are in the scene now running
     called: list[str] = []  # keys the player has been told of from afar
     scene_log: list[str] = []  # what has been said and done in the scene now (or last) being played
     gone: list[str] = []  # people who have left for good
@@ -154,7 +155,7 @@ class WorldState(BaseModel):
             state.things[pid] = Entity(kind="person", name=p.name, description=p.description, aliases=p.aliases,
                                        at=p.place, want=p.want, private=p.private,
                                        background=p.background, temperament=p.temperament, voice=p.voice, lines=p.lines)
-            state.statements += [Statement(kind="belief", text=k, holder=pid) for k in p.knows]
+            state.statements += [Statement(kind="belief", text=k, holder=pid) for k in p.knows if isinstance(k, str)]
             if p.lies:
                 state.placed[pid] = list(p.lies)
         state.statements += [Statement(kind="link", text=l.text, holder="world", about=[l.a, l.b], status="true")
@@ -195,6 +196,9 @@ class Event(BaseModel):
     type: str  # character_joined | moved | waited | took | dropped
     character: str | None = None
     data: dict = {}
+
+
+LINGER = 45  # minutes someone stays where a scene sent them, before their day takes over
 
 
 def _place_people(state: WorldState, module: ModuleDef) -> None:
@@ -395,6 +399,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.stakes[d["stake"]] = [d["to"], state.minute]
         if d.get("news"):
             state.news = f"{state.news} {d['news']}".strip()
+        state.gone += [x for x in d.get("gone", []) if x not in state.gone]
     elif event.type == "judged":
         state.judged[d["item"]] = {"breakable": d["breakable"], "portion": d["portion"]}
     elif event.type == "made":  # a part taken from something bigger
@@ -507,6 +512,11 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "finished":
         state.running = None
         state.over.append(d["key"])
+        state.unmasked = []
+        for who, where in d.get("leaves", {}).items():
+            _send(state, who, where, state.minute + LINGER)
+    elif event.type == "unmasked":
+        state.unmasked.append(d["person"])
     elif event.type == "called":
         state.called.append(d["key"])
     elif event.type == "scene":

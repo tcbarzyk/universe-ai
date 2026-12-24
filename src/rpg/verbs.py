@@ -67,7 +67,8 @@ def pass_time(world: World, cid: str, minutes: int) -> tuple[int, list[str]]:
     s, goal, notices, morning = world.state, world.module.goal, [], None
     if goal and s.ending is None:  # no single wait skips the last day
         morning = (goal.deadline_day - 1) * 24 * 60 + 8 * 60
-        if s.minute < morning < s.minute + minutes:
+        early = goal.deadline_minute <= 8 * 60  # a dawn deadline: do not wait past it for the morning
+        if not early and s.minute < morning < s.minute + minutes:
             minutes = morning - s.minute
         else:
             morning = None
@@ -84,7 +85,8 @@ def pass_time(world: World, cid: str, minutes: int) -> tuple[int, list[str]]:
             break
         if waited < minutes:
             wrongs.lost_things(world)
-            notices += [f"Word reaches you: {world.module.moves[k].news}" for k, done in sway.moves_due(world) if done and world.module.moves[k].news]
+            news = [f"Word reaches you: {world.module.moves[k].news}" for k, done in sway.moves_due(world) if done and world.module.moves[k].news]
+            notices += news
             sway.act_due(world)
             agency.run_against_you(world)
             if agency.release(world, cid):
@@ -399,6 +401,8 @@ async def _examine(t: Doing) -> None:
             raise
         seen = actions.examine(world, cid, found)
     t.facts.append(f"You look closely at {seen.name}: {seen.description}")
+    if said := actions.writing(world, seen.id):
+        t.authored.append(said)
     t.notices += actions.study(world, cid, seen.id)
 
 async def _sell(t: Doing) -> None:
@@ -444,12 +448,19 @@ async def _wait(t: Doing) -> None:
 async def _search(t: Doing) -> None:
     world = t.world
     cid = t.cid
+    named = actions.norm(str(t.target or "")).removeprefix("the ")
+    for thing in actions.observe(world, cid).items:  # going through a thing that has something to tell needs no roll
+        if named and named in map(actions.norm, (thing.name, *thing.aliases)) and (notes := actions.study(world, cid, thing.id)):
+            t.notices += notes
+            t.facts.append(f"You go through the {thing.name}. {thing.description}")
+            return
     got, found = actions.search(world, cid, str(t.step.get("skill") or ""))
     t.notices.append(roll_line(got))
     for f in found:
         t.notices += actions.study(world, cid, f.id)
-    t.facts.append("You search carefully. " + (f"You find: {', '.join(f.name for f in found)}." if found
-                                              else "You find nothing you had not already seen."))
+    nothing = ("You have not found it yet, though you have not turned over everything: it is worth another look."
+               if actions.overlooked(world, cid) else "You find nothing you had not already seen.")
+    t.facts.append("You search carefully. " + (f"You find: {', '.join(f.name for f in found)}." if found else nothing))
 
 async def _trade(t: Doing) -> None:
     if _done(t):

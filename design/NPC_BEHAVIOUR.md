@@ -1,0 +1,40 @@
+# How people behave (DRAFT for discussion, 2026-12-24)
+
+Nothing here is in `DECISIONS.md` yet. Sections say what the user has said, what exists, and what is proposed.
+
+## What the user wants (2026-12-24)
+- Conversations happen whether or not the player is there, but the player should come to notice: by seeing them, or by
+  someone saying "so-and-so told me".
+- Convince someone to go and talk to somebody, follow them, watch the conversation and its consequences.
+- First version: mainly reactions, made robust. People can do much of what the player can.
+- Warmth: someone the player helped comes to thank them. People with more to them, less absent-minded.
+- Later, with stealth and combat: eavesdropping (noticed unless sneaking). Later: how far a story resolves without you.
+- Do not overcomplicate.
+
+## What exists
+- Beliefs from talk, with who told them; a queue of confront, tell, shun, and a town's own "moves"; scenes that bring
+  people together and send them off; `knows` entries that hold only while the story stands a certain way; what someone
+  has admitted stays admitted.
+- Missing: a confrontation is one event, carried out instantly. Words are spoken only if the player is already there.
+  The outcome is rolled apart from the words, so the two can disagree. Nobody comes to the player except about trouble.
+
+## Proposal
+1. **Who knows what.** Each fact that matters is one item; each person believes, doubts, hides or has not heard it, and
+   from whom. What they say is built from this. "X told me" comes free.
+2. **Conversations take time.** A meeting is a scene of a few turns: it can be walked in on late, watched and
+   interrupted. Unwatched, it runs to the same end.
+3. **Code decides the end first** (admits, denies, believes, refuses), then the model writes lines to it.
+4. **You can follow** (agreed 2026-12-24). "Follow Joan" takes you where Joan is going and the meeting starts, from its
+   beginning, as you arrive. No roll, and no arriving halfway. Only if the player goes off to do something else and comes
+   back may they walk in partway through (or after it). The player should easily see what their actions brought about.
+5. **One list of acts, shared with the player:** go, tell, ask, give, take, open, free, hit. A reaction picks from it.
+6. **Coming to you** is a reaction too: thanks, a warning, a grievance.
+7. **Chains are limited** (a few steps), so one sentence cannot run the whole town.
+
+## Suggested order
+a. Meetings you can follow and watch (2, 3, 4). b. "So-and-so told me" (1). c. Coming to you (6). d. The wider act
+list (5).
+
+## Open
+- Which facts are tracked: only ones a town writes, or also what the player asserts?
+- What earns a visit of thanks, and may it interrupt?
