@@ -548,7 +548,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "hurried":
         for p in state.plans:
             if p.get("move") == d["move"]:
-                p["due"] = state.minute
+                p["due"] = d.get("due", state.minute)
     elif event.type == "hastened":  # someone walked there with them: they arrive together
         for p in state.plans:
             if p["who"] == d["who"]:

@@ -140,19 +140,20 @@ def unpriced(text: str, coin: str) -> str:
     return "".join(out).strip()
 
 
-def spoken(world: World, cid: str, told: str) -> dict[str, str]:
+def spoken(world: World, cid: str, told: str, addressed: str = "") -> dict[str, str]:
     """What each person here said aloud: the only part of a moment that anyone carries away."""
     people = actions.observe(world, cid).people
     out: dict[str, str] = {}
+    last = addressed  # a paragraph that names nobody carries on with whoever was last in view
     for paragraph in told.split("\n\n"):
-        if not (quotes := QUOTED.findall(paragraph)):
-            continue
-        telling = QUOTED.sub(" ", paragraph)
+        quotes = QUOTED.findall(paragraph)
+        telling = QUOTED.sub(" ", paragraph).strip()
         named = [(m.start(), p.id) for p in people for w in _called(p.name)
                  if (m := re.search(rf"\b{re.escape(w)}\b", telling))]
         if named:
-            pid = min(named)[1]
-            out[pid] = f"{out.get(pid, '')} {' '.join(quotes)}".strip()
+            last = min(named)[1]
+        if quotes and last and not telling.startswith("You "):  # those are the player's own words
+            out[last] = f"{out.get(last, '')} {' '.join(quotes)}".strip()
     return out
 
 
@@ -264,7 +265,7 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
     if not told:
         yield {"t": " ".join(facts) or "Nothing comes of it."}
         return
-    said = spoken(world, cid, told)
+    said = spoken(world, cid, told, addressed)
     for p in actions.observe(world, cid).people:
         if p.id != addressed:
             mine = f" You said: {said[p.id][:KEPT]}" if p.id in said else ""

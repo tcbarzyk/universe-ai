@@ -316,6 +316,11 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     if not facts and not notices and not talk_to and not authored:
         yield {"notice": "You are already here."}
         return
+    if all(step["action"] == "wait" for step in steps):
+        # Waiting is not something to react to: no model is asked. What happens meanwhile is told after this.
+        if facts:
+            yield {"t": " ".join(facts).strip()}
+        return
     happened = (f"said: \"{text}\". " if text else "") + " ".join(facts)
     full = any(step["action"] == "look" for step in steps) or any(a.first_visit for a in arrivals)
     moving = bool(steps) and all(step["action"] in ("move", "follow") for step in steps)

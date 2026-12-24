@@ -4,7 +4,7 @@ import asyncio
 from pathlib import Path
 
 from orchestrator.llm import MockLLM
-from rpg import actions, agency, needs, sway, turn
+from rpg import actions, agency, needs, sway, turn, favours
 from rpg.module import load_module
 from rpg.save import World
 from rpg.world import Event
@@ -317,3 +317,26 @@ def test_an_errand_with_no_statement_still_carries_what_was_said(tmp_path):
     sway.sway(w, c, "tib", asked(act="confront", target="Father Odo", blames="Father Odo",
                                  said="Go and have it out with Odo, the thief"))
     assert "the thief" in w.state.intents[0]["text"] and w.state.intents[0]["about"] == "odo"
+
+
+def test_sent_to_where_they_meant_to_confess_they_do_it_on_arriving(tmp_path):
+    w, c = new(tmp_path)
+    w.commit(Event(type="resolves", data={"move": "odo_confesses", "due": w.state.minute + 45}))
+    favours.do(w, c, "odo", {"act": "go", "place": "hall"})
+    assert not sway.moves_due(w)  # still on the road
+    w.commit(Event(type="waited", character=c, data={"minutes": 10}))
+    assert sway.moves_due(w) == [("odo_confesses", True)]
+
+
+def test_waiting_asks_no_model(tmp_path):
+    w, c = new(tmp_path)
+    go(w, c, "church")
+    silent = MockLLM(default="Somebody rambles.")
+
+    async def run():
+        return [e async for e in turn.play_turn(w, c, interpreter=silent, narrator=silent, speaker=silent,
+                                                direct={"action": "wait"}, teller=silent)]
+
+    events = asyncio.run(run())
+    assert any(e.get("t", "").startswith("You wait 1 hour. It is now") for e in events), events
+    assert not silent.calls and not any("say" in e for e in events)

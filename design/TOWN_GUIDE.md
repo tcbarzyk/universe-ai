@@ -145,6 +145,11 @@ arrivals are written as before.
 
 - Give each person a `persona`: what they love, who they feud with, a habit, their pronoun, and any fixed fact others
   will mention (the name of the alehouse mascot). No secrets and no clues: everyone present brings it to the table.
+- Whatever the model is shown every turn, it uses every turn. So sort each detail by how often it should show:
+  - always true of them (temper, loyalties, fears): `persona`;
+  - colour (a prop, a tic, a catchphrase): `habit`, which the game hands over one reply in four. Never `persona`,
+    `description` or `voice`;
+  - behaviour that only fits one subject: say when, in `persona` ("only when the silver comes up does he dodge").
 - Only the person spoken to gets `background`, `knows` and `account`. Nobody gets `private`.
 - Nobody says prices aloud; the game shows them. Keep sums out of `persona`, `voice` and `lines`.
 - What the writer invents is not recorded as a claim or a clue. Those still come only from authored clues.

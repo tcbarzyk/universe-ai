@@ -43,3 +43,11 @@ def test_the_writer_is_never_given_an_unrevealed_secret(tmp_path):
         if person.private and not actions.owned_up(w, pid):
             conversation, scene = both(w, c, pid)
             assert person.private in conversation and person.private not in scene, pid
+
+
+def test_speech_in_a_paragraph_of_its_own_is_still_theirs(tmp_path):
+    w, c = confessed(tmp_path)
+    w.state.characters[c].place = w.state.things["odo"].at
+    told = ('You say, "How are you," to Father Odo.\n\nFather Odo glances at the altar.\n\n"The candles. Yes."')
+    assert writer.spoken(w, c, told, "odo") == {"odo": "The candles. Yes."}
+    assert writer.spoken(w, c, '"Cold, is it not?"', "odo") == {"odo": "Cold, is it not?"}

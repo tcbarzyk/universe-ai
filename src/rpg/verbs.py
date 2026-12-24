@@ -428,8 +428,8 @@ async def _wait(t: Doing) -> None:
         ending = ""
     scene = actions.observe(world, cid)
     here = ", ".join(p.name for p in scene.people) or "nobody you know"
-    t.facts.append(f"You wait, without moving from where you are, for {minutes // 60} hours and {minutes % 60} "
-                 f"minutes. It is now {scene.time}. Here now: {here}. {ending}")
+    span = " and ".join(f"{n} {unit}{'s' * (n != 1)}" for n, unit in ((minutes // 60, "hour"), (minutes % 60, "minute")) if n)
+    t.facts.append(f"You wait {span}. It is now {scene.time}. Here now: {here}. {ending}".strip())
     if actions.rest(world, cid, minutes):
         t.notices.append(f"Rested: you are now {actions.condition(world, cid)['name'].lower()}.")
         t.facts.append("The rest does you good.")

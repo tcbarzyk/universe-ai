@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from . import actions
+from . import actions, agency
 from .save import World
 from .world import Event
 
@@ -68,6 +68,12 @@ def do(world: World, cid: str, pid: str, plan: dict) -> None:
     span = ALONG if plan["act"] == "come" else THERE
     world.commit(Event(type="favour", character=cid,
                        data={**plan, "who": pid, "until": world.state.minute + span}))
+    if plan["act"] == "go":  # sent where they already meant to do something: they do it on getting there
+        for key in world.state.pending:
+            move = world.module.moves[key]
+            if move.who == pid and move.at == plan["place"]:
+                due = world.state.minute + agency.hurry(world, pid, move.at)
+                world.commit(Event(type="hurried", data={"move": key, "due": due}))
 
 
 def done(world: World, cid: str, pid: str, plan: dict) -> str:

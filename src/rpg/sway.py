@@ -6,6 +6,7 @@ then made to match. What they mean to do is carried out later, whether or not th
 
 from __future__ import annotations
 
+import re
 import random
 
 from orchestrator.llm import LLMClient
@@ -318,9 +319,10 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
         force = max(0, total - BELIEVES)
         ask = {"act": then, "what": then_what, "force": force} if then else None
         # an errand never goes out empty: with no statement drawn from it, it carries the player's own words
-        reason = claim or (f'{player} said to you: "{got["said"]}"' if got.get("said") else "")
+        words = re.sub(r"^\s*say to [^:]{1,40}:\s*", "", got.get("said", ""), flags=re.I)
+        reason = claim or (f'what {player} said to {name}: "{words}"' if words else "")
         notices, decided = _decide(world, cid, pid, act, target, reason, notices, ask, force,
-                                   target if act == "confront" and (harms or got.get("blames")) else "")
+                                   target if act == "confront" and (harms or got.get("blames")) else "", hearsay=not claim)
         show.append(decided)
     elif got.get("act") in ACTS or then:
         show.append("You will not do what they ask.")
@@ -330,7 +332,8 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
 
 
 def _decide(world: World, cid: str, pid: str, act: str, target: str, claim: str,
-            notices: list[str], ask: dict | None = None, force: int = 0, over: str = "") -> tuple[list[str], str]:
+            notices: list[str], ask: dict | None = None, force: int = 0, over: str = "",
+            hearsay: bool = False) -> tuple[list[str], str]:
     decided = f"You have decided to {_plan(world, act, target)}, and you say so."
     if any(i["person"] == pid and (i["act"], i["target"]) == (act, target) for i in world.state.intents):
         return notices, decided  # already settled: the first, fuller reason and its time stand
@@ -350,7 +353,7 @@ def _decide(world: World, cid: str, pid: str, act: str, target: str, claim: str,
                                              "force": force,
                                              "about": next((b["about"] for b in reversed(world.state.beliefs.get(pid, []))
                                                             if b["text"] == claim), over),
-                                             **({"ask": ask} if ask else {})}))
+                                             **({"ask": ask} if ask else {}), **({"hearsay": True} if hearsay else {})}))
     notices.append(f"{world.state.things[pid].name} means to {_plan(world, act, target)}.")
     return notices, decided
 
@@ -500,7 +503,7 @@ def act_due(world: World) -> list[dict]:
                 roll = _dice(f"{pid}:{target}:{intent['due']}") + feeling(world, target, pid) + intent.get("force", 0)
                 held = "believe" if roll >= 8 else "are not sure about"
             gives = act == "tell" and held == "believe"
-            if intent["text"]:
+            if intent["text"] and not intent.get("hearsay"):  # only a statement is something to be accused of
                 world.commit(Event(type="believed", data={"person": target, "text": text, "held": held,
                                                           "about": "", "from": names[pid],
                                                           "matter": intent.get("matter", "")}))
