@@ -105,6 +105,7 @@ class WorldState(BaseModel):
     made_abilities: dict[str, list[str]] = {}  # things the player put together
     warned_of: list[str] = []
     confirm: dict[str, dict] = {}  # character -> the warned-of act awaiting a yes
+    asking: dict[str, dict] = {}  # character -> an act missing who or what, awaiting the answer
     heard_of: dict[str, list[str]] = {}  # character -> places they have been told of
     forgiven: dict[str, list[str]] = {}  # character -> people who have let it all go
     wielded: dict[str, str] = {}  # what each character last struck with
@@ -408,8 +409,12 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.made_abilities[d["item"]] = d["abilities"]
     elif event.type == "cautioned":
         state.warned_of.append(d["item"])
-        if "how" in d:  # what was warned about, so that "yes" can mean it
-            state.confirm[cid] = {"action": "use", "target": d["target"], "how": d["how"], "uses": d["uses"]}
+        step = d.get("step") or ({"action": "use", "target": d["target"], "how": d["how"], "uses": d["uses"]}
+                                 if "how" in d else None)
+        if step:  # what was warned about, so that "yes" can mean it
+            state.confirm[cid] = {**step, "item": d["item"]}
+    elif event.type == "asked":
+        state.asking[cid] = {k: d[k] for k in ("step", "field", "line")}
     elif event.type == "gifted":
         state.gifts[d["key"]] = d["took"]
     elif event.type == "broke":
@@ -417,8 +422,11 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.broken.append(d["item"])
         if d.get("burnt"):
             state.burnt.append(d["item"])
-    elif event.type == "lapsed":  # the warning was not taken up straight away
-        state.confirm.pop(cid, None)
+    elif event.type == "lapsed":  # the warning or the question was not taken up straight away
+        state.asking.pop(cid, None)
+        warned = state.confirm.pop(cid, None)
+        if warned and d.get("forget") and warned.get("item") in state.warned_of:
+            state.warned_of.remove(warned["item"])  # turned down or let pass: ask again another time
     elif event.type == "caught":
         state.confirm.pop(cid, None)
         state.fires[d["item"]] = 0

@@ -197,7 +197,7 @@ async def test_destroying_warns_first_and_never_takes_what_is_needed(world):
     cid = actions.join(world, "Ada")
     actions.take(world, cid, "tinder box")
     burns = ruling(why="Old wool burns.", outcome="burns")
-    with pytest.raises(actions.ActionError, match="Do it again"):
+    with pytest.raises(actions.ActionError, match="y/n"):
         await use(world, cid, "coat", "flame", "tinder", burns)
     await use(world, cid, "coat", "flame", "tinder", burns)
     assert "coat" in world.state.burnt and len(burns.calls) == 1
@@ -217,7 +217,7 @@ async def test_yes_means_the_thing_just_warned_about(world):
     from rpg.turn import play_turn
     cid = actions.join(world, "Ada")
     actions.take(world, cid, "tinder box")
-    with pytest.raises(actions.ActionError, match="Do it again"):
+    with pytest.raises(actions.ActionError, match="y/n"):
         await use(world, cid, "coat", "flame", "", ruling(why="Old wool burns.", outcome="burns"))
     [e async for e in play_turn(world, cid, interpreter=MockLLM(default="{}"), narrator=MockLLM(),
                                 speaker=MockLLM(), text="yes burn it")]

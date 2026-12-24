@@ -36,6 +36,14 @@ class Barred(ActionError):
     """The way is kept shut against you."""
 
 
+class Unclear(ActionError):
+    """Too vague to act on: the player is asked, and their next line may answer."""
+
+    def __init__(self, message: str, query: str = ""):
+        super().__init__(message)
+        self.query = query
+
+
 class NotHere(ActionError):
     """Nothing by that name is here (it may still be an everyday thing worth finding)."""
 
@@ -239,8 +247,9 @@ def norm(text: str) -> str:
 def match(query: str, things: list, what: str):
     """Find one thing by id, name, alias or a word of its name. Ambiguity is an error."""
     q = re.sub(r"^(to |the |a |an |some )+", "", norm(query))
+    ask = {"person": "Who?", "thing": "What?"}.get(what)
     if not q:
-        raise ActionError(f"Which {what}?")
+        raise Unclear(ask or f"Which {what}?", query)
     exact = [t for t in things if q in (norm(t.id), norm(t.name), norm(t.name).removeprefix("the "))]
     if exact:
         return exact[0]
@@ -256,7 +265,7 @@ def match(query: str, things: list, what: str):
     if len(found) == 1:
         return found[0]
     if found:
-        raise ActionError(f"Which {what}: {', '.join(t.name for t in found)}?")
+        raise Unclear(ask or f"Which {what}: {', '.join(t.name for t in found)}?", query)
     raise NotHere(f"There's no {what} like '{query}' here.", query)
 
 

@@ -160,7 +160,7 @@ async def test_something_flammable_is_consumed_even_if_ruled_only_to_light(world
     actions.take(world, cid, "tinder")
     judge = proposing({"do": "light", "thing": "woodpile", "with": "tinder box"}).script(
         json.dumps({"have": True, "works": True, "weak": False, "why": "It catches.", "outcome": "lights"}))
-    assert "Do it again" in notices(await turn(world, cid, judge, "light the woodpile with the tinder box"))
+    assert "Go ahead? (y/n)" in notices(await turn(world, cid, judge, "light the woodpile with the tinder box"))
     await turn(world, cid, judge, "yes")
     assert "woodpile" in world.state.fires
 
@@ -254,3 +254,40 @@ async def test_what_is_put_on_a_lit_hearth_catches(world):
     judge = proposing({"do": "put", "thing": "old coat", "where": "on", "other": "brazier"}, {"do": "put_out", "thing": "brazier"})
     events = await turn(world, cid, judge, "throw the coat on the fire")
     assert "coat" in world.state.fires and "not on fire" not in notices(events)
+
+
+async def test_destroying_asks_first_and_no_drops_it_until_asked_again(world):
+    cid = actions.join(world, "Ada")
+    actions.take(world, cid, "tinder")
+    judge = MockLLM(default=json.dumps({"have": True, "works": True, "weak": False, "why": "", "outcome": "burns"}))
+    burn = {"do": "burn", "thing": "woodpile", "with": "tinder box"}
+    for _ in range(2):  # turned down, so asked again the next time
+        judge.script(json.dumps({"actions": [{"action": "burn", "target": "woodpile", "uses": "tinder box"}]}))
+        assert "(y/n)" in notices(await turn(world, cid, judge, "burn the woodpile with the tinder box"))
+        assert "leave it" in notices(await turn(world, cid, judge, "n")) and not world.state.fires
+    await turn(world, cid, proposing(burn), "burn the woodpile with the tinder box")
+    await turn(world, cid, judge, "y")
+    assert "woodpile" in world.state.fires
+
+
+async def test_a_vague_line_asks_what_and_the_next_line_answers(world):
+    cid = actions.join(world, "Ada")
+    events = await turn(world, cid, proposing({"do": "take", "thing": "something"}), "take something")
+    assert notices(events) == "What?" and cid in world.state.asking
+    again = MockLLM()
+    await turn(world, cid, again, "the jug")
+    assert "jug" in carried(world, cid) and cid not in world.state.asking
+
+
+async def test_a_question_passed_over_is_dropped(world):
+    cid = actions.join(world, "Ada")
+    await turn(world, cid, proposing({"do": "take", "thing": "something"}), "take something")
+    await turn(world, cid, proposing(), "look up at the sky")
+    assert cid not in world.state.asking
+
+
+async def test_with_one_person_there_nobody_is_asked_who(world):
+    cid = actions.join(world, "Ada")
+    heard = MockLLM(default="{}").script(json.dumps({"actions": [{"action": "hit", "target": ""}]}))
+    assert "Who?" not in notices(await turn(world, cid, heard, "punch someone"))
+

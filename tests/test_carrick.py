@@ -199,3 +199,11 @@ async def test_the_gap_can_be_squeezed_through(world):
     for reading in ([{"action": "examine", "target": "gap"}], [{"action": "attempt", "target": "gap", "uses": "rock"}]):
         assert turns.filtered(world, cid, "throw a rock through the gap", reading) == reading
 
+
+async def test_with_two_people_there_hitting_someone_asks_who(world):
+    cid = actions.join(world, "Ada")
+    events = await turn(world, cid, {"action": "hit", "target": ""}, text="hit person")
+    assert events[0].get("notice") == "Who?" and not world.state.grudges
+    await turn(world, cid, {"action": "talk", "target": ""}, text="Pip")
+    assert world.state.grudges and cid not in world.state.asking
+

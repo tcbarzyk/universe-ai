@@ -165,7 +165,7 @@ async def find_person(world: World, cid: str, target: str, judge: LLMClient) -> 
                 return p.id
         if len(people) == 1:
             return people[0].id
-        raise actions.ActionError(f"Who do you mean: {', '.join(p.name for p in people)}?")
+        raise actions.Unclear("Who?", target)
     # "a soldier" or "the other guard" asks for someone from the crowd, even where a named person answers to that word
     if scene.crowd and (some := re.match(r"(?:the )?(a|an|another|other|some|any|one of the) (.+)", target.strip(), re.I)):
         article, wanted = some.group(1).lower(), some.group(2)

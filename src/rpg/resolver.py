@@ -181,6 +181,10 @@ async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClie
     elif do == "use_up":
         if craft.needed(world, thing.id):
             raise actions.ActionError(f"You think better of it: you may yet need the {thing.name}.")
+        if thing.id not in world.state.warned_of:
+            world.commit(Event(type="cautioned", character=cid, data={
+                "item": thing.id, "step": {"action": "use_up", "target": thing.name}}))
+            raise actions.ActionError(f"That would be the last of the {thing.name}. Go ahead? (y/n)")
         world.commit(Event(type="lost", character=cid, data={"items": [thing.id]}))
         out.facts.append(f"You finish the {thing.name}; none of it is left.")
     elif do == "knock_down":

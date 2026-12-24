@@ -78,7 +78,7 @@ def test_take_drop_and_fixed_items(world):
 
 def test_ambiguous_names_ask_instead_of_guessing():
     things = [actions.Thing("a", "red key", ""), actions.Thing("b", "red book", "")]
-    with pytest.raises(actions.ActionError, match="Which"):
+    with pytest.raises(actions.ActionError, match="What\\?"):
         actions.match("red", things, "thing")
     assert actions.match("red bo", things, "thing").id == "b"
 

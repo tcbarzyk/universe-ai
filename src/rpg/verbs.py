@@ -719,6 +719,47 @@ async def _as_deed(world: World, cid: str, text: str, judge: LLMClient) -> str:
     return deeds[n - 1] if 0 < n <= len(deeds) else ""
 
 
+# words that point at somebody or something without saying who or what
+VAGUE = {"", "it", "them", "him", "her", "that", "this", "something", "someone", "somebody", "anyone", "anybody",
+         "anything", "thing", "person"}
+AT_SOMEONE = {"hit", "follow", "plead"}
+AT_SOMETHING = {"take", "break", "put", "open", "pry", "light", "burn", "knock_down", "use_up", "join", "put_out",
+                "drop", "sell", "give"}
+
+
+def _vague(said) -> bool:
+    return " ".join(w for w in actions.norm(str(said or "")).split() if w not in ("a", "an", "the", "some")) in VAGUE
+
+
+def _fill_or_ask(world: World, cid: str, t: Doing) -> None:
+    """With one thing it could mean, that is what is meant. With several, the player is asked."""
+    scene = actions.observe(world, cid)
+    partner = world.state.characters[cid].talking_to
+    someone = next((p.name for p in scene.people if p.id == partner), None)
+    for verbs, field in ((AT_SOMEONE, "target"), ({"give"}, "to"), (AT_SOMETHING, "target")):
+        if t.verb not in verbs or not _vague(t.step.get(field) if field == "to" else t.target):
+            continue
+        if verbs is AT_SOMETHING:
+            found = [x.name for x in (scene.carried if t.verb in ("give", "drop", "sell") else scene.items + scene.carried)]
+        else:
+            found = [someone] if someone else [p.name for p in scene.people]
+        if len(found) > 1:
+            raise actions.Unclear("What?" if verbs is AT_SOMETHING else "Who?", str(t.step.get(field) or ""))
+        if found:
+            t.step = {**t.step, field: found[0]}
+            t.target = str(t.step.get("target") or "") if field == "to" else found[0]
+
+
+def _hold(world: World, cid: str, t: Doing, unclear: actions.Unclear) -> None:
+    """Keep what was to be done, so that the next line can say who or what."""
+    step = {**t.step, "action": t.verb, "target": t.target}
+    asked = actions.norm(unclear.query)
+    field = next((k for k in ("uses", "to", "other") if step.get(k) is not None and actions.norm(str(step[k])) == asked
+                  and str(unclear) == ("Who?" if k == "to" else "What?")), "target")
+    if str(unclear) in ("Who?", "What?"):
+        world.commit(Event(type="asked", character=cid, data={"step": step, "field": field, "line": t.line}))
+
+
 async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, text: str = "",
                   line: str = "") -> Doing:
     """Run steps in order, stopping at the first that cannot go on. Talking ends the chain."""
@@ -734,11 +775,16 @@ async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, t
         if t.verb == "break" and _workable(world, cid, t.target):
             t.verb, step["how"] = "use", "strikes"
         try:
+            _fill_or_ask(world, cid, t)
             if t.verb == "hit":  # "hit the straw man": if it is a thing and not somebody, that is breaking it
                 t.verb, t.target = await _person_or_thing(world, cid, t.target, judge)
             if t.verb not in AT_THE_DOOR and (keeper := actions.doorkeeper(world, cid)):
                 raise actions.ActionError(f"{world.state.things[keeper].name} is in the doorway. You are not let in.")
             await HANDLERS.get(t.verb, _weird)(t)
+        except actions.Unclear as e:
+            _hold(world, cid, t, e)
+            t.notices.append(str(e))
+            break
         except actions.ActionError as e:
             who = actions.person_here(world, cid, e.query) if isinstance(e, actions.NotHere) else None
             if who and t.verb == "move":  # "go to her", and she is beside you: walking up is not laying hands on

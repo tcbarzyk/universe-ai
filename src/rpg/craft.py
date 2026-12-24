@@ -245,7 +245,7 @@ async def _unplanned(world: World, cid: str, target, how: str, tool_name: str, j
         if target.id not in world.state.warned_of:
             world.commit(Event(type="cautioned", character=cid, data={
                 "item": target.id, "target": target.name, "how": how, "uses": tool_name}))
-            raise actions.ActionError(f"That would be the end of the {target.name}. Do it again if you mean to.")
+            raise actions.ActionError(f"That would be the end of the {target.name}. Go ahead? (y/n)")
     if ruling["weak"]:
         roll = actions.attempt(world, cid, f"{ABILITIES[how]} the {target.name}", world.module.rules.abilities[0], "",
                                "hard")
@@ -405,7 +405,7 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
             world.commit(Event(type="cautioned", character=cid, data={
                 "item": target.id, "target": target.name, "how": how, "uses": tool_name}))
             raise actions.ActionError(f"If the {target.name} burns, the {' and the '.join(at_risk)} will burn with it. "
-                                      "Do it again if you mean to.")
+                                      "Go ahead? (y/n)")
     out: list[str] = []  # the referee's reasoning is for refusals; what happened speaks for itself
     if how == "strikes" or (ruling and ruling["weak"]):
         out.append(f"You go at it {_with(tool_name)}.")

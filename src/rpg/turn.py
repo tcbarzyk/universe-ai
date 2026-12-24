@@ -107,6 +107,9 @@ putting out happen only if the player asks for them
 For attempt and other, if it is done with an object (thrown, shown, poured, swung), name that object in uses. Parts of \
 the body are not objects.
 
+If they do not say which person or thing ("someone", "a person", "it" with nothing before to show what), leave \
+target (or to) empty. Never pick one for them: the game will ask.
+
 Use several actions only if the player clearly asked for several, in order. Do not add actions they did not ask for.
 If the player names a place that is not listed, keep their word as the target.
 
@@ -272,7 +275,8 @@ def filtered(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]
     return _swap(world, cid, text, _by_way_of(world, cid, text, _to_whom(world, cid, steps)))
 
 
-YES = re.compile(r"(?i)^\s*(?:yes|yeah|yep|do it|i mean it|go on|go ahead|burn it|break it|do it anyway)\b")
+NO = re.compile(r"(?i)^\s*(?:n|no|nope|never ?mind|don't|leave it)\W*$")
+YES = re.compile(r"(?i)^\s*(?:y\b|yes|yeah|yep|do it|i mean it|go on|go ahead|burn it|break it|do it anyway)\b")
 
 
 # wanting more than the printed line: a question, or a look that is meant to be a good one
@@ -295,6 +299,22 @@ def _demander(world: World, cid: str) -> str:
     return world.state.things[demand["by"]].name if demand else "nobody"
 
 
+def _answered(world: World, cid: str, text: str) -> tuple[dict, str] | None:
+    """The reply to "Who?" or "What?": a name, and nothing much else."""
+    asked = world.state.asking.get(cid)
+    said = text.strip(" .!?\"'")
+    if not asked or len(said.split()) > 4:
+        return None
+    scene = actions.observe(world, cid)
+    person = asked["field"] == "to" or asked["step"]["action"] in ("talk", "hit", "follow", "plead")
+    try:
+        found = actions.match(said, scene.people if person else scene.items + scene.carried,
+                              "person" if person else "thing")
+    except actions.ActionError:
+        return None
+    return {**asked["step"], asked["field"]: found.name}, f"{asked['line']} ({found.name})"
+
+
 async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator: LLMClient,
                     speaker: LLMClient, text: str = "", direct: dict | None = None,
                     teller: LLMClient | None = None, checker: LLMClient | None = None) -> AsyncIterator[dict]:
@@ -308,10 +328,17 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         yield {"notice": f"{world.state.characters[cid].name} is dead. Begin again with a new character."}
         return
     heard_before = {c.id for c in world.state.held(cid, "claim")}
+    if direct is None and NO.match(text) and (cid in world.state.confirm or cid in world.state.asking):
+        world.commit(actions.Event(type="lapsed", character=cid, data={"forget": True}))
+        yield {"notice": "You leave it."}
+        return
+    if direct is None and (answer := _answered(world, cid, text)):
+        direct, text = answer
     if direct is None and YES.match(text):
         direct = world.state.confirm.get(cid)  # "yes, burn it": the thing they were just warned about
         if direct:  # "do it" tells a writer nothing: say what is being done
-            verb = {"flame": "set light to", "strikes": "hit", "pries": "lever at", "opens": "open"}.get(direct["how"], "use")
+            verb = {"flame": "set light to", "strikes": "hit", "pries": "lever at", "opens": "open"}.get(
+                direct.get("how"), "finish" if direct["action"] == "use_up" else "use")
             text = f"{verb} the {direct['target']}" + (f" with the {direct['uses']}" if direct.get("uses") else "")
     if direct is None and world.module.rules.resolver and re.match(r"(?i)\s*do it(?: anyway)?\W*$", text):
         yield {"notice": "Do what? Say it again."}
@@ -628,7 +655,7 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     answered = False  # a turn that did anything at all, not one that was only refused
     heard, light = [], world.state.characters[cid].light
     said, said_or_tried = "", False
-    warned = world.state.confirm.get(cid)
+    warned, asked_before = world.state.confirm.get(cid), world.state.asking.get(cid)
     burning = list(world.state.fires)  # what was alight before this turn gets on with burning after it
     async for event in _play_turn(world, cid, **kwargs):
         said += event.get("t") or event.get("say") or ""
@@ -644,8 +671,10 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
             if here:
                 said += "\n\n" + line
                 yield {"t": "\n\n" + line}
-    if warned and world.state.confirm.get(cid) is warned:  # "do it" answers the last thing said, not an old warning
-        world.commit(actions.Event(type="lapsed", character=cid, data={}))
+    if (warned and world.state.confirm.get(cid) is warned
+            or asked_before and world.state.asking.get(cid) is asked_before):  # "do it" answers only the last thing said
+        world.commit(actions.Event(type="lapsed", character=cid,
+                                   data={"forget": not YES.match(kwargs.get("text") or "")}))
     actions.hear_of_places(world, cid, "".join(heard))
     asked = _prices(world, cid, kwargs.get("text") or "") if answered else []
     for note in [*asked, *_lamp(world, cid, light), *actions.growth(world, cid)]:

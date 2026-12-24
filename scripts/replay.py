@@ -44,6 +44,12 @@ def at(place):
     return lambda w, c: ev(w, c, "moved", to=place, minutes=0) if w.state.characters[c].place != place else None
 
 
+def warned(item: str):
+    def setup(world, cid):
+        ev(world, cid, "cautioned", item=item, target=item, how="flame", uses="tinder box")
+    return setup
+
+
 def carry(*items):
     return lambda w, c: [ev(w, c, "took", item=i) for i in items]
 
@@ -123,7 +129,7 @@ CASES = [
     ("6", T, [carry("jug")], "say to Old Wenna: okay if you can open it you can have half", both(answered, has("jug")), False),
     ("7", T, [], "kick pail from under wenna", both(said(r"roll"), answered), True),
     ("8", T, [carry("tinder")], "set woodpile alight", said(r"\by/n\b"), True),
-    ("9", T, [], "y", None, True),
+    ("9", T, [carry("tinder"), warned("woodpile")], "y", event("caught"), True),
     ("10", T, [carry("tinder"), change("caught", "woodpile")], "watch the fire", quiet, False),
     ("11", T, [carry("coat"), change("lit", "brazier")], "push coat onto fire on brazier", event("caught", "broke"), False),
     ("12", T, [], "unlock door", both(said(r"nothing that fits|no key|don't have"), lambda r: "opened" not in r.kinds), False),
