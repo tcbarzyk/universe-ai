@@ -18,6 +18,7 @@ from .save import World
 from .world import CARRIED
 
 TURNS = 2  # recent exchanges fed back as dialogue turns. More makes the model imitate and copy its own replies (6: half copied one, tested)
+WEIGHTY = 4  # such memories are kept however old they are
 MEMORY_WINDOW = 14  # most recent memories put in the prompt (older ones are not yet summarised)
 SILENT = "SILENT"
 ACCOUNT_TURNS = 6  # people with an account run on a stronger model, which can hold a longer thread without copying itself
@@ -208,13 +209,16 @@ class Sheet:
     hurt: str
     meaning: str
     memories: list[str]
+    weighty: list[str]  # of what they heard, what was said when somebody was pressed
 
 
 def sheet(world: World, cid: str, pid: str, skip: set[int] = frozenset(), fresh: set[str] = frozenset()) -> Sheet:
     """`skip` and `fresh` are memories the prompt already carries some other way."""
     thing, spec = world.state.things[pid], world.module.people.get(pid)
     told, held_back = actions.secrets_open(world, cid, pid)
-    remembered = [s.text for s in world.state.held(pid, "memory") if id(s) not in skip and s.text not in fresh]
+    kept = [s for s in world.state.held(pid, "memory") if id(s) not in skip and s.text not in fresh]
+    remembered = [s.text for s in kept]
+    weighty = [s.text for s in kept if s.note == "weighty"]
     return Sheet(
         character=spec.persona.strip() if spec else "", temperament=thing.temperament or "ordinary",
         voice=thing.voice or "plainly", samples=list(thing.lines), want=thing.want, background=thing.background,
@@ -223,7 +227,12 @@ def sheet(world: World, cid: str, pid: str, skip: set[int] = frozenset(), fresh:
         out=OUT.format(thing.private) if thing.private and actions.owned_up(world, pid) else "",
         ties=ties(world, pid), deals=deals(world, pid), thoughts=sway.mind(world, pid), stands=actions.stands(world, pid),
         trouble=needs.on_their_mind(world, cid, pid).strip(), hurt=_hurt(world, pid),
-        meaning=_meaning_to(world, cid, pid), memories=remembered[-MEMORY_WINDOW:])
+        meaning=_meaning_to(world, cid, pid), memories=remembered[-MEMORY_WINDOW:], weighty=weighty[-WEIGHTY:])
+
+
+def recalled(mine: Sheet) -> list[str]:
+    """What comes to mind: the weighty things that have fallen out of the latest, then the latest."""
+    return [w for w in mine.weighty if w not in mine.memories] + mine.memories
 
 
 def _teller(world: World, cid: str, pid: str, history: int) -> str:
@@ -246,7 +255,7 @@ def _teller(world: World, cid: str, pid: str, history: int) -> str:
         ties=mine.ties, regard=_regard(world, cid, pid), directory=directory(world), deals=mine.deals,
         now=now_lines(world, pid), place=scene.place, time=scene.time, speaker=world.state.characters[cid].name,
         carrying=f", who is carrying: {carried}" if carried else "", speech=m.setting.speech,
-        memories="\n".join(f"- {x}" for x in mine.memories) or "- You have not met them before.")
+        memories="\n".join(f"- {x}" for x in recalled(mine)) or "- You have not met them before.")
 
 
 def has_account(world: World, pid: str) -> bool:
@@ -431,7 +440,7 @@ def _persona(world: World, cid: str, pid: str) -> str:
         regard=_regard(world, cid, pid), time=scene.time,
         knows="\n".join(f"- {k}" for k in beliefs) or "- Nothing much.",
         speaker=world.state.characters[cid].name, carrying=f", who is carrying: {carried}" if carried else "",
-        memories="\n".join(f"- {x}" for x in mine.memories) or "- You have not met them before.")
+        memories="\n".join(f"- {x}" for x in recalled(mine)) or "- You have not met them before.")
 
 
 ASKED_SCHEMA = {"type": "object", "properties": {"subject": {"type": "string"}}, "required": ["subject"]}
@@ -513,6 +522,9 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
         return  # nothing is remembered for a failed exchange
     if reply.strip():
         note = actions.speak(world, cid, pid, said, reply.strip())
+        me = world.state.characters[cid].name
+        actions.overhear(world, cid, [(cid, f"{me} said to {person.name}", said),
+                                      (pid, f"{person.name} answered", reply)], but=(pid,), weighty=bool(show))
         if note:
             yield {"notice": note}
         if clue:
@@ -569,3 +581,4 @@ async def react(world: World, cid: str, pid: str, deed: str, model: LLMClient) -
         yield {"speaker": person.name}
         yield {"say": line}
         actions.remember(world, cid, pid, f"You said to them: {line}")
+        actions.overhear(world, cid, [(pid, f"{person.name} said", line)], but=(pid,))

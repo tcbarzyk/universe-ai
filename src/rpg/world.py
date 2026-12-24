@@ -356,7 +356,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.things[d["item"]].at = state.characters[cid].place
     elif event.type == "remembered":
         state.statements.append(Statement(kind="memory", text=d["text"], holder=d["person"],
-                                          source=cid, status="true", minute=state.minute))
+                                          source=cid, status="true", minute=state.minute,
+                                          note="weighty" if d.get("weighty") else ""))
     elif event.type == "spoke":
         state.characters[cid].talking_to = d["person"]
         state.minute += d["minutes"]

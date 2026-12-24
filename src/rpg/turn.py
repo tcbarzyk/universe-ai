@@ -376,6 +376,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             yield {"notice": f"({type(e).__name__})"}
         if said.strip():
             actions.remember(world, cid, pid, f"You said to them: {said.strip()}")
+            actions.overhear(world, cid, [(pid, f"{world.state.things[pid].name} said", said)], but=(pid,))
     if talk_to:
         voice = teller if teller and npc.has_account(world, talk_to) else speaker
         async for ev in npc.converse(world, cid, talk_to, text, voice, interpreter):
@@ -422,7 +423,7 @@ async def scene_turn(world: World, cid: str, speaker: LLMClient,
 
 
 async def aloud(world: World, cid: str, pid: str, cue: str, speaker: LLMClient,
-                teller: LLMClient | None) -> AsyncIterator[dict]:
+                teller: LLMClient | None, weighty: bool = False) -> AsyncIterator[dict]:
     """One person speaks up in a scene, and everyone present has heard it."""
     run, name = world.state.running, world.state.things[pid].name
     happening = world.module.happenings[run["id"]]
@@ -438,6 +439,21 @@ async def aloud(world: World, cid: str, pid: str, cue: str, speaker: LLMClient,
     if reply.strip():
         actions.record(world, f'{name} said: "{reply.strip()}"')
         actions.remember(world, cid, pid, f"During {happening.title}, you said: {reply.strip()}")
+        actions.overhear(world, cid, [(pid, f"{name} said", reply)], but=(pid,), weighty=weighty)
+
+
+async def _carry_out(world: World, cid: str, steps: list[dict], judge: LLMClient) -> tuple[list, list, list]:
+    """Do what was done at a scene. Returns what to show, what happened (to be narrated) and whom it wronged."""
+    if not steps:
+        return [], [], []
+    try:
+        did = await perform(world, cid, steps, judge)
+    except actions.ActionError as e:
+        return [{"notice": str(e)}], [], []
+    if came := [*did.facts, *did.authored]:
+        name = world.state.characters[cid].name
+        actions.record(world, f"What came of it, as {name} sees it: {' '.join(came)}")
+    return [*({"notice": n} for n in did.notices), *({"t": a} for a in did.authored)], did.facts, did.wronged[:3]
 
 
 async def in_public(world: World, cid: str, steps: list[dict], text: str, judge: LLMClient,
@@ -447,39 +463,47 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
     actions.record(world, f'{name} said or did, for all to see: "{text}"', turn=True)
     if not world.module.happenings[world.state.running["id"]].final:
         actions.wait(world, cid, 3)  # the evening goes on while you talk; only the last scene stands still
-    done = [s for s in steps if s["action"] == "change"]
-    if done:
-        try:
-            _, notices, _, _, _, authored = await perform(world, cid, done, judge)
-        except actions.ActionError as e:
-            notices, authored = [str(e)], []
-        for note in notices:
-            yield {"notice": note}
-        for told in authored:
-            yield {"t": told}
-            actions.record(world, f"What came of it, as {name} sees it: {told}")
+    for step in steps:
+        if step["action"] == "examine":
+            async for event in close_up(world, cid, str(step.get("target") or ""), text, teller or speaker, judge):
+                yield event
+    if any(step["action"] == "look" for step in steps):
+        yield {"t": actions.going_on(world, cid)}
+    leaving = [s for s in steps if s["action"] in ("move", "follow")]  # said first, then gone
+    now = [s for s in steps if s not in leaving and s["action"] not in ("talk", "other", "look", "examine")]
+    shown, facts, wronged = await _carry_out(world, cid, now, judge)
+    for event in shown:
+        yield event
     answering = await npc.who_answers(world, cid, f'"{text}"', judge)
-    if world.module.rules.scene_writer and answering:
+    if world.module.rules.scene_writer and (answering or wronged):
         run = world.state.running
         stage = world.module.happenings[run["id"]].stages[run["stage"]].text
-        async for event in writer.scene(world, cid, text, [f"Meanwhile: {stage}"], [], answering[0], speaker, judge,
-                                        teller, in_scene=True):
+        async for event in writer.scene(world, cid, text, [*facts, f"Meanwhile: {stage}"], wronged,
+                                        answering[0] if answering else "", speaker, judge, teller, in_scene=True):
             yield event
-        return
-    for pid in answering:
-        offered = actions.clues_on_offer(world, cid, pid) if npc.has_account(world, pid) else []
-        before, show = len(world.state.scene_log), ""
-        if tried := await sway.read(world, cid, pid, text, judge):
-            notices, show = sway.sway(world, cid, pid, tried)
-            for note in notices:
-                yield {"notice": note}
-            before = len(world.state.scene_log)
-        cue = f"Answer {name}." + (f" This is settled, so show it: {show}" if show else "")
-        async for event in aloud(world, cid, pid, cue, speaker, teller):
-            yield event
-        if len(world.state.scene_log) > before:
-            for k in await npc.conveyed(world, offered, world.state.scene_log[-1], judge):
-                yield {"notice": actions.learn(world, cid, k)}
+    else:
+        if facts:
+            yield {"t": " ".join(facts)}
+        actions.overhear(world, cid, [(cid, f"{name} said or did, for all to see", text)])
+        for pid in answering:
+            offered = actions.clues_on_offer(world, cid, pid) if npc.has_account(world, pid) else []
+            before, show = len(world.state.scene_log), ""
+            if tried := await sway.read(world, cid, pid, text, judge):
+                notices, show = sway.sway(world, cid, pid, tried)
+                for note in notices:
+                    yield {"notice": note}
+                before = len(world.state.scene_log)
+            cue = f"Answer {name}." + (f" This is settled, so show it: {show}" if show else "")
+            async for event in aloud(world, cid, pid, cue, speaker, teller, weighty=bool(tried)):
+                yield event
+            if len(world.state.scene_log) > before:
+                for k in await npc.conveyed(world, offered, world.state.scene_log[-1], judge):
+                    yield {"notice": actions.learn(world, cid, k)}
+    shown, facts, _ = await _carry_out(world, cid, leaving, judge)
+    for event in shown:
+        yield event
+    if facts:
+        yield {"t": "\n\n" + " ".join(facts)}
 
 
 def _talking_here(world: World, cid: str) -> bool:
@@ -553,6 +577,7 @@ async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient
             if said.strip():
                 actions.record(world, f'{world.state.things[pid].name} said: "{said.strip()}"')
                 actions.remember(world, cid, pid, f"When you saw it, you said: {said.strip()}")
+                actions.overhear(world, cid, [(pid, f"{world.state.things[pid].name} said", said)], but=(pid,))
             continue
         a, b = meeting["who"], meeting["with"]
         if any(world.state.things[p].at != here for p in (a, b)):
@@ -581,6 +606,7 @@ async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient
                 for heard in (a, b):
                     actions.remember(world, cid, heard, f"You said to {to}: {said.strip()}" if heard == pid else
                                      f"{name} said to you: {said.strip()}")
+                actions.overhear(world, cid, [(pid, f"{name} said to {to}", said)], but=(a, b), weighty=True)
                 if judge is not None:
                     for line in await sway.overheard(world, cid, pid, b if pid == a else a, said.strip(), judge):
                         yield {"notice": line}

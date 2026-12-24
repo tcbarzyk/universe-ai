@@ -1,4 +1,5 @@
 import asyncio
+import json
 from pathlib import Path
 
 from orchestrator.llm import MockLLM
@@ -55,3 +56,49 @@ def test_someone_talked_into_leaving_stays_away_but_not_from_the_wedding(tmp_pat
     w.commit(Event(type="finished", data={"key": "supper@1", "leaves": {}}))
     w.commit(Event(type="staged", data={"id": "noon", "key": "noon@2", "stage": 0, "away": True}))
     assert w.state.things["constance"].at == "green"
+
+
+def ask(w, c, line, steps, reply):
+    read = MockLLM().script(json.dumps({"actions": steps}), json.dumps({"who": ["Ulf Reed"]}), json.dumps({"told": []}))
+
+    async def go():
+        return [e async for e in turn.play_turn(w, c, text=line, interpreter=read, narrator=MockLLM(),
+                                                speaker=MockLLM(default=reply), teller=MockLLM(default=reply))]
+    return asyncio.run(go())
+
+
+def test_everyone_at_the_table_hears_both_the_question_and_the_answer(tmp_path):
+    w, c = at_supper(tmp_path)
+    w.state.characters[c].place = "green"
+    do(w, c, "wait", minutes=1)
+    ask(w, c, "what did you do with the box", [{"action": "talk", "target": "Ulf"}], 'Ulf says, "I never had it."')
+    wren = w.state.held("wren", "memory")[-1].text
+    assert "what did you do with the box" in wren and "I never had it" in wren
+
+
+def test_putting_something_down_while_you_talk_puts_it_down(tmp_path):
+    w, c = at_supper(tmp_path)
+    w.state.characters[c].place = "green"
+    do(w, c, "wait", minutes=1)
+    w.commit(Event(type="took", character=c, data={"item": "poker"}))
+    ask(w, c, "say hello and put the rake down",
+        [{"action": "talk", "target": "Ulf"}, {"action": "drop", "target": "oven rake"}], '"Hello."')
+    assert w.state.things["poker"].at == "green"
+
+
+def test_a_broken_thing_is_not_described_as_whole(tmp_path):
+    w, c = at_supper(tmp_path)
+    w.commit(Event(type="broke", character=c, data={"item": "cake", "burnt": False}))
+    w.state.characters[c].place = "kitchen"
+    said = next(i.description for i in actions.observe(w, c).items if i.id == "cake")
+    assert said == "What is left of the wedding cake. It has been broken."
+
+
+def test_putting_something_on_the_place_you_are_in_puts_it_down(tmp_path):
+    w, c = at_supper(tmp_path)
+    w.state.characters[c].place = "green"
+    do(w, c, "wait", minutes=1)
+    w.commit(Event(type="took", character=c, data={"item": "poker"}))
+    ask(w, c, "put the oven rake down on the green",
+        [{"action": "put", "target": "oven rake", "where": "on", "other": "the green"}], '"Well."')
+    assert w.state.things["poker"].at == "green"

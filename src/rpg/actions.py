@@ -235,6 +235,7 @@ def _observe(world: World, cid: str) -> Scene:
         """What it is like now, and where it lies if nobody has touched it."""
         spec = m.items.get(i) or m.people.get(i)
         base = looks.get(i) or (spec.then if getattr(spec, "then", "") and (i in s.opened or i in s.broken)
+                                else f"What is left of the {e.name}." if e.kind == "item" and (i in s.broken or i in s.burnt)
                                 else e.description)
         base += "".join(f" {it.shows}" for k, it in m.items.items()
                         if it.within == i and it.shows and s.things[k].hidden is not None)
@@ -933,6 +934,23 @@ def add_detail(world: World, cid: str, thing_id: str, text: str) -> None:
 
 def remember(world: World, cid: str, person: str, text: str) -> None:
     world.commit(Event(type="remembered", character=cid, data={"person": person, "text": text}))
+
+
+HEARD_WORDS = 120  # what a bystander keeps of any one thing said, so a question and its answer both fit
+
+
+def overhear(world: World, cid: str, parts: list[tuple[str, str, str]], but: tuple = (), weighty: bool = False) -> None:
+    """The one rule for anything said aloud: everyone in the room keeps who said what. `parts` is (who is speaking,
+    how to put it, their words); `but` are those who are writing down their own side of it. `weighty` is for when
+    somebody was pressed, and is kept ahead of small talk."""
+    for p in observe(world, cid).people:
+        heard = " ".join(f'{label}: "{" ".join(words.split())[:HEARD_WORDS]}"'
+                         for who, label, words in parts if who != p.id and words.strip())
+        own = " ".join(" ".join(words.split())[:HEARD_WORDS] for who, _, words in parts if who == p.id)
+        if p.id not in but and heard:
+            world.commit(Event(type="remembered", character=cid, data={
+                "person": p.id, "text": heard + (f' You said: "{own}"' if own else ""),
+                **({"weighty": True} if weighty else {})}))
 
 
 def witness(world: World, cid: str, deed: str, regard: int = 0) -> list[str]:

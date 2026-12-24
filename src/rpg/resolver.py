@@ -81,6 +81,12 @@ def picture(world: World, cid: str) -> str:
             f"They carry:\n{listed(s.carried)}" + (f"\nThe last reply they read: {before[0][-600:]}" if before else ""))
 
 
+def _underfoot(world: World, cid: str, name: str) -> bool:
+    """Is it the ground, or the place itself, that is being named?"""
+    bare = lambda x: " ".join(w for w in actions.norm(x).split() if w not in ("the", "a", "an"))  # noqa: E731
+    return bare(name) in ("ground", "floor", "earth", bare(actions.observe(world, cid).place))
+
+
 async def _thing(world: World, cid: str, name: str, judge: LLMClient):
     """The thing meant, here or in hand; something only spoken of becomes real first."""
     for _ in range(2):
@@ -113,6 +119,11 @@ async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClie
     thing = await _thing(world, cid, str(change["thing"]), judge)
     held = world.state.things[thing.id].at.startswith(CARRIED)
     use = lambda how, by: craft.use(world, cid, thing.name, how, by, judge, out.rolls)  # noqa: E731
+
+    if do == "put" and _underfoot(world, cid, str(change.get("other") or "")):
+        if not held and thing.id in world.state.placed:
+            raise actions.ActionError(f"Pick the {thing.name} up first.")
+        do = "drop"  # putting something down where you are is letting go of it
 
     riders = [p.id for p in actions.observe(world, cid).people
               if world.state.placed.get(p.id, ["", ""])[1] == thing.id]

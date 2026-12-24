@@ -277,3 +277,13 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Decision:** Anything key to the story appears in the player's journal, and the player is told so at the start. Talk that is not there is colour, not a lead. Something made up in play that will count towards an ending (a deal or a promise, say) is added to the journal when it happens.
 - **Why:** Players should not chase red herrings, such as conditions a character names that the game cannot honour.
 - **Alternatives:** Leave the player to guess what counts; stop characters from offering terms at all.
+
+## D-041: Showdowns settle a town's matters
+- **Status:** accepted
+- **Date:** 2026-12-24
+- **Decision:** A story is settled in showdowns, and a town may have several. There is generally one central one, due at
+  a set time, which can come early or late depending on what happens. Others may be tied closely to it or not at all.
+  The system stays flexible enough for both, and for an open world of many towns with their own mysteries.
+  Townspeople may move a showdown on their own, not only because of the player, but the player must be able to see it.
+- **Why:** Not every matter turns on the same moment, and towns differ.
+- **Alternatives:** One ending list per town; every town shaped the same way.

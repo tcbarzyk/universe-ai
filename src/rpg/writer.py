@@ -14,7 +14,8 @@ from orchestrator.llm import LLMClient
 from . import actions, deeds, npc, sway
 from .save import World
 
-KEPT = 300  # characters of the moment that an onlooker carries away
+KEPT = 300  # characters of any one memory or line that goes to an onlooker
+SO_FAR = 6  # lines of a gathering that whoever answers is reminded of
 QUOTED = re.compile(r'["\u201c]([^"\u201c\u201d]*)["\u201d]')
 TITLES = {"old", "young", "mr", "mrs", "master", "mistress", "sir", "lady", "brother", "sister", "the"}
 ASKING = re.compile(r"(?i)\b(who|why|where|when|what happened|how did|did you|have you|tell me|about|remember)\b")  # facts are wanted
@@ -64,7 +65,9 @@ def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] =
     player = world.state.characters[cid].name
     out.append(f"Towards {player}: {actions.regard_label(world.state.regard_of(pid, cid))}.")
     out += [x for x in (mine.trouble, mine.hurt, mine.meaning.strip()) if x]
-    memories = mine.memories if addressed else [m[:KEPT] for m in mine.memories[-2:]]
+    memories = npc.recalled(mine)
+    if not addressed:  # the latest couple, and the last weighty thing they heard
+        memories = [m[:KEPT] for m in dict.fromkeys([*mine.weighty[-1:], *mine.memories[-2:]])]
     if memories:
         out.append("Remembers: " + " / ".join(memories))
     if mine.stands:
@@ -233,10 +236,11 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         return
     if teller and addressed and ASKING.search(text):  # questions about people and the past get the better model
         writer = teller
-    musts, clue, offered = [], None, []
+    musts, clue, offered, pressed = [], None, [], False
     if addressed:
         if judge is not None and (tried := await sway.read(world, cid, addressed, text, judge)):
             notices, show = sway.sway(world, cid, addressed, tried)
+            pressed = True
             for note in notices:
                 yield {"notice": note}
             here = world.state.things[addressed].at == world.state.characters[cid].place  # not if they have gone off
@@ -252,6 +256,8 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
                 musts.append(f"says this, in their own words, adding nothing to it: {c.say or c.text}")
     system = SYSTEM.format(setting=world.module.setting.description, speech=world.module.setting.speech)
     prompt = brief(world, cid, text, facts, wronged, addressed, musts)
+    if in_scene and (so_far := world.state.scene_log[-SO_FAR:]):
+        prompt += "\n\nSAID AND DONE SO FAR, which everyone here saw and heard:\n" + "\n".join(f"- {x[:KEPT]}" for x in so_far)
     told, waiting = "", ""
     try:
         async for chunk in writer.stream([{"role": "user", "content": prompt}], system=system, max_tokens=MAX_TOKENS):
@@ -274,10 +280,16 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         yield {"t": " ".join(facts) or "Nothing comes of it."}
         return
     said = spoken(world, cid, told, addressed)
-    for p in actions.observe(world, cid).people:
-        if p.id != addressed:
-            mine = f" You said: {said[p.id][:KEPT]}" if p.id in said else ""
-            actions.remember(world, cid, p.id, f"{world.state.characters[cid].name} said or did: {text}.{mine}")
+    me = world.state.characters[cid].name
+    names = {i: world.state.things[i].name for i in said}
+    to = f", to {world.state.things[addressed].name}" if addressed else ""
+    actions.overhear(world, cid, [(cid, f"{me} said or did{to}", text),
+                                  *((i, f"{names[i]} said", line) for i, line in said.items())],
+                     but=(addressed,) if addressed else (), weighty=pressed)
+    if in_scene:
+        for i, line in said.items():
+            if i != addressed:
+                actions.record(world, f'{names[i]} said: "{line}"')
     if not addressed:
         return
     if world.state.things[addressed].at != world.state.characters[cid].place:
