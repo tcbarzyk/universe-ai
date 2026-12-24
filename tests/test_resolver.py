@@ -244,3 +244,13 @@ async def test_the_writer_is_told_what_is_elsewhere_and_what_was_really_used(wor
     judge = MockLLM(default=json.dumps({"have": True, "works": True, "weak": True, "why": "Maybe."}))
     said = await craft.use(world, cid, "window", "strikes", "", judge)
     assert said[0] == "You go at it with your boots and fists."
+
+
+async def test_what_is_put_on_a_lit_hearth_catches(world):
+    cid = actions.join(world, "Ada")
+    world.commit(Event(type="lit", character=cid, data={"item": "brazier"}))
+    assert not actions.facts(world, "brazier")
+    actions.take(world, cid, "old coat")
+    judge = proposing({"do": "put", "thing": "old coat", "where": "on", "other": "brazier"}, {"do": "put_out", "thing": "brazier"})
+    events = await turn(world, cid, judge, "throw the coat on the fire")
+    assert "coat" in world.state.fires and "not on fire" not in notices(events)

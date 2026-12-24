@@ -268,7 +268,8 @@ async def _unplanned(world: World, cid: str, target, how: str, tool_name: str, j
     kind = {"burns": "broke", "breaks": "broke", "opens": "opened", "lights": "lit"}[outcome]
     world.commit(Event(type=kind, character=cid,
                        data={"item": target.id, **({"burnt": True} if outcome == "burns" else {})}))
-    return [f"The {target.name} {RESULTS[outcome]}."]
+    lit = fed(world, cid, target.id) if kind == "lit" and world.module.rules.resolver else []
+    return [f"The {target.name} {RESULTS[outcome]}.", *lit]
 
 
 def ignite(world: World, cid: str, iid: str) -> list[str]:
@@ -278,6 +279,21 @@ def ignite(world: World, cid: str, iid: str) -> list[str]:
         raise actions.ActionError(f"The {name} is on fire already.")
     world.commit(Event(type="caught", character=cid, data={"item": iid}))
     return [f"The {name} catches fire."]
+
+
+def catches(world: World, iid: str) -> bool:
+    """Would it take light from a fire it touches?"""
+    spec = world.module.items.get(iid)
+    flammable = iid in world.state.flammable or bool(spec and (spec.flammable or "burns" in spec.props))
+    return flammable and iid not in world.state.fires and not done(world, iid) and not needed(world, iid)
+
+
+def fed(world: World, cid: str, hearth: str) -> list[str]:
+    """Whatever is on or in a lit hearth takes light from it, at once."""
+    if hearth not in world.state.alight:
+        return []
+    return [line for iid, (how, other) in list(world.state.placed.items())
+            if other == hearth and how in ("on", "in") and catches(world, iid) for line in ignite(world, cid, iid)]
 
 
 def burn_on(world: World, cid: str, iids: list[str], turns: int = 1) -> list[str]:
@@ -298,10 +314,8 @@ def burn_on(world: World, cid: str, iids: list[str], turns: int = 1) -> list[str
                 out.append(f"The {thing.name} is {fire.stage(age)}.")
             if age == fire.SPREADS:
                 for other in fire.touching(world.state.placed, iid):
-                    spec, there = world.module.items.get(other), world.state.things.get(other)
-                    catches = other in world.state.flammable or bool(spec and (spec.flammable or "burns" in spec.props))
-                    if catches and there and there.at == thing.at and other not in world.state.fires \
-                            and not done(world, other) and not needed(world, other):
+                    there = world.state.things.get(other)
+                    if there and there.at == thing.at and catches(world, other):
                         world.commit(Event(type="caught", character=cid, data={"item": other}))
                         out.append(f"The fire spreads to the {there.name}.")
     return out

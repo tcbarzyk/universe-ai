@@ -185,7 +185,7 @@ facts = "A fat book bound in board and cracked calfskin, tied with a leather tho
 [items.brazier]
 name = "brazier"
 place = "yard"
-description = "A cold iron brazier full of old ash."
+description = "An iron brazier full of old ash."
 found = "It stands by the step."
 portable = false
 facts = "An iron basket on three legs, rusted, holding a finger's depth of fine grey ash and a few lumps of unburnt charcoal. Stone cold."

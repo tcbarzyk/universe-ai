@@ -22,6 +22,7 @@ WHERE = ["on", "under", "against", "in", "beside", "behind"]
 MAX_CHANGES = 3
 CLIMBING = re.compile(r"(?i)\b(climb|jump|stand|step|clamber|hop|get)\b.*\b(on|onto|up)\b")
 TAKING = re.compile(r"(?i)\b(take|grab|get|pick|carry|pull|lift|pocket|steal)\b")
+DOUSING = re.compile(r"(?i)\b(put\w* (?:it |the fire )?out|out|stamp\w*|smother\w*|douse\w*|extinguish\w*|snuff\w*|beat\w*|quench\w*|pour\w*)\b")
 KINDLE = re.compile(r"(?i)\b(light|lit|kindle|fire|flame|burn\w*|ignite|torch|spark|alight|ablaze)\b")
 # what anyone has about them: never a thing in its own right
 BODY = {"hand", "hands", "fist", "fists", "boot", "boots", "foot", "feet", "finger", "fingers", "shoulder", "body",
@@ -45,6 +46,7 @@ weighing a thing changes nothing. A question or a thought ("could this work?") i
 For "act", say what would change, as at most {limit} changes in order, only what the player's words ask for:
 - climbing, jumping or standing on something changes nothing unless it gets them a thing that is out of reach (then it \
 is take, with = what they climb)
+- throwing, pushing or laying something into or onto a fire or what holds one is put (on or in it), never put_out\n\
 - put_out: a fire on the thing is stamped, smothered or doused; with = what they use
 - take: they end up holding the thing. If it is out of reach, `with` = what they use to get to it (stand on, climb, \
 hook, poke)
@@ -175,6 +177,7 @@ async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClie
         where = change.get("where") if change.get("where") in WHERE else "beside"
         world.commit(Event(type="placed", character=cid, data={"item": thing.id, "where": where, "other": other.id}))
         out.facts.append(f"You put the {thing.name} {where} the {other.name}.")
+        out.facts += craft.fed(world, cid, other.id)
     elif do == "join":
         other = await _thing(world, cid, str(change.get("other") or change.get("with") or ""), judge)
         out.facts += await craft.use(world, cid, thing.name, "ties", other.name, judge, out.rolls)
@@ -198,6 +201,7 @@ async def carry_out(world: World, cid: str, got: dict, judge: LLMClient) -> Outc
     out, text = Outcome(), got["text"]
     # nobody starts a fire by accident, and a part of the body is not a thing to be moved about
     changes = [c for c in got["changes"] if not (c["do"] in ("light", "burn") and not KINDLE.search(text))
+               and not (c["do"] == "put_out" and not DOUSING.search(text))
                and set(actions.norm(c["thing"]).split()) - BODY]
     for change in changes:
         try:

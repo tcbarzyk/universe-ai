@@ -15,6 +15,7 @@ from . import actions, agency, check, deeds as wrongs, needs, npc, resolver, swa
 from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
+from .world import CARRIED
 from .verbs import perform, roll_line
 
 MAX_STEPS = 4
@@ -331,6 +332,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         if direct:  # "do it" tells a writer nothing: say what is being done
             verb = {"flame": "set light to", "strikes": "hit", "pries": "lever at", "opens": "open"}.get(direct["how"], "use")
             text = f"{verb} the {direct['target']}" + (f" with the {direct['uses']}" if direct.get("uses") else "")
+    if direct is None and world.module.rules.resolver and re.match(r"(?i)\s*do it(?: anyway)?\W*$", text):
+        yield {"notice": "Do what? Say it again."}
+        return
     if direct is None and (gone := _absent(world, cid, text)):
         yield {"notice": f"{gone} isn't here."}
         return
@@ -678,7 +682,8 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
         yield event
     if burning and said_or_tried:
         turns = max(1, min((world.state.minute - minute) // 5, fire.OUT))
-        here = [i for i in burning if world.state.things[i].at == world.state.characters[cid].place]
+        seen = (world.state.characters[cid].place, CARRIED + cid)  # burning here, or in your own hands
+        here = [i for i in burning if world.state.things[i].at in seen]
         for line in craft.burn_on(world, cid, burning, turns):
             if here:
                 said += "\n\n" + line

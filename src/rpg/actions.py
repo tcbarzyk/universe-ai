@@ -748,7 +748,8 @@ KNOWN_CHARS = 900
 def facts(world: World, tid: str) -> str:
     """What is true of a thing or place, while it is whole and shut, beyond what is printed: the author's facts and what has since been said of it
     close up. Every model that has to say or judge something about it reads this, so that they agree."""
-    if tid in world.state.broken or tid in world.state.opened:  # written of it whole and shut: no longer true
+    s = world.state
+    if tid in s.broken or tid in s.opened or tid in s.alight or tid in s.fires:  # written of it whole and shut: no longer true
         return ""
     spec = world.module.items.get(tid) or world.module.places.get(tid)
     shown = e.description if (e := world.state.things.get(tid)) else getattr(spec, "description", "")
