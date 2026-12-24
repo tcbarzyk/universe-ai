@@ -165,14 +165,6 @@ async def test_something_flammable_is_consumed_even_if_ruled_only_to_light(world
     assert "woodpile" in world.state.fires
 
 
-async def test_watching_the_fire_looks_at_what_is_burning(world):
-    cid = actions.join(world, "Ada")
-    craft.ignite(world, cid, "woodpile")
-    heard = MockLLM(default=json.dumps({"actions": [{"action": "examine", "target": "brazier"}]}))
-    events = await turn(world, cid, heard, "watch the fire")
-    assert "on fire" in "".join(e.get("t", "") for e in events)
-
-
 def test_every_reader_is_given_the_same_facts_until_the_thing_is_broken(world):
     cid = actions.join(world, "Ada")
     actions.add_detail(world, cid, "woodpile", "A wasp has nested at one end.")

@@ -29,3 +29,7 @@ The user is on a $20 Claude subscription and may add a few dollars of API credit
 - Prompt fixes found in playtests tend to borrow the pack's words as examples. Keep engine prompts setting-neutral
   (`tests/test_engine_neutral.py`); per-module wording goes in the pack's `[setting]`.
 - Open WebUI persists settings in its DB; env vars don't override saved config. Dolphin 3 has no tool support in Ollama, so function calling is set to `legacy`.
+- When the reader gets a line wrong, give it the missing fact before writing a rule. Rules that overrule it live only in
+  `rpg/overrides.py`, with tests of lines they change and leave alone.
+- After a change to how lines are read or carried out, run `scripts/replay.py` (real model, a few cents: say so first).
+

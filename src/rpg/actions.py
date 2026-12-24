@@ -173,6 +173,10 @@ def _wearing(world: World, person: Thing) -> Thing:
     """What can be seen on somebody is told only while it is still on them."""
     seen = [spec.found for i, spec in world.module.items.items()
             if spec.found and spec.place == person.id and world.state.things[i].at == person.id]
+    # what you have seen go into their hands, so that it can be spoken of and got back
+    seen += [f"They have the {e.name} now." for i, e in world.state.things.items()
+             if e.kind == "item" and e.at == person.id and i in world.state.handled
+             and not ((spec := world.module.items.get(i)) and spec.found and spec.place == person.id)]
     return replace(person, description=" ".join([person.description, *seen])) if seen else person
 
 

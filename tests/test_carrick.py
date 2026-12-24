@@ -188,16 +188,16 @@ async def test_asking_a_price_gets_it_from_the_game(world):
 
 
 async def test_the_gap_can_be_squeezed_through(world):
-    from rpg import turn as turns
+    from rpg import overrides
     cid = actions.join(world, "Ada")
     go(world, cid, "seam")
     step = [{"action": "attempt", "target": "gap"}]
     for line in ("squeeze through the gap", "i'll try my luck through that gap", "climb into the old wall"):
-        assert turns.filtered(world, cid, line, step)[0]["action"] == "move", line
+        assert overrides.apply(world, cid, line, step)[0]["action"] == "move", line
     for line in ("bang on the old wall", "clear the rubble from the gap", "reach into the gap", "shout through the gap"):
-        assert turns.filtered(world, cid, line, step) == step, line
+        assert overrides.apply(world, cid, line, step) == step, line
     for reading in ([{"action": "examine", "target": "gap"}], [{"action": "attempt", "target": "gap", "uses": "rock"}]):
-        assert turns.filtered(world, cid, "throw a rock through the gap", reading) == reading
+        assert overrides.apply(world, cid, "throw a rock through the gap", reading) == reading
 
 
 async def test_with_two_people_there_hitting_someone_asks_who(world):

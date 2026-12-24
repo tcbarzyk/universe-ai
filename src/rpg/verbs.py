@@ -95,7 +95,6 @@ def pass_time(world: World, cid: str, minutes: int) -> tuple[int, list[str]]:
     return waited, notices
 
 
-FIRE = re.compile(r"(?i)\b(on fire|set fire|alight|burn|ignite|torch)\b")
 
 BODY = {"fist", "fists", "hand", "hands", "foot", "feet", "head", "knee", "elbow", "shoulder", "boot", "boots",
         "teeth", "finger", "fingers", "arm", "leg", "palm"}
@@ -784,8 +783,6 @@ async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, t
         steps = steps[:1]  # one free-form sentence is judged once, whole
     for step in steps:
         t.step, t.verb, t.target = step, step["action"], str(step.get("target") or "")
-        if t.verb in ("break", "hit") and FIRE.search(t.text):
-            t.verb = "other"
         if t.verb in ("attempt", "other", "break") and (deed := await _as_deed(world, cid, t.text, judge)):
             t.verb, t.target = "change", deed
         if t.verb == "break" and _workable(world, cid, t.target):

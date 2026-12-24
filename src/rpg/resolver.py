@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from orchestrator.llm import LLMClient
 
-from . import actions, craft, needs, deeds as wrongs
+from . import actions, craft, overrides, needs, deeds as wrongs
 from .resolve import find
 from .save import World
 from .world import CARRIED, Event
@@ -16,8 +16,6 @@ DO = ["take", "drop", "put", "open", "pry", "break", "burn", "light", "knock_dow
 WHERE = ["on", "under", "against", "in", "beside", "behind"]
 MAX_CHANGES = 3
 TAKING = re.compile(r"(?i)\b(take|grab|get|pick|carry|pull|lift|pocket|steal)\b")
-DOUSING = re.compile(r"(?i)\b(put\w* (?:it |the fire )?out|out|stamp\w*|smother\w*|douse\w*|extinguish\w*|snuff\w*|beat\w*|quench\w*|pour\w*)\b")
-KINDLE = re.compile(r"(?i)\b(light|lit|kindle|fire|flame|burn\w*|ignite|torch|spark|alight|ablaze)\b")
 # what anyone has about them: never a thing in its own right
 BODY = {"hand", "hands", "fist", "fists", "boot", "boots", "foot", "feet", "finger", "fingers", "shoulder", "body",
         "my", "your", "their", "own", "bare", "and"}
@@ -52,19 +50,6 @@ class Outcome:
     reactions: list[tuple[str, str]] = field(default_factory=list)
 
 
-def openings(world: World, cid: str) -> dict[str, list[str]]:
-    """For each way out of here, what the way itself is called: the opening, the steps, the hole."""
-    here = world.state.characters[cid].place
-    exits = {e.id for e in actions.observe(world, cid).exits}
-    out = {}
-    for path in world.module.paths:
-        if here in path.between and path.aliases:
-            there = path.between[1] if path.between[0] == here else path.between[0]
-            if there in exits:
-                out[there] = path.aliases
-    return out
-
-
 def wanted(world: World, cid: str) -> str:
     """Who here is after something the player has in their hands."""
     scene = actions.observe(world, cid)
@@ -85,24 +70,11 @@ def picture(world: World, cid: str) -> str:
     if link := world.state.placed.get(cid):
         things += f"\nThe player is standing on the {world.state.things[link[1]].name}."
     before = [said for place, said in world.state.told.get(cid, []) if place == s.place_id][-1:]
-    through = openings(world, cid)
+    through = overrides.openings(world, cid)
     ways = ", ".join(e.name + (f" (by the {', '.join(through[e.id])})" if e.id in through else "") for e in s.exits)
     return (f"Place: {s.place}. {s.description} {actions.facts(world, s.place_id)}\nWays on: {ways}\n"
             f"People here:\n{listed(s.people)}{wanted(world, cid)}\nThings here:\n{things}\n"
             f"They carry:\n{listed(s.carried)}" + (f"\nThe last reply they read: {before[0][-600:]}" if before else ""))
-
-
-def grounded(steps: list[dict], text: str) -> list[dict]:
-    """Nobody starts or stops a fire by accident, and a part of the body is not a thing to be moved about."""
-    out = []
-    for s in steps:
-        act, target = s.get("action"), set(actions.norm(str(s.get("target") or "")).split())
-        if act in DO and target and target <= BODY:
-            continue
-        if act in ("light", "burn") and not KINDLE.search(text) or act == "put_out" and not DOUSING.search(text):
-            s = {"action": "nothing", "target": s.get("target") or ""}
-        out.append(s)
-    return out
 
 
 async def _thing(world: World, cid: str, name: str, judge: LLMClient):
@@ -123,15 +95,8 @@ def _raiser(world: World, cid: str) -> str:
                  if world.state.placed.get(t.id, [""])[0] == "under" and "raises" in craft.abilities(world, t.id)), "")
 
 
-def _asked_for(tool: str, text: str) -> str:
-    """The tool, if the player named one. Choosing it for them would be solving it for them."""
-    words = set(actions.norm(tool).split()) - BODY - {"the", "a", "an", "of"}
-    said = set(actions.norm(text).split())
-    return tool if words & (said | {w.rstrip("s") for w in said}) else ""
-
-
 async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClient, out: Outcome) -> None:
-    do, tool = change["do"], _asked_for(str(change.get("with") or "").strip(), text)
+    do, tool = change["do"], overrides.named_tool(str(change.get("with") or "").strip(), text)
     if do == "climb" and not actions.norm(str(change["thing"])):
         if cid not in world.state.placed:
             raise actions.ActionError("You are on the ground already.")

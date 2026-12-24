@@ -1,0 +1,163 @@
+"""Every place where code overrules or adjusts what the reader made of a line.
+
+Each one is here because the model cannot be relied on for it, or because it guards the player against something they
+did not ask for. Each needs test lines it changes and lines it leaves alone. Before adding one, try giving the reader
+the fact it is missing; before keeping one, check against the real model that it is still needed.
+"""
+
+from __future__ import annotations
+
+import re
+
+from . import actions, deeds as wrongs, needs
+from .save import World
+
+# what anyone has about them: never a thing in its own right
+BODY = {"hand", "hands", "fist", "fists", "boot", "boots", "foot", "feet", "finger", "fingers", "shoulder", "body",
+        "my", "your", "their", "own", "bare", "and"}
+DOUSING = re.compile(r"(?i)\b(put\w* (?:it |the fire )?out|out|stamp\w*|smother\w*|douse\w*|extinguish\w*|snuff\w*|beat\w*|quench\w*|pour\w*)\b")
+KINDLE = re.compile(r"(?i)\b(light|lit|kindle|fire|flame|burn\w*|ignite|torch|spark|alight|ablaze)\b")
+
+
+def openings(world: World, cid: str) -> dict[str, list[str]]:
+    """For each way out of here, what the way itself is called: the opening, the steps, the hole."""
+    here = world.state.characters[cid].place
+    exits = {e.id for e in actions.observe(world, cid).exits}
+    out = {}
+    for path in world.module.paths:
+        if here in path.between and path.aliases:
+            there = path.between[1] if path.between[0] == here else path.between[0]
+            if there in exits:
+                out[there] = path.aliases
+    return out
+
+
+ANNOUNCED = re.compile(r"(?i)\bI(?:'m| am)\s+(?:now\s+|just\s+)?\w+ing\b")
+
+
+def addressed(world: World, cid: str, text: str) -> str:
+    """The name of someone here whom the words open by calling on ("Name, ..." or "say to Name: ...")."""
+    opening = re.match(r"(?i)\s*(?:say to |tell )?([\w' ]{2,30}?)\s*[,:]", text)
+    if not opening:
+        return ""
+    people = actions.observe(world, cid).people
+    try:
+        return actions.match(opening[1], people, "person").name
+    except actions.ActionError:
+        return ""
+
+
+
+def _no_unasked_fire(steps: list[dict], text: str) -> list[dict]:
+    """Nobody starts or stops a fire by accident."""
+    return [{"action": "nothing", "target": s.get("target") or ""}
+            if s.get("action") in ("light", "burn") and not KINDLE.search(text)
+            or s.get("action") == "put_out" and not DOUSING.search(text) else s for s in steps]
+
+
+def _only_blows_that_were_typed(steps: list[dict], text: str, people: list[actions.Thing] = []) -> list[dict]:
+    """"Knock harder" and "move, or I'll move you" are not attacks, whatever they were read as. A very short line
+    is taken as it was read only when it is aimed at somebody ("him again")."""
+    instead = "talk" if wrongs.THREAT.search(text) else "attempt"
+    out = []
+    for s in steps:
+        if s.get("action") == "hit":
+            said = set(actions.norm(str(s.get("target") or "")).split())
+            at_someone = not said or any(said & set(actions.norm(" ".join((p.name, *p.aliases))).split()) for p in people) \
+                or said <= {"him", "her", "them"}
+            meant = wrongs.means_harm(text) if at_someone else wrongs.BLOW.search(wrongs.THREAT.sub("", text))
+            if not (meant or actions.norm(text) == "again"):
+                s = {**s, "action": instead}
+        out.append(s)
+    return out
+
+
+# going yourself, as against reaching, throwing or calling through: a line with none of these is left as it was read
+GOING = re.compile(r"(?i)\b(climb|squeeze|crawl|slip|wriggle|clamber|scramble|duck|dive|jump|hop|step|walk|go|get|head|"
+                   r"sneak|creep|vault|swing|myself|luck)\b")
+
+
+def _by_way_of(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """Getting through a named opening is going where it leads, when the reader took it for a feat."""
+    if len(steps) != 1 or steps[0].get("action") not in ("attempt", "other") or steps[0].get("uses") or not GOING.search(text):
+        return steps
+    exits = {e.id: e.name for e in actions.observe(world, cid).exits}
+    for there, names in openings(world, cid).items():
+        called = "|".join(re.escape(actions.norm(n)) for n in names)
+        if re.search(rf"\b(through|into)\b(?: \w+){{0,2}}? ({called})\b", actions.norm(text)):
+            return [{"action": "move", "target": exits[there]}]
+    return steps
+
+
+HANDING = re.compile(r"(?i)(?:^|[,:]\s*)(?:and |now |so )?(?:(?:here(?:'s| is| are))|take|have|i(?:'ll| will)? give you)\b")
+UNLESS = re.compile(r"(?i)\b(?:if|when|once|until|unless|before|after|won't|not)\b")
+CONDITION = re.compile(r"(?i)\b(?:if|when|once|until|unless)\b|\?\s*[\"']?\s*$")
+
+
+def _held_out(text: str, item: str) -> bool:
+    """"Here is your cider", "take the jug": handing it over there and then, with no condition on it."""
+    return any(HANDING.search(s) and not UNLESS.search(s) and set(actions.norm(s).split()) & set(actions.norm(item).split()) - {"of"}
+               for s in re.split(r"(?<=[.!?])\s+", text))
+
+
+def _swap(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """Handing somebody the very thing they will trade for is making the trade. Asking, or offering on a
+    condition, hands nothing over."""
+    asked = any(s["action"] in ("give", "trade") for s in steps)
+    if asked and CONDITION.search(text):
+        said_to = addressed(world, cid, text) or next((str(s.get("to") or "") for s in steps if s.get("to")), "")
+        return [{"action": "talk", "target": said_to or next(iter(p.name for p in actions.observe(world, cid).people), "")}]
+    scene = actions.observe(world, cid)
+    words = set(actions.norm(f"{text} " + " ".join(str(s.get("target") or "") for s in steps)).split())
+    for person in scene.people:
+        for offer in actions.open_offers(world, person.id):
+            held = next((t for t in scene.carried if t.id == offer.wants), None)
+            if not held:
+                continue
+            handed = _held_out(text, held.name)
+            if handed or asked and words & set(actions.norm(held.name).split()) - {"of"}:
+                return [{"action": "trade", "target": world.state.things[offer.item].name, "handed": handed}]
+    return steps
+
+
+def _to_whom(world: World, cid: str, steps: list[dict]) -> list[dict]:
+    """Giving what somebody here wants gives it to them, unless somebody else is named: "to the animal", or to
+    nobody, is to whoever wants it for the animal."""
+    scene, out = actions.observe(world, cid), []
+    for s in steps:
+        if s.get("action") == "give":
+            what, to = (set(actions.norm(str(s.get(k) or "")).split()) for k in ("target", "to"))
+            for _, need in needs.open_needs(world):
+                who = next((p for p in scene.people if p.id == need.who), None)
+                item = next((t for t in scene.carried if world.state.parts.get(t.id, t.id) == need.gift), None)
+                others = {w for p in scene.people if p.id != need.who for w in actions.norm(p.name).split()}
+                if who and item and what & set(actions.norm(item.name).split()) and not to & others:
+                    s = {**s, "to": who.name}
+                    break
+        out.append(s)
+    return out
+
+
+def named_tool(tool: str, text: str) -> str:
+    """A tool is only used if the player named it: choosing one for them would be solving it for them."""
+    words = set(actions.norm(tool).split()) - BODY - {"the", "a", "an", "of"}
+    said = set(actions.norm(text).split())
+    return tool if words & (said | {w.rstrip("s") for w in said}) else ""
+
+
+def _called_by_name(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """A line that opens with somebody's name is said to them, whatever it tells them."""
+    if not (said_to := addressed(world, cid, text)):
+        return steps
+    words = [s for s in steps if s.get("action") in ("talk", "plead", "yield")] or [
+        {"action": "talk", "target": said_to}]
+    # calling a name and then saying what you are doing is both: do it, then say it
+    return [s for s in steps if s not in words and (ANNOUNCED.search(text) or s.get("handed"))] + words
+
+
+def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """The reader's steps, as the game will carry them out."""
+    steps = _no_unasked_fire(steps, text)
+    steps = _only_blows_that_were_typed(steps, text, actions.observe(world, cid).people)
+    steps = _by_way_of(world, cid, text, _to_whom(world, cid, steps))
+    return _called_by_name(world, cid, text, _swap(world, cid, text, steps))

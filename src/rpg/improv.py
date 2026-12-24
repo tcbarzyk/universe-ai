@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from orchestrator.llm import LLMClient
 
-from . import actions, deeds, needs, rules
+from . import actions, deeds, needs, rules, resolver
 from .save import World
 from .world import Event
 
@@ -45,10 +45,9 @@ effects.
 A stunt that changes nothing but could go wrong (climbing something, a jump) is possible: effect heard, risky true.
 risky: it could fail. unseen: the player is trying to do it without being noticed.
 
-Place: {place}
-People here: {people}
-Things here: {items}
-The player carries: {carried}
+THE SCENE
+{scene}
+For sale, in the seller's keeping: {wares}
 Reply as JSON."""
 
 
@@ -62,9 +61,8 @@ class Result:
 
 async def judge_effects(world: World, cid: str, text: str, judge: LLMClient, line: str = "") -> dict | None:
     scene = actions.observe(world, cid)
-    names = lambda xs: ", ".join(t.name for t in xs) or "none"
-    prompt = PROMPT.format(text=text, line=line or text, limit=MAX_EFFECTS, place=scene.place, people=names(scene.people),
-                           items=names(scene.items), carried=names(scene.carried))
+    prompt = PROMPT.format(text=text, line=line or text, limit=MAX_EFFECTS, scene=resolver.picture(world, cid),
+                           wares="; ".join(f"{o['item']} ({o['person']})" for o in scene.offers) or "none")
     try:
         got = (await judge.complete(prompt, schema=SCHEMA, max_tokens=400)).parsed
         return got if isinstance(got, dict) and isinstance(got.get("effects"), list) else None
@@ -115,6 +113,8 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
         kind, name = e["kind"], str(e.get("thing") or "")
         person = _find(scene.people, str(e.get("person") or ""))
         thing = _find(scene.items + scene.carried, name)
+        if kind == "take" and thing is None and not person:  # wares are in the seller's hands, not lying here
+            person = next((_find(scene.people, o["person"]) for o in scene.offers if _find([actions.Thing(o["item"], o["item"], "")], name)), None)
         if kind in ("take", "move") and thing is None and (who := actions.person_here(world, cid, name)):
             kind, person = "handle", who  # a person is not a thing to be picked up
         elif kind == "hurt" and not deeds.means_harm(line or text):  # nobody is struck who was not meant to be

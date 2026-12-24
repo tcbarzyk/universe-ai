@@ -139,7 +139,7 @@ async def test_descriptions_follow_what_has_happened(world):
 
 
 async def test_climbing_the_crate_and_throwing_at_the_shelf_do_what_was_meant(world):
-    from rpg.turn import _by_way_of
+    from rpg.overrides import _by_way_of
     cid = actions.join(world, "Ada")
     step = [{"action": "attempt", "target": "window"}]
     actions.take(world, cid, "fire iron")
@@ -318,7 +318,7 @@ async def test_walking_up_to_somebody_beside_you_is_not_grabbing_them(world):
 @pytest.mark.parametrize("line", ["wenna, would you like some cider?", "you can have the cider when i get the key",
                                   "if you open the door the cider is yours"])
 async def test_asking_or_offering_on_a_condition_hands_nothing_over(world, line):
-    from rpg.turn import filtered
+    from rpg.overrides import apply as filtered
     cid = actions.join(world, "Ada")
     actions.take(world, cid, "jug")
     assert [s["action"] for s in filtered(world, cid, line, [{"action": "trade", "target": "office key"}])] == ["talk"]
@@ -330,7 +330,7 @@ async def test_asking_or_offering_on_a_condition_hands_nothing_over(world, line)
     ("punch wenna", "Old Wenna", "hit"), ("her again", "her", "hit"),
     ("say to wenna: move or i'll move you", "Old Wenna", "talk")])
 def test_only_typed_blows_are_blows(world, line, target, becomes):
-    from rpg.turn import filtered
+    from rpg.overrides import apply as filtered
     cid = actions.join(world, "Ada")
     assert filtered(world, cid, line, [{"action": "hit", "target": target}])[0]["action"] == becomes
 

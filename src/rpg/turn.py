@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, check, deeds as wrongs, needs, npc, resolver, sway, writer, craft, fire
+from . import actions, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire
 from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
@@ -149,42 +149,10 @@ async def interpret(client: LLMClient, scene: actions.Scene, text: str, seen: st
     return [a for a in found if isinstance(a, dict) and a.get("action") in VERBS][:MAX_STEPS]
 
 
-def _only_blows_that_were_typed(steps: list[dict], text: str, people: list[actions.Thing] = []) -> list[dict]:
-    """"Knock harder" and "move, or I'll move you" are not attacks, whatever they were read as. A very short line
-    is taken as it was read only when it is aimed at somebody ("him again")."""
-    instead = "talk" if wrongs.THREAT.search(text) else "attempt"
-    out = []
-    for s in steps:
-        if s.get("action") == "hit":
-            said = set(actions.norm(str(s.get("target") or "")).split())
-            at_someone = not said or any(said & set(actions.norm(" ".join((p.name, *p.aliases))).split()) for p in people) \
-                or said <= {"him", "her", "them"}
-            meant = wrongs.means_harm(text) if at_someone else wrongs.BLOW.search(wrongs.THREAT.sub("", text))
-            if not (meant or actions.norm(text) == "again"):
-                s = {**s, "action": instead}
-        out.append(s)
-    return out
-
-
-ANNOUNCED = re.compile(r"(?i)\bI(?:'m| am)\s+(?:now\s+|just\s+)?\w+ing\b")
-
-
-def _addressed(world: World, cid: str, text: str) -> str:
-    """The name of someone here whom the words open by calling on ("Name, ..." or "say to Name: ...")."""
-    opening = re.match(r"(?i)\s*(?:say to |tell )?([\w' ]{2,30}?)\s*[,:]", text)
-    if not opening:
-        return ""
-    people = actions.observe(world, cid).people
-    try:
-        return actions.match(opening[1], people, "person").name
-    except actions.ActionError:
-        return ""
-
-
 def _absent(world: World, cid: str, text: str) -> str:
     """The name of someone the words call on who is not here, so that nobody else answers for them."""
     opening = re.match(r"(?i)\s*(?:say to |tell |ask )?([\w' ]{2,30}?)\s*[,:]", text)
-    if not opening or _addressed(world, cid, text):
+    if not opening or overrides.addressed(world, cid, text):
         return ""
     known = [actions.Thing(i, e.name, "", tuple(e.aliases)) for i, e in world.state.things.items() if e.kind == "person"]
     try:
@@ -203,95 +171,12 @@ def _prices(world: World, cid: str, text: str) -> list[str]:
     return ["For sale: " + "; ".join(f"{o['item']}, {o['price']}" for o in offers) + "."]
 
 
-# going yourself, as against reaching, throwing or calling through: a line with none of these is left as it was read
-GOING = re.compile(r"(?i)\b(climb|squeeze|crawl|slip|wriggle|clamber|scramble|duck|dive|jump|hop|step|walk|go|get|head|"
-                   r"sneak|creep|vault|swing|myself|luck)\b")
-
-
-def _by_way_of(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
-    """Getting through a named opening is going where it leads, when the reader took it for a feat."""
-    if len(steps) != 1 or steps[0].get("action") not in ("attempt", "other") or steps[0].get("uses") or not GOING.search(text):
-        return steps
-    exits = {e.id: e.name for e in actions.observe(world, cid).exits}
-    for there, names in resolver.openings(world, cid).items():
-        called = "|".join(re.escape(actions.norm(n)) for n in names)
-        if re.search(rf"\b(through|into)\b(?: \w+){{0,2}}? ({called})\b", actions.norm(text)):
-            return [{"action": "move", "target": exits[there]}]
-    return steps
-
-
-HANDING = re.compile(r"(?i)(?:^|[,:]\s*)(?:and |now |so )?(?:(?:here(?:'s| is| are))|take|have|i(?:'ll| will)? give you)\b")
-UNLESS = re.compile(r"(?i)\b(?:if|when|once|until|unless|before|after|won't|not)\b")
-CONDITION = re.compile(r"(?i)\b(?:if|when|once|until|unless)\b|\?\s*[\"']?\s*$")
-
-
-def _held_out(text: str, item: str) -> bool:
-    """"Here is your cider", "take the jug": handing it over there and then, with no condition on it."""
-    return any(HANDING.search(s) and not UNLESS.search(s) and set(actions.norm(s).split()) & set(actions.norm(item).split()) - {"of"}
-               for s in re.split(r"(?<=[.!?])\s+", text))
-
-
-def _swap(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
-    """Handing somebody the very thing they will trade for is making the trade. Asking, or offering on a
-    condition, hands nothing over."""
-    asked = any(s["action"] in ("give", "trade") for s in steps)
-    if asked and CONDITION.search(text):
-        said_to = _addressed(world, cid, text) or next((str(s.get("to") or "") for s in steps if s.get("to")), "")
-        return [{"action": "talk", "target": said_to or next(iter(p.name for p in actions.observe(world, cid).people), "")}]
-    scene = actions.observe(world, cid)
-    words = set(actions.norm(f"{text} " + " ".join(str(s.get("target") or "") for s in steps)).split())
-    for person in scene.people:
-        for offer in actions.open_offers(world, person.id):
-            held = next((t for t in scene.carried if t.id == offer.wants), None)
-            if not held:
-                continue
-            handed = _held_out(text, held.name)
-            if handed or asked and words & set(actions.norm(held.name).split()) - {"of"}:
-                return [{"action": "trade", "target": world.state.things[offer.item].name, "handed": handed}]
-    return steps
-
-
-def _to_whom(world: World, cid: str, steps: list[dict]) -> list[dict]:
-    """Giving what somebody here wants gives it to them, unless somebody else is named: "to the animal", or to
-    nobody, is to whoever wants it for the animal."""
-    scene, out = actions.observe(world, cid), []
-    for s in steps:
-        if s.get("action") == "give":
-            what, to = (set(actions.norm(str(s.get(k) or "")).split()) for k in ("target", "to"))
-            for _, need in needs.open_needs(world):
-                who = next((p for p in scene.people if p.id == need.who), None)
-                item = next((t for t in scene.carried if world.state.parts.get(t.id, t.id) == need.gift), None)
-                others = {w for p in scene.people if p.id != need.who for w in actions.norm(p.name).split()}
-                if who and item and what & set(actions.norm(item.name).split()) and not to & others:
-                    s = {**s, "to": who.name}
-                    break
-        out.append(s)
-    return out
-
-
-def filtered(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
-    """The few readings that code overrules. Each needs test lines it changes and lines it leaves alone."""
-    steps = _only_blows_that_were_typed(steps, text, actions.observe(world, cid).people)
-    return _swap(world, cid, text, _by_way_of(world, cid, text, _to_whom(world, cid, steps)))
-
-
 NO = re.compile(r"(?i)^\s*(?:n|no|nope|never ?mind|don't|leave it)\W*$")
 YES = re.compile(r"(?i)^\s*(?:y\b|yes|yeah|yep|do it|i mean it|go on|go ahead|burn it|break it|do it anyway)\b")
 
 
 # wanting more than the printed line: a question, or a look that is meant to be a good one
 MORE = re.compile(r"(?i)\?|^\s*(?:what|how|is|are|does|do|can)\b|\b(closely|carefully|inside|smell|sniff|feel|listen)\b")
-
-
-def _at_the_fire(world: World, cid: str, text: str, target: str) -> str:
-    """"Watch the fire" means the one that is burning, not the cold hearth that sounds like it."""
-    scene = actions.observe(world, cid)
-    burning = [t for t in scene.items + scene.carried if t.id in world.state.fires]
-    said = f" {actions.norm(text)} "
-    if not burning or not re.search(r"\b(fire|flames?|blaze|burn\w*)\b", said):
-        return target
-    named = [t for t in burning if f" {actions.norm(t.name)} " in said]
-    return (named or burning)[0].name
 
 
 def _demander(world: World, cid: str) -> str:
@@ -369,17 +254,11 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
                                     next((p.name for p in scene.people if p.id == partner), "nobody"),
                                     world.module.rules, actions.deeds_here(world, cid),
                                     _demander(world, cid), resolver.PROMPT if craft.active(world.module) else "")
-            steps = resolver.grounded(steps, text)
         except Exception as e:  # model down or bad output: say so, change nothing
             yield {"notice": f"Couldn't interpret that ({type(e).__name__}: {e})"}
             return
-    steps = filtered(world, cid, text, steps) if direct is None else steps
-    if said_to := _addressed(world, cid, text):
-        words = [s for s in steps if s.get("action") in ("talk", "plead", "yield")] or [
-            {"action": "talk", "target": said_to}]
-        # calling a name and then saying what you are doing is both: do it, then say it
-        acting = [s for s in steps if s not in words and (ANNOUNCED.search(text) or s.get("handed"))]
-        steps = acting + words
+    if direct is None:
+        steps = overrides.apply(world, cid, text, steps)
     if not steps:
         yield {"notice": "I couldn't tell what you meant to do."}
         return
@@ -400,7 +279,6 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             step = {**step, "action": "examine"}
         if step["action"] == "examine":
             said = ""
-            step = {**step, "target": _at_the_fire(world, cid, text, str(step.get("target") or ""))}
             async for ev in close_up(world, cid, str(step.get("target") or ""), text, narrator, interpreter):
                 said += ev.get("t", "")
                 yield ev

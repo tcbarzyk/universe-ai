@@ -1,7 +1,7 @@
 # Architecture
 
-> **Status (2026-12-21):** Engine milestone 1 (world core, no AI) is built. Design decisions live in
-> `design/DECISIONS.md`; the milestone plan is `design/ENGINE_PLAN.md`.
+> **Status (2026-12-23):** playable in the browser with three modules. Design decisions live in
+> `design/DECISIONS.md`; the lines the engine is checked against are in `design/REPLAY_CASES.md`.
 
 Two systems live in this repo:
 
@@ -19,27 +19,77 @@ Terminology: a **module** is a game package (`packs/<name>/`); the engine's own 
 
 ## Engine (`src/rpg/`)
 
+### A turn
+
 ```
-player command ─▶ actions.py (validate) ─▶ Event ─▶ save.World.commit ─▶ world.apply ─▶ WorldState
-                                                                                      │
-                        terminal now; narrator + context panel next ◀── actions.observe (Scene)
+typed line
+  -> reader (turn.interpret): one model call that sees the whole scene and names the steps
+  -> overrides.apply: the few places code overrules it
+  -> verbs.perform: one handler per step; code allows or refuses, and commits Events
+  -> writer / narrator / npc: told what happened and where everything now is
 ```
+
+Models propose and describe. Only `world.apply` changes state.
+
+**The reader** is given the place, every thing with its description and facts, what is out of reach or sewn into
+something, who is here and what they sit on or visibly hold, which openings lead where, what somebody here wants that
+you carry, and what you carry. When it reads a line wrongly, look first for a fact it was not given.
+
+It may answer `nothing` (the line would change nothing) and may leave a target blank. Code then asks "Who?" or "What?"
+if there is more than one choice, and the next line answers. Destroying something asks y/n.
+
+### Where a step is carried out
+
+| Route | For | Decides by |
+|---|---|---|
+| `resolver.py` then `craft.py` | acting on things in a module with labelled items (only `tally_office` today) | rules: reach, locks, loose and sealed, fire, sharp, sewn in; a referee model only for uses nobody labelled |
+| `deeds.py` | taking, breaking, giving, hitting elsewhere | ownership, witnesses, dice |
+| `improv.py` | anything without a handler | a judge model proposes effects from a short list; code checks each |
+
+The first and the other two overlap (two ways to take, break and burn). Merging them means moving the older towns to
+the first set of rules, which changes how they play, so it has not been done.
+
+### Overrides (`overrides.py`)
+
+All in one file, each with tests of lines it changes and lines it leaves alone:
+
+- no fire is started or put out unless the words ask for it
+- a tool is used only if the player named it
+- a line that opens with somebody's name is speech to them
+- no violent word, no blow
+- going through a named opening is moving
+- giving what somebody wants, to nobody in particular, gives it to them
+- handing over the thing somebody trades for makes the trade; a question or an "if" hands over nothing
+
+### Positions and properties are data
+
+`state.placed` records what a thing, a person or the player is on, in, under, against or beside. Items may be
+`high`, `shut` (loose or sealed), `crude`, `within` another item, or able to `cuts`, `pries`, `raises` and so on.
+Words are written from these records; `lint.py` fails a module that says them only in prose.
+
+### Files
 
 | File | Job |
 |---|---|
-| `module.py` | Load and validate a module's `module.toml` |
-| `world.py` | `WorldState`, `Event`, `apply` (the only code that changes state) |
-| `save.py` | One SQLite file per world |
+| `module.py`, `lint.py` | Load and check a module's `module.toml` |
+| `world.py`, `save.py` | `WorldState`, `Event`, `apply`; one SQLite file per world |
 | `actions.py` | Validated actions and `observe` (what a character can perceive; no secrets) |
-| `cli.py` | Terminal play: `./play [world-name]` |
+| `turn.py` | The reader's prompt and the flow of a turn |
+| `overrides.py` | See above |
+| `verbs.py` | One handler per action |
+| `resolver.py`, `craft.py`, `fire.py` | Acting on things |
+| `deeds.py`, `improv.py`, `resolve.py` | Older routes, and working out what a name means |
+| `writer.py`, `npc.py`, `check.py`, `grounding.py` | What is told and said, and checking it against what is known |
+| `sway.py`, `agency.py`, `needs.py` | Persuasion, what people then do, what they lack and hold against you |
+| `rules.py`, `cli.py` | Dice; terminal play |
 
-`turn.py` (milestone 2): the interpreter model turns free text into validated `actions` calls; the narrator model is given only the resulting facts and `Scene`. The narrator is instructed, not guaranteed, to add nothing: the side panel is the source of truth. `src/play/` serves the browser page.
+World state is two stores (see `design/WORLD_MODEL.md`): `things` and `statements`. `src/play/` serves the browser page.
 
-A turn: `turn.py` reads the words and runs the flow; `verbs.py` has one handler per action; `resolve.py` works out who or what a name means; `improv.py` turns anything without a handler into checked effects; `deeds.py` covers taking, breaking, giving and hitting; `sway.py` persuasion; `agency.py` what people then do about it; `needs.py` what people lack, what they hold against you, and lies found out.
+### Checking changes
 
-World state is two stores (see `design/WORLD_MODEL.md`): `things` (people and objects) and `statements` (beliefs, memories, details). Events are unchanged; `apply` builds both.
-
-`npc.py` (milestone 3): each person's prompt holds only their own persona, secret, memories (last 14) and what they can see. Talking and witnessed deeds are stored as events. Not yet built: memory summaries, gossip between people, people moving.
+`uv run pytest -q` uses no live model. `PYTHONPATH=src uv run python scripts/replay.py --repeat 3` runs typed lines
+from real play against the real model (a few cents; results in `playtests/replay/`). A passing row shows the line was
+handled once it was known about, not that new phrasings will be.
 
 ## Orchestrator (`src/orchestrator/`)
 
@@ -100,5 +150,6 @@ src/orchestrator/   board, llm clients, config, router, ledger, runner, CLI
 src/controlroom/    web app: design chat, dashboard, master chat
 design/             vision, decisions, open questions, drafts
 specs/              specs that agents implement
+scripts/            replay and playtest runners
 tests/
 ```

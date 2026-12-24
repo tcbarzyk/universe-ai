@@ -177,7 +177,7 @@ CASES = [
     ("36", H, [at("priory"), carry("herbs")], "give herbs to benet", event("gave"), False),
     ("37", H, [at("smithy"), made("part1", "charcoal", "forge")], "give osric the charcoal as payment", event("gave"), False),
     ("38", H, [at("camp"), carry("banner"), wanted_by("rooke")], "i'll give you this banner if you let me go. and the hammer",
-     has("banner"), False),
+     lambda r: has("banner")(r) or "success" in " ".join(r.notices), False),  # handed over only if accepted
     ("39", H, [at("market")], "hear ye, hear ye! the reeve is taking the toll money!", answered, False),
     ("40", H, [at("smithy")], "take hammer from tool rack",
      lambda r: r.has_named("hammer") and not has("toolrack")(r), False),

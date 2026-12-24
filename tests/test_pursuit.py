@@ -114,7 +114,7 @@ async def test_hearing_of_a_place_teaches_the_way(world):
 
 
 async def test_knocking_harder_and_threats_are_not_attacks(world):
-    from rpg.turn import _only_blows_that_were_typed as typed
+    from rpg.overrides import _only_blows_that_were_typed as typed
     hit = [{"action": "hit", "target": "Piers"}]
     assert typed(hit, "knock on the shutter again, harder")[0]["action"] == "attempt"
     assert typed(hit, "move your cart or I'll hit you")[0]["action"] == "talk"
