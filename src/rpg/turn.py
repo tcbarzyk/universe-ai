@@ -11,11 +11,11 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, check, deeds as wrongs, needs, npc, sway, writer, craft
+from . import actions, agency, check, deeds as wrongs, needs, npc, resolver, sway, writer, craft, fire
 from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
-from .verbs import perform
+from .verbs import perform, roll_line
 
 MAX_STEPS = 4
 SCENE_TURNS = 2  # how often the player can speak or act before a scene moves on anyway
@@ -247,17 +247,29 @@ def _by_way_of(world: World, cid: str, text: str, steps: list[dict]) -> list[dic
     return steps
 
 
+HANDING = re.compile(r"(?i)(?:^|[,:]\s*)(?:and |now |so )?(?:(?:here(?:'s| is| are))|take|have|i(?:'ll| will)? give you)\b")
+UNLESS = re.compile(r"(?i)\b(?:if|when|once|until|unless|before|after|won't|not)\b")
+
+
+def _held_out(text: str, item: str) -> bool:
+    """"Here is your cider", "take the jug": handing it over there and then, with no condition on it."""
+    return any(HANDING.search(s) and not UNLESS.search(s) and set(actions.norm(s).split()) & set(actions.norm(item).split()) - {"of"}
+               for s in re.split(r"(?<=[.!?])\s+", text))
+
+
 def _swap(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """Handing somebody the very thing they will trade for is making the trade."""
-    if not any(s["action"] in ("give", "trade") for s in steps):
-        return steps
+    asked = any(s["action"] in ("give", "trade") for s in steps)
     scene = actions.observe(world, cid)
     words = set(actions.norm(f"{text} " + " ".join(str(s.get("target") or "") for s in steps)).split())
     for person in scene.people:
         for offer in actions.open_offers(world, person.id):
             held = next((t for t in scene.carried if t.id == offer.wants), None)
-            if held and words & set(actions.norm(held.name).split()) - {"of"}:
-                return [{"action": "trade", "target": world.state.things[offer.item].name}]
+            if not held:
+                continue
+            handed = _held_out(text, held.name)
+            if handed or asked and words & set(actions.norm(held.name).split()) - {"of"}:
+                return [{"action": "trade", "target": world.state.things[offer.item].name, "handed": handed}]
     return steps
 
 
@@ -278,6 +290,20 @@ def _just_taking(world: World, cid: str, text: str, steps: list[dict]) -> list[d
     return steps
 
 
+YES = re.compile(r"(?i)^\s*(?:yes|yeah|yep|do it|i mean it|go on|go ahead|burn it|break it|do it anyway)\b")
+
+
+def _at_the_fire(world: World, cid: str, text: str, target: str) -> str:
+    """"Watch the fire" means the one that is burning, not the cold hearth that sounds like it."""
+    scene = actions.observe(world, cid)
+    burning = [t for t in scene.items + scene.carried if t.id in world.state.fires]
+    said = f" {actions.norm(text)} "
+    if not burning or not re.search(r"\b(fire|flames?|blaze|burn\w*)\b", said):
+        return target
+    named = [t for t in burning if f" {actions.norm(t.name)} " in said]
+    return (named or burning)[0].name
+
+
 def _demander(world: World, cid: str) -> str:
     demand = dict(world.state.demands.get(cid) or {})
     return world.state.things[demand["by"]].name if demand else "nobody"
@@ -296,6 +322,8 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         yield {"notice": f"{world.state.characters[cid].name} is dead. Begin again with a new character."}
         return
     heard_before = {c.id for c in world.state.held(cid, "claim")}
+    if direct is None and YES.match(text):
+        direct = world.state.confirm.get(cid)  # "yes, burn it": the thing they were just warned about
     if direct is None and (gone := _absent(world, cid, text)):
         yield {"notice": f"{gone} isn't here."}
         return
@@ -308,6 +336,12 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             yield {"notice": actions.improve(world, cid, str(skill))}
         except actions.ActionError as e:
             yield {"notice": str(e)}
+        return
+    if (direct is None and world.module.rules.resolver and not world.state.running
+            and not (YES.match(text) and len(text.split()) <= 3)  # "do it", with nothing waiting to be confirmed
+            and not _addressed(world, cid, text) and (got := await resolver.read(world, cid, text, interpreter))):
+        async for event in _acted(world, cid, text, got, interpreter, narrator, speaker, teller):
+            yield event
         return
     if direct is not None:
         steps = [direct] if direct.get("action") in VERBS else []
@@ -327,7 +361,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         words = [s for s in steps if s.get("action") in ("talk", "plead", "yield")] or [
             {"action": "talk", "target": said_to}]
         # calling a name and then saying what you are doing is both: do it, then say it
-        acting = [s for s in steps if s not in words] if ANNOUNCED.search(text) else []
+        acting = [s for s in steps if s not in words and (ANNOUNCED.search(text) or s.get("handed"))]
         steps = acting + words
     if not steps:
         yield {"notice": "I couldn't tell what you meant to do."}
@@ -339,6 +373,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             step = {**step, "action": "examine"}
         if step["action"] == "examine":
             said = ""
+            step = {**step, "target": _at_the_fire(world, cid, text, str(step.get("target") or ""))}
             async for ev in close_up(world, cid, str(step.get("target") or ""), text, narrator, interpreter):
                 said += ev.get("t", "")
                 yield ev
@@ -421,6 +456,22 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         for note in await check.check_claims(world, cid, happened, interpreter, heard_before,
                                              {talk_to} if talk_to else frozenset()):
             yield {"notice": note}
+
+
+async def _acted(world: World, cid: str, text: str, got: dict, judge: LLMClient, narrator: LLMClient,
+                 speaker: LLMClient, teller: LLMClient | None) -> AsyncIterator[dict]:
+    """Make the changes the line asked for, as far as they can be made, and tell only those."""
+    done = await resolver.carry_out(world, cid, got, judge)
+    for note in [*map(roll_line, done.rolls), *done.notices]:
+        yield {"notice": note}
+    if not done.facts:
+        return
+    if world.module.rules.scene_writer:
+        async for event in writer.scene(world, cid, text, done.facts, done.reactions[:3], None, speaker, judge, teller):
+            yield event
+    else:
+        async for event in narrate(world, cid, done.facts, narrator, False):
+            yield event
 
 
 async def scene_turn(world: World, cid: str, speaker: LLMClient,
@@ -591,10 +642,21 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     demand = world.state.demands.get(cid)
     answered = False  # a turn that did anything at all, not one that was only refused
     heard, light = [], world.state.characters[cid].light
+    said, said_or_tried = "", False
+    burning = list(world.state.fires)  # what was alight before this turn gets on with burning after it
     async for event in _play_turn(world, cid, **kwargs):
+        said += event.get("t") or event.get("say") or ""
         answered = answered or "t" in event or "say" in event
+        said_or_tried = True
         heard.append(event.get("say", ""))
         yield event
+    if burning and said_or_tried:
+        turns = max(1, min((world.state.minute - minute) // 5, fire.OUT))
+        here = [i for i in burning if world.state.things[i].at == world.state.characters[cid].place]
+        for line in craft.burn_on(world, cid, burning, turns):
+            if here:
+                said += "\n\n" + line
+                yield {"t": "\n\n" + line}
     actions.hear_of_places(world, cid, "".join(heard))
     asked = _prices(world, cid, kwargs.get("text") or "") if answered else []
     for note in [*asked, *_lamp(world, cid, light), *actions.growth(world, cid)]:
@@ -634,6 +696,9 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
         yield {"notice": line}
     for line in _departures(world, cid):  # anyone who has just arrived and been sent on again
         yield line
+    if said:  # kept, so that what was spoken of can be acted on
+        place = world.state.characters[cid].place
+        world.commit(actions.Event(type="told", character=cid, data={"place": place, "text": said[:1500]}))
     if ending := actions.end_due(world):
         yield {"t": "\n\n" + ending}
 
@@ -701,7 +766,7 @@ async def close_up(world: World, cid: str, target: str, asked: str,
         yield {"notice": done}
     item = world.module.items.get(thing.id)
     changed = any(s.item == thing.id and actions.stake_state(world, k) in s.looks for k, s in world.module.stakes.items())
-    if changed or thing.id in [*world.state.broken, *world.state.opened, *world.state.burnt] or item and "{days_left}" in item.description:  # it changes by the day: never embroidered or remembered
+    if changed or thing.id in [*world.state.broken, *world.state.opened, *world.state.burnt, *world.state.alight] or item and "{days_left}" in item.description:  # it changes by the day: never embroidered or remembered
         yield {"t": thing.description}
         return
     # A first look gets what the author wrote; the narrator only adds to it on later looks, and is told not to repeat it

@@ -1,14 +1,17 @@
 """Doing things to things: a few properties, a few abilities, and rules between them (design/PUZZLES.md).
 
-A town labels its things. What happens is decided here, in code; a model is asked only whether an unlabelled thing could
-serve as a tool, once, and that ruling is kept. A puzzle states a problem, so any route the rules allow will do.
+A town labels its things. What happens is decided here, in code; a model is asked only about what nobody labelled (would
+this serve as a tool, and what would it do to that), once, and that ruling is kept. It chooses from a fixed list of
+outcomes, so whatever it says stays true afterwards. A puzzle states a problem, so any route the rules allow will do.
 """
 
 from __future__ import annotations
 
+import re
+
 from orchestrator.llm import LLMClient
 
-from . import actions
+from . import actions, fire
 from .save import World
 from .world import CARRIED, Event
 
@@ -35,6 +38,23 @@ ordinary traveller would have on them or could be lying about such a place. why 
 saying what about the thing decides it. Reply as JSON."""
 REFEREE_SCHEMA = {"type": "object", "required": ["have", "works", "weak", "why"], "properties": {
     "have": {"type": "boolean"}, "works": {"type": "boolean"}, "weak": {"type": "boolean"}, "why": {"type": "string"}}}
+
+
+OUTCOMES = {  # what may happen to a thing nobody labelled, by what was tried
+    "flame": {"burns": "it is consumed or ruined by the fire", "lights": "it now holds a fire and is not harmed"},
+    "strikes": {"breaks": "it is broken", "opens": "it comes open and is not broken"},
+    "pries": {"breaks": "it is broken", "opens": "it comes open and is not broken"},
+    "opens": {"opens": "it comes open"},
+}
+RESULTS = {"burns": "burns", "lights": "is alight", "breaks": "gives way and breaks", "opens": "comes open"}
+
+
+BODY = {"your", "my", "and", "bare", "hand", "hands", "fist", "fists", "boot", "boots", "foot", "feet"}
+
+
+def to_player(why: str) -> str:
+    """A referee sometimes reasons about "the player" instead of speaking to them; that is not for printing."""
+    return "That would not work." if re.search(r"(?i)\bthe player\b", why) else why
 
 
 def active(module) -> bool:
@@ -70,7 +90,7 @@ def _whole(text: str, limit: int = 240) -> str:
     return cut[:end + 1] if end > 40 else cut.rsplit(" ", 1)[0].rstrip(",;") + "."
 
 
-def _abilities(world: World, iid: str) -> set[str]:
+def abilities(world: World, iid: str) -> set[str]:
     spec = world.module.items.get(iid)
     return set(spec.abilities if spec else world.state.made_abilities.get(iid, []))
 
@@ -84,7 +104,8 @@ def _tool(world: World, cid: str, named: str):
         return None
 
 
-async def _ruled(world: World, cid: str, tool_name: str, how: str, target, judge: LLMClient) -> tuple[str, dict]:
+async def _ruled(world: World, cid: str, tool_name: str, how: str, target, judge: LLMClient,
+                 outcomes: dict[str, str] | None = None) -> tuple[str, dict]:
     """(the tool's id, the ruling on using it so). Asked once, then remembered."""
     tool = _tool(world, cid, tool_name)
     iid = tool.id if tool else "own_" + "_".join(actions.norm(tool_name).split())
@@ -94,17 +115,30 @@ async def _ruled(world: World, cid: str, tool_name: str, how: str, target, judge
     held = " (the player has it in hand)" if tool and world.state.things[tool.id].at.startswith(CARRIED) else ""
     detail = f"The {tool.name}{held}: {tool.description}\n" if tool else ""
     detail += f"The {target.name}: {target.description}"
+    prompt = REFEREE.format(tool=tool.name if tool else tool_name, how=ABILITIES[how], target=target.name,
+                            detail=detail)
+    schema, keys = REFEREE_SCHEMA, ["have", "works", "weak", "why"]
+    if outcomes:
+        choices = {"nothing": "no lasting change", **outcomes}
+        prompt += "\nAlso give outcome, what is true of the " + target.name + " afterwards: " + "; ".join(
+            f"{k} = {v}" for k, v in choices.items()) + "."
+        schema = {**schema, "required": schema["required"] + ["outcome"],
+                  "properties": {**schema["properties"], "outcome": {"type": "string", "enum": list(choices)}}}
+        keys.append("outcome")
     try:
-        resp = await judge.complete(REFEREE.format(tool=tool.name if tool else tool_name, how=ABILITIES[how],
-                                                   target=target.name, detail=detail),
-                                    schema=REFEREE_SCHEMA, max_tokens=150)
-        got = {k: resp.parsed[k] for k in ("have", "works", "weak", "why")}
+        resp = await judge.complete(prompt, schema=schema, max_tokens=170)
+        got = {k: resp.parsed[k] for k in keys}
+        got["why"] = to_player(str(got["why"]))
     except Exception:
         raise actions.ActionError("You can't see how that would work.") from None
     if not tool and not got["have"]:
         raise actions.ActionError(f"You have nothing of the kind. {got['why']}")
-    ruling = {"works": bool(got["works"]), "weak": bool(got["weak"]), "why": _whole(str(got["why"]))}
-    if not tool:
+    # "it might work but could easily fail" is a chance to be rolled for, never a flat no
+    ruling = {"works": bool(got["works"] or got["weak"] and got["have"]), "weak": bool(got["weak"]),
+              "why": _whole(str(got["why"]))}
+    if outcomes:
+        ruling["outcome"] = got["outcome"] if ruling["works"] and got["outcome"] in outcomes else "nothing"
+    if not tool and not set(actions.norm(tool_name).split()) <= BODY:  # hands and boots are not things to carry
         world.commit(Event(type="made", character=cid, data={
             "item": iid, "name": actions.norm(tool_name), "description": "Something of your own.", "of": cid}))
     world.commit(Event(type="ruled", character=cid, data={"item": iid, "ability": use_on, **ruling}))
@@ -113,7 +147,7 @@ async def _ruled(world: World, cid: str, tool_name: str, how: str, target, judge
 
 def _join(world: World, cid: str, first, second) -> list[str]:
     """Two things made one, with what both can do."""
-    a, b = _abilities(world, first.id), _abilities(world, second.id)
+    a, b = abilities(world, first.id), abilities(world, second.id)
     extra = {made for pair, made in JOINS.items() if pair <= a | b and not pair <= a and not pair <= b}
     if not extra:
         raise actions.ActionError(f"Joining the {first.name} to the {second.name} gets you nothing you did not have.")
@@ -129,6 +163,8 @@ def _settle(world: World, cid: str, target, how: str) -> list[str]:
     """It worked: change the thing, and whatever hangs on it."""
     spec = world.module.items.get(target.id)
     out = []
+    if how == "flame" and world.module.rules.resolver and target.id not in world.state.fires:
+        return ignite(world, cid, target.id)
     if how == "flame":
         lost = [i for i in spec.lose if not world.state.things[i].at.startswith(CARRIED) and world.state.things[i].at]
         world.commit(Event(type="broke", character=cid, data={"item": target.id, "burnt": True}))
@@ -155,6 +191,108 @@ def _settle(world: World, cid: str, target, how: str) -> list[str]:
     return out
 
 
+def needed(world: World, iid: str) -> bool:
+    """Does something depend on this thing lasting? Nothing made up on the spot may destroy it."""
+    m = world.module
+    spec = m.items.get(iid)
+    traded = any(iid in (o.item, o.wants) for p in m.people.values() for o in p.offers)
+    return bool(spec and (spec.milestone or spec.gives or spec.drops or spec.inside) or traded
+                or any(i.key == iid for i in m.items.values()) or any(c.source == iid for c in m.clues.values())
+                or any(s.item == iid for s in m.stakes.values()) or (m.goal and iid in m.goal.seen_in))
+
+
+async def _unplanned(world: World, cid: str, target, how: str, tool_name: str, judge: LLMClient,
+                     rolls: list | None) -> list[str]:
+    """Doing to a thing what nobody labelled it for."""
+    if how == "flame" and target.id in world.state.alight:
+        raise actions.ActionError(f"The {target.name} is alight already.")
+    if not tool_name and how == "opens":
+        tool_name = "your hands"  # no lock: a cork, a lid, a knot
+    if not tool_name and how != "strikes":
+        raise actions.ActionError("You need something to do that with. Bare hands will not.")
+    _, ruling = await _ruled(world, cid, tool_name or "your boots and fists", how, target, judge, OUTCOMES[how])
+    outcome = ruling.get("outcome", "nothing")
+    if outcome == "nothing":
+        raise actions.ActionError(ruling["why"])
+    spec = world.module.items.get(target.id)
+    if world.module.rules.resolver and outcome == "lights" and (
+            target.id in world.state.flammable or spec and (spec.flammable or "burns" in spec.props)):
+        outcome = "burns"  # what catches from a neighbour is consumed by it; only a hearth or a lamp just holds a flame
+    if outcome in ("burns", "breaks"):
+        if needed(world, target.id):
+            raise actions.ActionError(f"You think better of it: you may yet need the {target.name}.")
+        if target.id not in world.state.warned_of:
+            world.commit(Event(type="cautioned", character=cid, data={
+                "item": target.id, "target": target.name, "how": how, "uses": tool_name}))
+            raise actions.ActionError(f"That would be the end of the {target.name}. Do it again if you mean to.")
+    if ruling["weak"]:
+        roll = actions.attempt(world, cid, f"{ABILITIES[how]} the {target.name}", world.module.rules.abilities[0], "",
+                               "hard")
+        if rolls is not None:
+            rolls.append(roll)
+        if "failure" in roll["tier"]:
+            return [f"You try, and nothing comes of it yet. The {target.name} is as it was."]
+    if outcome == "burns" and world.module.rules.resolver:
+        return ignite(world, cid, target.id)
+    kind = {"burns": "broke", "breaks": "broke", "opens": "opened", "lights": "lit"}[outcome]
+    world.commit(Event(type=kind, character=cid,
+                       data={"item": target.id, **({"burnt": True} if outcome == "burns" else {})}))
+    return [f"The {target.name} {RESULTS[outcome]}."]
+
+
+def ignite(world: World, cid: str, iid: str) -> list[str]:
+    """It catches. What that does to it comes later, unless somebody puts it out."""
+    name = world.state.things[iid].name
+    if iid in world.state.fires:
+        raise actions.ActionError(f"The {name} is on fire already.")
+    world.commit(Event(type="caught", character=cid, data={"item": iid}))
+    return [f"The {name} catches fire."]
+
+
+def burn_on(world: World, cid: str, iids: list[str], turns: int = 1) -> list[str]:
+    """Time passing for things that were already on fire. Plain lines about what changed."""
+    out: list[str] = []
+    for _ in range(turns):
+        for iid in [i for i in iids if i in world.state.fires]:
+            world.commit(Event(type="flared", character=cid, data={"item": iid}))
+            age, thing = world.state.fires[iid], world.state.things[iid]
+            if age >= fire.OUT:
+                out.append(f"The {thing.name} has burned away.")
+                if iid in world.module.items:
+                    out += _settle(world, cid, thing_of(iid, thing), "flame")[1:]
+                else:
+                    world.commit(Event(type="broke", character=cid, data={"item": iid, "burnt": True}))
+                continue
+            if fire.stage(age) != fire.stage(age - 1):  # said when it changes, not every turn
+                out.append(f"The {thing.name} is {fire.stage(age)}.")
+            if age == fire.SPREADS:
+                for other in fire.touching(world.state.placed, iid):
+                    spec, there = world.module.items.get(other), world.state.things.get(other)
+                    catches = other in world.state.flammable or bool(spec and (spec.flammable or "burns" in spec.props))
+                    if catches and there and there.at == thing.at and other not in world.state.fires \
+                            and not done(world, other) and not needed(world, other):
+                        world.commit(Event(type="caught", character=cid, data={"item": other}))
+                        out.append(f"The fire spreads to the {there.name}.")
+    return out
+
+
+def thing_of(iid: str, entity) -> actions.Thing:
+    return actions.Thing(iid, entity.name, entity.description)
+
+
+def douse(world: World, cid: str, target_name: str, with_name: str) -> list[str]:
+    """Put a fire out. Bare hands will do for one that has only just caught."""
+    target = _tool(world, cid, target_name)
+    if target is None:
+        raise actions.ActionError(f"There's no {target_name} here.")
+    if target.id not in world.state.fires and target.id not in world.state.alight:
+        raise actions.ActionError(f"The {target.name} is not on fire.")
+    if world.state.fires.get(target.id, 0) >= fire.SPREADS and not (with_name and _tool(world, cid, with_name)):
+        raise actions.ActionError(f"The {target.name} is too fierce to beat out with bare hands.")
+    world.commit(Event(type="doused", character=cid, data={"item": target.id}))
+    return [f"You put out the {target.name}."]
+
+
 async def use(world: World, cid: str, target_name: str, how: str, tool_name: str, judge: LLMClient,
               rolls: list | None = None) -> list[str]:
     """What happens. Raises ActionError with the reason when nothing does. Dice thrown are added to `rolls`."""
@@ -164,6 +302,8 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
         raise actions.ActionError(f"There's no {target_name} here.")
     spec = world.module.items.get(target.id)
     tool_name = tool_name.strip()
+    if not tool_name and how in ("flame", "pries"):  # not named: whatever in hand is made for it
+        tool_name = next((t.name for t in actions.observe(world, cid).carried if how in abilities(world, t.id)), "")
 
     if how == "ties":
         other = _tool(world, cid, tool_name) if tool_name else None
@@ -175,7 +315,7 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
         return _join(world, cid, target, other)
 
     reaching = how in ("reaches", "raises")
-    if reaching and not out_of_reach(world, target.id) and how in _abilities(world, target.id):
+    if reaching and not out_of_reach(world, target.id) and how in abilities(world, target.id):
         # "climb on the crate": the crate is the means, and what it gets you to is whatever is up there
         if up := [t for t in actions.observe(world, cid).items if out_of_reach(world, t.id)]:
             tool_name, target = target.name, up[0]
@@ -196,10 +336,10 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
         needed = {"opens": "locked", "pries": "breaks", "strikes": "breaks", "flame": "burns"}[how]
         props = spec.props if spec else []
         if done(world, target.id):
-            raise actions.ActionError(f"The {target.name} has been dealt with already.")
+            state = "open" if target.id in world.state.opened else "broken"
+            raise actions.ActionError(f"The {target.name} is {state} already.")
         if needed not in props and not (how == "pries" and "locked" in props and "breaks" in props):
-            why = {"locked": "has no lock", "burns": "will not burn", "breaks": "will not give way to that"}[needed]
-            raise actions.ActionError(f"The {target.name} {why}.")
+            return await _unplanned(world, cid, target, how, tool_name, judge, rolls)
 
     ruling = None
     if how == "opens" and not tool_name:
@@ -211,7 +351,7 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
     elif not tool_name:
         raise actions.ActionError("You need something to do that with. Bare hands will not.")
     tool = _tool(world, cid, tool_name)
-    fits = tool is not None and (tool.id == spec.key if how == "opens" else how in _abilities(world, tool.id))
+    fits = tool is not None and (tool.id == spec.key if how == "opens" else how in abilities(world, tool.id))
     if not fits:  # nobody labelled it for this: would it serve?
         iid, ruling = await _ruled(world, cid, tool_name, how, target, judge)
         if not ruling["works"]:
@@ -220,13 +360,13 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
     if how == "flame" and spec.lose and target.id not in world.state.warned_of:
         at_risk = [world.state.things[i].name for i in spec.lose if not world.state.things[i].at.startswith(CARRIED)]
         if at_risk:
-            world.commit(Event(type="cautioned", character=cid, data={"item": target.id}))
+            world.commit(Event(type="cautioned", character=cid, data={
+                "item": target.id, "target": target.name, "how": how, "uses": tool_name}))
             raise actions.ActionError(f"If the {target.name} burns, the {' and the '.join(at_risk)} will burn with it. "
                                       "Do it again if you mean to.")
-    out = [ruling["why"]] if ruling else []
+    out: list[str] = []  # the referee's reasoning is for refusals; what happened speaks for itself
     if (ruling and ruling["weak"]) or how == "strikes":
-        abilities = world.module.rules.abilities
-        roll = actions.attempt(world, cid, f"{ABILITIES[how]} the {target.name}", abilities[0], "",
+        roll = actions.attempt(world, cid, f"{ABILITIES[how]} the {target.name}", world.module.rules.abilities[0], "",
                                "hard" if ruling and ruling["weak"] else "easy")
         if rolls is not None:
             rolls.append(roll)

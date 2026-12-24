@@ -53,7 +53,7 @@ Free to invent: opinions, jokes, grumbles, gossip about each other, tall tales, 
 happen around what the player did."""
 
 
-def _person(world: World, cid: str, pid: str, addressed: bool) -> str:
+def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] = frozenset()) -> str:
     thing, spec = world.state.things[pid], world.module.people.get(pid)
     out = [f"### {thing.name}: {thing.description}",
            f"Manner: {thing.temperament or 'ordinary'} Talks: {thing.voice or 'plainly'}"]
@@ -63,7 +63,7 @@ def _person(world: World, cid: str, pid: str, addressed: bool) -> str:
     out.append(f"Towards {player}: {actions.regard_label(world.state.regard_of(pid, cid))}.")
     if trouble := needs.on_their_mind(world, cid, pid).strip():
         out.append(trouble)
-    memories = [s.text for s in world.state.held(pid, "memory")][-(RECALL if addressed else 2):]
+    memories = [s.text for s in world.state.held(pid, "memory") if s.text not in fresh][-(RECALL if addressed else 2):]
     if memories:
         out.append("Remembers: " + " / ".join(m[:KEPT] for m in memories))
     if not addressed:
@@ -151,16 +151,42 @@ def spoken(world: World, cid: str, told: str) -> dict[str, str]:
     return out
 
 
+def just_now(world: World, cid: str) -> tuple[list[str], set[str]]:
+    """What changed hands since the last moment was told, and the memories made of it meanwhile."""
+    moved, fresh = [], set()
+    for e in reversed(world.history()):
+        if e.type in ("told", "character_joined") and e.character == cid:
+            break
+        if e.type == "remembered":
+            fresh.add(e.data["text"])
+        if e.character != cid:
+            continue
+        name = lambda key: world.state.things[e.data[key]].name  # noqa: E731, B023
+        if e.type in ("took", "taken"):
+            moved.append(f"you picked up the {name('item')}")
+        elif e.type == "traded":
+            moved.append(f"you came to hold the {name('item')}")
+            if e.data.get("gave"):
+                moved.append(f"the {name('gave')} left your hands for {name('person')}")
+        elif e.type in ("gave", "dropped", "placed"):
+            moved.append(f"the {name('item')} left your hands")
+        elif e.type == "lost":
+            moved += [f"the {world.state.things[i].name} is gone" for i in e.data["items"]]
+    return moved[::-1], fresh
+
+
 def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tuple[str, str]],
           addressed: str, musts: list[str]) -> str:
     """Everything the writer is told about this moment."""
     scene = actions.observe(world, cid)
     chosen = _taking_part(world, scene, wronged, addressed)
-    new = " ".join(f for f in facts if f.startswith(("You take", "You pick")))  # not something they already had
+    new = " ".join(f for f in facts if f.startswith(("You take", "You pick")) or f.endswith(  # not so before this moment
+        ("is alight.", "burns.", "breaks.", "comes open.")))
     described = lambda things: "\n".join(  # noqa: E731
-        f"- {t.name}{' (only now picked up)' if t.name in new else ''}: {t.description[:220]}"
+        f"- {t.name}{' (changed or picked up only just now)' if t.name in new else ''}: {t.description[:220]}"
         for t in things) or "- nothing"
-    people = "\n\n".join(_person(world, cid, p.id, p.id == addressed) for p in scene.people if p.id in chosen)
+    moved, fresh = just_now(world, cid)
+    people = "\n\n".join(_person(world, cid, p.id, p.id == addressed, fresh) for p in scene.people if p.id in chosen)
     must = [f"- {world.state.things[pid].name} {_cue(world, cid, pid, act)}"
             for pid, act in wronged if act != "ignore"]
     must += [f"- {world.state.things[addressed].name} {m}" for m in musts] if addressed else []
@@ -174,6 +200,9 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         "MUST APPEAR:\n" + "\n".join(must) if must else "",
         f"THE PLAYER (\"you\"; people call them {world.state.characters[cid].name}) typed: {text}",
         "WHAT HAPPENED: " + (" ".join(facts) or "Only what was said."),
+        "CHANGED HANDS IN THIS VERY MOMENT (it was otherwise until now, so tell it happening): " + "; ".join(moved) + "."
+        if moved else "NOTHING CHANGES HANDS in this moment. Whatever is offered or held out stays where CARRIED and "
+        "THINGS HERE have it: nobody takes, drinks, eats or pockets anything.",
     ) if part)
 
 

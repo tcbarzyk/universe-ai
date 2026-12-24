@@ -12,7 +12,9 @@ from .save import World
 FIND_SCHEMA = {
     "type": "object",
     "properties": {"listed": {"type": "string"}, "plausible": {"type": "boolean"},
-                   "name": {"type": "string"}, "description": {"type": "string"}},
+                   "name": {"type": "string"}, "description": {"type": "string"}, "fixed": {"type": "boolean"},
+                   "rests": {"type": "string", "enum": ["", "on", "in", "under", "against", "beside", "behind"]},
+                   "support": {"type": "string"}, "burns": {"type": "boolean"}},
     "required": ["listed", "plausible", "name", "description"],
 }
 
@@ -27,14 +29,20 @@ small enough to carry. Yes: loose natural bits, scraps and ordinary litter typic
 food or tools that belong to someone, animals, people, large fixtures, anything magical or important to a story,
 and anything that would not be found at such a place.
 
-Place: {place}. {description}
+{mentioned}Place: {place}. {description}
 LISTED things here:{listed}
 Player wants: {target}
+
+If the thing has been MENTIONED to the player (see below), it is here, even if large or fixed in place: set plausible \
+to true, unless it is alive, or is money, a valuable, a weapon, a key, a document, magical or important to a story. \
+Set fixed to true if it could not be carried off.
 
 A new thing must be exactly the kind of thing they asked for, never a substitute.
 
 Reply as JSON. If plausible, give a short lowercase name (an adjective and a noun) and a one-sentence
-description. If not, set plausible to false and leave the others empty."""
+description. If it rests on, in, under, against, beside or behind one of the LISTED things, give that in "rests" and \
+the thing's listed name in "support"; otherwise leave both empty. The description says what it is like and never where \
+it is. burns = it would readily catch fire. If not plausible, set plausible to false and leave the others empty."""
 
 MEET_SCHEMA = {
     "type": "object",
@@ -82,17 +90,30 @@ def _roles(world: World) -> str:
     return " or ".join(words) or '"the keeper"'
 
 
+def _support(world: World, cid: str, p: dict) -> tuple[str, str] | None:
+    """What a new thing rests on, if the model named something that really is here."""
+    how, name = str(p.get("rests") or ""), str(p.get("support") or "").strip()
+    if how not in ("on", "in", "under", "against", "beside", "behind") or not name:
+        return None
+    try:
+        return how, actions.match(name, actions.observe(world, cid).items, "thing").id
+    except actions.ActionError:
+        return None
+
+
 async def find(world: World, cid: str, target: str, judge: LLMClient) -> str | None:
     """Resolve an unrecognised name: an existing thing under another word, or a new everyday one.
 
     Returns its id, or None if there's nothing to find."""
     scene = actions.observe(world, cid)
-    if actions.hides(world, cid, target):
-        return None  # something authored is hidden here under that name: not ours to make up
+    if actions.hides(world, cid, target) or actions.exists(world, target):
+        return None  # authored, hidden here or already somewhere else: not ours to make up
+    mentioned = actions.mentioned(world, cid, target)
+    seen = f"It HAS been mentioned to the player here: {target}.\n" if mentioned else ""
     try:
         resp = await judge.complete(
             FIND.format(setting=world.module.setting.description, place=scene.place, description=scene.description, target=target,
-                        listed=_detailed(scene.people + scene.items + scene.carried)),
+                        listed=_detailed(scene.people + scene.items + scene.carried), mentioned=seen),
             schema=FIND_SCHEMA, max_tokens=200)
         p = resp.parsed
         if isinstance(p, dict) and str(p.get("listed", "")).strip():
@@ -102,9 +123,15 @@ async def find(world: World, cid: str, target: str, judge: LLMClient) -> str | N
                 pass
             except actions.ActionError:
                 return None
-        if not (isinstance(p, dict) and p.get("plausible") is True):
+        named = isinstance(p, dict) and p.get("plausible") is True and p.get("name") and p.get("description")
+        if named:
+            return actions.add_found(world, cid, str(p["name"]), str(p["description"]), portable=p.get("fixed") is not True,
+                                     lies=_support(world, cid, p), flammable=p.get("burns") is True)
+        if not mentioned:
             return None
-        return actions.add_found(world, cid, str(p.get("name", "")), str(p.get("description", "")))
+        # the player was told of it, so it is here whatever the model says; it just stays where it is
+        word = actions.norm(target).removeprefix("the ")
+        return actions.add_found(world, cid, word, mentioned, portable=False)
     except actions.ActionError:
         raise
     except Exception:  # model down or bad output: simply find nothing

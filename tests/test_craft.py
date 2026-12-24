@@ -15,11 +15,13 @@ PACK = Path(__file__).resolve().parents[1] / "packs" / "tally_office"
 
 @pytest.fixture
 def world(tmp_path):
-    return World.create(tmp_path / "w.world", load_module(PACK))
+    module = load_module(PACK)
+    module.rules.resolver = False  # these check the ordinary reader and the rules; tests/test_resolver.py has the rest
+    return World.create(tmp_path / "w.world", module)
 
 
-def ruling(have=True, works=True, weak=False, why="It is stiff enough."):
-    return MockLLM(default=json.dumps({"have": have, "works": works, "weak": weak, "why": why}))
+def ruling(have=True, works=True, weak=False, why="It is stiff enough.", outcome="nothing"):
+    return MockLLM(default=json.dumps({"have": have, "works": works, "weak": weak, "why": why, "outcome": outcome}))
 
 
 async def use(world, cid, target, how, tool="", judge=None):
@@ -71,7 +73,7 @@ async def test_an_idea_nobody_wrote_is_ruled_once_and_replays_the_same(world, tm
     cid = actions.join(world, "Ada")
     judge = ruling(why="A stout belt buckle will lever a rusty nail.")
     said = await use(world, cid, "window", "pries", "my belt buckle", judge)
-    assert "window" in world.state.opened + world.state.broken and said[0].startswith("A stout belt")
+    assert "window" in world.state.opened + world.state.broken and said[0] == "The window bar gives way and breaks."
     again = World.load(tmp_path / "w.world")
     assert again.state.rulings["own_my_belt_buckle"]["pries:window"]["works"] and len(judge.calls) == 1
 
@@ -83,8 +85,6 @@ async def test_a_silly_idea_is_refused_with_a_reason_and_not_asked_twice(world):
         with pytest.raises(actions.ActionError, match="feather prises nothing"):
             await use(world, cid, "window", "pries", "a feather", judge)
     assert len(judge.calls) == 1 and not world.state.broken
-    with pytest.raises(actions.ActionError, match="will not burn"):
-        await use(world, cid, "coat", "flame", "tinder")
 
 
 async def test_a_ruling_is_for_one_thing_and_a_lock_can_be_picked(world):
@@ -182,3 +182,75 @@ async def test_the_key_is_round_her_neck_only_until_she_hands_it_over(world):
     actions.take(world, cid, "jug")
     actions.trade(world, cid, "office key")
     assert "key" not in worn()
+
+
+async def test_something_nobody_labelled_can_still_be_changed_and_stays_so(world, tmp_path):
+    cid = actions.join(world, "Ada")
+    actions.take(world, cid, "tinder box")
+    judge = ruling(why="Old ash and kindling catch.", outcome="lights")
+    await use(world, cid, "brazier", "flame", "tinder", judge)
+    assert "brazier" in world.state.alight and "alight" in seen(world, cid, "brazier")
+    with pytest.raises(actions.ActionError, match="alight already"):
+        await use(world, cid, "brazier", "flame", "tinder", judge)
+
+
+async def test_destroying_warns_first_and_never_takes_what_is_needed(world):
+    cid = actions.join(world, "Ada")
+    actions.take(world, cid, "tinder box")
+    burns = ruling(why="Old wool burns.", outcome="burns")
+    with pytest.raises(actions.ActionError, match="Do it again"):
+        await use(world, cid, "coat", "flame", "tinder", burns)
+    await use(world, cid, "coat", "flame", "tinder", burns)
+    assert "coat" in world.state.burnt and len(burns.calls) == 1
+    with pytest.raises(actions.ActionError, match="may yet need"):
+        await use(world, cid, "jug", "strikes", "", ruling(why="It is stone.", outcome="breaks"))
+    assert "jug" not in world.state.broken
+
+
+async def test_an_outcome_that_does_not_fit_changes_nothing(world):
+    cid = actions.join(world, "Ada")
+    with pytest.raises(actions.ActionError, match="Stone does not care"):
+        await use(world, cid, "brazier", "strikes", "", ruling(why="Stone does not care.", outcome="lights"))
+    assert not world.state.alight and not world.state.broken
+
+
+async def test_yes_means_the_thing_just_warned_about(world):
+    from rpg.turn import play_turn
+    cid = actions.join(world, "Ada")
+    actions.take(world, cid, "tinder box")
+    with pytest.raises(actions.ActionError, match="Do it again"):
+        await use(world, cid, "coat", "flame", "", ruling(why="Old wool burns.", outcome="burns"))
+    [e async for e in play_turn(world, cid, interpreter=MockLLM(default="{}"), narrator=MockLLM(),
+                                speaker=MockLLM(), text="yes burn it")]
+    assert "coat" in world.state.burnt and cid not in world.state.confirm
+
+
+def maker(**over):
+    made = {"listed": "", "plausible": True, "name": "stone step", "description": "A worn stone step.", "fixed": True}
+    return MockLLM(default=json.dumps({**made, **over}))
+
+
+async def test_what_was_spoken_of_can_be_acted_on(world):
+    from rpg.turn import play_turn
+    cid = actions.join(world, "Ada")
+    step = MockLLM(default=json.dumps({})).script(json.dumps({"actions": [
+        {"action": "use", "target": "stone step", "how": "strikes", "uses": ""}]}))
+    both = step.script(json.dumps({"listed": "", "plausible": True, "name": "stone step",
+                                   "description": "A worn stone step.", "fixed": True}),
+                       json.dumps({"have": True, "works": False, "weak": False, "why": "It is solid stone.",
+                                   "outcome": "nothing"}))
+    events = [e async for e in play_turn(world, cid, interpreter=both, narrator=MockLLM(), speaker=MockLLM(),
+                                         text="kick the step")]
+    assert any("solid stone" in str(e) for e in events)
+    made = next(t for t in actions.observe(world, cid).items if t.name == "stone step")
+    assert not actions.portable(world, made.id)  # it was in the yard's description, so it may be a fixture
+
+
+async def test_nothing_already_somewhere_is_made_twice(world):
+    from rpg.resolve import find
+    cid = actions.join(world, "Ada")
+    assert await find(world, cid, "tally ledger", maker(name="tally ledger")) is None
+    made = await find(world, cid, "step", maker(plausible=False, name="", description="", listed="step"))
+    assert made and "stone step" in world.state.things[made].description  # in the words the player was given
+    assert not actions.mentioned(world, cid, "her key") and not actions.mentioned(world, cid, "Wenna")
+    assert actions.mentioned(world, cid, "the stone step") and not actions.mentioned(world, cid, "gold chest")

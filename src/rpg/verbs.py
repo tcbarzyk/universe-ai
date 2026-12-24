@@ -263,8 +263,15 @@ async def _take(t: Doing) -> None:
 
 async def _use(t: Doing) -> None:
     rolls: list = []
-    said = await craft.use(t.world, t.cid, t.target, str(t.step.get("how") or ""), str(t.step.get("uses") or ""),
-                           t.judge, rolls)
+    how, tool = str(t.step.get("how") or ""), str(t.step.get("uses") or "")
+    if how == "flame" and t.text and not set(actions.norm(tool).split()) & set(actions.norm(t.text).split()):
+        tool = ""  # the reader guessed what to light it with; the player did not say
+    scene = actions.observe(t.world, t.cid)
+    try:
+        actions.match(t.target, scene.items + scene.carried, "thing")
+    except actions.NotHere:  # spoken of but never listed: it becomes a real thing, then is acted on
+        t.target = await find(t.world, t.cid, t.target, t.judge) or t.target
+    said = await craft.use(t.world, t.cid, t.target, how, tool, t.judge, rolls)
     t.notices += [roll_line(r) for r in rolls]
     t.facts += said
 
@@ -431,7 +438,7 @@ async def _trade(t: Doing) -> None:
     target = t.target
     name = t.name
     got, who, paid = actions.trade(world, cid, target)
-    t.facts.append(f"You agree with {who}: you give {paid}, and you are handed the {got.name}. It is: {got.description}")
+    t.facts.append(f"You agree with {who}: you give {paid}, and you are handed the {got.name}. It is: {world.state.things[got.id].description}")
     actions.witness(world, cid, f"{name} traded with {who} for the {got.name}.")
 
 async def _change(t: Doing) -> None:
@@ -606,6 +613,18 @@ async def _weird(t: Doing) -> None:
 async def _freeform(t: Doing) -> None:
     """Anything without an action of its own."""
     scene = actions.observe(t.world, t.cid)
+    if t.target:
+        try:
+            actions.match(t.target, scene.items + scene.people + scene.carried, "thing")
+        except actions.NotHere:
+            if actions.mentioned(t.world, t.cid, t.target):  # spoken of: make it real before judging what happens
+                try:
+                    await find(t.world, t.cid, t.target, t.judge)
+                except actions.ActionError:
+                    pass
+                scene = actions.observe(t.world, t.cid)
+        except actions.ActionError:
+            pass
     try:
         aimed = actions.match(t.target, scene.items + scene.carried, "thing")
         if done := actions.exhausted(t.world, t.cid, aimed.id):

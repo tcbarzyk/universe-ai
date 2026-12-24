@@ -254,6 +254,9 @@ class Item(_Strict):
     lose: list[str] = []  # items that burn with it, unless carried off first
     worked: str = ""  # said when it is got past
     then: str = ""  # its description once opened, broken or burnt
+    # what it rests on, in, under, against or beside: (how, item id). Position relative to another thing is data, never only prose
+    lies: tuple[Literal["on", "in", "under", "against", "beside", "behind"], str] | None = None
+    flammable: bool = False  # catches from something burning that it touches
     found: str = ""  # where it lies. Told only until it is handled or brought down, never part of the thing itself
 
 
@@ -272,6 +275,7 @@ class Rules(_Strict):
     light: int = 0  # minutes of light a new character starts with
     grope: str = ""  # ability rolled to move about a dark place with no light
     advances: bool = False  # milestones let the player raise a skill
+    resolver: bool = False  # physical acts are read against the whole scene (rpg/resolver.py)
     scene_writer: bool = False  # one writer tells each moment, everyone present reacting together
     rest_minutes: int = 480  # rest this long to recover one level; also the wait between tending attempts
 

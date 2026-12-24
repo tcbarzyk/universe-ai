@@ -31,6 +31,14 @@ def stale(m: ModuleDef) -> list[str]:
         movable = item.portable or k in offered
         if movable and (word := PLACED.search(item.description)):
             found.append(f"Item {k!r} says where it is ({word[0]!r}) in its description: move that to `found`.")
+    for k, item in m.items.items():
+        if item.lies and (item.lies[1] == k or item.lies[1] not in m.items or m.items[item.lies[1]].place != item.place):
+            found.append(f"Item {k!r} lies {item.lies[0]} {item.lies[1]!r}, which is not another item in the same place.")
+        if item.place in m.places:  # where it is relative to another thing must be data, or nothing can act on it
+            for i, other in m.items.items():
+                if i != k and other.place == item.place and (name := _names(other, item.found)) \
+                        and not (item.lies and item.lies[1] == i):
+                    found.append(f"Item {k!r} is placed by {name!r} only in words: add lies = [how, {i!r}].")
     for k, place in m.places.items():
         for i, item in m.items.items():
             changes = item.portable or item.props

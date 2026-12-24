@@ -1,7 +1,18 @@
 # Doing things to the world: items, properties and puzzles
 
-**Status: proposal for discussion, 2026-12-23. Nothing here is a decision** (those live in `DECISIONS.md`), and nothing
-is built.
+**Status, 2026-12-23: a first version is built** (`rpg/craft.py`, test room `packs/tally_office`). The rest of this
+note is the proposal as first discussed, not a record of decisions (those live in `DECISIONS.md`).
+
+Built: properties `locked`, `burns`, `breaks`; high things and what holds them up; tool abilities; joining two things;
+a referee for unlabelled tools and unlabelled targets. The referee picks from a fixed list (nothing, burns, lights,
+breaks, opens) and its ruling is saved. It never destroys what something else depends on, and warns once before
+destroying anything. Not built: ordered or multi-step actions, clue-driven mechanisms. "Use" is offered only in towns
+that label their things, so Carrick and Hollin Ford behave as before.
+
+## Retrying and improvising (D-033)
+Not built yet: the pouch of common tools; a check that anything important has a route with no dice in it; undo.
+Aim, not a restriction: the same idea should get the same answer however it is worded (today an invented tool is filed
+under the player's words), and a clever route should be quicker or cleaner than forcing it.
 
 ## What the user asked for
 - Use items on other items; combine them; find clues in the surroundings; interact with things in particular ways.
@@ -73,3 +84,12 @@ with a reason, and a replayed save gives the same result.
 ## Cost
 Rules and tests: free (no model). Each turn: as now. The referee: one small-model call the first time something new is
 tried. Trying the room on real models should be a few cents; the scorecard is not needed for it.
+
+## Where things are, and fire (first version, test room)
+Position relative to another thing is data: `lies = ["on", "woodpile"]` in a pack, `state.placed` in a game. It goes when
+either thing moves or is destroyed, and `rpg/lint.py` fails a pack that states it only in words. New states follow the
+same rule: a field the engine can act on, with the words written from it (also in CLAUDE.md).
+
+With `[rules] resolver = true`, something set alight burns over several turns (`rpg/fire.py`): just caught, fierce, dying,
+gone. After two turns it spreads to flammable things touching it (on, in, under, against), never to anything needed to
+finish. It can be beaten out by hand early on. Not built: wet, noise and smoke, falling, free-form details.

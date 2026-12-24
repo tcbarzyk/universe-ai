@@ -222,3 +222,10 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Decision:** A need names who has it, what would settle it, and what happens if nobody does; any way of bringing that result about counts. A grudge remembers what was done and can be settled by restitution, a favour, a bribe, an apology or a deception that may be found out. Players learn of needs from talk and from what they see, not from a quest list. Unmet needs move on slowly and visibly. Nothing is unforgivable until killing exists.
 - **Why:** Waiting or working for hours means nothing to a player, and a single like-or-dislike number gives no way back.
 - **Alternatives:** Timed work as payment; a quest list; needs that change silently.
+
+## D-033: Freedom over restriction in solving things
+- **Status:** accepted
+- **Date:** 2026-12-23
+- **Decision:** When player freedom and tidiness conflict, freedom wins, even if play gets messier. Retrying, brute force and (if built) undo are allowed. Characters may carry a small pouch or tool belt that can produce common tools, depending on who they are and the situation. Nothing the player fails at may close the only way to something important.
+- **Why:** The point is to do what you want; locking players out of a story or puzzle is worse than letting them force it.
+- **Alternatives:** One roll per approach; only tools the world has shown the player.

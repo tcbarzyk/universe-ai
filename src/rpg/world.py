@@ -104,6 +104,7 @@ class WorldState(BaseModel):
     rulings: dict[str, dict] = {}  # item -> ability -> {"works", "weak", "why"}, decided once
     made_abilities: dict[str, list[str]] = {}  # things the player put together
     warned_of: list[str] = []
+    confirm: dict[str, dict] = {}  # character -> the warned-of act awaiting a yes
     heard_of: dict[str, list[str]] = {}  # character -> places they have been told of
     forgiven: dict[str, list[str]] = {}  # character -> people who have let it all go
     wielded: dict[str, str] = {}  # what each character last struck with
@@ -116,6 +117,11 @@ class WorldState(BaseModel):
     lies: list[dict] = []  # not yet found out
     lie_count: int = 0
     burnt: list[str] = []
+    alight: list[str] = []  # holding a fire
+    fires: dict[str, int] = {}  # things being consumed by one -> how many turns it has had
+    flammable: list[str] = []  # made-up things that would catch
+    placed: dict[str, list[str]] = {}  # item -> [where, by what], while it stays put
+    told: dict[str, list[list[str]]] = {}  # character -> the last few [place, text] they were shown
     woken: dict[str, int] = {}  # sleeper -> the minute they settle again
     aimed: dict[str, str] = {}  # character -> the last person they went for
     parts: dict[str, str] = {}  # something taken from something bigger -> what it came from
@@ -152,6 +158,8 @@ class WorldState(BaseModel):
         for iid, i in module.items.items():
             state.things[iid] = Entity(kind="item", name=i.name, description=i.description, at=i.place,
                                        portable=i.portable, hidden=i.hidden, aliases=i.aliases)
+            if i.lies:
+                state.placed[iid] = list(i.lies)
         state.stakes = {k: [v.initial, 0] for k, v in module.stakes.items()}
         state.regard = {f"{pid}|{other}": n for pid, p in module.people.items() for other, n in p.feels.items()}
         _place_people(state, module)
@@ -224,7 +232,29 @@ def _forgo(state: WorldState, person: str) -> None:
     state.plans = [p for p in state.plans if not (p["who"] == person and p["do"] in ("confront", "tell", "shun"))]
 
 
+def _unsupport(state: WorldState, iid: str) -> None:
+    """It is going: whatever rested on, in or against it no longer does."""
+    for other, link in list(state.placed.items()):
+        if link[1] == iid:
+            del state.placed[other]
+
+
+def _moved(state: WorldState, event) -> None:
+    """Things that have left where they were take their old position with them."""
+    d = event.data
+    gone = {"took": ["item"], "taken": ["item"], "dropped": ["item"], "gave": ["item"], "shifted": ["item"],
+            "traded": ["item", "gave"]}.get(event.type)
+    ids = [d[k] for k in gone if d.get(k)] if gone else d.get("items", []) if event.type == "lost" else []
+    for iid in ids:
+        state.placed.pop(iid, None)
+        _unsupport(state, iid)
+    if event.type == "broke":
+        state.fires.pop(d["item"], None)
+        _unsupport(state, d["item"])
+
+
 def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
+    _moved(state, event)
     before, were = state.minute, {cid: c.place for cid, c in state.characters.items()}
     _apply(state, module, event)
     if spent := state.minute - before:  # lamps burn wherever it is dark
@@ -254,6 +284,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.minute += d["minutes"]
     elif event.type == "took":
         state.handled.append(d["item"])
+        state.placed.pop(d["item"], None)
         state.things[d["item"]].at = CARRIED + cid
     elif event.type == "paid":
         state.characters[cid].purse -= d["coins"]
@@ -279,6 +310,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             state.things[d["gave"]].at = d["person"]
         state.minute += d.get("minutes", 0)
     elif event.type == "dropped":
+        state.placed.pop(d["item"], None)
         state.things[d["item"]].at = state.characters[cid].place
     elif event.type == "remembered":
         state.statements.append(Statement(kind="memory", text=d["text"], holder=d["person"],
@@ -339,7 +371,11 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.statements += [Statement(kind="belief", text=k, holder=d["person"]) for k in sheet.get("knows", [])]
     elif event.type == "found":
         state.things[d["item"]] = Entity(kind="item", name=d["name"], description=d["description"],
-                                         at=state.characters[cid].place, origin="improvised")
+                                         at=state.characters[cid].place, origin="improvised", portable=d.get("portable", True))
+        if d.get("lies"):
+            state.placed[d["item"]] = list(d["lies"])
+        if d.get("flammable"):
+            state.flammable.append(d["item"])
     elif event.type == "detailed":
         state.statements.append(Statement(kind="detail", text=d["text"], holder="world", about=[d["thing"]],
                                           status="true", minute=state.minute))
@@ -363,7 +399,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         for iid in d["items"]:
             state.things[iid].at = "gone"
     elif event.type == "ruled":
-        state.rulings.setdefault(d["item"], {})[d["ability"]] = {k: d[k] for k in ("works", "weak", "why")}
+        state.rulings.setdefault(d["item"], {})[d["ability"]] = {k: d[k] for k in ("works", "weak", "why", "outcome") if k in d}
     elif event.type == "joined":
         state.things[d["item"]] = Entity(kind="item", name=d["name"], description=d["description"],
                                          at=CARRIED + cid, origin="improvised")
@@ -372,12 +408,34 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.made_abilities[d["item"]] = d["abilities"]
     elif event.type == "cautioned":
         state.warned_of.append(d["item"])
+        if "how" in d:  # what was warned about, so that "yes" can mean it
+            state.confirm[cid] = {"action": "use", "target": d["target"], "how": d["how"], "uses": d["uses"]}
     elif event.type == "gifted":
         state.gifts[d["key"]] = d["took"]
     elif event.type == "broke":
+        state.confirm.pop(cid, None)
         state.broken.append(d["item"])
         if d.get("burnt"):
             state.burnt.append(d["item"])
+    elif event.type == "caught":
+        state.confirm.pop(cid, None)
+        state.fires[d["item"]] = 0
+    elif event.type == "flared":
+        state.fires[d["item"]] += 1
+    elif event.type == "doused":
+        state.fires.pop(d["item"], None)
+        if d["item"] in state.alight:
+            state.alight.remove(d["item"])
+    elif event.type == "placed":
+        _unsupport(state, d["item"])
+        state.things[d["item"]].at = state.characters[cid].place
+        state.handled.append(d["item"])
+        state.placed[d["item"]] = [d["where"], d["other"]]
+    elif event.type == "told":
+        state.told[cid] = (state.told.get(cid, []) + [[d["place"], d["text"]]])[-3:]
+    elif event.type == "lit":
+        state.confirm.pop(cid, None)
+        state.alight.append(d["item"])
     elif event.type == "gave":
         state.things[d["item"]].at = d["person"]
     elif event.type == "taken":  # out of somebody's hands

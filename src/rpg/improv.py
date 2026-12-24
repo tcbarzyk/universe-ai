@@ -131,6 +131,13 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
             if not person and not actions.portable(world, thing.id) and name.strip().lower() not in thing.name.lower():
                 e = {**e, "off": thing.id}  # a hammer off the rack, not the rack
         elif kind in ("move", "break", "burn", "consume", "mend") and thing is None:
+            from .resolve import find
+            try:
+                if name.strip() and (iid := await find(world, cid, name, judge)):
+                    thing = actions.Thing(iid, world.state.things[iid].name, "")
+            except actions.ActionError:
+                pass
+        if kind in ("move", "break", "burn", "consume", "mend") and thing is None:
             out.notices.append(f"There is no {name or 'such thing'} here.")
             continue
         elif kind in ("hurt", "opinion") and person is None:
@@ -255,8 +262,7 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
                 out.notices.append(f"{person.name} thinks {'better' if delta > 0 else 'worse'} of you.")
                 out.reactions.append((person.id, "noticed"))
         elif kind == "heard":
-            out.facts.append(f"You do this: {text}. It changes nothing, and you are still in {scene.place}. Do not "
-                             "say that anything moved, broke, burned or changed hands, or that you went anywhere.")
+            out.facts.append("You try it, and nothing comes of it.")
             out.seen = f"{name} did this: {text}."
     if out.facts:  # what was refused must not be told as if it happened
         out.facts += [f"This did NOT happen, so do not say that it did: {n}" for n in out.notices

@@ -14,6 +14,8 @@ from dataclasses import dataclass, replace
 
 from . import rules
 from .module import Person
+from . import fire
+from .lint import PLACED
 from .save import World
 from .world import CARRIED, Event, clock_text
 
@@ -183,16 +185,22 @@ def _observe(world: World, cid: str) -> Scene:
         """What it is like now, and where it lies if nobody has touched it."""
         spec = m.items.get(i)
         base = looks.get(i) or (spec.then if spec and spec.then and (i in s.opened or i in s.broken) else e.description)
-        if spec and spec.found and e.at == spec.place and i not in s.handled and i not in s.lowered:
-            base = f"{base} {spec.found}"
+        link = s.placed.get(i)
+        untouched = bool(spec) and e.at == spec.place and i not in s.handled and i not in s.lowered
+        if spec and spec.found and untouched and link == (list(spec.lies) if spec.lies else None):
+            return f"{base} {spec.found}"
+        if link and link[1] in s.things:  # the position as it is now, told from the record of it
+            base += f" It is {link[0]} the {s.things[link[1]].name}."
         return base
 
     def things(kind: str, at: str) -> list[Thing]:
         return [Thing(i, e.name, told(i, e).replace("{days_left}", str(days_left(world)))
                       + ("" if i in m.items and m.items[i].then else " It has been burnt." if i in s.burnt
                          else " It has been broken." if i in s.broken else " It stands open." if i in s.opened else "")
+                      + (" It is alight." if i in s.alight else "")
+                      + (f" It is on fire: {fire.stage(s.fires[i])}." if i in s.fires else "")
                       + (" They are hurt." if s.hurt.get(i, 0) > s.minute else ""),
-                      tuple(e.aliases))
+                      tuple(e.aliases) + (("fire", "flames", "blaze") if i in s.fires else ()))
                 for i, e in s.things.items()
                 if e.kind == kind and e.at == at]
 
@@ -581,9 +589,13 @@ def names_it_exactly(what: str, thing: Thing) -> bool:
     return q in (norm(thing.id), norm(thing.name))
 
 
-def add_found(world: World, cid: str, name: str, description: str) -> str:
-    """Make an everyday thing real, lying where the character stands."""
+def add_found(world: World, cid: str, name: str, description: str, portable: bool = True,
+              lies: tuple[str, str] | None = None, flammable: bool = False) -> str:
+    """Make an everyday thing real, where the character stands."""
     name, description = name.strip().lower()[:40], description.strip()[:300]
+    # where it is belongs in `lies`: a sentence saying so would stay after it had been moved
+    kept = [x for x in re.split(r"(?<=[.!?])\s+", description) if not PLACED.search(x)]
+    description = " ".join(kept) or (f"A {name}." if description else "")
     words = set(name.replace("-", " ").split())
     if not name or not description or words & set(world.module.setting.never_found):
         raise ActionError("You don't find anything like that just lying around.")
@@ -592,7 +604,8 @@ def add_found(world: World, cid: str, name: str, description: str) -> str:
         raise ActionError("You've turned up enough odds and ends here already.")
     iid = f"found{len(world.state.improvised('item')) + 1}"
     world.commit(Event(type="found", character=cid,
-                       data={"item": iid, "name": name, "description": description}))
+                       data={"item": iid, "name": name, "description": description, "portable": portable,
+                             "lies": list(lies) if lies else None, "flammable": flammable}))
     return iid
 
 
@@ -679,6 +692,33 @@ def is_here(world: World, cid: str, name: str) -> bool:
     s = observe(world, cid)
     place = world.module.places[s.place_id]
     return norm(name).removeprefix("the ") in (norm(s.place_id), norm(s.place), *map(norm, place.aliases), "here")
+
+
+# never conjured just because a sentence named one: they are worth something, or stories turn on them
+GUARDED = {"key", "coin", "coins", "money", "purse", "gold", "silver", "jewel", "knife", "sword", "letter", "book", "map"}
+
+
+def mentioned(world: World, cid: str, what: str) -> str:
+    """The sentence that told the player of such a thing here (a description, or what was just narrated), else ""."""
+    words = norm(what).removeprefix("the ").split()
+    if not words or GUARDED & set(words):
+        return ""
+    named = [n for p in world.module.people.values() for n in (p.name, *p.aliases)]
+    named += [n for p in world.module.places.values() for n in (p.name, *p.aliases)]
+    if " ".join(words) in (norm(n).removeprefix("the ") for n in named):
+        return ""  # a person or a place, not a thing
+    scene = observe(world, cid)
+    here = world.state.characters[cid].place
+    texts = [scene.description, *(t.description for t in scene.items + scene.people + scene.carried),
+             *(said for place, said in world.state.told.get(cid, []) if place == here)]
+    wanted = re.compile(rf"(?i)\b{re.escape(words[-1].rstrip('s'))}s?\b")
+    return next((line.strip() for text in texts for line in re.split(r"(?<=[.!?])\s+", text) if wanted.search(line)), "")
+
+
+def exists(world: World, what: str) -> bool:
+    """Is this the name of something already in the world, wherever it is? Then no second one gets made."""
+    q = norm(what).removeprefix("the ")
+    return any(q in (norm(n) for n in (i.name, *i.aliases)) for i in world.module.items.values())
 
 
 def hides(world: World, cid: str, what: str) -> bool:
