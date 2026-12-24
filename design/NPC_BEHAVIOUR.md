@@ -67,3 +67,10 @@ or what it would take.
 - A threat rolls on Might: a weapon helps, their boldness and someone with authority nearby work against it, and they
   need no cause. Whoever stands firm and is not timid reports it.
 - Not built: fights, reputation, and any consequence for threatening the person who gives the orders.
+
+## Noticing what has been moved (built 2026-12-24)
+Someone who lacks a thing, or owns it and finds it astray, takes it up on coming where it lies. Unless they watched you
+put it down, they conclude that whoever's room it is had it. The bold confront that person; the timid go and tell
+whoever gives orders. People remember what they see you put down and what they sell you; one who is accused, or come
+to about a thing, says what they saw, and it is weighed. Lines spoken between characters in front of you are read and
+weighed the same way. Not yet built: anyone going to a seller to check, or word of it reaching you when you are away.

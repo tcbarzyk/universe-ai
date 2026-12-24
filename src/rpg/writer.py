@@ -109,9 +109,9 @@ def _called(name: str) -> list[str]:
     return [name, *(w for w in name.split() if w.lower() not in TITLES)]
 
 
-def present(world: World, cid: str, paragraph: str) -> bool:
+def present(world: World, cid: str, paragraph: str, also: str = "") -> bool:
     """False if somebody who is not here speaks or acts in it. Being talked about, inside quotes, is fine."""
-    here = {p.id for p in actions.observe(world, cid).people}
+    here = {p.id for p in actions.observe(world, cid).people} | ({also} - {""})
     telling = " ".join(s for s in re.split(r"(?<=[.!?])\s+", QUOTED.sub(" ", paragraph)) if not s.startswith("You "))
     local = {w for pid in here for w in _called(world.state.things[pid].name)}
     return not any(re.search(rf"\b{re.escape(w)}\b(?!['\u2019]s)", telling)
@@ -142,13 +142,15 @@ def unpriced(text: str, coin: str) -> str:
 
 def spoken(world: World, cid: str, told: str, addressed: str = "") -> dict[str, str]:
     """What each person here said aloud: the only part of a moment that anyone carries away."""
-    people = actions.observe(world, cid).people
+    people = [(p.id, p.name) for p in actions.observe(world, cid).people]
+    if addressed and addressed not in {i for i, _ in people}:  # leaving as they answer
+        people.append((addressed, world.state.things[addressed].name))
     out: dict[str, str] = {}
     last = addressed  # a paragraph that names nobody carries on with whoever was last in view
     for paragraph in told.split("\n\n"):
         quotes = QUOTED.findall(paragraph)
         telling = QUOTED.sub(" ", paragraph).strip()
-        named = [(m.start(), p.id) for p in people for w in _called(p.name)
+        named = [(m.start(), pid) for pid, name in people for w in _called(name)
                  if (m := re.search(rf"\b{re.escape(w)}\b", telling))]
         if named:
             last = min(named)[1]
@@ -197,6 +199,9 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
             if i not in visible and world.state.things[i].hidden is None
             and world.state.things[i].at in world.module.places and world.state.things[i].at != scene.place_id]
     people = "\n\n".join(_person(world, cid, p.id, p.id == addressed, fresh) for p in scene.people if p.id in chosen)
+    if addressed and addressed not in {p.id for p in scene.people}:
+        people = "\n\n".join(x for x in (people, _person(world, cid, addressed, True, fresh)
+                                         + "\nThey are on their way out as they answer.") if x)
     must = [f"- {world.state.things[pid].name} {_cue(world, cid, pid, act)}"
             for pid, act in wronged if act != "ignore"]
     must += [f"- {world.state.things[addressed].name} {m}" for m in musts] if addressed else []
@@ -234,7 +239,8 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
             notices, show = sway.sway(world, cid, addressed, tried)
             for note in notices:
                 yield {"notice": note}
-            if other := sway.turns_to(world, addressed):  # what they do next is the answer: it is told once
+            here = world.state.things[addressed].at == world.state.characters[cid].place  # not if they have gone off
+            if here and (other := sway.turns_to(world, addressed)):  # what they do next is the answer: it is told once
                 yield {"t": f"{world.state.things[addressed].name} hears you out, and turns to {other}."}
                 return
             if show:
@@ -252,11 +258,11 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
             *done, waiting = (waiting + chunk).split("\n\n")
             for paragraph in done:
                 paragraph = unpriced(paragraph, world.module.rules.coin)
-                if paragraph and not BRIEFING.search(paragraph) and present(world, cid, paragraph):
+                if paragraph and not BRIEFING.search(paragraph) and present(world, cid, paragraph, addressed or ""):
                     told += paragraph.strip() + "\n\n"
                     yield {"t": paragraph.strip() + "\n\n"}
         waiting = unpriced(waiting, world.module.rules.coin)
-        if waiting and not BRIEFING.search(waiting) and present(world, cid, waiting):
+        if waiting and not BRIEFING.search(waiting) and present(world, cid, waiting, addressed or ""):
             told += waiting.strip()
             yield {"t": waiting.strip()}
     except Exception as e:  # what happened still happened
@@ -272,7 +278,11 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         if p.id != addressed:
             mine = f" You said: {said[p.id][:KEPT]}" if p.id in said else ""
             actions.remember(world, cid, p.id, f"{world.state.characters[cid].name} said or did: {text}.{mine}")
-    if not addressed or world.state.things[addressed].at != world.state.characters[cid].place:
+    if not addressed:
+        return
+    if world.state.things[addressed].at != world.state.characters[cid].place:
+        actions.remember(world, cid, addressed, f"{world.state.characters[cid].name} said or did: {text}. "
+                                                f"You said: {said.get(addressed) or '(nothing)'}")
         return
     reply = said.get(addressed) or "(nothing)"
     if in_scene:  # a scene keeps its own record, and talking in it takes no time

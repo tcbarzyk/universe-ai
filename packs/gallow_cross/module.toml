@@ -694,8 +694,8 @@ news = "Somebody has burnt the gallows."
 
 [matters]
 copies = "It is about to come out that the church plate on the altar was only pewter, so keeping quiet will no longer protect anyone, and Nye Fletcher will die of it."
-doubt = "There is real doubt that Nye Fletcher put the candlestick in his own loft, enough that hanging him at dawn may be murder."
-theft = "A claim that accuses a particular person of stealing the church silver. A claim that Nye did not do it belongs under doubt, never here."
+doubt = "There is real doubt that Nye Fletcher is guilty: somebody else put the candlestick in his loft, or admits to it, or saw it done. Enough that hanging him at dawn may be murder."
+theft = "A claim that accuses a particular person of stealing the church silver or plate, and nothing else: the theft of any other thing is not this. A claim that Nye did not do it belongs under doubt, never here."
 
 [moves.odo_confesses]
 who = "odo"

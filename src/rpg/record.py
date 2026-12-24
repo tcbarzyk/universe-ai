@@ -33,9 +33,9 @@ SILENT = {
     "told through how they feel or what they were told": "felt regarded heard_of noted eased mended "
     "apologised grudged fulfilled unmet needed filled lied exposed claimed verified disclosed asked "
     "remembered spoke",
-    "told through how things stand now": "learned opened lost taken broke lit caught flared doused fell placed shifted "
+    "told through how things stand now": "learned opened lost taken broke lit caught flared doused fell shifted "
     "mounted unseated struck gifted revealed pardoned charged released warned demanded confiscated reclaimed deferred settled",
-    "the player's own affair, seen by nobody in particular": "character_joined moved waited took paid traded dropped "
+    "the player's own affair, seen by nobody in particular": "character_joined moved waited took paid "
     "fuelled milestone improved attempted harmed healed met found detailed judged made ruled joined cautioned woken "
     "missed lapsed heard_of told",
     "told when it is played out": "noticed called scene staged finished unmasked beat hastened hurried planned carried "
@@ -145,7 +145,56 @@ def _favour(state, module, event):
             "open": lambda: f"opened the {_name(state, d['item'])}",
             "come": lambda: "agreed to go along with them",
             "go": lambda: f"agreed to go to {module.places[d['place']].name}"}[d["act"]]()
-    _add(state, d["who"], f"Because {asker} asked, you {what}. That is done.", weight=2, about=[event.character])
+    said = f' What {asker} said: "{d["words"]}"' if d.get("words") else ""
+    _add(state, d["who"], f"Because {asker} asked, you {what}. That is done.{said}", weight=2, about=[event.character])
+
+
+def _looked(state, module, event):
+    d = event.data
+    names = lambda ids: " and ".join(f"the {_name(state, i)}" for i in ids)  # noqa: E731
+    came = (f"You found {names(d['found'])} there." if d["found"] else
+            f"You looked for {names(d['sought'])} and did not find it there.")
+    _add(state, d["who"], f"You looked about {module.places[d['place']].name}. {came}", weight=2, about=d["sought"])
+
+
+def _came_upon(state, module, event):
+    d = event.data
+    where = f"You came upon the {_name(state, d['item'])} at {module.places[d['place']].name}, and you have it now."
+    if d["culprit"]:
+        where += f" As you see it, {_name(state, d['culprit'])} had it."
+    _add(state, d["who"], where, weight=3, about=[d["item"], *([d["culprit"]] if d["culprit"] else [])])
+
+
+def _minded(module, item: str) -> bool:
+    """A thing somebody owns or lacks: what becomes of it is worth remembering."""
+    spec = module.items.get(item)
+    return bool(spec and spec.owner) or any(n.gift == item for n in module.needs.values())
+
+
+def _traded(state, module, event):
+    d = event.data
+    if not d.get("kept") and _minded(module, d["item"]):
+        _add(state, d["person"], f"You sold {_player(state, event)} the {_name(state, d['item'])}. You saw it go "
+                                 "with them.", "saw", weight=2, about=[event.character, d["item"]])
+
+
+def _put_down(state, module, event):
+    item = event.data["item"]
+    if not _minded(module, item):
+        return
+    place = state.characters[event.character].place
+    for pid in module.people:
+        if state.things[pid].at == place and pid not in state.gone:
+            _add(state, pid, f"You saw {_player(state, event)} put the {_name(state, item)} down at "
+                             f"{module.places[place].name} with your own eyes.", "saw", weight=2,
+                 about=[event.character, item])
+
+
+def _doubted(state, module, event):
+    d = event.data
+    cleared = _name(state, d["about"])
+    _end(state, d["text"], lambda f: f.who == d["person"] and f.how in TOLD and d["about"] in f.about)
+    _add(state, d["person"], f"You no longer believe it of {cleared}: {d['text']}", weight=3, about=[d["about"]])
 
 
 def _refused(state, module, event):
@@ -207,7 +256,8 @@ def _ended(state, module, event):
 
 
 WRITERS = {"believed": _believed, "gossiped": _gossiped, "intends": _intends, "unintended": _unintended,
-           "acted": _acted, "resolves": _resolves, "resolved": _resolved, "favour": _favour, "refused": _refused,
+           "acted": _acted, "resolves": _resolves, "resolved": _resolved, "favour": _favour, "refused": _refused, "looked": _looked, "came_upon": _came_upon, "traded": _traded, "dropped": _put_down,
+           "placed": _put_down, "doubted": _doubted,
            "departed": _departed, "forgone": _forgone, "detained": _detained, "gave": _gave, "sold": _sold,
            "changed": _changed, "stood": _stood, "ended": _ended}
 

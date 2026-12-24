@@ -490,6 +490,9 @@ def _beats(world: World, meeting: dict) -> list[tuple[str, str]]:
         else:
             opening += f" What you mean to do: {purpose}"
         opening += f" Your manner is {meeting.get('tone', 'asking')}."
+    opening += f" You are {first}: where any of this names {first}, it means you, so say \"I\"."
+    if meeting.get("words"):
+        opening += f' This is how it was put to you: "{meeting["words"]}"'
     if meeting.get("threatened"):
         opening += f" You are only here because {meeting['threatened']} threatened you, and you may let it show."
     return [(a, opening), (b, f"{first} has just said this to you. {answer}"),
@@ -498,7 +501,7 @@ def _beats(world: World, meeting: dict) -> list[tuple[str, str]]:
 
 
 async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient | None,
-                   answered: bool = True) -> AsyncIterator[dict]:
+                   answered: bool = True, judge: LLMClient | None = None) -> AsyncIterator[dict]:
     """Whoever walks in on people who have got together hears it: the opening, then next turn how it ends."""
     here = world.state.characters[cid].place
     for meeting in list(world.state.meetings):
@@ -555,12 +558,16 @@ async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient
                 for heard in (a, b):
                     actions.remember(world, cid, heard, f"You said to {to}: {said.strip()}" if heard == pid else
                                      f"{name} said to you: {said.strip()}")
+                if judge is not None:
+                    for line in await sway.overheard(world, cid, pid, b if pid == a else a, said.strip(), judge):
+                        yield {"notice": line}
         if note:
             yield {"notice": note}
 
 
 async def deeds_of_others(world: World, cid: str, speaker: LLMClient,
-                          teller: LLMClient | None, answered: bool = True) -> AsyncIterator[dict]:
+                          teller: LLMClient | None, answered: bool = True, since: int = 0,
+                          judge: LLMClient | None = None) -> AsyncIterator[dict]:
     """People carry out what they decided on. Seen and heard only by someone who is there."""
     here = world.state.characters[cid].place
     wrongs.lost_things(world)
@@ -594,8 +601,10 @@ async def deeds_of_others(world: World, cid: str, speaker: LLMClient,
             move = world.module.moves[key]
             if move.at != here and move.news:  # some things are done quietly
                 yield {"notice": f"Word reaches you: {move.news}"}
+    for note in sway.noticing(world, cid, since):
+        yield {"notice": note}
     sway.act_due(world)
-    async for event in meetings(world, cid, speaker, teller, answered):
+    async for event in meetings(world, cid, speaker, teller, answered, judge):
         yield event
 
 
@@ -681,7 +690,8 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     if len(world.history()) > happened and (not lingering or spent):  # otherwise waiting or leaving moves a scene on
         async for event in scene_turn(world, cid, kwargs["speaker"], kwargs.get("teller")):
             yield event
-    async for event in deeds_of_others(world, cid, kwargs["speaker"], kwargs.get("teller"), answered):
+    async for event in deeds_of_others(world, cid, kwargs["speaker"], kwargs.get("teller"), answered, happened,
+                                           kwargs.get("interpreter")):
         yield event
     for line in needs.come_about(world, cid):
         yield {"notice": line}

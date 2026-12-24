@@ -1,5 +1,9 @@
 """Errands keep their words, a person's own cause decides them, and threats are a way to win that can cost you."""
 
+import asyncio
+import json
+
+from orchestrator.llm import MockLLM
 from rpg import actions, sway, turn
 from rpg.world import Event
 
@@ -84,3 +88,46 @@ def test_doubt_is_reason_enough_to_go_and_ask(tmp_path):
             assert intent(w2, "reeve")["act"] == "visit"
             return
     raise AssertionError("no unsure roll found")
+
+
+def test_a_question_that_only_wants_an_answer_sends_nobody(tmp_path):
+    w, c = at_the_hall(tmp_path)
+    for asks, sent in ((False, False), (True, True)):
+        judge = MockLLM().script(json.dumps(got()), json.dumps({"asks": asks}))
+        read = asyncio.run(sway.read(w, c, "reeve", "Where is Gyles Pardew?", judge))
+        assert bool(read and read["act"] == "visit") is sent
+
+
+def test_whoever_is_sent_knows_which_name_is_theirs(tmp_path):
+    w, c = at_the_hall(tmp_path)
+    meeting = {"who": "reeve", "with": "gyles", "act": "tell", "about": "Joan Harbin was wrong.", "gives": True}
+    assert "where any of this names Joan Harbin, it means you" in turn._beats(w, meeting)[0][1]
+
+
+def test_every_errand_keeps_the_words_it_was_asked_in(tmp_path):
+    w, c = at_the_hall(tmp_path)
+    sway.sway(w, c, "reeve", got(reason="eager", said="say to Joan: pop round and ask Gyles, would you"))
+    assert intent(w, "reeve")["words"] == "say to Joan: pop round and ask Gyles, would you".split(": ", 1)[1]
+    w.commit(Event(type="waited", character=c, data={"minutes": 90}))
+    sway.act_due(w)
+    meeting = next(m for m in w.state.meetings if m["who"] == "reeve")
+    assert "pop round and ask Gyles, would you" in turn._beats(w, meeting)[0][1]
+
+
+def test_sent_to_a_place_to_find_something_they_look_and_remember_what_came_of_it(tmp_path):
+    w, c = new(tmp_path)
+    go(w, c, "lane", at=600)
+    sway.sway(w, c, "tib", got(act="go", target="shed", reason="eager", purpose="Look for the bell.",
+                               said="see if you can find the bell in the shed"))
+    facts = [f.text for f in w.state.facts if f.who == "tib"]
+    assert any("see if you can find the bell" in f for f in facts), facts
+    assert any("did not find it there" in f for f in facts), facts
+
+
+def test_sent_where_the_one_they_suspect_is_they_take_it_up(tmp_path):
+    w, c = new(tmp_path)
+    go(w, c, "lane", at=600)
+    w.commit(Event(type="believed", data={"person": "tib", "text": "Wat took the bell.", "held": "believe",
+                                          "about": "wat", "from": "Ash", "backing": 0, "matter": ""}))
+    sway.sway(w, c, "tib", got(act="go", target="shed", reason="eager", purpose="Look for the bell.", said="go"))
+    assert intent(w, "tib")["act"] == "confront" and intent(w, "tib")["target"] == "wat"

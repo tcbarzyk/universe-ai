@@ -79,17 +79,19 @@ never a request or a "should". "" if their latest line states nothing.
 about: the one person the claim or request is chiefly about, other than the player ("" if nobody).
 harms: true if it reflects badly on that person or turns {listener} against them.
 threat: true if they back it with a threat.
-act: what they ask {listener} to do, if anything, even put as a question or with an offer attached (that is trying): \
+act: what they ask {listener} to do, if anything, even put as a question or with an offer attached (that is trying). A \
+question {listener} can simply answer where they stand asks them to do nothing: none. Otherwise one of: \
 confront (go and have it out with someone), tell (take the news to someone else; "tell me what you saw" asks {listener} something and is not this), visit \
 (go to a person and do anything else with them: ask them something, insult them, make peace, check on them), shun (have nothing more to do with \
 someone), give (hand the player something {listener} has), open (open or unlock something, or let someone out), come \
-(go along with the player), go (go to a place with nobody in particular to see), or none.
+(go along with the player: "come with me", "follow me", "walk with me and see" are all this), go (go off to a \
+place by themselves, without the player, with nobody in particular to see), or none.
 target: for confront, tell, visit and shun, the person; for give, the thing; for open, the thing, or the person to be let out; \
 for go, the place; else "".
 doer: for give, open, come and go only: the person who is to do it, when that is not {listener} but someone {listener} \
 is asked to go and get it out of ("go and get her to unlock the box": act open, target the box, doer her). Else "".
-purpose: for confront, tell and visit, what they are to do once there, in a short plain sentence that keeps the \
-player's meaning ("Ask him what is in the daybook."). Else "".
+purpose: for confront, tell, visit and go, what they are to do once there, as a short instruction to {listener}, who is \
+"you" in it; name everybody else, never "him" or "her" ("Ask Ned what you saw him take."). Else "".
 tone: the manner they are asked to do it in: friendly, asking or hostile.
 reason: if act is not none, how much cause {listener} has to do it, from what they know, want and feel and from what \
 the player has said: eager (they would be glad to, or already mean to), some (they might, it could go either way), \
@@ -113,6 +115,24 @@ accusing question, one that already takes it to be so, does.
 
 Reply as JSON: asserts is true or false."""
 ASSERTS_SCHEMA = {"type": "object", "properties": {"asserts": {"type": "boolean"}}, "required": ["asserts"]}
+
+
+ASKS_DEED = """A player in a story said this to {listener}:
+{said}
+
+Do they ask or tell {listener} to go somewhere or do something (even politely, as a question: "will you go and see \
+him?")? Wanting to be told something that {listener} can answer on the spot is not that.
+
+Reply as JSON: asks is true or false."""
+ASKS_SCHEMA = {"type": "object", "properties": {"asks": {"type": "boolean"}}, "required": ["asks"]}
+
+
+async def _only_wants_an_answer(judge: LLMClient, listener: str, said: str) -> bool:
+    try:
+        resp = await judge.complete(ASKS_DEED.format(listener=listener, said=said), schema=ASKS_SCHEMA, max_tokens=30)
+        return resp.parsed.get("asks") is False
+    except Exception:
+        return False
 
 
 async def _only_asked(judge: LLMClient, talk: str, said: str, claim: str) -> bool:
@@ -196,6 +216,11 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
             return None
         if not any(got.get(k) for k in ("about", "matter", "threat", "blames", "harms")) and got.get("act") not in (*ACTS, *favours.ACTS):
             return None  # "I found it": nothing hangs on it, so nothing is rolled
+        if "?" in said and got.get("act") not in (None, "none") and not got.get("threat") \
+                and await _only_wants_an_answer(judge, person.name, said):
+            got = {**got, "act": "none", "target": "", "purpose": ""}
+            if not got.get("claim"):
+                return None
         if "?" in said and got.get("claim"):
             earlier = "\n".join(s.said for s in world.state.held(pid, "memory") if s.source == cid)[-400:]
             if await _only_asked(judge, earlier, said, str(got["claim"])):
@@ -219,8 +244,10 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     what = str(got.get("target") or "").strip()
     if deed == "go" and target and target != pid:  # "go to Pardew" is going to see him
         act, deed = "visit", ""
-    purpose = " ".join(str(got.get("purpose") or "").split())[:200] if act in ("confront", "tell", "visit") else ""
+    purpose = " ".join(str(got.get("purpose") or "").split())[:200] if act in ("confront", "tell", "visit") or deed == "go" else ""
+    purpose = re.sub(r"(?i)\bthe player\b", player, purpose)  # nobody in the story knows of a player
     tone = got.get("tone") if got.get("tone") in TONES else "asking"
+    words = re.sub(r"^\s*say to [^:]{1,40}:\s*", "", str(got.get("said") or ""), flags=re.I)[:240]
     then, then_what = "", ""
     if deed and (doer := _find(world, str(got.get("doer") or ""))) and doer != pid:  # they are to get it out of someone
         then, then_what, deed, act, target = deed, what, "", "confront", doer
@@ -281,7 +308,7 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
         notices = [f"Roll: {dice} + {ability + skill}{'; ' + against if against else ''} = {total} "
                    f"(needs {BELIEVES}): {name} {'gives way' if total >= BELIEVES else 'stands firm'}."]
     if deed:
-        plan, words = favours.can(world, cid, pid, deed, what)
+        plan, doing = favours.can(world, cid, pid, deed, what)
         if not plan:  # nothing of the sort they could do: take it as ordinary talk
             if not claim and not act and not threat:  # a threat is felt whatever it asks
                 return [], ""
@@ -290,7 +317,7 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
         need = BELIEVES + favours.COST[deed]
         agreed = bool(plan) and (total >= need if settled is None else settled)
         if plan and not agreed:
-            world.commit(Event(type="refused", character=cid, data={"who": pid, "what": words}))
+            world.commit(Event(type="refused", character=cid, data={"who": pid, "what": doing}))
         if not claim and settled is None:
             notices = [] if not plan else [f"Roll: {dice} + {ability + skill}{'; ' + against if against else ''} = "
                                            f"{total} (needs {need}): {name} {'will' if agreed else 'will not'}."]
@@ -331,8 +358,10 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
             notices += stir(world, pid, matter)
     if deed:
         if agreed:
-            favours.do(world, cid, pid, plan)
+            favours.do(world, cid, pid, {**plan, "words": words, **({"purpose": purpose} if purpose else {})})
             notices.append(favours.told(world, cid, pid, plan))
+            if deed == "go" and purpose:
+                notices += _arrive(world, cid, pid, plan["place"], purpose, words, tone, player if threat else "")
     if claim and held_as == "believe":
         notices += needs.told(world, cid, pid, matter)
         if culprit := _find(world, str(got.get("blames") or "")):
@@ -341,7 +370,8 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     if act == "visit" and tone == "asking" and claim and not threat:  # doubt is reason enough to go and find out
         willing = total >= UNSURE
     if not act and held_as == "believe" and harms and about and about != pid:
-        if feeling(world, pid, about) <= -2:
+        here = s.things[pid].at == s.things[about].at and world.module.people[pid].bold > -2
+        if here or feeling(world, pid, about) <= -2:
             act, target, willing = "confront", about, True  # nobody had to ask
     elif act and not willing:
         act = ""
@@ -353,19 +383,18 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     if moved:
         show.append("It has got to you and you are going to act on it: you do not deny it, though you need not say more.")
     if deed:
-        show.append(f"It happens now, in this very moment, as your answer to them and never before: you {words}. Show "
+        show.append(f"It happens now, in this very moment, as your answer to them and never before: you {doing}. Show "
                     f"yourself doing it as you speak. ({favours.done(world, cid, pid, plan)})" if agreed else
-                    f"You will not {words}.")
+                    f"You will not {doing}.")
     if act:
         force = max(0, total - BELIEVES) if settled is None else 0
         ask = {"act": then, "what": then_what, "force": force} if then else None
         # an errand never goes out empty: with no statement drawn from it, it carries the player's own words
-        words = re.sub(r"^\s*say to [^:]{1,40}:\s*", "", got.get("said", ""), flags=re.I)
         reason = claim or purpose or (f'what {player} said to {name}: "{words}"' if words else "")
         notices, decided = _decide(world, cid, pid, act, target, reason, notices, ask, force,
                                    target if act == "confront" and (harms or got.get("blames")) else "",
                                    hearsay=not claim or (act == "visit" and tone != "hostile"), purpose=purpose, tone=tone,
-                                   threatened=player if threat else "")
+                                   threatened=player if threat else "", words=words)
         show.append(decided)
     elif got.get("act") in ACTS or then:
         show.append("You will not do what they ask.")
@@ -382,6 +411,31 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
             show.append("You are not cowed. Answer the threat as your temper has you.")
             notices += _report(world, cid, pid)
     return notices, " ".join(show)
+
+
+def _named(world: World, pid: str, text: str) -> bool:
+    entity = world.state.things[pid]
+    return any(re.search(rf"\b{re.escape(n)}\b", text, re.I) for n in (entity.name, *entity.aliases))
+
+
+def _arrive(world: World, cid: str, pid: str, place: str, purpose: str, words: str, tone: str,
+            threatened: str) -> list[str]:
+    """Sent to a place to do something: they take it up with whoever it concerns there, or else they look."""
+    s = world.state
+    asked = f"{purpose} {words}"
+    there = [o for o in _people(world) if o != pid and s.things[o].at == place and o not in s.gone]
+    blamed = {b["about"] for b in s.beliefs.get(pid, []) if b["held"] == "believe"}
+    who = next((o for o in there if _named(world, o, asked)), "") or next((o for o in there if o in blamed), "")
+    if who:
+        act = "confront" if who in blamed else "visit"
+        return _decide(world, cid, pid, act, who, purpose, [], purpose=purpose, tone=tone, hearsay=True,
+                       threatened=threatened, words=words)[0]
+    sought = [i for i, e in s.things.items() if e.kind == "item" and _named(world, i, asked)]
+    if sought:  # what is in plain sight is found; what is hidden is not found for you
+        found = [i for i in sought if s.things[i].at == place and s.things[i].hidden is None]
+        world.commit(Event(type="looked", character=cid, data={"who": pid, "place": place, "sought": sought,
+                                                               "found": found}))
+    return []
 
 
 def _report(world: World, cid: str, pid: str) -> list[str]:
@@ -402,7 +456,8 @@ def _report(world: World, cid: str, pid: str) -> list[str]:
 
 def _decide(world: World, cid: str, pid: str, act: str, target: str, claim: str,
             notices: list[str], ask: dict | None = None, force: int = 0, over: str = "",
-            hearsay: bool = False, purpose: str = "", tone: str = "", threatened: str = "") -> tuple[list[str], str]:
+            hearsay: bool = False, purpose: str = "", tone: str = "", threatened: str = "",
+            words: str = "") -> tuple[list[str], str]:
     decided = f"You have decided to {_plan(world, act, target)}, and you say so."
     if any(i["person"] == pid and (i["act"], i["target"]) == (act, target) for i in world.state.intents):
         return notices, decided  # already settled: the first, fuller reason and its time stand
@@ -425,7 +480,8 @@ def _decide(world: World, cid: str, pid: str, act: str, target: str, claim: str,
                                                             if b["text"] == claim), over),
                                              **({"ask": ask} if ask else {}), **({"hearsay": True} if hearsay else {}),
                                              **({"purpose": purpose, "tone": tone} if purpose else {}),
-                                             **({"threatened": threatened} if threatened else {})}))
+                                             **({"threatened": threatened} if threatened else {}),
+                                             **({"words": words} if words else {})}))
     notices.append(f"{world.state.things[pid].name} means to {_plan(world, act, target)}.")
     return notices, decided
 
@@ -548,6 +604,147 @@ def turns_to(world: World, pid: str) -> str:
     return ""
 
 
+def _home(world: World, place: str, but: str) -> str:
+    """Whose room this is: who is blamed for what turns up in it."""
+    return next((p for p, spec in world.module.people.items()
+                 if p != but and spec.place == place and p not in world.state.gone), "")
+
+
+def _cares(world: World, iid: str) -> list[str]:
+    """Who would know this thing on sight, and mind where it is: whoever lacks it, then its owner if it has strayed."""
+    spec, out = world.module.items.get(iid), [n.who for k, n in world.module.needs.items()
+                                              if n.gift == iid and k not in world.state.needs_met]
+    if spec and spec.owner and spec.owner in _people(world) and world.state.things[iid].at != spec.place:
+        out.append(spec.owner)
+    return out
+
+
+SAW = 3  # what "I saw it myself" is worth, against a plain say-so
+
+HEARD = """In a story, {speaker} has just said this to {listener}:
+"{said}"
+
+People (use these exact names): {people}
+
+Does {speaker} state, as fact, that somebody did something, or that somebody did not? Questions, insults, refusals to \
+talk and guesses are not statements of fact.
+
+Reply as JSON.
+claim: the fact stated, as one plain sentence naming people, "" if there is none.
+did: the name of who it says did the thing ("" if nobody).
+cleared: the name of who it says did not do it, or could not have ("" if nobody).
+saw: true if {speaker} says they saw or did it themselves."""
+HEARD_SCHEMA = {"type": "object", "properties": {"claim": {"type": "string"}, "did": {"type": "string"},
+                                                  "cleared": {"type": "string"}, "saw": {"type": "boolean"}},
+                "required": ["claim", "did", "cleared", "saw"]}
+
+
+def _anyone(world: World, cid: str, name: str) -> str:
+    return cid if name.strip().lower() == world.state.characters[cid].name.lower() else _find(world, name)
+
+
+def weigh(world: World, cid: str, listener: str, source: str, claim: str, did: str, cleared: str,
+          saw: bool) -> list[str]:
+    """Whether somebody takes another character's word, and what follows if they do."""
+    s = world.state
+    if not claim or listener == did or any(b["text"] == claim for b in s.beliefs.get(listener, [])):
+        return []
+    fond = max(0, feeling(world, listener, did)) if did else 0
+    total = _dice(f"{listener}:{source}:{claim}") + feeling(world, listener, source) + (SAW if saw else 0) - fond
+    if total < BELIEVES:
+        return []
+    name = lambda i: s.characters[i].name if i in s.characters else s.things[i].name  # noqa: E731
+    out, here = [], s.characters[cid].place
+    if cleared and cleared != listener and any(b["about"] == cleared and b["held"] == "believe"
+                                               for b in s.beliefs.get(listener, [])):
+        world.commit(Event(type="doubted", data={"person": listener, "about": cleared, "text": claim}))
+        world.commit(Event(type="felt", data={"person": listener, "toward": cleared, "delta": 2}))
+        if s.things[listener].at == here:
+            out.append(f"{name(listener)} thinks again about {name(cleared)}.")
+    if not did or did == source:
+        return out
+    world.commit(Event(type="believed", data={"person": listener, "text": claim, "held": "believe", "about": did,
+                                              "from": name(source), "matter": ""}))
+    world.commit(Event(type="felt", data={"person": listener, "toward": did, "delta": -2}))
+    out.append(f"{name(listener)} now thinks it was {'you' if did == cid else name(did)}.")
+    # whoever gives orders does not let it lie: they put it to the one named, once
+    if listener == agency.with_power(world, "order") and did != cid and s.things[did].at and not any(
+            e.type == "acted" and e.data["person"] == listener and e.data["target"] == did for e in world.history()):
+        _decide(world, cid, listener, "confront", did, claim, [], over=did)
+    return out
+
+
+async def overheard(world: World, cid: str, speaker: str, listener: str, said: str, judge: LLMClient) -> list[str]:
+    """What one character says to another counts, as what the player says does."""
+    names = [e.name for e in (world.state.things[p] for p in _people(world))] + [world.state.characters[cid].name]
+    try:
+        resp = await judge.complete(HEARD.format(speaker=world.state.things[speaker].name,
+                                                 listener=world.state.things[listener].name, said=said,
+                                                 people=", ".join(names)), schema=HEARD_SCHEMA, max_tokens=150)
+        got = resp.parsed
+        claim = " ".join(str(got.get("claim") or "").split())[:200]
+        did, cleared = _anyone(world, cid, str(got.get("did") or "")), _anyone(world, cid, str(got.get("cleared") or ""))
+    except Exception:
+        return []
+    return weigh(world, cid, listener, speaker, claim, did, cleared, bool(got.get("saw")))
+
+
+def testify(world: World, cid: str, witness: str, listener: str, about_what: str) -> list[str]:
+    """Asked or accused over a thing, whoever saw what became of it says so."""
+    s, out = world.state, []
+    things = {i for i, e in s.things.items() if e.kind == "item" and _named(world, i, about_what)}
+    blamed = {b["about"] for b in s.beliefs.get(listener, []) if b["text"] == about_what}
+    for fact in [f for f in s.facts if f.who == witness and f.how == "saw" and things & set(f.about)]:
+        item = s.things[next(i for i in fact.about if i in things)].name
+        if cid not in fact.about:
+            continue
+        did = s.characters[cid].name
+        claim = f"{did} had the {item}: {s.things[witness].name} saw it in {did}'s hands."
+        for cleared in blamed - {cid, ""} or {""}:
+            out += weigh(world, cid, listener, witness, claim, cid, cleared, True)
+    return out
+
+
+def noticing(world: World, cid: str, since: int) -> list[str]:
+    """People come upon what has been moved, and draw the obvious conclusion, true or not.
+
+    `since` is how much had happened before this turn: whoever watched you put a thing down is not fooled about it."""
+    s, out = world.state, []
+    player = s.characters[cid].name
+    put = {e.data["item"] for e in world.history()[since:] if e.type in ("dropped", "placed") and e.character == cid}
+    for iid in sorted(set(s.handled)):
+        thing = s.things.get(iid)
+        if not thing or thing.hidden is not None or thing.at not in world.module.places:
+            continue
+        for pid in _cares(world, iid):
+            if s.things[pid].at != thing.at or pid in s.gone or actions.confined(world, pid):
+                continue
+            place = thing.at
+            seen = iid in put and s.characters[cid].place == place
+            culprit = "" if seen else _home(world, place, pid)
+            need = next((k for k, n in world.module.needs.items()
+                         if n.who == pid and n.gift == iid and k not in s.needs_met), "")
+            world.commit(Event(type="came_upon", character=cid, data={
+                "who": pid, "item": iid, "place": place, "culprit": culprit, "need": need}))
+            name = s.things[pid].name
+            if s.characters[cid].place == place:
+                out.append(f"{name} sees the {thing.name} and takes it up.")
+            if culprit:
+                claim = f"{s.things[culprit].name} had the {thing.name}."
+                world.commit(Event(type="believed", data={"person": pid, "text": claim, "held": "believe",
+                                                          "about": culprit, "from": name, "matter": ""}))
+                world.commit(Event(type="felt", data={"person": pid, "toward": culprit, "delta": -2}))
+                law = agency.with_power(world, "order")  # the timid do not have it out with anyone: they go to tell
+                if world.module.people[pid].bold > -2:
+                    out += _decide(world, cid, pid, "confront", culprit, claim, [], over=culprit)[0]
+                elif law and law not in (pid, culprit) and s.things[law].at:
+                    out += _decide(world, cid, pid, "tell", law, claim, [], over=culprit)[0]
+            elif seen:
+                actions.remember(world, cid, pid, f"You saw {player} leave the {thing.name} there, and took it up.")
+            break
+    return out
+
+
 def act_due(world: World) -> list[dict]:
     """Carry out whatever people had decided on and have now got round to. Returns what was done."""
     done = []
@@ -564,7 +761,7 @@ def act_due(world: World) -> list[dict]:
             continue  # they are on the road themselves
         names = {p: s.things[p].name for p in (pid, target)}
         meet = {"there": s.things[pid].at == where, "person": pid, "target": target, "act": act, "at": where, "until": s.minute + STAY,
-                "text": intent["text"], **{k: intent[k] for k in ("purpose", "tone", "threatened") if k in intent}}
+                "text": intent["text"], **{k: intent[k] for k in ("purpose", "tone", "threatened", "words") if k in intent}}
         if act == "shun":
             world.commit(Event(type="acted", data=meet))
             world.commit(Event(type="felt", data={"person": pid, "toward": target, "delta": -3}))
@@ -578,7 +775,8 @@ def act_due(world: World) -> list[dict]:
             gives = act == "tell" and held == "believe"
             if intent["text"] and not intent.get("hearsay"):  # only a statement is something to be accused of
                 world.commit(Event(type="believed", data={"person": target, "text": text, "held": held,
-                                                          "about": "", "from": names[pid],
+                                                          "about": intent.get("about") if act == "tell" else "",
+                                                          "from": names[pid],
                                                           "matter": intent.get("matter", "")}))
                 if held != "are not sure about" and stir(world, target, intent.get("matter", "")):
                     gives = True
@@ -608,5 +806,9 @@ def act_due(world: World) -> list[dict]:
             actions.remember(world, cid, target, f"{names[pid]} {verb}: {text} "
                                                  f"They had it from {intent['from']}.")
             actions.remember(world, cid, pid, f"You went to {names[target]} about this: {text}")
+            testify(world, cid, target, pid, text)  # the one come to says what they themselves saw
+            if act == "tell" and held == "believe" and intent.get("about") not in ("", None, pid, target):
+                if target == agency.with_power(world, "order") and s.things[intent["about"]].at:
+                    _decide(world, cid, target, "confront", intent["about"], text, [], over=intent["about"])
         done.append({**intent, "at": where})
     return done

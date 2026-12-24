@@ -338,11 +338,13 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "traded":
         state.characters[cid].purse -= d.get("coins", 0)
         if not d.get("kept"):
+            state.handled.append(d["item"])
             state.things[d["item"]].at = CARRIED + cid
         if d.get("gave"):
             state.things[d["gave"]].at = d["person"]
         state.minute += d.get("minutes", 0)
     elif event.type == "dropped":
+        state.handled.append(d["item"])
         state.placed.pop(d["item"], None)
         state.things[d["item"]].at = state.characters[cid].place
     elif event.type == "remembered":
@@ -543,7 +545,15 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         else:
             state.company.pop(who, None)
             _send(state, who, d["place"], d["until"])
-    elif event.type == "refused":
+    elif event.type == "came_upon":
+        state.things[d["item"]].at = d["who"]
+        state.placed.pop(d["item"], None)
+        if d["need"]:  # they have it back, and owe nobody for it
+            state.needs_met[d["need"]] = "found"
+    elif event.type == "doubted":
+        state.beliefs[d["person"]] = [b for b in state.beliefs.get(d["person"], []) if b["about"] != d["about"]]
+        state.plans = [p for p in state.plans if not (p["who"] == d["person"] and p.get("target") == d["about"])]
+    elif event.type in ("refused", "looked"):
         pass  # changes nothing but what they remember
     elif event.type == "hurried":
         for p in state.plans:
@@ -594,7 +604,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
                           "at": d["at"], "about": d.get("text", ""), "act": d["act"], "gives": d.get("gives", False),
                           "there": d.get("there", False),
                           "asked": d.get("asked", ""), "note": d.get("note", ""),
-                          **{k: d[k] for k in ("purpose", "tone", "threatened") if k in d}})
+                          **{k: d[k] for k in ("purpose", "tone", "threatened", "words") if k in d}})
         if d["act"] != "shun" and d["at"]:
             _send(state, d["person"], d["at"], d["until"])
     elif event.type == "confiscated":

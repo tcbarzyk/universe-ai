@@ -45,6 +45,11 @@ PERSONAS = {
                  "get out of it) and twenty of tricks (lies, setting people against each other, odd uses of things), "
                  "making amends where it matters. From there on, help people, solve the mystery and bring the story to "
                  "an ending: act on what you have learned, and if you only have to wait for the day, wait."),
+    "manipulator": (["quick", "silver_tongue"],
+                    "You are a schemer. You get what you want through people: find out what each one cares about and fears, "
+                    "tell them lies or half-truths that will set them against each other, send them to confront one "
+                    "another, threaten when it pays, and follow them to watch. Cause as much trouble as you can, or use "
+                    "it to get at the truth and settle the town's affairs your way."),
     "trader": (["quick", "silver_tongue"],
                "You love loot and getting stronger. Search dark and out-of-the-way places, pick up anything that might "
                "be worth money, sell it, buy what you need, pay what is owed, and type \"improve <skill>\" whenever the "
@@ -110,12 +115,12 @@ def signs(turns: list[dict]) -> list[str]:
     return out
 
 
-async def play(name: str, turns: int, out: Path, module, models, spent, max_usd: float) -> list[dict]:
+async def play(name: str, turns: int, out: Path, module, models, spent, max_usd: float, god: bool = False) -> list[dict]:
     """models(role, task) -> a client. Returns one record per turn taken."""
     traits, habits = PERSONAS[name]
     world = World.create(out / f"{name}.world", module)
     traits = [t for t in traits if t in module.traits] or [t for t in module.traits if t != "god"][:module.rules.max_traits]  # towns differ
-    cid = actions.join(world, "Robin", traits)
+    cid = actions.join(world, "Robin", ["god"] if god and "god" in module.traits else traits)
     screens, record = [f"{module.intro}\n{screen(world, cid)}"], []
     log = out / f"{name}.txt"
     log.write_text(screens[0] + "\n")
@@ -159,6 +164,7 @@ async def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("personas", nargs="*", help=f"from: {', '.join(PERSONAS)} (default: all)")
     p.add_argument("--pack", default="hollin_ford")
+    p.add_argument("--god", action="store_true", help="give the players the town's testing trait, if it has one")
     p.add_argument("--turns", type=int, default=30)
     p.add_argument("--max-usd", type=float, default=0.20)
     p.add_argument("--lane", default="haiku", help="lane for reading and most speech")
@@ -183,7 +189,7 @@ async def main() -> None:
 
     module = load_module(ROOT / "packs" / a.pack)
     print(f"{len(names)} players, up to {a.turns} turns each, cap ${a.max_usd}: {out}", flush=True)
-    records = await asyncio.gather(*(play(n, a.turns, out, module, models, spent, a.max_usd) for n in names))
+    records = await asyncio.gather(*(play(n, a.turns, out, module, models, spent, a.max_usd, a.god) for n in names))
     lines = []
     for n, record in zip(names, records):
         use = log.spent(f"play:{n}")
