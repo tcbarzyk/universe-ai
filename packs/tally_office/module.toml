@@ -160,6 +160,14 @@ portable = false
 abilities = ["raises"]
 facts = "Rough pine nailed with iron, waist high, empty but for a few wisps of straw. Heavy enough that it has to be dragged, not carried."
 
+[items.knife]
+name = "clasp knife"
+place = "office"
+aliases = ["knife", "blade"]
+description = "A short folding knife with a horn handle, its blade still keen."
+found = "It lies on the floor by the wall."
+facts = "A working man's folding knife. The horn handle is yellowed and worn, and the blade, about a finger long, has been kept sharp."
+
 [items.shelf]
 name = "long shelf"
 place = "office"
