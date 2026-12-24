@@ -165,3 +165,19 @@ notices names of real items and common words of position, so read what you write
 - A person's description never names something they can hand over or lose. Give that item `found` instead: it is
   told only while they still have it.
 - Anything a description mentions that a player might poke at should be a thing they can poke at.
+
+## What the user said after the hanging town (2026-12-24)
+- Do not let the answer be obvious, or an inside job the player can see from the start.
+- Clues worked; chains through several odd objects felt convoluted. Keep each step short and about people.
+- Characters must not be the stock figure for their trade. A quirk has to matter to the story or be dropped.
+- Names must be told apart at a glance: different first letters and lengths, none reused from another town.
+- If something invites the player to take part (a sweepstake, a game), it has to work, or leave it out.
+- Multiple endings were liked. Next focus: turning people against each other, and picking up, moving and using things.
+
+## Planting and handing over
+- `owner` on a thing: they notice it lying in somebody else's room and blame whoever lives there (the person whose
+  `place` it is, so give each person their own room).
+- `astray = { person = "matter" }` on a thing: finding it in that person's room convinces the finder of the matter.
+- `sets = { stake = "state" }` on a need: handing the thing over changes where the story stands.
+- Only a move with `confesses = true` can be forced out of somebody who is cornered.
+- A locked thing with an `owner` cannot be opened while they are there and awake: give a way to draw them off.

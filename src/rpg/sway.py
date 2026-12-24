@@ -533,7 +533,9 @@ def admission(world: World, cid: str, pid: str) -> tuple[str, str]:
     """What this person could still be made to own up to: ("move", key), ("clue", id) or ("", "")."""
     s = world.state
     for key, move in world.module.moves.items():
-        if move.who == pid and key not in s.pending and key not in s.made and actions.holds(world, move.when):
+        # giving in is owning up: only what gives away something they did, never whatever else they might do
+        if move.who == pid and move.confesses and key not in s.pending and key not in s.made \
+                and actions.holds(world, move.when):
             return "move", key
     for key, clue in world.module.clues.items():
         if clue.admits and clue.source == pid and key not in s.characters[cid].clues:
@@ -751,9 +753,12 @@ def noticing(world: World, cid: str, since: int) -> list[str]:
                 out.append(f"{name} sees the {thing.name} and takes it up.")
             if culprit:
                 claim = f"{s.things[culprit].name} had the {thing.name}."
+                spec = world.module.items.get(iid)
+                matter = spec.astray.get(culprit, "") if spec else ""  # some finds mean more than who had it
                 world.commit(Event(type="believed", data={"person": pid, "text": claim, "held": "believe",
-                                                          "about": culprit, "from": name, "matter": ""}))
+                                                          "about": culprit, "from": name, "matter": matter}))
                 world.commit(Event(type="felt", data={"person": pid, "toward": culprit, "delta": -2}))
+                out += stir(world, pid, matter)
                 law = agency.with_power(world, "order")  # the timid do not have it out with anyone: they go to tell
                 if world.module.people[pid].bold > -2:
                     out += _decide(world, cid, pid, "confront", culprit, claim, [], over=culprit)[0]

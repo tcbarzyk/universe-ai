@@ -112,6 +112,8 @@ async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClie
 
     riders = [p.id for p in actions.observe(world, cid).people
               if world.state.placed.get(p.id, ["", ""])[1] == thing.id]
+    if do == "put" and craft.out_of_reach(world, thing.id, cid):
+        do = "take"  # nothing up there can be moved about without first being got hold of
     if riders and do in ("break", "put", "take", "knock_down"):
         _unseat(world, cid, thing, riders[0], out)
     elif do == "climb":

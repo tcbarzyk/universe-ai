@@ -1,0 +1,724 @@
+# SPOILERS. The Wedding at Otter's Weir is to be played blind: do not read this if you mean to play it.
+id = "otters_weir"
+name = "The Wedding at Otter's Weir"
+intro = "Otter's Weir, a river crossing with more opinions than houses. At noon tomorrow Lambert Harcastle marries Jessamy Reed, and two families who cannot stand each other will have to share a table. There is one difficulty. The dowry box, all the Reeds have saved, was delivered last night and this morning it is gone."
+start = "green"
+start_minute = 840
+threads = [{ text = "Lambert Harcastle marries Jessamy Reed at noon tomorrow on the green.", when = { wedding = "planned" } }, { text = "The wedding is off.", when = { wedding = "off" } }, { text = "Jessamy and Lambert have gone across the river together.", when = { wedding = "eloped" } }, { text = "The Reeds' dowry box disappeared from the Harcastle house last night, and each family has its own idea who has it.", when = { dowry = "missing" } }, { text = "The dowry box is back with Ulf Reed.", when = { dowry = "returned" } }, "The Harcastles and the Reeds have quarrelled over the river crossing for longer than anyone can remember.", "There is a supper on the green this evening for both families."]
+
+[setting]
+rumours = false
+description = "a river crossing village in a late-medieval world, the day before a wedding"
+speech = "Speak like ordinary country people: plain, quick and dry, each with their own habits. No flowery talk."
+look = "Damp, green, busy with wedding preparations, late medieval. No magic."
+never_found = ["silver", "gold", "coin", "penny", "key", "box", "ring", "letter", "note", "pearl", "comb"]
+
+[rules]
+abilities = ["Might", "Nimble", "Wits", "Presence", "Grit"]
+skills = ["Sneaking", "Persuasion", "Craft", "Lore"]
+purse = 6
+coin = "pennies"
+advances = true
+scene_writer = true
+resolver = true
+
+[traits.god]  # for testing
+name = "God tongue"
+description = "Testing only. Anyone believes anything you say."
+bonuses = { Persuasion = 20 }
+[traits.light_fingers]
+name = "Light fingers"
+description = "Things come to your hand without their owners noticing."
+bonuses = { Nimble = 1, Sneaking = 1 }
+[traits.honest_face]
+name = "Honest face"
+description = "People believe you, sometimes against their better judgement."
+bonuses = { Presence = 1, Persuasion = 1 }
+[traits.magpie]
+name = "Magpie eye"
+description = "You notice what is out of place."
+bonuses = { Wits = 1, Lore = 1 }
+[traits.porter]
+name = "Porter's arms"
+description = "You have shifted heavier things than this."
+bonuses = { Might = 1, Craft = 1 }
+
+[places.green]
+name = "The green"
+aliases = ["green", "village green"]
+known = true
+x = 3.0
+y = 3.0
+description = "A wide patch of trodden grass in the middle of the village, strung with half-hung ribbons. Trestle tables are being set out for two families who have already disagreed about which side is which."
+crowd = "Neighbours carrying benches and taking sides."
+
+[places.parlour]
+name = "The Harcastle parlour"
+aliases = ["parlour", "harcastle house", "big house", "harcastles"]
+known = true
+x = 5.0
+y = 2.0
+description = "A good room gone slightly shabby: a long settle with a split cushion, a hearth too large for its fire, and pale squares on the walls where hangings used to be."
+
+[places.kitchen]
+name = "The wedding kitchen"
+aliases = ["kitchen", "bakehouse"]
+known = true
+x = 5.0
+y = 4.0
+description = "Hot, floury and very tidy. Every bowl has a chalk mark, and something enormous is cooling under a cloth at the far end."
+
+[places.gatehouse]
+name = "The gatehouse"
+aliases = ["gatehouse", "writing room", "notary", "notary's room"]
+known = true
+x = 4.0
+y = 1.0
+description = "A small square room over the Harcastle gate where contracts get written. It smells of ink and sealing wax, and of something farmyard underneath."
+
+[places.stables]
+name = "The stables"
+aliases = ["stables", "stable"]
+known = true
+x = 6.0
+y = 3.0
+description = "Warm, dim stalls with more room than horses. Someone has been polishing harness far beyond what harness needs."
+
+[places.chandlery]
+name = "Tallow's chandlery"
+aliases = ["chandlery", "candle shop", "tallow's"]
+known = true
+x = 2.0
+y = 2.0
+description = "A shop where candles dangle in pairs from the rafters and every surface is slightly waxy."
+
+[places.cottage]
+name = "The ferry cottage"
+aliases = ["cottage", "ferry cottage", "reeds' house"]
+known = true
+x = 1.0
+y = 4.0
+description = "The Reeds' low cottage by the water: scrubbed, crowded and smelling of smoked eel."
+
+[places.boathouse]
+name = "The boathouse"
+aliases = ["boathouse"]
+known = true
+x = 1.0
+y = 5.0
+description = "A tarred shed half over the water, full of nets and the slap of the river."
+
+[places.jetty]
+name = "The jetty"
+aliases = ["jetty", "landing", "river", "crossing"]
+known = true
+x = 2.0
+y = 6.0
+description = "Wet planks running out into a wide brown river, with the ferry boat knocking against the posts and the far bank a grey line of willows."
+
+[places.dovecote]
+name = "The old dovecote"
+aliases = ["dovecote", "pigeon tower"]
+known = true
+x = 3.0
+y = 5.0
+description = "A round stone tower between the two families' land, which both claim and neither repairs. Nest holes climb the walls into the dark, and the floor is thick with feathers."
+
+[[paths]]
+between = ["green", "parlour"]
+minutes = 2
+[[paths]]
+between = ["green", "kitchen"]
+minutes = 2
+[[paths]]
+between = ["green", "chandlery"]
+minutes = 2
+[[paths]]
+between = ["green", "cottage"]
+minutes = 3
+[[paths]]
+between = ["green", "dovecote"]
+minutes = 3
+[[paths]]
+between = ["parlour", "gatehouse"]
+minutes = 1
+[[paths]]
+between = ["parlour", "stables"]
+minutes = 2
+[[paths]]
+between = ["kitchen", "stables"]
+minutes = 2
+[[paths]]
+between = ["cottage", "boathouse"]
+minutes = 1
+[[paths]]
+between = ["boathouse", "jetty"]
+minutes = 1
+[[paths]]
+between = ["dovecote", "jetty"]
+minutes = 3
+
+[[links]]
+a = "constance"
+b = "lambert"
+text = "Dame Constance Harcastle is Lambert's grandmother and raised him."
+[[links]]
+a = "constance"
+b = "wren"
+text = "Wren is Lambert's small sister and Dame Constance's granddaughter."
+[[links]]
+a = "ulf"
+b = "jessamy"
+text = "Ulf Reed is Jessamy's uncle, who has brought her up since she was little."
+[[links]]
+a = "perpetua"
+b = "ulf"
+text = "Ulf Reed once pulled Perpetua Vane out of the river in flood."
+
+[people.constance]
+name = "Dame Constance Harcastle"
+place = "parlour"
+aliases = ["constance", "dame", "dame constance", "gran", "grandmother"]
+description = "A small round old woman with a big laugh, rings of pale skin where rings used to be, and a walking stick she mostly points with."
+persona = "Hearty, loud, sentimental and a shameless cheat at cards. Adores her grandson Lambert. Calls the Reeds 'the eel people' and then asks after their health. Will talk about anything except money."
+temperament = "Jolly until cornered, then very sharp."
+voice = "Booming and familiar, with mild oaths."
+lines = ["Sit, sit, you're making the room look untidy.", "Eel people. Lovely eel people. Count your spoons."]
+want = "Lambert married and the house kept in the family."
+private = "You have gambled away nearly everything. You mean to pay your debts out of the dowry the day Lambert marries. You do not know who took the box, and you are frightened that without it you are ruined."
+knows = ["The Reeds' dowry box was put in this parlour last night, and it was gone at first light.", "You suspect the Reeds took it back to squeeze better terms out of you, though you cannot prove it.", { text = "The wedding is off, and you are beside yourself.", when = { wedding = "off" } }]
+bold = 1
+feels = { lambert = 3, ulf = -1 }
+
+[people.lambert]
+name = "Lambert Harcastle"
+place = "stables"
+aliases = ["lambert", "groom", "bridegroom"]
+description = "A tall, pink, anxious young man with straw in his hair and a curry comb he has forgotten he is holding."
+persona = "Kind, slow and unable to tell a lie. Talks to horses when people are too much. Truly loves Jessamy and is a little jealous of Fenwick, who courted her first."
+temperament = "Gentle, honest, easily hurt."
+voice = "Halting and earnest."
+lines = ["She does sums in her head. Did you know that?", "I'm not worried. Am I supposed to be worried?"]
+want = "To marry Jessamy without anybody shouting."
+private = "You know nothing of your grandmother's debts."
+knows = ["The dowry box went missing from the parlour in the night.", "Fenwick Tallow walked out with Jessamy for a whole summer before you did.", "You keep the wedding ring here in the stables, where your grandmother will not fuss over it."]
+bold = 0
+feels = { jessamy = 3, constance = 2 }
+
+[people.jessamy]
+name = "Jessamy Reed"
+place = "cottage"
+aliases = ["jessamy", "bride"]
+description = "A brisk young woman with river-chapped hands, ink on her fingers and a tally stick behind one ear."
+persona = "Does the accounts for the ferry and reads people the same way. Dry, clever and not sentimental. Likes Lambert very much and says so only when pushed. Will not be made a fool of."
+temperament = "Cool, quick and proud."
+voice = "Short and pointed."
+lines = ["And what does that cost?", "He's kind. You'd be surprised how rare that is."]
+want = "A husband who is honest with her, and the family's savings safe."
+private = "If you learned that the Harcastles were broke you would still marry Lambert, but you would want your family's money kept in your own name."
+knows = ["The box holds everything your family has saved in twenty years.", { text = "Your veil blew up into the old pear tree on the green this morning and you cannot get at it.", when = { wedding = "planned" } }]
+bold = 1
+feels = { lambert = 2, ulf = 3 }
+
+[people.ulf]
+name = "Ulf Reed"
+place = "boathouse"
+aliases = ["ulf", "ferryman", "uncle"]
+description = "An enormous, slow, soft-spoken man with forearms like hams and wet eyes."
+persona = "Cries at weddings, including ones that have not happened yet. Exact to the farthing about money. Distrusts the Harcastles to a man. Never goes back on a favour."
+temperament = "Mild until wronged, then immovable."
+voice = "Soft, slow and very literal."
+lines = ["Twenty years of pennies, that was.", "I'm not angry. I'm counting."]
+want = "His niece happy and not robbed."
+knows = ["You carried the dowry box to the Harcastle parlour yourself last night.", "Perpetua Vane, the notary, drew up the contract. You pulled her out of the river once and you would trust her with your life.", { text = "You have your box back.", when = { dowry = "returned" } }]
+bold = 1
+feels = { jessamy = 3, constance = -1, perpetua = 2 }
+
+[people.perpetua]
+name = "Perpetua Vane"
+place = "gatehouse"
+aliases = ["perpetua", "vane", "notary", "clerk"]
+description = "A tiny, exact woman in a black gown gone brown at the seams, who squints."
+persona = "Dry, precise and scrupulous. Sworn never to repeat what she reads in other people's papers, and it is costing her sleep. Fond of Ulf Reed. Keeps her answers narrow and true."
+temperament = "Careful, anxious, stubborn."
+voice = "Measured, with lawyerly qualifications."
+lines = ["I did not say that. I said something near it.", "Strictly speaking, that is not a question I can answer."]
+want = "For Ulf Reed not to be robbed, without breaking her oath."
+private = "Drawing up the contract you saw that the Harcastles are ruined and will spend the dowry on debts. Your oath forbids you to say so. So last night you wrapped the box in a tablecloth and hid it high up in the old dovecote, to stall the wedding until somebody else finds out."
+knows = ["The contract gives the dowry into Dame Constance's hands on the day of the marriage.", "You are under oath not to speak of anything you read in a family's papers."]
+bold = -1
+feels = { ulf = 3 }
+
+[people.barnaby]
+name = "Barnaby Stitch"
+place = "kitchen"
+aliases = ["barnaby", "stitch", "cook", "baker"]
+description = "A lean, grizzled man with a soldier's back and a very small, very clean apron."
+persona = "Cooked for an army and runs a kitchen like one. Counts everything. Has not been paid by the Harcastles since Easter and is too proud to bring it up unasked. Protective of the cake."
+temperament = "Clipped, fair, wound tight."
+voice = "Barks, then apologises to the cake."
+lines = ["Forty-two eggs. There were forty-two.", "Touch that cloth and you'll lose the hand."]
+want = "His wages, and a cake that stays upright."
+knows = ["The Harcastles have not paid you since Easter.", "Last night after midnight you saw a small figure with a shaded lamp cross the yard toward the dovecote, hugging something square and heavy wrapped in a tablecloth. You took it for the notary, by the size.", "Your best knife has gone, and you suspect the child Wren, Lambert Harcastle's little sister."]
+bold = 0
+wants = ["knife"]
+
+[people.fenwick]
+name = "Fenwick Tallow"
+place = "chandlery"
+aliases = ["fenwick", "tallow", "chandler"]
+description = "A neat, plump young man with a waxed moustache and burn marks on his cuffs."
+persona = "Courted Jessamy one summer and is thoroughly over it, which nobody will believe, and it wears him out. Practical, gossipy, proud of his dipping."
+temperament = "Cheerful, put-upon, talkative."
+voice = "Chatty, with long-suffering sighs."
+lines = ["I'm making the candles for it. Would I make the candles?", "One summer. One. People act as though I wrote songs."]
+want = "To be paid for the candles and left out of it."
+knows = ["You walked out with Jessamy for one summer and have not wanted her back since.", "The Harcastles ordered forty candles and then asked whether tallow would do instead of wax."]
+bold = 0
+
+[people.wren]
+name = "Wren"
+place = "green"
+aliases = ["wren", "girl", "child"]
+description = "A girl of ten with scabbed knees, sitting on an upturned pail and watching everyone."
+persona = "Lambert's little sister. Trades in secrets and always names a price. Climbs everything, forgets nothing, and is bored beyond bearing by weddings."
+temperament = "Sly, funny and fiercely practical."
+voice = "Quick, cheeky, bargaining."
+lines = ["What's it worth?", "I didn't see it. I might have seen it."]
+want = "A sugar mouse from Barnaby, who will not give her one."
+private = "You borrowed Barnaby's best knife to cut a kite string and left it in the grass. You have a spare key to your grandmother's writing desk."
+knows = ["Gran's pearl comb clicks on your teeth like glass, because it is glass now.", "Gran locks her papers in the writing desk, and you have a key.", "You left Barnaby's knife in the long grass on the green."]
+bold = 1
+wants = ["mouse"]
+
+[items.peartree]
+name = "old pear tree"
+place = "green"
+aliases = ["pear tree", "tree"]
+description = "A broad old pear tree, hard green fruit and mossy boughs."
+portable = false
+facts = "Twice the height of a man to the first good fork, the bark too slick to shin."
+
+[items.veil]
+name = "wedding veil"
+place = "green"
+owner = "jessamy"
+aliases = ["veil"]
+description = "A long veil of fine old linen."
+high = true
+found = "It flaps from a high branch of the pear tree."
+lies = ["on", "peartree"]
+flammable = true
+
+[items.knife]
+name = "kitchen knife"
+place = "green"
+owner = "barnaby"
+aliases = ["knife", "blade"]
+description = "A long, very sharp knife with a handle bound in waxed thread and the letters B.S. burnt into it."
+hidden = 6
+abilities = ["cuts", "pries"]
+weapon = true
+
+[items.mouse]
+name = "sugar mouse"
+place = "barnaby"
+aliases = ["mouse"]
+description = "A white sugar mouse with a string tail and two currant eyes."
+
+[items.deskkey]
+name = "little brass key"
+place = "wren"
+owner = "constance"
+aliases = ["key", "desk key"]
+description = "A very small brass key on a loop of wool."
+abilities = ["opens"]
+
+[items.desk]
+name = "writing desk"
+place = "parlour"
+owner = "constance"
+aliases = ["desk", "drawer"]
+description = "A sloped writing desk of dark wood with one deep drawer and a brass keyhole."
+portable = false
+props = ["locked", "breaks"]
+key = "deskkey"
+then = "The writing desk, its drawer standing open."
+inside = ["notes"]
+facts = "Old oak, the drawer front thin and already cracked beside the lock. A blade or a lever would force it, noisily."
+
+[items.notes]
+name = "bundle of notes"
+place = "parlour"
+owner = "constance"
+aliases = ["notes", "ious", "bundle", "papers"]
+description = "Slips of paper tied with a garter."
+hidden = 99
+writing = "Owed to R. at cards, the river meadow. Owed to R. at cards, the plate. Owed, the orchard. Owed, forty marks, to be paid the day L. is wed. C.H."
+
+[items.comb]
+name = "pearl comb"
+place = "parlour"
+owner = "constance"
+aliases = ["comb", "pearls"]
+description = "A tortoiseshell comb set with a row of large pearls."
+facts = "The pearls are too even and too warm to the touch. One is chipped, showing clear glass beneath the milky paint."
+
+[items.cake]
+name = "wedding cake"
+place = "kitchen"
+owner = "barnaby"
+aliases = ["cake"]
+description = "Three tiers of fruit cake under a damp cloth, leaning very slightly."
+portable = false
+
+[items.poker]
+name = "oven rake"
+place = "kitchen"
+aliases = ["rake", "poker"]
+description = "A long iron rake for drawing embers, flat and hooked at one end."
+abilities = ["pries", "hooks"]
+weapon = true
+
+[items.tablecloth]
+name = "muddy tablecloth"
+place = "gatehouse"
+aliases = ["tablecloth", "cloth"]
+description = "A good linen tablecloth, bundled up in a hurry and badly stained."
+facts = "Grey-white droppings, small soft feathers and a few grains of old corn are ground into it. One corner is pressed into a sharp square, as though something heavy and hard-edged was carried in it. The Harcastle H is stitched in the hem."
+
+[items.ladder]
+name = "short ladder"
+place = "stables"
+aliases = ["ladder"]
+description = "A light ash ladder, just short enough to carry under one arm."
+abilities = ["raises"]
+facts = "Eight rungs, one of them lashed with twine."
+
+[items.ring]
+name = "wedding ring"
+place = "stables"
+owner = "lambert"
+aliases = ["ring"]
+description = "A thin gold ring with a tiny fish scratched inside it."
+astray = { fenwick = "flame", ulf = "reeds" }
+
+[items.boathook]
+name = "long boathook"
+place = "boathouse"
+owner = "ulf"
+aliases = ["boathook"]
+description = "A pole as long as two men, shod with an iron hook."
+abilities = ["reaches", "hooks"]
+
+[items.oar]
+name = "ferry oar"
+place = "boathouse"
+owner = "ulf"
+aliases = ["oar", "sweep"]
+description = "The ferry's one long steering oar, worn pale where hands go."
+gives = ["an oar"]
+
+[items.pigeons]
+name = "nest holes"
+place = "dovecote"
+aliases = ["nest hole", "holes", "pigeons", "birds", "feathers"]
+description = "Rows of square holes climbing the wall, with grey pigeons crowding the lowest ledges, muttering and refusing to go up."
+portable = false
+facts = "Every bird is down low. Far above, one row of nest holes is empty and the droppings there are freshly scraped, as if something big has been shoved in among them."
+
+[items.dowrybox]
+name = "dowry box"
+place = "dovecote"
+owner = "ulf"
+aliases = ["box", "strongbox", "dowry", "chest"]
+description = "A small oak strongbox bound in iron, heavy for its size, with an eel carved on one face."
+high = true
+hidden = 6
+gives = ["the dowry"]
+found = "It is jammed into a high nest hole."
+lies = ["in", "pigeons"]
+astray = { constance = "cheat", perpetua = "found", fenwick = "flame" }
+milestone = true
+
+[clues.comb]
+source = "comb"
+points = ["constance"]
+text = "The pearl comb of Dame Constance is painted glass. Where have her real ones gone?"
+supports = "debts"
+[clues.notes]
+source = "notes"
+points = ["jessamy", "ulf"]
+text = "The notes in the writing desk show the Harcastles are ruined, with a debt to be paid the day Lambert weds. Jessamy and Ulf would want to know, and might take it very differently."
+supports = "debts"
+[clues.wages]
+source = "barnaby"
+points = ["constance"]
+topics = ["money", "wages", "paid", "harcastle", "debt", "constance", "dame", "cost"]
+say = "You have not had a penny of wages out of Dame Constance since Easter."
+text = "Barnaby has had no wages from Dame Constance since Easter."
+supports = "debts"
+[clues.glass]
+source = "wren"
+points = ["comb", "desk"]
+topics = ["gran", "money", "pearl", "comb", "desk", "secret", "debt", "papers"]
+say = "Gran's pearl comb is glass now, and she locks her papers in the writing desk."
+text = "Wren says the pearl comb is glass now, and that the papers are locked in the writing desk."
+supports = "debts"
+regard = -1
+
+[clues.lamp]
+source = "barnaby"
+points = ["dovecote", "perpetua"]
+topics = ["night", "box", "dowry", "saw", "see", "lamp", "yard", "who", "stole", "took"]
+say = "After midnight you saw someone small with a lamp crossing toward the dovecote with something square in a tablecloth. By the size you took it for the notary, Perpetua."
+text = "Barnaby saw someone small, perhaps Perpetua, carry something square toward the dovecote after midnight."
+supports = "notary"
+[clues.cloth]
+source = "tablecloth"
+points = ["dovecote", "perpetua"]
+text = "The tablecloth in Perpetua's room has pigeon feathers ground into it and the mark of something square. It has been to the dovecote."
+supports = "notary"
+[clues.roost]
+source = "pigeons"
+points = ["dovecote"]
+text = "The pigeons of the dovecote will not go up: something has been shoved into the high nest holes. A ladder or a long hook would reach."
+supports = "notary"
+[clues.oath]
+admits = true
+source = "perpetua"
+points = ["dovecote", "jessamy", "ulf"]
+needs_any = ["lamp", "cloth", "roost"]
+topics = ["box", "dowry", "dovecote", "tablecloth", "cloth", "lamp", "night", "saw", "took", "did you", "why", "truth"]
+say = "Cornered, you admit you hid the box in the dovecote so the wedding could not go forward. You will not say what you read in the contract, only that someone ought to look at the Harcastles' affairs before Jessamy or Ulf hands them a penny."
+text = "Perpetua admits hiding the box in the dovecote. Her oath stops her saying why, but Jessamy and Ulf should look at the Harcastles' affairs."
+regard = -3
+
+[happenings.supper]
+title = "The supper for both families"
+at = "green"
+days = [1]
+minute = 1140
+window = 90
+when = { wedding = "planned" }
+call = "Someone bangs a pan on the green. The supper for both families is starting."
+leaves = { constance = "parlour", lambert = "stables", jessamy = "cottage", ulf = "boathouse", perpetua = "gatehouse", fenwick = "chandlery" }
+[[happenings.supper.stages]]
+present = ["constance", "lambert", "jessamy", "ulf", "perpetua", "fenwick"]
+text = "The two families sit down on opposite sides of the tables. Somebody has put Fenwick next to the bride."
+lines = [{ who = "constance", cue = "Raise a cup to the two families, and get a dig in." }]
+[[happenings.supper.stages]]
+present = ["constance", "lambert", "jessamy", "ulf", "perpetua", "fenwick"]
+text = "The bread goes round. Lambert cannot stop looking at Fenwick, and Perpetua has not touched her plate."
+lines = [{ who = "ulf", cue = "Ask, in front of everyone, what has become of your money, or be glad you have it back, whichever is so." }]
+[[happenings.supper.stages]]
+present = ["constance", "lambert", "jessamy", "ulf", "perpetua", "fenwick"]
+text = "The candles burn low and nobody is quite ready to get up. There is time to say something that will be heard."
+
+[happenings.noon]
+title = "Noon on the green"
+at = "green"
+days = [2]
+minute = 720
+window = 60
+when = { wedding = "planned" }
+call = "A fiddle strikes up on the green. It is noon, and the wedding is starting."
+final = true
+[[happenings.noon.stages]]
+present = ["constance", "lambert", "jessamy", "ulf", "perpetua", "barnaby", "fenwick"]
+text = "Both families stand in the sun. Lambert waits under the ribbons, pink to the hairline, and Jessamy comes up from the river on her uncle's arm."
+lines = [{ who = "ulf", cue = "Say whether you will give your niece away, and on what terms, as things now stand." }]
+[[happenings.noon.stages]]
+present = ["constance", "lambert", "jessamy", "ulf", "perpetua", "barnaby", "fenwick"]
+text = "There is a pause in which anybody with something to say had better say it."
+
+[stakes.wedding]
+name = "the wedding"
+initial = "planned"
+others = ["off"]
+[[stakes.wedding.changes]]
+to = "eloped"
+deed = "row Jessamy and Lambert across the river and away"
+when = { wedding = "planned" }
+confirm = "If they go, they go for good."
+at = "jetty"
+needs = "an oar"
+present = ["jessamy", "lambert"]
+gone = ["jessamy", "lambert"]
+ability = "Might"
+skill = "Craft"
+difficulty = "easy"
+done = "Lambert steps in as though the boat might bite. Jessamy brings a ledger and nothing else. You lean on the oar, the current takes you, and behind you two families discover they are at last agreed on something: they are both furious."
+failed = "The boat swings round and bumps the jetty. Lambert says it is a sign. Jessamy says it is not, and to try again."
+news = "Jessamy Reed and Lambert Harcastle have gone across the river together."
+
+[stakes.dowry]
+name = "the dowry"
+initial = "missing"
+others = ["returned"]
+changes = []
+
+[stakes.debts]
+name = "the Harcastle debts"
+initial = "hidden"
+others = ["known"]
+changes = []
+
+[matters]
+broke = "A claim that the Harcastles have no money left, or are in debt, and mean to pay it out of the dowry."
+cheat = "A claim that Dame Constance, or the Harcastles, took or kept the dowry box for themselves."
+faithless = "A claim that Lambert does not love Jessamy: that he is marrying for money, or has somebody else."
+flame = "A claim that Jessamy and Fenwick are still sweethearts, or that Fenwick is plotting to get her back."
+reeds = "A claim that the Reeds, Ulf or Jessamy, are cheating the Harcastles: took the box back themselves, or mean to back out."
+found = "A claim that Perpetua Vane took or hid the dowry box, or has been traced to it."
+
+[moves.jessamy_knows]
+who = "jessamy"
+matter = "broke"
+at = "parlour"
+delay = 30
+when = { wedding = "planned", debts = "hidden" }
+sets = { debts = "known" }
+seen = "Jessamy walks into the parlour without knocking and sets her tally stick on the settle. 'I know what you owe,' she tells Dame Constance. 'I'll marry him. The money stays in my name. Say yes or say no.' There is a very long pause, and Dame Constance says yes."
+news = "Jessamy knows the Harcastles are ruined and is marrying Lambert anyway, on her own terms."
+settles = ["broke", "cheat"]
+[moves.ulf_calls_off]
+who = "ulf"
+matter = "broke"
+at = "parlour"
+delay = 30
+when = { wedding = "planned", debts = "hidden" }
+sets = { wedding = "off", debts = "known" }
+seen = "Ulf fills the parlour doorway. 'Twenty years of pennies,' he says softly, 'to pay your cards.' He takes Jessamy's hand. 'No.'"
+news = "Ulf Reed has called off the wedding over the Harcastle debts."
+[moves.ulf_cheated]
+who = "ulf"
+matter = "cheat"
+at = "parlour"
+delay = 30
+when = { wedding = "planned", debts = "hidden" }
+sets = { wedding = "off" }
+seen = "Ulf comes in dripping and very calm. 'You had it all along,' he says to Dame Constance, and will not hear a word. The wedding is off."
+news = "Ulf Reed has called off the wedding: he says the Harcastles kept his box."
+[moves.jessamy_breaks]
+who = "jessamy"
+matter = "faithless"
+at = "stables"
+delay = 30
+when = { wedding = "planned" }
+sets = { wedding = "off" }
+seen = "Jessamy finds Lambert among the horses, says four short sentences, and leaves him holding the curry comb."
+news = "Jessamy Reed has broken it off with Lambert."
+[moves.lambert_breaks]
+who = "lambert"
+matter = "flame"
+at = "cottage"
+delay = 30
+when = { wedding = "planned" }
+sets = { wedding = "off" }
+seen = "Lambert stands on the cottage step, very pink. 'If it's him you want,' he says to Jessamy, and cannot finish, and walks off."
+news = "Lambert Harcastle has broken it off with Jessamy."
+[moves.constance_throws_out]
+who = "constance"
+matter = "reeds"
+at = "boathouse"
+delay = 30
+when = { wedding = "planned" }
+sets = { wedding = "off" }
+seen = "Dame Constance arrives at the boathouse waving her stick. 'Eel thieves,' she announces. 'No grandson of mine!'"
+news = "Dame Constance has forbidden the wedding."
+[moves.perpetua_speaks]
+who = "perpetua"
+matter = "found"
+at = "boathouse"
+delay = 30
+when = { wedding = "planned", debts = "hidden" }
+sets = { debts = "known" }
+seen = "Perpetua stands before Ulf twisting her cuffs. 'I am released from nothing,' she says, 'and I will say it anyway. I hid your box because they would have had it spent by Sunday. It is in the dovecote.'"
+news = "Perpetua Vane has told Ulf Reed that she hid the box, and that the Harcastles are ruined."
+confesses = true
+
+[needs.veil]
+who = "jessamy"
+title = "Jessamy's veil is caught up in the pear tree."
+gift = "veil"
+thanks = "Jessamy shakes it out and checks it for tears before she checks you. 'Twenty years of pennies and it's a yard of linen I nearly cried over,' she says. 'I owe you an honest answer to one thing.'"
+[[needs.veil.phases]]
+day = 0
+seen = "Something white cracks like a sail high in the pear tree."
+heard = "your veil is stuck up in the pear tree on the green"
+
+[needs.knife]
+who = "barnaby"
+title = "Barnaby's best knife has gone."
+gift = "knife"
+thanks = "Barnaby tests the edge on his thumb, nods, and looks at you properly for the first time. He sets a sugar mouse on the table. 'You didn't get that from me.'"
+reward = ["mouse"]
+[[needs.knife.phases]]
+day = 0
+seen = "Barnaby is cutting candied peel with a spoon, badly."
+heard = "somebody has walked off with your best knife"
+
+[needs.mouse]
+who = "wren"
+title = "Wren wants a sugar mouse."
+gift = "mouse"
+thanks = "Wren bites the head off, chews with her eyes shut, and pulls a loop of wool from round her neck. 'Gran's desk,' she says. 'You never had it off me.'"
+reward = ["deskkey"]
+[[needs.mouse.phases]]
+day = 0
+seen = "Wren is eyeing the kitchen door with real hatred."
+heard = "Barnaby will not give you a sugar mouse, and you would tell almost anything for one"
+
+[needs.dowry]
+who = "ulf"
+title = "Ulf Reed wants his box back."
+gift = "dowrybox"
+sets = { dowry = "returned" }
+thanks = "Ulf counts it on the spot, every penny, moving his lips. Then he wraps both arms round you and the box together and weeps."
+[[needs.dowry.phases]]
+day = 0
+seen = "Ulf keeps looking at his empty hands."
+heard = "twenty years of your family's savings have vanished"
+
+[goal]
+title = "The wedding at noon"
+question = "The Reeds' dowry box is gone and the wedding is tomorrow at noon. Find it, or don't. See them married, or stop it. It is up to you."
+deadline_day = 2
+deadline = "the wedding"
+deadline_minute = 780
+seen_in = ["green", "peartree"]
+
+[[endings]]
+title = "Over the water"
+when = { wedding = "eloped" }
+text = "A week later a letter comes from the far bank. Jessamy has found work doing a miller's accounts and Lambert has found work with the miller's horses. The families have not spoken since, except to agree that it was your fault."
+
+[[endings]]
+title = "Eyes open"
+when = { wedding = "planned", dowry = "returned", debts = "known" }
+text = "They are married at noon with nothing hidden. Jessamy holds the purse, Dame Constance has sworn off cards until at least Sunday, and Ulf cries from the first note to the last. It is the only wedding anyone can remember where both families stayed to the end."
+
+[[endings]]
+title = "Paid in pearls"
+when = { wedding = "planned", dowry = "returned", debts = "hidden" }
+text = "A lovely wedding. Everyone says so. By harvest the Reeds' twenty years of pennies have gone to a man who plays cards, and Jessamy, who can count, has stopped speaking to her husband's grandmother for good."
+
+[[endings]]
+title = "No dowry, no difference"
+when = { wedding = "planned", debts = "known" }
+text = "Jessamy marries him with nothing on the table and everything said. The box is still wherever it is. Ulf calls this the best and worst day of his life, and Dame Constance starts eyeing the ferry takings."
+
+[[endings]]
+title = "Everyone goes home"
+when = { wedding = "off", dowry = "returned" }
+text = "Noon comes and the tables stand empty. Ulf has his box under one arm and his niece by the other. Lambert polishes harness until spring."
+
+[[endings]]
+title = "War on the river"
+when = { wedding = "off" }
+text = "No wedding and no box. By nightfall the ferry has been cut adrift, the Harcastle geese are in the Reeds' pot, and both families will tell their grandchildren who started it. Some of them will name you."
+
+[[endings]]
+title = "The empty table"
+text = "Noon comes. Dame Constance will not hear of a bride without a dowry, and Ulf will not hear of anything else. They are still shouting when the cake falls over."

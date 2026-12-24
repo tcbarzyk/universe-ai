@@ -98,6 +98,8 @@ def settle(world: World, cid: str, nid: str, how: str = "done") -> list[str]:
     given = [i for i in need.reward if not world.state.things[i].at.startswith("character:")]
     world.commit(Event(type="fulfilled", character=cid, data={"need": nid, "how": how, "reward": given}))
     world.commit(Event(type="regarded", character=cid, data={"person": need.who, "delta": 2}))
+    for stake, to in need.sets.items():
+        world.commit(Event(type="changed", character=cid, data={"stake": stake, "to": to, "news": "", "gone": []}))
     ease(world, cid, need.who, BY_FAVOUR)
     paid = " and your ".join(world.state.things[i].name for i in given)
     actions.remember(world, cid, need.who, f"Thanks to {world.state.characters[cid].name} this is no longer a worry: "

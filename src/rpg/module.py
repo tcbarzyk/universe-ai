@@ -202,6 +202,7 @@ class Need(_Strict):
     deny: str = ""  # who would know it for one
     phases: list[Phase] = Field(min_length=1)
     reward: list[str] = []
+    sets: dict[str, str] = {}  # how the story stands once it is filled
     thanks: str = ""
 
 
@@ -300,6 +301,8 @@ class Item(_Strict):
     see_through: bool = False  # across a way, but the far side can be seen past it
     flammable: bool = False  # catches from something burning that it touches
     found: str = ""  # where it lies. Told only until it is handled or brought down, never part of the thing itself
+    # person -> matter: whoever misses it and finds it in that person's room is convinced of the matter
+    astray: dict[str, str] = {}
 
 
 class Rules(_Strict):
@@ -409,6 +412,9 @@ class ModuleDef(_Strict):
         for pid, person in self.people.items():
             if unknown := [w for w in person.wants if w not in self.items]:
                 raise ValueError(f"person {pid!r} wants unknown items {unknown}")
+        for k, item in self.items.items():
+            if set(item.astray) - set(self.people) or set(item.astray.values()) - set(self.matters):
+                raise ValueError(f"item {k!r} goes astray to an unknown person or matter")
         if self.lockup and self.lockup not in self.places:
             raise ValueError(f"lockup is an unknown place {self.lockup!r}")
         for what, who in named:
@@ -418,7 +424,7 @@ class ModuleDef(_Strict):
             unknown = [x for x in (need.who, need.deny) if x and x not in self.people]
             unknown += [x for x in [need.gift, *need.reward] if x and x not in self.items]
             unknown += [x for x in need.matters if x not in self.matters]
-            unknown += [f"{s}={v}" for s, v in need.stake.items() if v not in states.get(s, ())]
+            unknown += [f"{s}={v}" for s, v in [*need.stake.items(), *need.sets.items()] if v not in states.get(s, ())]
             if unknown:
                 raise ValueError(f"need {k!r} names unknown things: {unknown}")
         conditions = [(f"move {k!r}", mv.when) for k, mv in self.moves.items()]

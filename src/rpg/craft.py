@@ -420,6 +420,13 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
         if needed not in props and not (how == "pries" and "locked" in props and "breaks" in props):
             return await _unplanned(world, cid, target, how, tool_name, judge, rolls)
 
+    owner = spec.owner if spec and "locked" in spec.props and not reaching else ""
+    if owner and world.state.things[owner].at == world.state.characters[cid].place and owner not in world.state.allowed:
+        block = actions.current_block(world, owner)
+        if not (block and block.state == "asleep"):  # nobody lets you at their lock while they look on
+            raise actions.ActionError(f"{world.state.things[owner].name} is watching, and will not have you at "
+                                      f"the {target.name}.")
+
     ruling = None
     if how == "opens" and not tool_name:
         tool_name = next((t.name for t in actions.observe(world, cid).carried if t.id == spec.key), "")
