@@ -188,6 +188,10 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         f"- {t.name}{' (changed or picked up only just now)' if t.name in new else ''}: {actions.known(world, t)}"
         for t in things) or "- nothing"
     moved, fresh = just_now(world, cid)
+    visible = {t.id for t in (*scene.items, *scene.carried)}
+    away = [world.state.things[i].name for i, spec in world.module.items.items()
+            if i not in visible and world.state.things[i].hidden is None
+            and world.state.things[i].at in world.module.places and world.state.things[i].at != scene.place_id]
     people = "\n\n".join(_person(world, cid, p.id, p.id == addressed, fresh) for p in scene.people if p.id in chosen)
     must = [f"- {world.state.things[pid].name} {_cue(world, cid, pid, act)}"
             for pid, act in wronged if act != "ignore"]
@@ -197,6 +201,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         f"WHERE: {scene.place}. {scene.description} {actions.facts(world, scene.place_id)} It is {scene.time}.",
         f"THINGS HERE:\n{described(scene.items)}\nCARRIED BY THE PLAYER:\n{described(scene.carried)}",
         "FOR SALE: " + ("; ".join(o["item"] for o in scene.offers) or "nothing"),
+        "SOMEWHERE ELSE, so nobody here can see, hold or use them: " + ", ".join(away) if away else "",
         "COMMON TALK: " + " ".join(world.module.threads + ([world.state.news] if world.state.news else [])),
         f"PEOPLE HERE:\n{people or 'nobody'}",
         "MUST APPEAR:\n" + "\n".join(must) if must else "",

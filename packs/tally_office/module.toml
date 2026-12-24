@@ -71,6 +71,7 @@ lose = ["coat"]
 facts = "Oak planks gone grey and split, bone dry above and swollen at the foot. The iron lock is big, old and well oiled; only its own key turns it. The hinges are on the inside. A man's shoulder would not move it, though an axe or a fire would."
 
 [items.window]
+see_through = true
 name = "window bar"
 place = "yard"
 aliases = ["window", "bar", "shutter"]

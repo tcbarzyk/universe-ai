@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 
+
 from orchestrator.llm import LLMClient
 
 from . import actions, fire
@@ -52,6 +53,9 @@ RESULTS = {"burns": "burns", "lights": "is alight", "breaks": "gives way and bre
 BODY = {"your", "my", "and", "bare", "hand", "hands", "fist", "fists", "boot", "boots", "foot", "feet"}
 
 
+LOOKING = re.compile(r"(?i)\b(look|peek|peer|see|glance|spy|squint)\b.*?\b(?:through|past|in through)\b(.*)")
+
+
 def to_player(why: str) -> str:
     """A referee sometimes reasons about "the player" instead of speaking to them; that is not for printing."""
     return "That would not work." if re.search(r"(?i)\bthe player\b", why) else why
@@ -71,6 +75,31 @@ def out_of_reach(world: World, iid: str) -> bool:
     spec = world.module.items.get(iid)
     return bool(spec and spec.high and iid not in world.state.lowered and world.state.things[iid].kind == "item"
                 and not world.state.things[iid].at.startswith(CARRIED))
+
+
+def view(world: World, cid: str, text: str) -> str:
+    """"Peek through the door": what can be seen of the far side of a way, or "" if that was not asked."""
+    if not (found := LOOKING.search(text)):
+        return ""
+    scene = actions.observe(world, cid)
+    named = f" {actions.norm(found[2])} "
+    for path in world.module.paths:
+        if scene.place_id not in path.between:
+            continue
+        far = path.between[1] if path.between[0] == scene.place_id else path.between[0]
+        place = world.module.places[far]
+        for iid in path.barred:
+            spec, thing = world.module.items[iid], world.state.things[iid]
+            if not any(f" {actions.norm(n)} " in named for n in (thing.name, *thing.aliases)):
+                continue
+            if not (done(world, iid) or spec.see_through):
+                return f"The {thing.name} is shut, and you cannot see past it."
+            if place.dark:
+                return f"Past the {thing.name} it is too dark to make anything out."
+            there = [e.name for i, e in world.state.things.items() if e.at == far and e.hidden is None and i not in path.barred]
+            return f"Through the {thing.name} you can see into {place.name}. {place.description}" + (
+                f" You can make out: {', '.join(there)}." if there else "")
+    return ""
 
 
 def shut(world: World, here: str, there: str) -> str:
@@ -233,7 +262,7 @@ async def _unplanned(world: World, cid: str, target, how: str, tool_name: str, j
         if rolls is not None:
             rolls.append(roll)
         if "failure" in roll["tier"]:
-            return [f"You try, and nothing comes of it yet. The {target.name} is as it was."]
+            return [f"You try {_with(tool_name)}, and nothing comes of it yet. The {target.name} is as it was."]
     if outcome == "burns" and world.module.rules.resolver:
         return ignite(world, cid, target.id)
     kind = {"burns": "broke", "breaks": "broke", "opens": "opened", "lights": "lit"}[outcome]
@@ -293,6 +322,11 @@ def douse(world: World, cid: str, target_name: str, with_name: str) -> list[str]
         raise actions.ActionError(f"The {target.name} is too fierce to beat out with bare hands.")
     world.commit(Event(type="doused", character=cid, data={"item": target.id}))
     return [f"You put out the {target.name}."]
+
+
+def _with(tool_name: str) -> str:
+    """"with the fire iron", "with your boots and fists"."""
+    return f"with {tool_name}" if not tool_name or tool_name.startswith(("your ", "my ", "a ", "the ")) else f"with the {tool_name}"
 
 
 async def use(world: World, cid: str, target_name: str, how: str, tool_name: str, judge: LLMClient,
@@ -369,6 +403,8 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
             raise actions.ActionError(f"If the {target.name} burns, the {' and the '.join(at_risk)} will burn with it. "
                                       "Do it again if you mean to.")
     out: list[str] = []  # the referee's reasoning is for refusals; what happened speaks for itself
+    if how == "strikes" or (ruling and ruling["weak"]):
+        out.append(f"You go at it {_with(tool_name)}.")
     if (ruling and ruling["weak"]) or how == "strikes":
         roll = actions.attempt(world, cid, f"{ABILITIES[how]} the {target.name}", world.module.rules.abilities[0], "",
                                "hard" if ruling and ruling["weak"] else "easy")

@@ -258,6 +258,7 @@ class Item(_Strict):
     # what it rests on, in, under, against or beside: (how, item id). Position relative to another thing is data, never only prose
     lies: tuple[Literal["on", "in", "under", "against", "beside", "behind"], str] | None = None
     facts: str = ""  # true of it while it is whole, for the models to work from. Never printed as written
+    see_through: bool = False  # across a way, but the far side can be seen past it
     flammable: bool = False  # catches from something burning that it touches
     found: str = ""  # where it lies. Told only until it is handled or brought down, never part of the thing itself
 

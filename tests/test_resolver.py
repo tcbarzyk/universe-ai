@@ -225,3 +225,22 @@ async def test_a_warning_is_answered_straight_away_or_not_at_all(world):
     idle = MockLLM(default=json.dumps({"kind": "other", "changes": [], "why": "", "actions": [{"action": "look"}]}))
     await turn(world, cid, idle, "look around")
     assert cid not in world.state.confirm
+
+
+async def test_looking_through_a_way_shows_the_far_side_only_when_it_can_be_seen(world):
+    cid = actions.join(world, "Ada")
+    assert "cannot see past" in craft.view(world, cid, "peek through the plank door")
+    assert "long shelf" in craft.view(world, cid, "look through the window")  # barred, but open behind the bar
+    world.state.opened.append("door")
+    assert "tally ledger" in craft.view(world, cid, "peek through plank door")
+    assert not craft.view(world, cid, "look in the coat")
+
+
+async def test_the_writer_is_told_what_is_elsewhere_and_what_was_really_used(world):
+    cid = actions.join(world, "Ada")
+    assert "nobody here can see, hold or use them" in writer.brief(world, cid, "hi", [], [], "clerk", [])
+    assert "tally ledger" in writer.brief(world, cid, "hi", [], [], "clerk", [])
+    actions.take(world, cid, "iron")
+    judge = MockLLM(default=json.dumps({"have": True, "works": True, "weak": True, "why": "Maybe."}))
+    said = await craft.use(world, cid, "window", "strikes", "", judge)
+    assert said[0] == "You go at it with your boots and fists."

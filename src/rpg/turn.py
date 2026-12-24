@@ -344,6 +344,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         except actions.ActionError as e:
             yield {"notice": str(e)}
         return
+    if direct is None and (seen := craft.view(world, cid, text)):
+        yield {"t": seen}
+        return
     got = None
     if (direct is None and world.module.rules.resolver and not world.state.running
             and not (YES.match(text) and len(text.split()) <= 3)  # "do it", with nothing waiting to be confirmed
