@@ -1363,6 +1363,16 @@ def leads(world: World, cid: str) -> list[dict]:
                                 "seen": set(), "notes": [{"id": nid, "text": need.title, "from": "", "when": "",
                                                           "status": "true" if done else "claim",
                                                           "note": "settled" if done else ""}]}
+    for key in s.deals:
+        deal = m.deals[key]
+        leads[f"deal:{key}"] = {"id": deal.who, "name": s.things[deal.who].name, "kind": "agreed", "go": "", "seen": set(),
+                                "notes": [{"id": f"deal:{key}", "text": deal.entry, "from": "", "when": "",
+                                           "status": "true", "note": ""}]}
+    # how things stand: what the town says only while the story is a certain way
+    if stands := [t.text for t in m.threads if not isinstance(t, str) and holds(world, t.when)]:
+        leads["story"] = {"id": "story", "name": "How things stand", "kind": "story", "go": "", "seen": set(),
+                          "notes": [{"id": f"story:{i}", "text": text, "from": "", "when": "", "status": "true",
+                                     "note": ""} for i, text in enumerate(stands)][::-1]}
     out = []
     for lead in leads.values():
         lead.pop("seen")
@@ -1371,7 +1381,8 @@ def leads(world: World, cid: str) -> list[dict]:
             lead["go"] = place
         lead["notes"].reverse()  # newest first
         out.append(lead)
-    return sorted(out, key=lambda l: l["notes"][0]["id"], reverse=True)
+    rank = {"story": 0, "agreed": 1}
+    return sorted(sorted(out, key=lambda l: l["notes"][0]["id"], reverse=True), key=lambda l: rank.get(l["kind"], 2))
 
 
 def verify(world: World, cid: str, claim_id: str, verdict: str, evidence: str) -> bool:

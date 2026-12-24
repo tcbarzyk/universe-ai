@@ -52,6 +52,8 @@ out. You can click most of it instead of typing.
 - **Talk to people.** Ask them about each other. They know different things, and not all of it is true.
 - **Show them things**, tell them what you have heard, and watch what they do about it.
 - **Look closely** at anything that seems odd, and search when you think something is hidden.
+- **Your journal holds what matters.** If something is not in there, it is just talk.
+- **Undo** takes back your last turn, and puts what you typed back in the box so you can change it.
 - **Time passes.** Things happen whether or not you are there to see them.
 - If something does not work, say it more plainly: `use [this] on [that]` is the surest way to use one thing on another.
 - Try things. The worst that usually happens is that somebody gets cross with you.

@@ -3,17 +3,20 @@ whether each can happen, rolls if it must, and only what really happens is told.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from orchestrator.llm import LLMClient
 
-from . import actions, deeds, needs, rules, resolver
+from . import actions, deeds, needs, rules, resolver, use_on
 from .save import World
 from .world import Event
 
 KINDS = ["take", "move", "break", "burn", "consume", "mend", "hurt", "handle", "heard", "opinion"]
 SIDE_EFFECTS = ("heard", "opinion")  # these count only when nothing else was to happen
 MAX_EFFECTS = 3
+PART = re.compile(r"(?i)\b(slice|piece|bit|portion|mouthful|corner|strip|handful)\b")
+HANDING = re.compile(r"(?i)\b(give|gives|giving|hand|hands|offer|pass|present)\b")
 
 SCHEMA = {"type": "object", "properties": {
     "possible": {"type": "boolean"}, "why_not": {"type": "string"}, "risky": {"type": "boolean"},
@@ -120,6 +123,9 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
         elif kind == "hurt" and not deeds.means_harm(line or text):  # nobody is struck who was not meant to be
             kind = "handle"
         e = {**e, "kind": kind}
+        said = line or text
+        if kind == "break" and thing and PART.search(said) and not use_on.HARM.search(said):  # a slice is not ruin
+            kind, e = "take", {**e, "kind": "take", "off": thing.id, "thing": f"{PART.search(said)[1].lower()} of {thing.name}"}
         if kind == "handle":
             if person:
                 plans.append((e, None, person))
@@ -238,6 +244,13 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
                 out.notices.append(f"The {thing.name} will not be shifted.")
                 continue
             theirs = deeds.owner(world, thing.id)
+            if holder and thing in scene.carried and HANDING.search(line or text):  # that is a present, however read
+                said, who, how = await deeds.give(world, cid, thing.name, holder.name, judge)
+                took = next(k for k, words in deeds.TAKEN.items() if words == how)
+                out.facts.append(said)
+                out.notices += needs.gift(world, cid, who, thing.id, took, False)
+                out.reactions.append((who, f"given:{how}"))
+                continue
             world.commit(Event(type="shifted", character=cid, data={"item": thing.id, "to": where}))
             out.facts.append(f"The {thing.name} " + (f"is now with {holder.name}." if holder else
                                                     "is gone for good." if to == "gone" else "lies here."))

@@ -197,6 +197,7 @@ class Need(_Strict):
     who: str
     title: str
     gift: str = ""  # handing them this item, or part of it, fills it
+    also: dict[str, str] = {}  # others who may be handed it in their place -> what they say on getting it
     stake: dict[str, str] = {}  # or this coming to be so
     put: tuple[str, str] | None = None  # or this item being on that one
     matters: dict[str, bool] = {}  # or their believing one of these; False marks a comforting untruth
@@ -215,6 +216,19 @@ class Ending(_Strict):
     gone: list[str] = []  # people who leave for good
     news: str = ""  # what everyone knows from then on
     settles: list[str] = []  # matters its news closes (see Change.settles)
+
+
+class Deal(_Strict):
+    """Something a person can be brought to agree to. These are the only promises that count: once struck it is
+    recorded, changes how the story stands, and goes in the journal."""
+
+    who: str
+    asks: str  # what they would be agreeing to, in plain words
+    entry: str  # the journal line once they have, which everyone also comes to know
+    knows: list[str] = []  # any one of these clues is needed before they will hear of it
+    when: dict[str, str] = {}
+    hard: int = 0  # added to what it takes to be believed
+    sets: dict[str, str]
 
 
 class Goal(_Strict):
@@ -377,6 +391,7 @@ class ModuleDef(_Strict):
     matters: dict[str, str] = {}  # id -> a fact that would move people, in plain words
     moves: dict[str, Move] = {}
     needs: dict[str, Need] = {}
+    deals: dict[str, Deal] = {}
 
     @model_validator(mode="after")
     def _stakes_make_sense(self) -> "ModuleDef":
@@ -399,6 +414,12 @@ class ModuleDef(_Strict):
                 raise ValueError(f"happening {k!r} has a mask with an unknown clue")
             if h.clue and h.clue not in self.clues:
                 raise ValueError(f"happening {k!r} teaches unknown clue {h.clue!r}")
+        for k, d in self.deals.items():
+            if d.who not in self.people or set(d.knows) - set(self.clues):
+                raise ValueError(f"deal {k!r} names an unknown person or clue")
+            for stake, v in [*d.sets.items(), *d.when.items()]:
+                if v not in states.get(stake, ()):
+                    raise ValueError(f"deal {k!r} has {stake}={v}, which is not a state of it")
         for k, mv in self.moves.items():
             if mv.who not in self.people or mv.at not in self.places or mv.matter not in self.matters:
                 raise ValueError(f"move {k!r} names an unknown person, place or matter")

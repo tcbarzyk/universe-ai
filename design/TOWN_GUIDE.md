@@ -187,3 +187,10 @@ notices names of real items and common words of position, so read what you write
 - Wherever a person says a thing is ("in the long grass"), that is a thing in the pack, and the hidden one `lies` in it.
 - A clue that stops being so when something is moved names it in `over`.
 - Every ending has `news`.
+
+## The journal and deals (D-040)
+- Everything an ending turns on must be able to show in the journal: give each such stake state a `threads` line with
+  that `when`. `rpg/lint.py` fails a town that does not.
+- A promise counts only if the town lists it under `[deals]`: who must agree, to what, what is needed to press them,
+  and what it changes. Keep them few. Anything else a character offers is talk.
+- Where two people could rightly receive a thing someone lacks, list the second under the need's `also`.

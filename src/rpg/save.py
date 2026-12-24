@@ -57,6 +57,18 @@ class World:
                         (event.type, event.character, json.dumps(event.data)))
         self.db.commit()
 
+    def mark(self) -> int:
+        """Where the history stands now, to come back to with `rewind`."""
+        return self.db.execute("SELECT COALESCE(MAX(id), 0) FROM events").fetchone()[0]
+
+    def rewind(self, mark: int) -> None:
+        """Forget everything after `mark` and rebuild the state from what is left."""
+        self.db.execute("DELETE FROM events WHERE id > ?", (mark,))
+        self.db.commit()
+        self.state = WorldState.initial(self.module)
+        for event in self.history():
+            apply(self.state, self.module, event)
+
     def history(self) -> list[Event]:
         return [Event(type=t, character=c, data=json.loads(d))
                 for t, c, d in self.db.execute("SELECT type, character, data FROM events ORDER BY id")]

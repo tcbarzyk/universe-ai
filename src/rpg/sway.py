@@ -38,7 +38,8 @@ SCHEMA = {
         "reason": {"type": "string", "enum": list(REASONS)},
         "fits": {"type": "string", "enum": list(FITS)}, "suits": {"type": "string", "enum": list(SUITS)},
         "same_as": {"type": "string"}, "corrects": {"type": "boolean"},
-        "proof": {"type": "array", "items": {"type": "integer"}}, "matter": {"type": "string"}, "blames": {"type": "string"}},
+        "proof": {"type": "array", "items": {"type": "integer"}}, "matter": {"type": "string"}, "blames": {"type": "string"},
+        "deal": {"type": "string"}},
     "required": ["trying", "claim", "about", "harms", "threat", "act", "target", "doer", "purpose", "tone", "reason",
                  "fits", "suits", "same_as",
                  "corrects", "proof", "matter", "blames"],
@@ -64,6 +65,8 @@ What the player has found out for themselves:
 People (use these exact names; in brackets, other things each is called): {people}
 Matters that would move people:
 {matters}
+What {listener} could be brought to agree to:
+{deals}
 
 The conversation so far (use it to work out who "he", "she", "him" or "there" mean):
 {talk}
@@ -104,7 +107,9 @@ same_as: the number of an item already put to them, if the claim is that same on
 corrects: true if they are taking back or putting right who or what they meant a moment ago.
 proof: the numbers of the things the player has found out that back the claim up ([] if none do).
 matter: the name of the matter above that the claim asserts, else "".
-blames: if they say that someone else, not the player, did something, that person's name, else ""."""
+blames: if they say that someone else, not the player, did something, that person's name, else "".
+deal: if the latest line asks {listener} to agree to, promise or sign up to one of the things listed above, its name, \
+else "". Asking only what they think of it is not asking them to agree."""
 
 
 ASSERTS = """A player in a story said this:
@@ -224,13 +229,16 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
                          talk=_talk(world, cid, pid),
                          matters="\n".join(f"{k}: {v}" for k, v in world.module.matters.items()) or "none",
                          found="\n".join(f"{i + 1}. {t}" for i, t in enumerate(_found(world, cid))) or "nothing",
+                         deals="\n".join(f"{k}: {d.asks}" for k, d in _open_deals(world, pid).items()) or "nothing",
                          before="\n".join(f"{i + 1}. {b['text']}" for i, b in enumerate(held)) or "nothing")
     try:
         resp = await judge.complete(prompt, schema=SCHEMA, max_tokens=300)
         got = resp.parsed
         if not (isinstance(got, dict) and got.get("trying") is True):
             return None
-        if not any(got.get(k) for k in ("about", "matter", "threat", "blames", "harms")) and got.get("act") not in (*ACTS, *favours.ACTS):
+        if got.get("deal") not in _open_deals(world, pid):
+            got = {**got, "deal": ""}
+        if not any(got.get(k) for k in ("about", "matter", "threat", "blames", "harms", "deal")) and got.get("act") not in (*ACTS, *favours.ACTS):
             return None  # "I found it": nothing hangs on it, so nothing is rolled
         sends = got.get("act") in (*ACTS, "go")
         if (sends or "?" in said and got.get("act") not in (None, "none")) and not got.get("threat") \
@@ -238,7 +246,7 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
             got = {**got, "act": "none", "target": "", "purpose": ""}
             if not got.get("claim"):
                 return None
-        if "?" in said and got.get("claim"):
+        if "?" in said and got.get("claim") and not got.get("deal"):
             earlier = "\n".join(s.said for s in world.state.held(pid, "memory") if s.source == cid)[-400:]
             if await _only_asked(judge, earlier, said, str(got["claim"])):
                 got = {**got, "claim": "", "about": "", "matter": "", "proof": [], "blames": "", "harms": False}
@@ -249,8 +257,42 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
         return None
 
 
+def _open_deals(world: World, pid: str) -> dict:
+    return {k: d for k, d in world.module.deals.items()
+            if d.who == pid and k not in world.state.deals and actions.holds(world, d.when)}
+
+
+def bargain(world: World, cid: str, pid: str, key: str) -> tuple[list[str], str]:
+    """Asked to agree to something that counts. Weighed the same however often: only something new changes it."""
+    s, deal, name = world.state, world.module.deals[key], world.state.things[pid].name
+    known = [k for k in deal.knows if k in s.characters[cid].clues]
+    if deal.knows and not known:
+        return ([f"{name} will not hear of it. You have nothing yet to press them with."],
+                f"You will not agree to {deal.asks}, and see no reason why you should.")
+    sheet = actions.sheet(world, cid)
+    mods = {"what you can back it with": 2 * min(len(known), 2), "what they think of you": s.regard_of(pid, cid)}
+    dice = _dice(f"{cid}:{pid}:deal:{key}")
+    mine = sheet["skills"].get("Persuasion", 0) + sheet["abilities"].get("Presence", 0)
+    total, need = dice + mine + sum(mods.values()), BELIEVES + deal.hard
+    against = ", ".join(f"{k} {v:+d}" for k, v in mods.items() if v)
+    notices = [f"Roll: {dice} + {mine}{'; ' + against if against else ''} = {total} (needs {need}): "
+               f"{name} {'agrees' if total >= need else 'will not agree'}."]
+    if total < need:
+        return notices, f"You will not agree to {deal.asks}. Refuse in your own way, and promise nothing."
+    world.commit(Event(type="agreed", character=cid, data={"deal": key}))
+    for stake, to in deal.sets.items():
+        world.commit(Event(type="changed", character=cid,
+                           data={"stake": stake, "to": to, "news": deal.entry, "gone": []}))
+    return (notices + [f"Journal: {deal.entry}"],
+            f"You agree to {deal.asks}, here and now and without new conditions. Give your word as your temper has it.")
+
+
 def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     """Weigh one attempt and record what came of it. Returns (notices, what the person is now to show)."""
+    if (key := str(got.get("deal") or "")) in _open_deals(world, pid):  # whatever else was said is weighed first
+        notices, show = sway(world, cid, pid, {**got, "deal": "", "act": "none"})
+        more, settled = bargain(world, cid, pid, key)
+        return notices + more, " ".join(x for x in (show, settled) if x)
     s, name = world.state, world.state.things[pid].name
     player = s.characters[cid].name
     held = s.beliefs.get(pid, [])
@@ -748,6 +790,7 @@ def noticing(world: World, cid: str, since: int) -> list[str]:
             culprit = "" if seen else _home(world, place, pid)
             need = next((k for k, n in world.module.needs.items()
                          if n.who == pid and n.gift == iid and k not in s.needs_met), "")
+            lay = s.placed.get(iid)
             world.commit(Event(type="came_upon", character=cid, data={
                 "who": pid, "item": iid, "place": place, "culprit": culprit, "need": need}))
             name = s.things[pid].name
@@ -755,6 +798,9 @@ def noticing(world: World, cid: str, since: int) -> list[str]:
                 out.append(f"{name} sees the {thing.name} and takes it up.")
             if culprit:
                 claim = f"{s.things[culprit].name} had the {thing.name}."
+                if lay:  # where it was, or people talk as though it were in that one's hand
+                    claim = (f"{s.things[culprit].name} had the {thing.name}: it was lying {lay[0]} the "
+                             f"{s.things[lay[1]].name}, not in anyone's hand.")
                 spec = world.module.items.get(iid)
                 matter = spec.astray.get(culprit, "") if spec else ""  # some finds mean more than who had it
                 world.commit(Event(type="believed", data={"person": pid, "text": claim, "held": "believe",

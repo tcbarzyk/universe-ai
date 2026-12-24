@@ -270,3 +270,10 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Decision:** An errand or other meeting is who to see, what to do there in plain words, and a tone (friendly, asking or hostile). The words stay open; the game records what comes of it. Characters can start fights themselves; how fighting works is settled later. The same shape is used for meetings characters arrange on their own. Sending someone must not feel like a command simulator: whether they agree has to follow from who they are and why they would.
 - **Why:** Fixed kinds of errand lose what was asked, and a bare dice roll makes people obey or refuse for no reason.
 - **Alternatives:** More fixed errand types.
+
+## D-040: What matters is in the journal
+- **Status:** accepted
+- **Date:** 2026-12-24
+- **Decision:** Anything key to the story appears in the player's journal, and the player is told so at the start. Talk that is not there is colour, not a lead. Something made up in play that will count towards an ending (a deal or a promise, say) is added to the journal when it happens.
+- **Why:** Players should not chase red herrings, such as conditions a character names that the game cannot honour.
+- **Alternatives:** Leave the player to guess what counts; stop characters from offering terms at all.

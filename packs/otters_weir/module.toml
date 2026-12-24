@@ -4,7 +4,7 @@ name = "The Wedding at Otter's Weir"
 intro = "Otter's Weir, a river crossing with more opinions than houses. At noon tomorrow Lambert Harcastle marries Jessamy Reed, and two families who cannot stand each other will have to share a table. There is one difficulty. The dowry box, all the Reeds have saved, was delivered last night and this morning it is gone."
 start = "green"
 start_minute = 840
-threads = [{ text = "Lambert Harcastle marries Jessamy Reed at noon tomorrow on the green.", when = { wedding = "planned" } }, { text = "The wedding is off.", when = { wedding = "off" } }, { text = "Jessamy and Lambert have gone across the river together.", when = { wedding = "eloped" } }, { text = "The Reeds' dowry box disappeared from the Harcastle house last night, and each family has its own idea who has it.", when = { dowry = "missing" } }, { text = "The dowry box is back with Ulf Reed.", when = { dowry = "returned" } }, "The Harcastles and the Reeds have quarrelled over the river crossing for longer than anyone can remember.", "There is a supper on the green this evening for both families."]
+threads = [{ text = "Lambert Harcastle marries Jessamy Reed at noon tomorrow on the green.", when = { wedding = "planned" } }, { text = "The wedding is off.", when = { wedding = "off" } }, { text = "Jessamy and Lambert have gone across the river together.", when = { wedding = "eloped" } }, { text = "The Reeds' dowry box disappeared from the Harcastle house last night, and each family has its own idea who has it.", when = { dowry = "missing" } }, { text = "The dowry box is back with Ulf Reed.", when = { dowry = "returned" } }, "The Harcastles and the Reeds have quarrelled over the river crossing for longer than anyone can remember.", "There is a supper on the green this evening for both families.", { text = "It is out that the Harcastles are ruined.", when = { debts = "known" } }, { text = "Jessamy keeps the Reeds' savings.", when = { savings = "kept" } }]
 
 [setting]
 rumours = false
@@ -579,6 +579,20 @@ initial = "hidden"
 others = ["known"]
 changes = []
 
+[stakes.savings]
+name = "who gets the Reeds' savings"
+initial = "contract"
+others = ["kept"]
+changes = []
+
+[deals.savings]
+who = "constance"
+asks = "let Jessamy keep the Reeds' savings, whatever the marriage contract says"
+entry = "Dame Constance has given her word: Jessamy keeps the Reeds' savings."
+knows = ["comb", "notes", "wages", "glass", "oath"]
+when = { wedding = "planned", savings = "contract" }
+sets = { savings = "kept" }
+
 [matters]
 broke = "A claim that the Harcastles have no money left, or are in debt, and mean to pay it out of the dowry."
 cheat = "A claim that Dame Constance, or the Harcastles, took or kept the dowry box for themselves."
@@ -593,7 +607,7 @@ matter = "broke"
 at = "parlour"
 delay = 30
 when = { wedding = "planned", debts = "hidden" }
-sets = { debts = "known" }
+sets = { debts = "known", savings = "kept" }
 seen = "Jessamy walks into the parlour without knocking and sets her tally stick on the settle. 'I know what you owe,' she tells Dame Constance. 'I'll marry him. The money stays in my name. Say yes or say no.' There is a very long pause, and Dame Constance says yes."
 news = "Jessamy knows the Harcastles are ruined and is marrying Lambert anyway, on her own terms."
 settles = ["broke", "cheat"]
@@ -690,6 +704,7 @@ who = "ulf"
 title = "Ulf Reed wants his box back."
 gift = "dowrybox"
 sets = { dowry = "returned" }
+also = { jessamy = "Jessamy counts it fast, shuts the lid and lets out a long breath. 'Uncle Ulf will know of this before you are out of the door.' She means the box is home." }
 thanks = "Ulf counts it on the spot, every penny, moving his lips. Then he wraps both arms round you and the box together and weeps."
 [[needs.dowry.phases]]
 day = 0
@@ -709,6 +724,18 @@ title = "Over the water"
 news = "There was no wedding here: Jessamy Reed and Lambert Harcastle have left across the river together."
 when = { wedding = "eloped" }
 text = "A week later a letter comes from the far bank. Jessamy has found work doing a miller's accounts and Lambert has found work with the miller's horses. The families have not spoken since, except to agree that it was your fault."
+
+[[endings]]
+title = "Her own purse"
+news = "Jessamy Reed and Lambert Harcastle are married: the wedding was held on the green at noon today. The box was brought back, and Jessamy keeps what is in it."
+when = { wedding = "planned", dowry = "returned", savings = "kept" }
+text = "They are married at noon, and the box stays under Jessamy's own arm while she says her vows. Dame Constance gave her word and, with the whole river knowing it, cannot take it back. Ulf cries from the first note to the last."
+
+[[endings]]
+title = "A promise and no box"
+news = "Jessamy Reed and Lambert Harcastle are married: the wedding was held on the green at noon today. The box is still missing."
+when = { wedding = "planned", savings = "kept" }
+text = "Jessamy marries him with nothing on the table. Dame Constance has given her word that the savings are Jessamy's, which will mean something the day anybody finds them."
 
 [[endings]]
 title = "Eyes open"

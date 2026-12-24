@@ -202,6 +202,19 @@ def _said(world: World, iid: str, said: str) -> bool:
                for n in (thing.name, *(spec.aliases if spec else [])))
 
 
+SEARCHING = re.compile(r"(?i)\b(search|look|rummage|hunt|feel|check|dig|part|comb|go(?:ing)? through|sift|find|"
+                       r"turn over|ransack|inspect|examine|peer)")
+
+
+def _as_typed(text: str, steps: list[dict]) -> list[dict]:
+    """One thing typed is not two done: no search nobody asked for, and a present is not also something else."""
+    if len(steps) > 1 and not SEARCHING.search(text):
+        steps = [s for s in steps if s["action"] != "search"] or steps
+    given = {str(s.get("target") or "").lower() for s in steps if s["action"] == "give"} - {""}
+    return [s for s in steps if s["action"] not in ("other", "attempt", "put")
+            or str(s.get("target") or "").lower() not in given]
+
+
 def _examine_named(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """"Look over the long grass", read as a look around: it is that thing they are looking at."""
     if len(steps) != 1 or steps[0]["action"] != "look" or steps[0].get("target"):
@@ -227,4 +240,4 @@ def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     steps = _only_blows_that_were_typed(steps, text, actions.observe(world, cid).people)
     steps = _by_way_of(world, cid, text, _to_whom(world, cid, steps))
     steps = _put_down(world, cid, text, _called_by_name(world, cid, text, _swap(world, cid, text, steps)))
-    return _examine_named(world, cid, text, use_on.one_way(world, cid, text, _shown_not_given(text, steps)))
+    return _as_typed(text, _examine_named(world, cid, text, use_on.one_way(world, cid, text, _shown_not_given(text, steps))))

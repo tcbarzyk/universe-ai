@@ -172,6 +172,25 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
                 continue
         return out
 
+    @app.post("/api/worlds/{world}/undo")
+    async def undo(world: str):
+        """Take back the latest turn. What it showed is set aside, not thrown away: it is how faults are traced."""
+        async with locks[world]:
+            kept = path(world).with_suffix(".turns")
+            lines = kept.read_text().splitlines() if kept.exists() else []
+            try:
+                last = json.loads(lines[-1])
+                mark = int(last["mark"])
+            except (IndexError, KeyError, ValueError):
+                raise HTTPException(409, "There is nothing to undo.") from None
+            w = open_world(world)
+            w.rewind(mark)
+            w.close()
+            with path(world).with_suffix(".undone").open("a") as f:
+                f.write(lines[-1] + "\n")
+            kept.write_text("".join(line + "\n" for line in lines[:-1]))
+            return {"typed": last["typed"]}
+
     @app.post("/api/worlds/{world}/turn")
     async def turn(world: str, body: TurnIn):
         text = body.text.strip()
@@ -193,6 +212,7 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
                         return Metered(router.client(lane), router.cfg.models[lane], log, role, task)
 
                     shown: list[dict] = []
+                    mark = w.mark()
                     try:
                         async for ev in play_turn(
                                 w, body.character, text=text, direct=body.direct,
@@ -205,7 +225,7 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
                     except Exception as e:  # never a blank turn: say so, and leave the trace in the log
                         logging.getLogger("uvicorn.error").exception("turn failed in %s", world)
                         yield json.dumps({"notice": f"Something went wrong with that turn ({type(e).__name__})."}) + "\n"
-                    keep_transcript(path(world), w.state.minute, text or body.direct, shown)
+                    keep_transcript(path(world), w.state.minute, text or body.direct, shown, mark)
                     yield json.dumps({"scene": asdict(actions.observe(w, body.character)),
                                       "journal": actions.leads(w, body.character),
                                       "sheet": actions.sheet(w, body.character),
@@ -219,7 +239,7 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
     return app
 
 
-def keep_transcript(world_file: Path, minute: int, said, shown: list[dict]) -> None:
+def keep_transcript(world_file: Path, minute: int, said, shown: list[dict], mark: int) -> None:
     """One line per turn beside the save: what was typed and what came back, for working out what went wrong."""
     out: list[str] = []
     for ev in shown:
@@ -230,7 +250,7 @@ def keep_transcript(world_file: Path, minute: int, said, shown: list[dict]) -> N
         else:
             out.append(ev.get("t") or ev.get("say") or "")
     with world_file.with_suffix(".turns").open("a") as f:
-        f.write(json.dumps({"minute": minute, "typed": said, "shown": "".join(out).strip()}) + "\n")
+        f.write(json.dumps({"minute": minute, "typed": said, "shown": "".join(out).strip(), "mark": mark}) + "\n")
 
 
 def build() -> FastAPI:

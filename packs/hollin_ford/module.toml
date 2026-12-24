@@ -8,7 +8,7 @@ lockup = "tower_cellar"
 intro = "A market town at the only good river crossing for two days in either direction."
 start = "bridge"
 start_minute = 480   
-threads = ["The toll has doubled since spring.", "The harvest was poor and bread is dear.", "Unpaid soldiers are camped outside town.", "The priory and the lord are quarrelling over the mill land.", "Every harvest the town burns a straw Watchman, after the one said never to have lit the beacon on the broken watchtower."]
+threads = ["The toll has doubled since spring.", "The harvest was poor and bread is dear.", "Unpaid soldiers are camped outside town.", "The priory and the lord are quarrelling over the mill land.", "Every harvest the town burns a straw Watchman, after the one said never to have lit the beacon on the broken watchtower.", { text = "The beacon has been lit.", when = { beacon = "lit" } }, { text = "The company has its pay.", when = { company = "paid" } }, { text = "The hoarded grain is destroyed.", when = { grain = "destroyed" } }, { text = "The hoarded grain has been moved.", when = { grain = "moved" } }, { text = "The town's old secret has been told.", when = { secret = "told" } }, { text = "It is known what became of the toll money.", when = { toll = "spent" } }]
 
 [[links]]
 a = "isa"

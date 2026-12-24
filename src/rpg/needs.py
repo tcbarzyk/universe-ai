@@ -70,8 +70,8 @@ def gift(world: World, cid: str, pid: str, item: str, took: str, lifted: bool) -
     elif took == "wanted" and not lifted:
         ease(world, cid, pid, BY_BRIBE)
     for nid, need in world.module.needs.items():
-        if need.who == pid and need.gift == source and nid not in world.state.needs_met and not lifted:
-            out += settle(world, cid, nid)
+        if pid in (need.who, *need.also) and need.gift == source and nid not in world.state.needs_met and not lifted:
+            out += settle(world, cid, nid, thanks=need.also.get(pid, ""))
     if had and not out and took in ("returned", "wanted") and not lifted:
         out.append(_outcome(world, cid, pid))
     return out
@@ -91,7 +91,7 @@ def open_needs(world: World) -> list[tuple[str, object]]:
             if nid not in world.state.needs_met and n.who not in world.state.gone and days >= n.phases[0].day]
 
 
-def settle(world: World, cid: str, nid: str, how: str = "done") -> list[str]:
+def settle(world: World, cid: str, nid: str, how: str = "done", thanks: str = "") -> list[str]:
     """A need is filled. Returns what the player is told."""
     need = world.module.needs[nid]
     name = world.state.things[need.who].name
@@ -104,7 +104,7 @@ def settle(world: World, cid: str, nid: str, how: str = "done") -> list[str]:
     paid = " and your ".join(world.state.things[i].name for i in given)
     actions.remember(world, cid, need.who, f"Thanks to {world.state.characters[cid].name} this is no longer a worry: "
                      f"{need.title}" + (f" You have just put your {paid} into their hands in return." if paid else ""))
-    out = [need.thanks or f"{name} is grateful to you."]
+    out = [thanks or need.thanks or f"{name} is grateful to you."]
     out += [f"{name} puts the {world.state.things[i].name} in your hands." for i in given]
     return out
 

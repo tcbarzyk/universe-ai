@@ -6,7 +6,7 @@ start = "yard"
 start_minute = 480
 law = "crane"
 lockup = "powder_house"
-threads = ["The rent is due on the fifth day and few can pay it.", "The upper seam is nearly worked out.", "The lower workings have been shut since the Long Fall, three years ago, when seven men died.", "Folk blame the Long Fall on the shift captain, Aled Price.", "Someone saw a lamp moving where nobody should be."]
+threads = ["The rent is due on the fifth day and few can pay it.", "The upper seam is nearly worked out.", "The lower workings have been shut since the Long Fall, three years ago, when seven men died.", "Folk blame the Long Fall on the shift captain, Aled Price.", "Someone saw a lamp moving where nobody should be.", { text = "It is known that the crane brought the roof down, not Aled Price.", when = { blame = "crane" } }, { text = "What goes on in the old workings at night has come to light.", when = { night = "shown" } }, { text = "The rent has been paid.", when = { rent = "paid" } }]
 
 [setting]
 rumours = false

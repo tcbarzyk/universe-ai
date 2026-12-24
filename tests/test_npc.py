@@ -31,7 +31,8 @@ def quiet_module():
     """The pack without its mystery: these tests are about talk and claims, and clues would add model calls."""
     m = load_module(PACK)
     people = {k: p.model_copy(update={"account": ""}) for k, p in m.people.items()}
-    return m.model_copy(update={"clues": {}, "stakes": {}, "moves": {}, "needs": {}, "happenings": {}, "endings": [], "people": people, "setting": m.setting.model_copy(update={"rumours": True})})
+    return m.model_copy(update={"clues": {}, "stakes": {}, "moves": {}, "needs": {}, "happenings": {}, "endings": [], "people": people,
+                              "threads": [t for t in m.threads if isinstance(t, str)], "setting": m.setting.model_copy(update={"rumours": True})})
 
 
 @pytest.fixture

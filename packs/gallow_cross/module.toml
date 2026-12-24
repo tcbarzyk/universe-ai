@@ -6,7 +6,7 @@ start = "square"
 start_minute = 600
 law = "reeve"
 lockup = "gaol"
-threads = [{ text = "Nye Fletcher hangs at dawn tomorrow for stealing the church silver.", when = { nye = "condemned" } }, { text = "Nye Fletcher has been cleared. He will not hang.", when = { nye = "cleared" } }, { text = "Nye Fletcher has got clean away from the gaol.", when = { nye = "fled" } }, { text = "The reeve has put the hanging off for a week.", when = { nye = "respited" } }, "One of the two tall candlesticks was found in his loft. The rest of the plate has not been found.", "The Bishop is due at noon tomorrow to see the church.", "It was a hard winter, and nobody starved, which surprised everyone.", "Marged at the Wet Week bakes the best pies in town."]
+threads = [{ text = "Nye Fletcher hangs at dawn tomorrow for stealing the church silver.", when = { nye = "condemned" } }, { text = "Nye Fletcher has been cleared. He will not hang.", when = { nye = "cleared" } }, { text = "Nye Fletcher has got clean away from the gaol.", when = { nye = "fled" } }, { text = "The reeve has put the hanging off for a week.", when = { nye = "respited" } }, "One of the two tall candlesticks was found in his loft. The rest of the plate has not been found.", "The Bishop is due at noon tomorrow to see the church.", "It was a hard winter, and nobody starved, which surprised everyone.", "Marged at the Wet Week bakes the best pies in town.", { text = "The gallows is down.", when = { gallows = "down" } }, { text = "The church plate is known to have been sold.", when = { plate = "sold" } }]
 
 [setting]
 rumours = false

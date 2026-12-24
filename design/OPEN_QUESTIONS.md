@@ -86,3 +86,7 @@ The user should not have to replay a module over and over to find out whether a 
 - Why: the user's view is that the model is strongest at dialogue; physical actions are where typing gets misread.
 - To settle: whether it is one general "use on" or a few plain verbs; which things can be picked as targets; how it
   sits beside typing, which stays.
+
+## A director over the story (flagged by the user for later, 2026-12-24)
+An agent that watches the whole game and could invent deals, consequences and endings the town did not plan, beyond the
+fixed list of D-040. More expensive and more complicated; not now.

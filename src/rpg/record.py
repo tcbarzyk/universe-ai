@@ -234,6 +234,12 @@ def _sold(state, module, event):
          about=[event.character, d["item"]])
 
 
+def _agreed(state, module, event):
+    deal = module.deals[event.data["deal"]]
+    _add(state, deal.who, f"{_player(state, event)} asked you to {deal.asks}, and you gave your word that you would.",
+         weight=4, about=[event.character])
+
+
 def _changed(state, module, event):
     d = event.data
     if not (news := d.get("news")):
@@ -288,7 +294,7 @@ WRITERS = {"believed": _believed, "gossiped": _gossiped, "intends": _intends, "u
            "acted": _acted, "resolves": _resolves, "resolved": _resolved, "favour": _favour, "refused": _refused, "looked": _looked, "came_upon": _came_upon, "traded": _traded, "dropped": _put_down,
            "placed": _put_down, "doubted": _doubted,
            "departed": _departed, "forgone": _forgone, "detained": _detained, "gave": _gave, "sold": _sold,
-           "changed": _changed, "stood": _stood, "ended": _ended,
+           "agreed": _agreed, "changed": _changed, "stood": _stood, "ended": _ended,
            "finished": _finished, "assaulted": _assaulted}
 
 

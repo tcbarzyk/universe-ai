@@ -68,7 +68,7 @@
 <div id="game" hidden>
   <section class="card" id="story">
     <div id="log"></div>
-    <form id="form"><input id="text" placeholder="What do you do?" autocomplete="off"><button>Do it</button></form>
+    <form id="form"><input id="text" placeholder="What do you do?" autocomplete="off"><button>Do it</button><button id="undo" type="button" title="Take back your last turn">Undo</button></form>
   </section>
   <aside class="card">
     <button id="menu" type="button" style="float:right">Menu</button><b id="place"></b><div class="none" id="time"></div><div class="none" id="usage"></div>
@@ -78,8 +78,7 @@
     <h2>Things here</h2><div id="items"></div>
     <h2>Carried</h2><div id="carried"></div>
     <h2>Character</h2><div id="sheet"></div>
-    <h2>The mystery</h2><div id="mystery"></div>
-    <h2 id="journal-head">Journal</h2><div id="journal"></div>
+    <h2>Journal</h2><div id="mystery"></div><div id="journal"></div>
   </aside>
 </div>
 
@@ -141,6 +140,7 @@ async function enter() {
   renderScene(scene); renderJournal(await api(`/api/worlds/${world}/journal?character=${cid}`));
   localStorage.setItem('game', JSON.stringify({ world, cid }));  // a reload comes straight back here
   for (const past of await api(`/api/worlds/${world}/history`)) replay(past);
+  say('Your journal holds what matters. If it is not in there, it is just talk.', 'notice');
   say(scene.description);
   const names = a => a.map(t => t.name).join(', ');
   if (scene.people.length) say('Here: ' + names(scene.people), 'notice');
@@ -234,10 +234,10 @@ function renderSheet(s) {
 $('#sheet').onclick = e => { const k = e.target.dataset?.improve; if (k) turn({ direct: { action: 'improve', target: k } }, `Improve ${k}`); };
 const STATUS = {claim: 'unverified', true: 'confirmed', partly: 'partly true', disproved: 'disproved'};
 function renderJournal(leads) {
-  $('#journal-head').hidden = $('#journal').hidden = !leads.length;
-  $('#journal').innerHTML = leads.length ? leads.map(l => `<div class="thing"><span><b>${esc(l.name)}</b> <small>(${l.kind})</small>${l.go ? ` <button data-go="${esc(l.go)}">go there</button>` : ''}</span>${l.notes.map(n =>
-    `<em${l.kind === 'trouble' && n.note ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(n.text)} <small>[${l.kind === 'trouble' ? (n.note || 'unsettled') : (STATUS[n.status] || esc(n.status)) + (n.note ? ': ' + esc(n.note) : '')}]</small></em>`).join('')}</div>`).join('')
-    : '<em>Nothing to follow up yet. Talk to people about the places and folk around you.</em>';
+  $('#journal').hidden = !leads.length;
+  $('#journal').innerHTML = leads.length ? leads.map(l => `<div class="thing"><span><b>${esc(l.name)}</b>${l.kind === 'story' ? '' : ` <small>(${l.kind})</small>`}${l.go ? ` <button data-go="${esc(l.go)}">go there</button>` : ''}</span>${l.notes.map(n =>
+    `<em${l.kind === 'trouble' && n.note ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(n.text)}${l.kind === 'story' || l.kind === 'agreed' ? '' : ` <small>[${l.kind === 'trouble' ? (n.note || 'unsettled') : (STATUS[n.status] || esc(n.status)) + (n.note ? ': ' + esc(n.note) : '')}]</small>`}</em>`).join('')}</div>`).join('')
+    : '';
   $('#journal').querySelectorAll('button[data-go]').forEach(b => b.onclick = () => turn({ direct: { action: 'move', target: b.dataset.go } }, `Go: ${b.dataset.go}`));
 }
 function renderMap(map) {
@@ -302,6 +302,15 @@ async function turn(body, shown) {
   } catch (e) { p.className = 'notice'; p.textContent = 'Error: ' + e.message; }
   busy = false;
 }
+$('#undo').onclick = async () => {
+  if (busy) return; busy = true;
+  try {
+    const { typed } = await api(`/api/worlds/${world}/undo`, {});
+    await enter();
+    if (typeof typed === 'string') $('#text').value = typed;  // there to be reworded
+  } catch (e) { say(e.message, 'notice'); }
+  busy = false;
+};
 $('#form').onsubmit = e => {
   e.preventDefault(); const t = $('#text').value.trim(); if (!t || busy) return;
   $('#text').value = ''; turn({ text: t }, t);

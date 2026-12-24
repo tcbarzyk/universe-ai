@@ -135,6 +135,7 @@ class WorldState(BaseModel):
     parts: dict[str, str] = {}  # something taken from something bigger -> what it came from
     gifts: dict[str, str] = {}  # "person|thing" -> how they took it the first time
     standing: dict[str, int] = {}  # character -> how much harm they are known for
+    deals: list[str] = []  # agreements struck
     missed: list[dict] = []  # losses not yet noticed
     hurt: dict[str, int] = {}  # person -> the minute they are over it
     plans: list[dict] = []  # what people mean to do and have not yet done: {"who", "do", "due", ...}
@@ -419,6 +420,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "detailed":
         state.statements.append(Statement(kind="detail", text=d["text"], holder="world", about=[d["thing"]],
                                           status="true", minute=state.minute))
+    elif event.type == "agreed":
+        state.deals.append(d["deal"])
     elif event.type == "changed":
         if cid in state.characters:
             state.characters[cid].done.append(d["stake"])
