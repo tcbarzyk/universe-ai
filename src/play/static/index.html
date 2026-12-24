@@ -13,6 +13,10 @@
   button, input, select { font:14px system-ui, sans-serif; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
   button { cursor:pointer; }
   #start { max-width:420px; margin:12vh auto; padding:16px; display:grid; gap:10px; }
+  #start { max-height:100%; overflow-y:auto; margin-top:6vh; } #start form { display:grid; gap:10px; } #start h1 { margin:0; }
+  #qgo { flex:1; padding:12px; background:var(--accent); color:var(--panel); border-color:var(--accent); font-weight:600; }
+  #recent { display:grid; gap:6px; } #recent button { text-align:left; } #recent small, summary { color:var(--muted); font:13px system-ui, sans-serif; }
+  summary { cursor:pointer; margin-bottom:10px; }
   #start .row { display:flex; gap:8px; flex-wrap:wrap; } #start input, #start select { flex:1; } #start label { width:80px; align-self:center; }
   #game { height:100%; display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:12px; padding:12px; }
   @media (max-width:760px) { #game { grid-template-columns:1fr; grid-template-rows:minmax(60vh,1fr) auto; height:auto; } }
@@ -38,8 +42,16 @@
 </style>
 </head>
 <body>
-<form id="start">
+<div id="start">
   <h1 id="title">Play</h1>
+  <form id="fresh">
+    <div class="row"><label for="qtown">Town</label><select id="qtown"></select></div>
+    <div class="row"><label for="qname">You are</label><input id="qname" autocomplete="off"></div>
+    <div class="row"><button id="qgo">Start a fresh game</button></div>
+  </form>
+  <div id="recent"></div>
+  <details><summary>More options</summary>
+  <form id="custom">
   <div class="row"><label for="world">World</label><select id="world"></select></div>
   <div class="row"><input id="newworld" placeholder="name your new world" autocomplete="off"></div>
   <div class="row" id="townrow"><label for="town">Town</label><select id="town"></select></div>
@@ -47,8 +59,10 @@
   <div class="row"><input id="newchar" placeholder="name your new character" autocomplete="off"></div>
   <div class="row" id="traitrow"><label>Traits</label><select class="trait"></select><select class="trait"></select></div>
   <div class="row"><button id="go">Begin</button></div>
+  </form>
+  </details>
   <div id="err" style="color:var(--accent)"></div>
-</form>
+</div>
 
 <div id="game" hidden>
   <section class="card" id="story">
@@ -105,11 +119,54 @@ async function refresh(selectedWorld, selectedChar) {
   $('#world').innerHTML = worlds.map(w => option(w.name, w.name)).join('') + option(NEW, '+ New world');
   $('#world').value = selectedWorld || worlds[0]?.name || NEW;
   fillChars(selectedChar);
+  renderRecent();
 }
 $('#world').onchange = () => fillChars();
 $('#char').onchange = showInputs;
 $('#town').onchange = () => loadTraits();
-$('#start').onsubmit = async e => {
+async function enter() {
+  const scene = await api(`/api/worlds/${world}/scene?character=${cid}`);
+  $('#log').innerHTML = ''; $('#text').value = '';
+  $('#start').hidden = true; $('#game').hidden = false;
+  renderSheet(await api(`/api/worlds/${world}/sheet?character=${cid}`));
+  renderScene(scene); renderJournal(await api(`/api/worlds/${world}/journal?character=${cid}`)); say(scene.description);
+  const names = a => a.map(t => t.name).join(', ');
+  if (scene.people.length) say('Here: ' + names(scene.people), 'notice');
+  if (scene.items.length) say('You can see: ' + names(scene.items), 'notice');
+  $('#text').focus();
+}
+async function once(work) {
+  if (busy) return;
+  busy = true; $('#err').textContent = '';
+  try { await work(); } catch (e) { $('#err').textContent = e.message; }
+  finally { busy = false; }
+}
+let everyGame = false;
+function renderRecent() {
+  const games = worlds.flatMap(w => w.characters.map(c => ({ w, c })));  // already newest first
+  const when = t => new Date(t * 1000).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
+  $('#recent').innerHTML = (games.length ? '<small>Carry on</small>' : '')
+    + games.slice(0, everyGame ? games.length : 4).map(({ w, c }) => `<button type="button" data-w="${esc(w.name)}" data-c="${esc(c.id)}">${esc(c.name)} · ${esc(w.town)} <small>${esc(w.name)}, ${when(w.played)}</small></button>`).join('')
+    + (games.length > 4 ? `<button type="button" id="all">${everyGame ? 'Show fewer' : `Show all ${games.length}`}</button>` : '');
+}
+$('#recent').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'all') { everyGame = !everyGame; renderRecent(); return; }
+  once(async () => { world = b.dataset.w; cid = b.dataset.c; await enter(); });
+};
+$('#fresh').onsubmit = e => {
+  e.preventDefault();
+  once(async () => {
+    const name = $('#qname').value.trim() || 'Joe', town = $('#qtown').value;
+    const n = Math.max(0, ...worlds.map(w => +(/^w(\d+)$/.exec(w.name)?.[1] || 0))) + 1;
+    await api('/api/worlds', { name: `w${n}`, pack: town });
+    cid = (await api(`/api/worlds/w${n}/characters`, { name, traits: [] })).id;
+    world = `w${n}`;
+    localStorage.setItem('town', town); localStorage.setItem('name', name);
+    await enter();
+  });
+};
+$('#custom').onsubmit = async e => {
   e.preventDefault();
   if (busy) return;
   $('#err').textContent = '';
@@ -125,15 +182,7 @@ $('#start').onsubmit = async e => {
     if (newWorld) { await api('/api/worlds', { name: nw, pack: $('#town').value }); await refresh(nw); $('#newworld').value = ''; }
     if (newChar) { cid = (await api(`/api/worlds/${world}/characters`, { name: nc, traits })).id; await refresh(world, cid); $('#newchar').value = ''; }
     else cid = $('#char').value;
-    const scene = await api(`/api/worlds/${world}/scene?character=${cid}`);
-    $('#log').innerHTML = ''; $('#text').value = '';
-    $('#start').hidden = true; $('#game').hidden = false;
-    renderSheet(await api(`/api/worlds/${world}/sheet?character=${cid}`));
-    renderScene(scene); renderJournal(await api(`/api/worlds/${world}/journal?character=${cid}`)); say(scene.description);
-    const names = a => a.map(t => t.name).join(', ');
-    if (scene.people.length) say('Here: ' + names(scene.people), 'notice');
-    if (scene.items.length) say('You can see: ' + names(scene.items), 'notice');
-    $('#text').focus();
+    await enter();
   } catch (e) { $('#err').textContent = e.message; }
   finally { busy = false; }
 };
@@ -247,6 +296,10 @@ $('aside').onclick = e => {
 api('/api/packs').then(packs => {
   $('#town').innerHTML = packs.map(p => option(p.id, p.name)).join('');
   $('#town').value = (packs.find(p => p.default) || packs[0])?.id || '';
+  $('#qtown').innerHTML = $('#town').innerHTML;
+  const last = localStorage.getItem('town');
+  $('#qtown').value = packs.some(p => p.id === last) ? last : $('#town').value;
+  $('#qname').value = localStorage.getItem('name') || 'Joe';
 }).then(() => refresh()).catch(e => { $('#err').textContent = e.message; });
 </script>
 </body>

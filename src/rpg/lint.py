@@ -32,6 +32,9 @@ def stale(m: ModuleDef) -> list[str]:
         if movable and (word := PLACED.search(item.description)):
             found.append(f"Item {k!r} says where it is ({word[0]!r}) in its description: move that to `found`.")
     for k, item in m.items.items():
+        if (item.portable or k in offered) and (word := PLACED.search(item.facts)):
+            found.append(f"Item {k!r} says where it is ({word[0]!r}) in its facts: use lies or found.")
+    for k, item in m.items.items():
         if item.lies and (item.lies[1] == k or item.lies[1] not in m.items or m.items[item.lies[1]].place != item.place):
             found.append(f"Item {k!r} lies {item.lies[0]} {item.lies[1]!r}, which is not another item in the same place.")
         if item.place in m.places:  # where it is relative to another thing must be data, or nothing can act on it

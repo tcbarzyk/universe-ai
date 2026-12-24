@@ -91,6 +91,8 @@ def _whole(text: str, limit: int = 240) -> str:
 
 
 def abilities(world: World, iid: str) -> set[str]:
+    if iid in world.state.broken:  # nothing to stand on, lever with or tie
+        return set()
     spec = world.module.items.get(iid)
     return set(spec.abilities if spec else world.state.made_abilities.get(iid, []))
 
@@ -113,8 +115,8 @@ async def _ruled(world: World, cid: str, tool_name: str, how: str, target, judge
     if held := world.state.rulings.get(iid, {}).get(use_on):
         return iid, held
     held = " (the player has it in hand)" if tool and world.state.things[tool.id].at.startswith(CARRIED) else ""
-    detail = f"The {tool.name}{held}: {tool.description}\n" if tool else ""
-    detail += f"The {target.name}: {target.description}"
+    detail = f"The {tool.name}{held}: {actions.known(world, tool)}\n" if tool else ""
+    detail += f"The {target.name}: {actions.known(world, target)}"
     prompt = REFEREE.format(tool=tool.name if tool else tool_name, how=ABILITIES[how], target=target.name,
                             detail=detail)
     schema, keys = REFEREE_SCHEMA, ["have", "works", "weak", "why"]
@@ -315,6 +317,8 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
         return _join(world, cid, target, other)
 
     reaching = how in ("reaches", "raises")
+    if reaching and tool_name and (means := _tool(world, cid, tool_name)) and means.id in world.state.broken:
+        raise actions.ActionError(f"The {means.name} is broken; it will not get you up there.")
     if reaching and not out_of_reach(world, target.id) and how in abilities(world, target.id):
         # "climb on the crate": the crate is the means, and what it gets you to is whatever is up there
         if up := [t for t in actions.observe(world, cid).items if out_of_reach(world, t.id)]:

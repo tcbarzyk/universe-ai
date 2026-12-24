@@ -293,6 +293,10 @@ def _just_taking(world: World, cid: str, text: str, steps: list[dict]) -> list[d
 YES = re.compile(r"(?i)^\s*(?:yes|yeah|yep|do it|i mean it|go on|go ahead|burn it|break it|do it anyway)\b")
 
 
+# wanting more than the printed line: a question, or a look that is meant to be a good one
+MORE = re.compile(r"(?i)\?|^\s*(?:what|how|is|are|does|do|can)\b|\b(closely|carefully|inside|smell|sniff|feel|listen)\b")
+
+
 def _at_the_fire(world: World, cid: str, text: str, target: str) -> str:
     """"Watch the fire" means the one that is burning, not the cold hearth that sounds like it."""
     scene = actions.observe(world, cid)
@@ -324,6 +328,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     heard_before = {c.id for c in world.state.held(cid, "claim")}
     if direct is None and YES.match(text):
         direct = world.state.confirm.get(cid)  # "yes, burn it": the thing they were just warned about
+        if direct:  # "do it" tells a writer nothing: say what is being done
+            verb = {"flame": "set light to", "strikes": "hit", "pries": "lever at", "opens": "open"}.get(direct["how"], "use")
+            text = f"{verb} the {direct['target']}" + (f" with the {direct['uses']}" if direct.get("uses") else "")
     if direct is None and (gone := _absent(world, cid, text)):
         yield {"notice": f"{gone} isn't here."}
         return
@@ -337,9 +344,19 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         except actions.ActionError as e:
             yield {"notice": str(e)}
         return
+    got = None
     if (direct is None and world.module.rules.resolver and not world.state.running
             and not (YES.match(text) and len(text.split()) <= 3)  # "do it", with nothing waiting to be confirmed
-            and not _addressed(world, cid, text) and (got := await resolver.read(world, cid, text, interpreter))):
+            and not _addressed(world, cid, text)):
+        got = await resolver.read(world, cid, text, interpreter)
+    if got and not got["changes"]:  # its reason is for the writer to put in the game's own words, not to be printed
+        facts = ["Nothing comes of it."]
+        if actions.observe(world, cid).people:
+            facts = ["Nothing is altered by it.", got["why"]]
+        async for event in writer.scene(world, cid, text, [f for f in facts if f], [], None, speaker, interpreter, teller):
+            yield event
+        return
+    if got:
         async for event in _acted(world, cid, text, got, interpreter, narrator, speaker, teller):
             yield event
         return
@@ -357,6 +374,11 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             yield {"notice": f"Couldn't interpret that ({type(e).__name__}: {e})"}
             return
     steps = _just_taking(world, cid, text, _swap(world, cid, text, _by_way_of(world, cid, text, _meant_for(world, cid, text, _trade_or_pay(world, cid, text, _only_blows_that_were_typed(steps, text)))))) if direct is None else steps
+    if got is False and steps and all(s.get("action") in ("use", "break") for s in steps):
+        # the whole scene was read and nothing in it changes: a narrower reading may not decide otherwise
+        async for ev in writer.scene(world, cid, text, ["Nothing is altered by it."], [], None, speaker, interpreter, teller):
+            yield ev
+        return
     if said_to := _addressed(world, cid, text):
         words = [s for s in steps if s.get("action") in ("talk", "plead", "yield")] or [
             {"action": "talk", "target": said_to}]
@@ -643,6 +665,7 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     answered = False  # a turn that did anything at all, not one that was only refused
     heard, light = [], world.state.characters[cid].light
     said, said_or_tried = "", False
+    warned = world.state.confirm.get(cid)
     burning = list(world.state.fires)  # what was alight before this turn gets on with burning after it
     async for event in _play_turn(world, cid, **kwargs):
         said += event.get("t") or event.get("say") or ""
@@ -657,6 +680,8 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
             if here:
                 said += "\n\n" + line
                 yield {"t": "\n\n" + line}
+    if warned and world.state.confirm.get(cid) is warned:  # "do it" answers the last thing said, not an old warning
+        world.commit(actions.Event(type="lapsed", character=cid, data={}))
     actions.hear_of_places(world, cid, "".join(heard))
     asked = _prices(world, cid, kwargs.get("text") or "") if answered else []
     for note in [*asked, *_lamp(world, cid, light), *actions.growth(world, cid)]:
@@ -756,7 +781,9 @@ async def close_up(world: World, cid: str, target: str, asked: str,
         yield {"notice": str(e)}
         return
     facts = [c.text for c in world.module.clues.values() if c.source == thing.id]  # a close-up may not contradict these
-    known = list(dict.fromkeys([thing.description, *facts, *world.state.details(thing.id)[-KEEP_DETAILS:]]))
+    spec = world.module.items.get(thing.id) or world.module.places.get(thing.id)
+    more = [spec.facts] if spec and spec.facts and thing.id not in world.state.broken else []
+    known = list(dict.fromkeys([thing.description, *more, *facts, *world.state.details(thing.id)[-KEEP_DETAILS:]]))
     prompt = (f"PLAYER IS AT: {actions.observe(world, cid).place}\nTHING: {thing.name}\nKNOWN:\n" + "\n".join(f"- {k}" for k in known)
               + f"\n\nPLAYER ASKED: {asked or 'look closely at ' + thing.name}")
     done = actions.exhausted(world, cid, thing.id)
@@ -771,7 +798,7 @@ async def close_up(world: World, cid: str, target: str, asked: str,
         return
     # A first look gets what the author wrote; the narrator only adds to it on later looks, and is told not to repeat it
     known_thing = world.state.things.get(thing.id)  # None for the place itself, described on arrival
-    if known_thing and known_thing.origin == "authored" and not world.state.details(thing.id):
+    if known_thing and known_thing.origin == "authored" and not world.state.details(thing.id) and not (more and MORE.search(asked)):
         actions.add_detail(world, cid, thing.id, known_thing.description)  # the thing itself, not where it lies
         yield {"t": thing.description}
         return

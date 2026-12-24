@@ -29,6 +29,7 @@ known = true
 x = 1.0
 y = 1.0
 description = "A cramped, muddy yard before the tally office, with a stone step up to its front."
+facts = "Trodden mud over flat stones, puddled from last night's rain. The office wall is rough stone under a slate roof. There is no well, no water butt and no other building open to you; the only drink about is what is in the jug. A grey morning, still, with little wind."
 
 [places.office]
 name = "The tally office"
@@ -37,6 +38,7 @@ known = true
 x = 3.0
 y = 1.0
 description = "A dry, dim room smelling of paper, with rafters high overhead."
+facts = "One small room of bare stone with a plank floor gritty with coal dust. The only light comes from the small window and the door. There is no desk, table, chair, ladder or cupboard: just what you can see."
 
 [[paths]]
 between = ["yard", "office"]
@@ -53,7 +55,7 @@ temperament = "Contrary, sharp, and fonder of a drink than of rules."
 voice = "Short and dry."
 persona = "She has a soft spot for cider and says she has none. She has sat on that pail for thirty years and will tell you so."
 background = "You have been clerk to the tally office for thirty years."
-knows = ["You would give a good deal for a jug of cider, and would not part with the office key for less. Once somebody has paid you that, the bargain is done."]
+knows = ["Your own entries are in brown ink in a round, slow hand. The note beside the struck name is not yours. It was not there before a man from the mine company borrowed the book for a night, the winter the lower seam flooded.", "The man whose name is struck through was a hewer, quiet, good with a pick, put down as drowned that winter. You never saw a body, and nobody else did.", "You would give a good deal for a jug of cider, and would not part with the office key for less. Once somebody has paid you that, the bargain is done."]
 offers = [ { item = "key", wants = "jug" } ]
 
 [items.door]
@@ -66,6 +68,7 @@ portable = false
 props = ["locked", "burns", "breaks"]
 key = "key"
 lose = ["coat"]
+facts = "Oak planks gone grey and split, bone dry above and swollen at the foot. The iron lock is big, old and well oiled; only its own key turns it. The hinges are on the inside. A man's shoulder would not move it, though an axe or a fire would."
 
 [items.window]
 name = "window bar"
@@ -76,6 +79,7 @@ then = "The small office window. Its bar is gone, and a person could climb throu
 portable = false
 props = ["breaks"]
 worked = "The window is small, but you can get through it."
+facts = "A single bar of ash wood, as thick as a wrist, held by two nails at each end. The nails are rusted through at the heads and the wood round them is soft. Behind it is an open hole, no glass, wide enough for a thin person."
 
 [items.coat]
 name = "old coat"
@@ -85,6 +89,7 @@ description = "A patched old coat. Something stiff is sewn into the lining: a mi
 found = "It hangs on a peg beside the door."
 lies = ["beside", "door"]
 flammable = true
+facts = "Heavy brown wool, greasy at the cuffs, twice patched with coarse thread, smelling of tallow and coal. A miner's coat, cut for a shorter man than you. The pockets are empty. The tag is a thumb-sized piece of brass stamped with a name and a number."
 
 [items.key]
 name = "office key"
@@ -93,6 +98,7 @@ aliases = ["key"]
 description = "A long iron key on a greasy string."
 found = "The office key hangs on the string round her neck."
 abilities = ["opens"]
+facts = "As long as a hand, with a square bit, black with handling. It fits the office door and nothing else."
 
 [items.jug]
 name = "jug of cider"
@@ -101,6 +107,7 @@ aliases = ["jug", "cider"]
 description = "A stone jug of cider, corked and cool."
 found = "It sits in the shade behind the woodpile."
 lies = ["behind", "woodpile"]
+facts = "Brown stoneware holding about a quart of last autumn's cider, sharp and strong. The cork is waxed over with a twist of rag, tight but drawable with a good pull. No label and no mark."
 
 [items.iron]
 name = "fire iron"
@@ -110,6 +117,7 @@ description = "A bent iron for raking coals, flat at one end."
 found = "It leans against the brazier."
 abilities = ["pries", "strikes"]
 lies = ["against", "brazier"]
+facts = "Forged iron as long as an arm, bent near the flat end from years of raking. Heavy enough to hurt, stiff enough to lever with, black with soot."
 
 [items.tinder]
 name = "tinder box"
@@ -118,6 +126,7 @@ aliases = ["tinder", "flint"]
 description = "Flint, steel and a wad of dry lint in a box."
 found = "It lies on the step."
 abilities = ["flame"]
+facts = "A tin box with a flint, a curved steel and dry linen lint. Good for many fires; it needs two hands."
 
 [items.rope]
 name = "length of rope"
@@ -128,6 +137,7 @@ found = "It lies coiled on the woodpile."
 abilities = ["ties"]
 lies = ["on", "woodpile"]
 flammable = true
+facts = "Hemp as thick as a thumb, sound but grey with weather. About two yards, too short to reach far."
 
 [items.hook]
 name = "pot hook"
@@ -137,6 +147,7 @@ description = "An iron hook made for hanging a pot."
 found = "It hangs from the rim of the brazier."
 abilities = ["hooks"]
 lies = ["on", "brazier"]
+facts = "A hand-long S of black iron, blunt at both ends. Strong enough to hang a full pot."
 
 [items.crate]
 name = "empty crate"
@@ -146,6 +157,7 @@ description = "A sturdy empty crate. It would bear your weight."
 found = "It stands by the wall."
 portable = false
 abilities = ["raises"]
+facts = "Rough pine nailed with iron, waist high, empty but for a few wisps of straw. Heavy enough that it has to be dragged, not carried."
 
 [items.shelf]
 name = "long shelf"
@@ -156,6 +168,7 @@ found = "It runs along the wall high under the rafters."
 portable = false
 props = ["burns", "breaks"]
 drops = ["ledger"]
+facts = "One thick plank of elm on two wooden brackets riddled with worm, the plank a good arm's length above a tall man's head. The brackets would not take a hard knock."
 
 [items.ledger]
 name = "tally ledger"
@@ -166,6 +179,7 @@ found = "It lies on the long shelf, high above your head and out of reach."
 high = true
 milestone = true
 lies = ["on", "shelf"]
+facts = "A fat book bound in board and cracked calfskin, tied with a leather thong, columns ruled in brown ink: names, loads of coal and pay. The note beside the struck name is in blacker ink and a neater hand than the rest."
 
 [items.brazier]
 name = "brazier"
@@ -173,6 +187,7 @@ place = "yard"
 description = "A cold iron brazier full of old ash."
 found = "It stands by the step."
 portable = false
+facts = "An iron basket on three legs, rusted, holding a finger's depth of fine grey ash and a few lumps of unburnt charcoal. Stone cold."
 
 [items.woodpile]
 name = "woodpile"
@@ -182,3 +197,4 @@ description = "A stack of split logs."
 found = "It leans against one wall."
 portable = false
 flammable = true
+facts = "Split pine and birch as long as a forearm, stacked chest high, dry on top and damp at the bottom, with woodlice underneath. Perhaps a week's burning."

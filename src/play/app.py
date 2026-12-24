@@ -99,13 +99,13 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
     @app.get("/api/worlds")
     async def worlds():
         out = []
-        for p in sorted(saves.glob("*.world")):
+        for p in sorted(saves.glob("*.world"), key=lambda p: p.stat().st_mtime, reverse=True):  # newest first
             try:
                 w = World.load(p)
             except Exception:  # one unreadable save must not hide all the others
                 logging.getLogger("uvicorn.error").exception("could not load %s", p.name)
                 continue
-            out.append({"name": p.stem, "characters": [
+            out.append({"name": p.stem, "town": w.module.name, "played": p.stat().st_mtime, "characters": [
                 {"id": i, "name": c.name} for i, c in w.state.characters.items()]})
             w.close()
         return out

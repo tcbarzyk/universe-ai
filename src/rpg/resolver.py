@@ -20,6 +20,7 @@ from .world import CARRIED, Event
 DO = ["take", "drop", "put", "open", "break", "burn", "light", "knock_down", "join", "use_up", "put_out"]
 WHERE = ["on", "under", "against", "in", "beside", "behind"]
 MAX_CHANGES = 3
+CLIMBING = re.compile(r"(?i)\b(climb|jump|stand|step|clamber|hop|get)\b.*\b(on|onto|up)\b")
 TAKING = re.compile(r"(?i)\b(take|grab|get|pick|carry|pull|lift|pocket|steal)\b")
 KINDLE = re.compile(r"(?i)\b(light|lit|kindle|fire|flame|burn\w*|ignite|torch|spark|alight|ablaze)\b")
 # what anyone has about them: never a thing in its own right
@@ -38,7 +39,8 @@ PROMPT = """A player in an adventure game types: "{text}"
 
 First decide kind. "other": speaking to someone, going somewhere (including through a door or window), only looking or \
 examining, searching, waiting, buying, trading, or giving something to someone. "act": doing something physical to \
-things. A question or a thought ("could this work?") is "other". For "other", give no changes.
+things. Give only what they set out to do, never a side effect they did not ask for: shaking, sniffing, tapping or \
+weighing a thing changes nothing. A question or a thought ("could this work?") is "other". For "other", give no changes.
 
 For "act", say what would change, as at most {limit} changes in order, only what the player's words ask for:
 - climbing, jumping or standing on something changes nothing unless it gets them a thing that is out of reach (then it \
@@ -72,23 +74,38 @@ class Outcome:
 def picture(world: World, cid: str) -> str:
     """Everything that bears on what an act would do."""
     s = actions.observe(world, cid)
-    listed = lambda xs: "\n".join(f"- {t.name}: {t.description}" for t in xs) or "- nothing"  # noqa: E731
-    things = "\n".join(f"- {t.name}{' (OUT OF REACH)' if craft.out_of_reach(world, t.id) else ''}: {t.description}"
+    listed = lambda xs: "\n".join(f"- {t.name}: {actions.known(world, t)}" for t in xs) or "- nothing"  # noqa: E731
+    things = "\n".join(f"- {t.name}{' (OUT OF REACH)' if craft.out_of_reach(world, t.id) else ''}: {actions.known(world, t)}"
                        for t in s.items) or "- nothing"
     before = [said for place, said in world.state.told.get(cid, []) if place == s.place_id][-1:]
-    return (f"Place: {s.place}. {s.description}\nWays on: {', '.join(e.name for e in s.exits)}\n"
+    return (f"Place: {s.place}. {s.description} {actions.facts(world, s.place_id)}\nWays on: {', '.join(e.name for e in s.exits)}\n"
             f"People here: {', '.join(p.name for p in s.people) or 'nobody'}\nThings here:\n{things}\n"
             f"They carry:\n{listed(s.carried)}" + (f"\nThe last reply they read: {before[0][-600:]}" if before else ""))
 
 
-async def read(world: World, cid: str, text: str, judge: LLMClient) -> dict | None:
-    """What the line would change, or None if it is not an act on things (or the model gave nothing usable)."""
+def _climb(world: World, cid: str, text: str) -> dict | None:
+    """Getting up on something made for it is settled here, so that it goes the same way every time."""
+    if not CLIMBING.search(text):
+        return None
+    scene, said = actions.observe(world, cid), set(actions.norm(text).split())
+    stand = next((t for t in scene.items if "raises" in craft.abilities(world, t.id)
+                  and said & set(actions.norm(t.name).split())), None)
+    up = next((t for t in scene.items if craft.out_of_reach(world, t.id)), None)
+    if not stand or not up:
+        return None
+    return {"changes": [{"do": "take", "thing": up.name, "with": stand.name}], "why": "", "text": f"{text} ({stand.name})"}
+
+
+async def read(world: World, cid: str, text: str, judge: LLMClient) -> dict | bool | None:
+    """What the line would change; False if it changes no thing; None if the model gave nothing usable."""
+    if climbed := _climb(world, cid, text):
+        return climbed
     try:
         resp = await judge.complete(PROMPT.format(text=text, scene=picture(world, cid), limit=MAX_CHANGES),
                                     schema=SCHEMA, max_tokens=350)
         got = resp.parsed
         if got["kind"] != "act":
-            return None
+            return False
         changes = [c for c in got["changes"] if c.get("do") in DO and str(c.get("thing") or "").strip()]
         return {"changes": changes[:MAX_CHANGES], "why": craft.to_player(str(got.get("why") or "").strip()), "text": text}
     except Exception:

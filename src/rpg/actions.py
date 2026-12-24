@@ -742,6 +742,28 @@ def examine(world: World, cid: str, what: str) -> Thing:
     return match(what, s.people + s.items + s.carried, "person or thing")
 
 
+KNOWN_CHARS = 900
+
+
+def facts(world: World, tid: str) -> str:
+    """What is true of a thing or place, while it is whole and shut, beyond what is printed: the author's facts and what has since been said of it
+    close up. Every model that has to say or judge something about it reads this, so that they agree."""
+    if tid in world.state.broken or tid in world.state.opened:  # written of it whole and shut: no longer true
+        return ""
+    spec = world.module.items.get(tid) or world.module.places.get(tid)
+    shown = e.description if (e := world.state.things.get(tid)) else getattr(spec, "description", "")
+    said = [d for d in world.state.details(tid)[-2:] if d not in shown]
+    text = " ".join(t.strip() for t in ([spec.facts] if spec else []) + said if t)
+    if len(text) <= KNOWN_CHARS:
+        return text
+    cut = text[:KNOWN_CHARS]
+    return cut[:max(cut.rfind(mark) for mark in ".!?") + 1] or cut
+
+
+def known(world: World, thing: Thing) -> str:
+    return f"{thing.description} {facts(world, thing.id)}".strip()
+
+
 def add_detail(world: World, cid: str, thing_id: str, text: str) -> None:
     """Remember a close-up detail so it stays true in this world."""
     world.commit(Event(type="detailed", character=cid, data={"thing": thing_id, "text": text.strip()}))

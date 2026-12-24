@@ -417,6 +417,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.broken.append(d["item"])
         if d.get("burnt"):
             state.burnt.append(d["item"])
+    elif event.type == "lapsed":  # the warning was not taken up straight away
+        state.confirm.pop(cid, None)
     elif event.type == "caught":
         state.confirm.pop(cid, None)
         state.fires[d["item"]] = 0

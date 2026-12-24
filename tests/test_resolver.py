@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from orchestrator.llm import MockLLM
-from rpg import actions, craft, resolver
+from rpg import actions, craft, resolver, writer
 from rpg.module import load_module
 from rpg.save import World
 from rpg.turn import play_turn
@@ -62,12 +62,12 @@ async def test_a_refusal_stops_what_was_to_follow_and_nothing_is_narrated(world)
                         "grab the key and the rope")
     assert "rope" not in carried(world, cid) and not any("t" in e for e in events)
     events = await turn(world, cid, proposing(why="It is solid stone."), "kick the step")
-    assert notices(events) == "It is solid stone."
+    assert not notices(events) and any("t" in e for e in events) and not world.state.broken
 
 
 async def test_speech_and_travel_are_left_to_the_ordinary_reader(world):
     cid = actions.join(world, "Ada")
-    assert await resolver.read(world, cid, "hello there", proposing(kind="other")) is None
+    assert await resolver.read(world, cid, "hello there", proposing(kind="other")) is False
     assert await resolver.read(world, cid, "hello there", MockLLM(default="nonsense")) is None
 
 
@@ -176,3 +176,52 @@ async def test_watching_the_fire_looks_at_what_is_burning(world):
     heard.script(json.dumps({"kind": "other", "changes": [], "why": ""}))
     events = await turn(world, cid, heard, "watch the fire")
     assert "on fire" in "".join(e.get("t", "") for e in events)
+
+
+def test_every_reader_is_given_the_same_facts_until_the_thing_is_broken(world):
+    cid = actions.join(world, "Ada")
+    actions.add_detail(world, cid, "woodpile", "A wasp has nested at one end.")
+    window = next(t for t in actions.observe(world, cid).items if t.id == "window")
+    assert "rusted through" in resolver.picture(world, cid) and "rusted through" not in window.description
+    assert "wasp" in resolver.picture(world, cid) and "wasp" in writer.brief(world, cid, "look", [], [], "", [])
+    world.commit(Event(type="broke", character=cid, data={"item": "window"}))
+    assert not actions.facts(world, "window")
+
+
+async def test_the_old_reader_cannot_break_what_the_scene_reader_says_is_untouched(world):
+    cid = actions.join(world, "Ada")
+    actions.take(world, cid, "jug")
+    heard = MockLLM(default=json.dumps({"actions": [{"action": "break", "target": "jug of cider"}]}))
+    heard.script(json.dumps({"kind": "other", "changes": [], "why": ""}))
+    events = await turn(world, cid, heard, "shake the jug and listen")
+    assert not notices(events) and not world.state.broken and not world.state.warned_of
+
+
+async def test_climbing_gets_what_is_up_there_but_not_from_something_broken(world):
+    cid = actions.join(world, "Ada")
+    world.state.opened.append("door")
+    actions.move(world, cid, "office")
+    silent = MockLLM(default=json.dumps({"kind": "other", "changes": [], "why": "",
+                                         "actions": [{"action": "other"}]}))
+    world.state.broken.append("crate")
+    await turn(world, cid, silent, "climb on the crate")
+    wants = proposing({"do": "take", "thing": "tally ledger", "with": "empty crate"})
+    assert "is broken" in notices(await turn(world, cid, wants, "climb on the crate"))
+    assert "ledger" not in carried(world, cid)
+    world.state.broken.remove("crate")
+    await turn(world, cid, silent, "jump onto the crate")
+    assert "ledger" in carried(world, cid)
+
+
+def test_what_was_true_of_it_shut_is_not_told_once_it_is_open(world):
+    assert actions.facts(world, "door")
+    world.commit(Event(type="opened", character=actions.join(world, "Ada"), data={"item": "door"}))
+    assert not actions.facts(world, "door")
+
+
+async def test_a_warning_is_answered_straight_away_or_not_at_all(world):
+    cid = actions.join(world, "Ada")
+    world.commit(Event(type="cautioned", character=cid, data={"item": "coat", "target": "old coat", "how": "flame", "uses": ""}))
+    idle = MockLLM(default=json.dumps({"kind": "other", "changes": [], "why": "", "actions": [{"action": "look"}]}))
+    await turn(world, cid, idle, "look around")
+    assert cid not in world.state.confirm

@@ -39,6 +39,8 @@ that nobody is there or that no one noticed; if nobody reacts, just tell what ha
 What is true, and you may not change it:
 - THINGS HERE and CARRIED show how matters stand after it happened, so something just handed over is gone from them.
 - WHAT HAPPENED has been decided. Do not undo it, repeat a roll or add a result to it.
+- WHERE and THINGS HERE say more than the player has been told. Stay true to all of it, and use only the one or two \
+facts that bear on this moment: never recite them.
 - Only the people, places and things listed exist. Nobody gains, loses, hands over, sells, offers or prices anything \
 unless WHAT HAPPENED or FOR SALE says so. Never name a price or a sum of money, even in a joke or a tale: the player is shown \
 what things cost.
@@ -183,7 +185,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
     new = " ".join(f for f in facts if f.startswith(("You take", "You pick")) or f.endswith(  # not so before this moment
         ("is alight.", "burns.", "breaks.", "comes open.")))
     described = lambda things: "\n".join(  # noqa: E731
-        f"- {t.name}{' (changed or picked up only just now)' if t.name in new else ''}: {t.description[:220]}"
+        f"- {t.name}{' (changed or picked up only just now)' if t.name in new else ''}: {actions.known(world, t)}"
         for t in things) or "- nothing"
     moved, fresh = just_now(world, cid)
     people = "\n\n".join(_person(world, cid, p.id, p.id == addressed, fresh) for p in scene.people if p.id in chosen)
@@ -192,7 +194,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
     must += [f"- {world.state.things[addressed].name} {m}" for m in musts] if addressed else []
     return "\n\n".join(part for part in (
         "ALL THE PLACES THERE ARE: " + ", ".join(p.name for p in world.module.places.values()),
-        f"WHERE: {scene.place}. {scene.description} It is {scene.time}.",
+        f"WHERE: {scene.place}. {scene.description} {actions.facts(world, scene.place_id)} It is {scene.time}.",
         f"THINGS HERE:\n{described(scene.items)}\nCARRIED BY THE PLAYER:\n{described(scene.carried)}",
         "FOR SALE: " + ("; ".join(o["item"] for o in scene.offers) or "nothing"),
         "COMMON TALK: " + " ".join(world.module.threads + ([world.state.news] if world.state.news else [])),

@@ -20,6 +20,7 @@ class Place(_Strict):
     keeper: str = ""  # person who can bar the door
     description: str
     aliases: list[str] = []  # other words people use for it
+    facts: str = ""  # true of it, for the models to work from. Never printed as written
     crowd: str = ""  # unnamed people visibly about; any of them can become a person
     known: bool = False  # part of the basic local layout: every character knows it exists and where it is
     dark: bool = False  # nothing to see by but what you carry
@@ -256,6 +257,7 @@ class Item(_Strict):
     then: str = ""  # its description once opened, broken or burnt
     # what it rests on, in, under, against or beside: (how, item id). Position relative to another thing is data, never only prose
     lies: tuple[Literal["on", "in", "under", "against", "beside", "behind"], str] | None = None
+    facts: str = ""  # true of it while it is whole, for the models to work from. Never printed as written
     flammable: bool = False  # catches from something burning that it touches
     found: str = ""  # where it lies. Told only until it is handled or brought down, never part of the thing itself
 
