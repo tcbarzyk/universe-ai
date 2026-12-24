@@ -85,7 +85,8 @@ confront (go and have it out with someone), tell (take the news to someone else;
 (go to a person and do anything else with them: ask them something, insult them, make peace, check on them), shun (have nothing more to do with \
 someone), give (hand the player something {listener} has), open (open or unlock something, or let someone out), come \
 (go along with the player: "come with me", "follow me", "walk with me and see" are all this), go (go off to a \
-place by themselves, without the player, with nobody in particular to see), or none.
+place by themselves, without the player, with nobody in particular to see, including to look at or search something \
+there: opening is only when they are asked to open), or none.
 target: for confront, tell, visit and shun, the person; for give, the thing; for open, the thing, or the person to be let out; \
 for go, the place; else "".
 doer: for give, open, come and go only: the person who is to do it, when that is not {listener} but someone {listener} \
@@ -120,17 +121,21 @@ ASSERTS_SCHEMA = {"type": "object", "properties": {"asserts": {"type": "boolean"
 ASKS_DEED = """A player in a story said this to {listener}:
 {said}
 
-Do they ask or tell {listener} to go somewhere or do something (even politely, as a question: "will you go and see \
-him?")? Wanting to be told something that {listener} can answer on the spot is not that.
+Which does the player want?
+"deed": {listener} to get up and go somewhere, or do something with their hands or to somebody else. "Go and tell Ned", \
+"come with me", "fetch it", "have it out with her" and "you should apologise to him" are all this.
+"words": only for {listener} to tell the player something, here and now. "Tell me who did it" and "did you see her?" \
+are this, even with a threat or a mention of other people.
 
-Reply as JSON: asks is true or false."""
-ASKS_SCHEMA = {"type": "object", "properties": {"asks": {"type": "boolean"}}, "required": ["asks"]}
+Reply as JSON: want is "deed" or "words"."""
+ASKS_SCHEMA = {"type": "object", "properties": {"want": {"type": "string", "enum": ["deed", "words"]}},
+               "required": ["want"]}
 
 
 async def _only_wants_an_answer(judge: LLMClient, listener: str, said: str) -> bool:
     try:
         resp = await judge.complete(ASKS_DEED.format(listener=listener, said=said), schema=ASKS_SCHEMA, max_tokens=30)
-        return resp.parsed.get("asks") is False
+        return resp.parsed.get("want") == "words"
     except Exception:
         return False
 
@@ -160,6 +165,17 @@ def _find(world: World, name: str) -> str:
         return actions.match(name, people, "person").id if name.strip() else ""
     except actions.ActionError:
         return ""
+
+
+def _place_of(world: World, text: str, person: str) -> str:
+    """A place named in the words that carries this person's name."""
+    first = actions.norm(world.state.things[person].name).split()[0]
+    words = f" {actions.norm(text)} "
+    for place in world.module.places.values():
+        name = actions.norm(place.name).removeprefix("the ")
+        if first in (w.rstrip("s") for w in name.split()) and f" {name} " in words:
+            return place.name
+    return ""
 
 
 def _knowledge(world: World, pid: str) -> str:
@@ -216,7 +232,8 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
             return None
         if not any(got.get(k) for k in ("about", "matter", "threat", "blames", "harms")) and got.get("act") not in (*ACTS, *favours.ACTS):
             return None  # "I found it": nothing hangs on it, so nothing is rolled
-        if "?" in said and got.get("act") not in (None, "none") and not got.get("threat") \
+        sends = got.get("act") in (*ACTS, "go")
+        if (sends or "?" in said and got.get("act") not in (None, "none")) and not got.get("threat") \
                 and await _only_wants_an_answer(judge, person.name, said):
             got = {**got, "act": "none", "target": "", "purpose": ""}
             if not got.get("claim"):
@@ -242,7 +259,10 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     act = got.get("act") if got.get("act") in ACTS and target and target != pid else ""
     deed = got.get("act") if got.get("act") in favours.ACTS else ""
     what = str(got.get("target") or "").strip()
-    if deed == "go" and target and target != pid:  # "go to Pardew" is going to see him
+    theirs = _place_of(world, f"{what} {got.get('said') or ''}", target) if target else ""
+    if theirs and (deed == "go" or act == "visit"):  # "go up to Ned's barn" is the barn, wherever Ned is
+        deed, what, act = "go", theirs, ""
+    elif deed == "go" and target and target != pid:  # "go to Pardew" is going to see him
         act, deed = "visit", ""
     purpose = " ".join(str(got.get("purpose") or "").split())[:200] if act in ("confront", "tell", "visit") or deed == "go" else ""
     purpose = re.sub(r"(?i)\bthe player\b", player, purpose)  # nobody in the story knows of a player

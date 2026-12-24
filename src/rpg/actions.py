@@ -1005,6 +1005,9 @@ def change(world: World, cid: str, deed: str) -> tuple[dict | None, str]:
     if not found:
         raise ActionError("You can't do that here.")
     stake, c = found[0]
+    for pid in c.present:
+        if world.state.things[pid].at != world.state.characters[cid].place:
+            raise ActionError(f"{world.state.things[pid].name} isn't here to see it.")
     if c.knows and not set(c.knows) & set(world.state.characters[cid].clues):
         raise Unargued("You have nothing to back that up with.")
     if c.needs and not any(c.needs in getattr(world.module.items.get(t.id), "gives", ())

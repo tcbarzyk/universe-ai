@@ -2,8 +2,10 @@
 
 import asyncio
 
+import pytest
+
 from orchestrator.llm import MockLLM
-from rpg import actions, sway, turn
+from rpg import actions, overrides, sway, turn
 from rpg.world import Event
 
 from tests.test_gallow_cross import go, new
@@ -99,3 +101,44 @@ def test_what_one_character_tells_another_is_read_and_weighed(tmp_path):
         if asyncio.run(sway.overheard(w, c, "wat", "tib", "I saw her do it.", judge)):
             break
     assert any(b["about"] == "aveline" for b in w.state.beliefs.get("tib", []))
+
+
+def test_the_case_cannot_be_put_to_somebody_who_is_not_there(tmp_path):
+    w, c = new(tmp_path)
+    w.state.characters[c].clues.append("confession")
+    deed = "lay the proof before the reeve that Nye was framed"
+    w.state.characters[c].place = "square"
+    assert deed not in actions.deeds_here(w, c)  # the square version belongs to the hanging
+    w.state.characters[c].place = "hall"
+    w.state.things["reeve"].at = "square"
+    with pytest.raises(actions.ActionError, match="isn't here"):
+        actions.change(w, c, deed)
+
+
+def test_a_place_with_somebodys_name_in_it_is_a_place(tmp_path):
+    w, c = new(tmp_path)
+    assert sway._place_of(w, "Go up to Nye's loft and check the plate", "nye") == w.module.places["loft"].name
+    assert sway._place_of(w, "Go and see Nye", "nye") == ""
+
+
+def test_buying_from_somebody_you_name_is_not_thrown_away(tmp_path):
+    w, c = new(tmp_path)
+    w.state.characters[c].place = "shop"
+    buy = [{"action": "trade", "target": "small brass bell"}, {"action": "talk", "target": "Gyles Pardew"}]
+    assert "trade" in [s["action"] for s in overrides.apply(w, c, "Gyles, here are three coins for the bell.", buy)]
+    hit = [{"action": "move", "target": "market"}]
+    assert "move" not in [s["action"] for s in overrides.apply(w, c, "Gyles, go to the market.", hit)]
+
+
+def test_the_hanging_is_when_the_square_will_do(tmp_path):
+    w, c = new(tmp_path)
+    w.state.characters[c].clues.append("confession")
+    w.state.characters[c].place = "square"
+    for _ in range(8):  # on to first light on the second day
+        if w.state.minute >= 1440 + 300:
+            break
+        play(w, c, {"action": "wait", "minutes": min(1440 + 301 - w.state.minute, 720)})
+        w.state.characters[c].place = "square"
+    deed = "lay the proof before the reeve that Nye was framed"
+    assert deed in actions.deeds_here(w, c), (w.state.minute, w.state.running)
+    assert w.state.things["reeve"].at == "square" and w.state.things["nye"].at == "square"

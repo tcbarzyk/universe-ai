@@ -107,6 +107,7 @@ class Change(_Strict):
     cost: int = 0  # coins it takes; paying needs no roll
     when: dict[str, str] = {}  # only while the story stands this way
     after: list[str] = []  # items that must first be got past: opened, broken or burnt
+    present: list[str] = []  # it takes these people: only where they all are
     unwatched: list[str] = []  # not while any of these is here and awake
     gone: list[str] = []  # people who leave for good once it is done
     confirm: str = ""  # it cannot be undone: said, with (y/n), before it is tried
@@ -432,7 +433,7 @@ class ModuleDef(_Strict):
                     raise ValueError(f"{what} waits for {k}={v}, which can never be")
         for s in self.stakes.values():
             for c in s.changes:
-                if set(c.after) - set(self.items) or set(c.unwatched + c.gone) - set(self.people):
+                if set(c.after) - set(self.items) or set(c.unwatched + c.gone + c.present) - set(self.people):
                     raise ValueError(f"deed {c.deed!r} names an unknown item or person")
                 if (c.during and c.during not in self.happenings) or set(c.knows) - set(self.clues):
                     raise ValueError(f"deed {c.deed!r} names an unknown happening or clue")

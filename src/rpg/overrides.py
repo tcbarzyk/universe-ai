@@ -156,8 +156,9 @@ def _called_by_name(world: World, cid: str, text: str, steps: list[dict]) -> lis
     words = [{**s, "target": said_to} if s.get("action") == "talk" else s  # whoever else it is about
              for s in steps if s.get("action") in ("talk", "plead", "yield")] or [
         {"action": "talk", "target": said_to}]
-    # calling a name and then saying what you are doing is both: do it, then say it
-    return [s for s in steps if s not in words and (ANNOUNCED.search(text) or s.get("handed"))] + words
+    # calling a name and then saying what you are doing is both: do it, then say it. Buying is done with the one named
+    return [s for s in steps if s not in words and
+            (ANNOUNCED.search(text) or s.get("handed") or s.get("action") == "trade")] + words
 
 
 QUOTED = re.compile(r'\s*["“][^"“”]+["”]\s*')

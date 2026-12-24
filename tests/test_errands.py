@@ -93,7 +93,7 @@ def test_doubt_is_reason_enough_to_go_and_ask(tmp_path):
 def test_a_question_that_only_wants_an_answer_sends_nobody(tmp_path):
     w, c = at_the_hall(tmp_path)
     for asks, sent in ((False, False), (True, True)):
-        judge = MockLLM().script(json.dumps(got()), json.dumps({"asks": asks}))
+        judge = MockLLM().script(json.dumps(got()), json.dumps({"want": "deed" if asks else "words"}))
         read = asyncio.run(sway.read(w, c, "reeve", "Where is Gyles Pardew?", judge))
         assert bool(read and read["act"] == "visit") is sent
 
