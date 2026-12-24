@@ -297,3 +297,23 @@ def test_a_habit_shows_only_now_and_then(tmp_path):
     assert "Food is on your mind" in needs.on_their_mind(w, c, "bram")
     actions.remember(w, c, "bram", "You said something.")
     assert "Food" not in needs.on_their_mind(w, c, "bram")
+
+
+def test_someone_who_has_given_in_knows_it_and_can_be_hurried_along(tmp_path):
+    w, c = god(tmp_path)
+    go(w, c, "church")
+    sway.sway(w, c, "odo", accused("Father Odo"))
+    assert any("do not go back on it" in x for x in actions.stands(w, "odo"))
+    notices, _ = sway.sway(w, c, "odo", asked(act="tell", target="Joan Harbin"))
+    assert "Father Odo will not put it off any longer." in notices and not w.state.intents
+    w.commit(Event(type="waited", character=c, data={"minutes": 1}))
+    assert sway.moves_due(w) == [("odo_confesses", True)]
+    assert any("it is known" in x for x in actions.stands(w, "odo"))
+
+
+def test_an_errand_with_no_statement_still_carries_what_was_said(tmp_path):
+    w, c = god(tmp_path)
+    go(w, c, "lane")
+    sway.sway(w, c, "tib", asked(act="confront", target="Father Odo", blames="Father Odo",
+                                 said="Go and have it out with Odo, the thief"))
+    assert "the thief" in w.state.intents[0]["text"] and w.state.intents[0]["about"] == "odo"

@@ -17,6 +17,9 @@ write `[[endings]]` as conditions on those states. Do not script solutions.
 `[matters]`: the few facts that would move someone. `[moves]`: who does what about one once convinced or accused, after
 how long, and what it changes. Without these, persuading someone never reaches an ending. `feels` sets who starts out
 liking whom.
+`settles` on a move, a change or an ending: the matters its `news` closes, so nobody goes on believing what they were
+told about them. Give a matter to anything a player is likely to claim and later be proved right or wrong about, even
+if nobody acts on it.
 
 ## Things that can be acted on (D-030)
 `owner` on an item: whose it is, so taking or breaking it wrongs someone. `portion`: the part that can be carried off.

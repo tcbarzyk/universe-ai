@@ -11,10 +11,9 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, deeds, needs, npc, sway
+from . import actions, deeds, npc, sway
 from .save import World
 
-RECALL = 6  # memories the person spoken to is reminded of; everyone else gets the last two
 KEPT = 300  # characters of the moment that an onlooker carries away
 QUOTED = re.compile(r'["\u201c]([^"\u201c\u201d]*)["\u201d]')
 TITLES = {"old", "young", "mr", "mrs", "master", "mistress", "sir", "lady", "brother", "sister", "the"}
@@ -56,30 +55,32 @@ happen around what the player did."""
 
 
 def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] = frozenset()) -> str:
-    thing, spec = world.state.things[pid], world.module.people.get(pid)
+    """One person's sheet. Whoever is spoken to gets all of it; an onlooker only how things are with them."""
+    thing, mine = world.state.things[pid], npc.sheet(world, cid, pid, fresh=fresh)
     out = [f"### {thing.name}: {thing.description} {actions.posture(world, pid)}".rstrip(),
-           f"Manner: {thing.temperament or 'ordinary'} Talks: {thing.voice or 'plainly'}"]
-    if spec and spec.persona:
-        out.append(spec.persona.strip())
+           f"Manner: {mine.temperament} Talks: {mine.voice}"]
+    if mine.character:
+        out.append(mine.character)
     player = world.state.characters[cid].name
     out.append(f"Towards {player}: {actions.regard_label(world.state.regard_of(pid, cid))}.")
-    if trouble := needs.on_their_mind(world, cid, pid).strip():
-        out.append(trouble)
-    memories = [s.text for s in world.state.held(pid, "memory") if s.text not in fresh][-(RECALL if addressed else 2):]
+    out += [x for x in (mine.trouble, mine.hurt, mine.meaning.strip()) if x]
+    memories = mine.memories if addressed else [m[:KEPT] for m in mine.memories[-2:]]
     if memories:
-        out.append("Remembers: " + " / ".join(m[:KEPT] for m in memories))
+        out.append("Remembers: " + " / ".join(memories))
+    if mine.stands:
+        out.append("How things stand for them now, whatever is said above: " + " ".join(mine.stands))
     if not addressed:
         return "\n".join(out)
-    knows = [s.text for s in world.state.held(pid, "belief")]
-    told, _ = actions.secrets_open(world, cid, pid)
-    about = [thing.background, spec.account.strip() if spec else "", *knows, *told]
+    if mine.want:
+        out.append(f"What they want: {mine.want}")
+    if mine.samples:
+        out.append("How they sound (never quote or echo these): " + " / ".join(mine.samples))
     out.append("Spoken to, so may draw on this (and on nothing else for facts; otherwise they dodge, joke or "
                "admit ignorance in their own way, never with a bare \"I don't know\"):")
-    out += [f"- {a}" for a in about if a] + [npc.ties(world, pid), npc.deals(world, pid)]
-    if thoughts := sway.mind(world, pid):
-        out.append(f"What has been put to them lately: {thoughts}")
-    if settled := actions.stands(world, pid):
-        out.append("How things stand for them now, whatever is said above: " + " ".join(settled))
+    about = [mine.background, mine.account, *mine.beliefs, *mine.revealed, mine.out]
+    out += [f"- {a}" for a in about if a] + [mine.ties, mine.deals]
+    if mine.thoughts:
+        out.append(f"What has been put to them lately: {mine.thoughts}")
     return "\n".join(out)
 
 

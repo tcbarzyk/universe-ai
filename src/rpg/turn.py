@@ -492,7 +492,25 @@ async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient
             continue
         if "move" in meeting:
             world.commit(actions.Event(type="beat", data={"meeting": meeting["id"], "beat": 3}))
-            yield {"t": "\n\n" + world.module.moves[meeting["move"]].seen}
+            move = world.module.moves[meeting["move"]]
+            yield {"t": "\n\n" + move.seen}
+            others = [p for p in world.module.people if p != move.who and world.state.things[p].at == here]
+            if not others:
+                continue
+            pid = max(others, key=lambda p: len(world.module.people[p].powers))  # whoever can do most about it
+            voice = teller if teller and npc.has_account(world, pid) else speaker
+            yield {"speaker": world.state.things[pid].name}
+            said = ""
+            try:
+                async for chunk in npc.line(world, cid, pid, move.seen, "You have just seen this happen. Say what you "
+                                            "make of it and what follows from it, now.", voice):
+                    said += chunk
+                    yield {"say": chunk}
+            except Exception as e:
+                yield {"notice": f"({type(e).__name__})"}
+            if said.strip():
+                actions.record(world, f'{world.state.things[pid].name} said: "{said.strip()}"')
+                actions.remember(world, cid, pid, f"When you saw it, you said: {said.strip()}")
             continue
         a, b = meeting["who"], meeting["with"]
         if any(world.state.things[p].at != here for p in (a, b)):
@@ -503,6 +521,7 @@ async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient
             yield {"t": f"\n\n{first} comes looking for {other}."}
         end = 2 if not start else 3
         world.commit(actions.Event(type="beat", data={"meeting": meeting["id"], "beat": end}))
+        note = meeting.get("note") if not start else ""
         for pid, cue in beats[start:end]:
             voice = teller if teller and npc.has_account(world, pid) else speaker
             yield {"speaker": world.state.things[pid].name}
@@ -519,6 +538,8 @@ async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient
                 for heard in (a, b):
                     actions.remember(world, cid, heard, f'{world.state.things[pid].name} said to '
                                      f'{other if pid == a else first}, in front of you: {said.strip()}')
+        if note:
+            yield {"notice": note}
 
 
 async def deeds_of_others(world: World, cid: str, speaker: LLMClient,

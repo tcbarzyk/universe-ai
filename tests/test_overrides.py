@@ -46,3 +46,9 @@ def test_a_line_wholly_in_speech_marks_is_said_aloud(world, line, spoken):
     someone = actions.observe(world, "pc1").people
     steps = overrides.apply(world, "pc1", line, [])
     assert bool(steps) is (spoken and bool(someone))
+
+
+def test_the_name_a_line_opens_with_is_who_it_is_said_to(world):
+    name = actions.observe(world, "pc1").people[0].name
+    steps = overrides.apply(world, "pc1", f"{name}, go and confront the clerk", [{"action": "talk", "target": "the clerk"}])
+    assert steps == [{"action": "talk", "target": name}]

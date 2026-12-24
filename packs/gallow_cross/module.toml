@@ -694,6 +694,7 @@ news = "Somebody has burnt the gallows."
 [matters]
 copies = "It is about to come out that the church plate on the altar was only pewter, so keeping quiet will no longer protect anyone, and Nye Fletcher will die of it."
 doubt = "There is real doubt that Nye Fletcher put the candlestick in his own loft, enough that hanging him at dawn may be murder."
+theft = "A claim that accuses a particular person of stealing the church silver. A claim that Nye did not do it belongs under doubt, never here."
 
 [moves.odo_confesses]
 who = "odo"
@@ -704,6 +705,8 @@ when = { nye = "condemned" }
 sets = { nye = "cleared", plate = "sold" }
 seen = "Father Odo comes in without knocking, grey to the lips, and empties a cloth bag of corn merchants' receipts on to the reeve's clean table. 'Nothing was stolen,' he says. 'I sold it. We ate it.'"
 news = "Father Odo has told the reeve that he sold the silver himself, for barley. Nothing was ever stolen."
+settles = ["theft", "copies", "doubt"]
+confesses = true
 [moves.reeve_doubts]
 who = "reeve"
 matter = "doubt"

@@ -68,12 +68,6 @@ def do(world: World, cid: str, pid: str, plan: dict) -> None:
     span = ALONG if plan["act"] == "come" else THERE
     world.commit(Event(type="favour", character=cid,
                        data={**plan, "who": pid, "until": world.state.minute + span}))
-    s = world.state
-    what = {"give": lambda: f"gave them the {s.things[plan['item']].name}",
-            "open": lambda: f"opened the {s.things[plan['item']].name}",
-            "come": lambda: "agreed to go along with them",
-            "go": lambda: f"agreed to go to {world.module.places[plan['place']].name}"}[plan["act"]]()
-    actions.remember(world, cid, pid, f"Because {s.characters[cid].name} asked, you {what}. It is done.")
 
 
 def done(world: World, cid: str, pid: str, plan: dict) -> str:

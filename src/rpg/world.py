@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
+from . import record
 from .module import ModuleDef
 
 CARRIED = "character:"  # item location prefix when a character holds it
@@ -94,6 +95,7 @@ class WorldState(BaseModel):
     over: list[str] = []  # keys of happenings that have finished
     unmasked: list[str] = []  # people seen for who they are in the scene now running
     called: list[str] = []  # keys the player has been told of from afar
+    facts: list[record.Fact] = []  # what each person has been through and been told (see record.py)
     company: dict[str, dict] = {}  # person -> {"with": character, "until": minute}
     allowed: list[str] = []  # people who have let something be done, and so are not watching against it
     meetings: list[dict] = []  # people got together: what it was about and how it goes, until it is over
@@ -287,6 +289,7 @@ def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             if module.places[c.place].dark or module.places[were.get(cid, c.place)].dark:
                 c.light = max(0, c.light - spent)
     _place_people(state, module)
+    record.note(state, module, event)
 
 
 def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
@@ -540,6 +543,12 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         else:
             state.company.pop(who, None)
             _send(state, who, d["place"], d["until"])
+    elif event.type == "refused":
+        pass  # changes nothing but what they remember
+    elif event.type == "hurried":
+        for p in state.plans:
+            if p.get("move") == d["move"]:
+                p["due"] = state.minute
     elif event.type == "hastened":  # someone walked there with them: they arrive together
         for p in state.plans:
             if p["who"] == d["who"]:
@@ -584,7 +593,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             _meet(state, {"id": event_key(d["person"], state.minute), "who": d["person"], "with": d["target"],
                           "at": d["at"], "about": d.get("text", ""), "act": d["act"], "gives": d.get("gives", False),
                           "there": d.get("there", False),
-                          "asked": d.get("asked", "")})
+                          "asked": d.get("asked", ""), "note": d.get("note", "")})
         if d["act"] != "shun" and d["at"]:
             _send(state, d["person"], d["at"], d["until"])
     elif event.type == "confiscated":

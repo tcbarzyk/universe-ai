@@ -15,6 +15,7 @@ from dataclasses import dataclass, replace
 from . import rules
 from .module import Person
 from . import fire
+from .record import lately
 from .lint import PLACED
 from .save import World
 from .world import CARRIED, Event, clock_text
@@ -958,9 +959,29 @@ def stands(world: World, pid: str) -> list[str]:
             out.append(f"You no longer have the {s.things[iid].name}, whatever is said above.")
     if person and person.lies and person.lies[0] == "behind" and person.lies[1] in s.opened:
         out.append(f"The {s.things[person.lies[1]].name} is open: nothing keeps you in, and you could walk out.")
+    for key, move in world.module.moves.items():
+        if move.who != pid:
+            continue
+        if key in s.pending:
+            out.append(f"You have given in and you do not go back on it or deny it: you are going to "
+                       f"{world.module.places[move.at].name} to put it right." + (
+                           f" What really happened, which you now admit if it comes up: {s.things[pid].private}"
+                           if s.things[pid].private else ""))
+        elif key in s.made and move.news and all(s.stakes.get(k, [""])[0] == v for k, v in move.sets.items()):
+            out.append(f"You have done it, and it is known: {move.news}")
+    if happened := lately(s, pid):
+        out.append("What has happened to you lately, latest last, which you remember and never deny: " +
+                   " ".join(f"({n}) {line}" for n, line in enumerate(happened, 1)))
     if confined(world, pid):
         out.append("You are locked in and cannot go anywhere until someone lets you out.")
     return out
+
+
+def owned_up(world: World, pid: str) -> bool:
+    """What they were hiding is out: they have done the thing that gives it away."""
+    return any(m.who == pid and m.confesses and k in world.state.made
+               and all(world.state.stakes.get(s, [""])[0] == v for s, v in m.sets.items())  # not if events overtook it
+               for k, m in world.module.moves.items())
 
 
 def confined(world: World, pid: str) -> bool:

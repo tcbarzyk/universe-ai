@@ -39,6 +39,10 @@ Nothing here is in `DECISIONS.md` yet. Sections say what the user has said, what
   does. Whoever allowed it no longer counts as watching.
 - Not yet: butting in changes nothing about the outcome; calling someone back ("Joan, wait") is not built.
 
+## Knowing what has happened (2026-12-24)
+`record.py` writes, from the event log, what has happened to each person; it reaches everything said for them. A new
+kind of event must say what people learn from it or why nothing, or a test fails.
+
 ## Suggested order
 a. Meetings you can follow and watch (2, 3, 4). b. "So-and-so told me" (1). c. Coming to you (6). d. The wider act
 list (5).

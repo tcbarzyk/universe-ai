@@ -12,6 +12,7 @@ from orchestrator.llm import LLMClient
 
 from . import actions, agency, favours, needs
 from .save import World
+from .record import TOLD
 from .world import Event
 
 ACTS = ("confront", "tell", "shun")
@@ -183,7 +184,7 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
                 got = {**got, "claim": "", "about": "", "matter": "", "proof": [], "blames": "", "harms": False}
                 if not got.get("threat") and got.get("act") not in (*ACTS, *favours.ACTS):
                     return None
-        return got
+        return {**got, "said": said}
     except Exception:
         return None
 
@@ -248,6 +249,8 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     if deed:
         need = BELIEVES + favours.COST[deed]
         agreed = bool(plan) and total >= need
+        if plan and not agreed:
+            world.commit(Event(type="refused", character=cid, data={"who": pid, "what": words}))
         if not claim:
             notices = [] if not plan else [f"Roll: {dice} + {ability + skill}{'; ' + against if against else ''} = "
                                            f"{total} (needs {need}): {name} {'will' if agreed else 'will not'}."]
@@ -314,7 +317,10 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     if act:
         force = max(0, total - BELIEVES)
         ask = {"act": then, "what": then_what, "force": force} if then else None
-        notices, decided = _decide(world, cid, pid, act, target, claim, notices, ask, force)
+        # an errand never goes out empty: with no statement drawn from it, it carries the player's own words
+        reason = claim or (f'{player} said to you: "{got["said"]}"' if got.get("said") else "")
+        notices, decided = _decide(world, cid, pid, act, target, reason, notices, ask, force,
+                                   target if act == "confront" and (harms or got.get("blames")) else "")
         show.append(decided)
     elif got.get("act") in ACTS or then:
         show.append("You will not do what they ask.")
@@ -324,20 +330,26 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
 
 
 def _decide(world: World, cid: str, pid: str, act: str, target: str, claim: str,
-            notices: list[str], ask: dict | None = None, force: int = 0) -> tuple[list[str], str]:
+            notices: list[str], ask: dict | None = None, force: int = 0, over: str = "") -> tuple[list[str], str]:
     decided = f"You have decided to {_plan(world, act, target)}, and you say so."
     if any(i["person"] == pid and (i["act"], i["target"]) == (act, target) for i in world.state.intents):
         return notices, decided  # already settled: the first, fuller reason and its time stand
+    there = world.state.things[target].at
+    for key in world.state.pending:
+        if not ask and world.module.moves[key].who == pid and world.module.moves[key].at == there:
+            world.commit(Event(type="hurried", data={"move": key}))
+            notices.append(f"{world.state.things[pid].name} will not put it off any longer.")
+            return notices, f"You are going there now, to {world.module.places[there].name}, and you say so."
     about_target = [b["text"] for b in world.state.beliefs.get(pid, []) if b["about"] == target]
     world.commit(Event(type="intends", data={"person": pid, "act": act, "target": target,
-                                             "text": claim or (about_target[-1] if about_target else ""),
+                                             "text": claim or (about_target or [b["text"] for b in world.state.beliefs.get(pid, [])] or [""])[-1],
                                              "from": world.state.characters[cid].name, "now": _free(world, pid),
                                              "due": world.state.minute + (0 if world.state.things[target].at == world.state.things[pid].at
                                                           else agency.hurry(world, pid, world.state.things[target].at)),
                                              "matter": _matter(world, pid, claim or (about_target or [""])[-1]),
                                              "force": force,
                                              "about": next((b["about"] for b in reversed(world.state.beliefs.get(pid, []))
-                                                            if b["text"] == claim), ""),
+                                                            if b["text"] == claim), over),
                                              **({"ask": ask} if ask else {})}))
     notices.append(f"{world.state.things[pid].name} means to {_plan(world, act, target)}.")
     return notices, decided
@@ -425,10 +437,17 @@ def _plan(world: World, act: str, target: str) -> str:
             "shun": f"have nothing more to do with {name}"}[act]
 
 
+def _over(world: World, pid: str) -> set[str]:
+    """What they were told that has since been settled."""
+    return {f.text for f in world.state.facts if f.who == pid and f.how in TOLD and f.ended is not None}
+
+
 def mind(world: World, pid: str) -> str:
     """What has been put into this person's head since, for their instructions."""
     s = world.state
-    lines = [f"You {b['held']} this, which {b['from']} told you: {b['text']}" for b in s.beliefs.get(pid, [])[-6:]]
+    over = _over(world, pid)
+    lines = [f"You {b['held']} this, which {b['from']} told you: {b['text']}"
+             for b in [b for b in s.beliefs.get(pid, []) if b["text"] not in over][-6:]]
     planned = [_plan(world, i["act"], i["target"]) for i in s.intents if i["person"] == pid]
     planned += [f"go to {world.module.places[m.at].name} and deal with it yourself"
                 for k, m in world.module.moves.items() if m.who == pid and k in s.pending]
@@ -497,8 +516,8 @@ def act_due(world: World) -> list[dict]:
             cid = next(iter(s.characters))
             if (intent.get("about") == target and intent.get("force", 0) >= OWN and not intent.get("ask")
                     and (owns := admission(world, cid, target))[0]):  # fired up enough to wring it out of them
-                own_up(world, cid, target, *owns)
-                gives = True
+                said, _ = own_up(world, cid, target, *owns)
+                meet["note"], gives = said[0], True
             if ask := intent.get("ask"):  # sent to get something out of them: how well they were fired up counts
                 plan, words = favours.can(world, cid, target, ask["act"], ask["what"])
                 push = _dice(f"{pid}:{target}:{ask['act']}:{ask['what']}") + feeling(world, target, pid) + ask["force"]

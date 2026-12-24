@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import AsyncIterator
+from dataclasses import dataclass
 
 from orchestrator.llm import LLMClient
 
@@ -20,7 +21,7 @@ MEMORY_WINDOW = 14  # most recent memories put in the prompt (older ones are not
 SILENT = "SILENT"
 ACCOUNT_TURNS = 6  # people with an account run on a stronger model, which can hold a longer thread without copying itself
 
-PERSONA = """You are {name}, a person in {setting}. {description}
+PERSONA = """You are {name}, a person in {setting}. {description}{character}
 Your past (this is true of you; answer questions about yourself from it, briefly and in your own words, and add no \
 major facts beyond it):
 {background}
@@ -34,9 +35,7 @@ Samples of your style (never quote or echo them; say new things in this manner):
 {regard}
 What you know or believe (you may be mistaken):
 {knows}
-Your secret: {private}
-Guard your secret. Never volunteer it. Deflect, change the subject or lie about it; let something slip only \
-if the other person has real evidence or has earned deep trust.
+{secret}
 
 {speech} Let your temperament and voice shape every reply, in 1 to 3 sentences, spoken words only \
 (no stage directions, no actions in asterisks). Answer what you were asked. Let your feelings about this person and anything you remember \
@@ -136,7 +135,7 @@ def _refers(world: World, cid: str, pid: str) -> str:
             + "; ".join(left) + ". Name nobody else for this, and do not do it in every reply.")
 
 
-TELLER = """You are {name}, a person in {setting}. {description}
+TELLER = """You are {name}, a person in {setting}. {description}{character}
 How you are: {temperament}
 How you talk: {voice}
 Your past: {background}
@@ -147,8 +146,7 @@ What you know. This is all of it:
 {account}
 {revealed}
 What you want: {want}
-What you keep to yourself: {private} Guard it: never volunteer it, and let something slip only to someone with real \
-evidence or deep trust.
+{secret}
 People and ties in your life:
 {ties}
 {regard}
@@ -171,12 +169,67 @@ not know. You may guess if it plainly sounds like a guess. Never add to what som
 - You do not know whether they are a man or a woman unless they have said. Never mention being an AI or a game."""
 
 
+OUT = "What you kept to yourself is out, and you no longer hide it: {}"
+GUARDED = ("Your secret: {}\nGuard your secret. Never volunteer it. Deflect, change the subject or lie about it; let "
+           "something slip only if the other person has real evidence or has earned deep trust.")
+KEPT_BACK = ("What you keep to yourself: {} Guard it: never volunteer it, and let something slip only to someone with "
+             "real evidence or deep trust.")
+
+
+def _secret(world: World, pid: str, guarded: str, none: str) -> str:
+    private = world.state.things[pid].private
+    if private and actions.owned_up(world, pid):
+        return OUT.format(private)
+    return guarded.format(private or none)
+
+
+@dataclass(frozen=True)
+class Sheet:
+    """What is so about one person just now. Every prompt that speaks for them is filled from this and nothing else
+    about them, so that the two cannot tell different stories. They differ only in what they ask the model to do."""
+
+    character: str  # the author's note on who they are
+    temperament: str
+    voice: str
+    samples: list[str]
+    want: str
+    background: str
+    account: str
+    revealed: list[str]  # gated passages this player has now opened
+    held_back: int
+    beliefs: list[str]
+    out: str  # what they were hiding, once it is known. An unrevealed secret is never on the sheet
+    ties: str
+    deals: str
+    thoughts: str  # what they have been persuaded of, and mean to do
+    stands: list[str]
+    trouble: str
+    hurt: str
+    meaning: str
+    memories: list[str]
+
+
+def sheet(world: World, cid: str, pid: str, skip: set[int] = frozenset(), fresh: set[str] = frozenset()) -> Sheet:
+    """`skip` and `fresh` are memories the prompt already carries some other way."""
+    thing, spec = world.state.things[pid], world.module.people.get(pid)
+    told, held_back = actions.secrets_open(world, cid, pid)
+    remembered = [s.text for s in world.state.held(pid, "memory") if id(s) not in skip and s.text not in fresh]
+    return Sheet(
+        character=spec.persona.strip() if spec else "", temperament=thing.temperament or "ordinary",
+        voice=thing.voice or "plainly", samples=list(thing.lines), want=thing.want, background=thing.background,
+        account=spec.account.strip() if spec else "", revealed=told, held_back=held_back,
+        beliefs=[s.text for s in world.state.held(pid, "belief")],
+        out=OUT.format(thing.private) if thing.private and actions.owned_up(world, pid) else "",
+        ties=ties(world, pid), deals=deals(world, pid), thoughts=sway.mind(world, pid), stands=actions.stands(world, pid),
+        trouble=needs.on_their_mind(world, cid, pid).strip(), hurt=_hurt(world, pid),
+        meaning=_meaning_to(world, cid, pid), memories=remembered[-MEMORY_WINDOW:])
+
+
 def _teller(world: World, cid: str, pid: str, history: int) -> str:
     person, m = world.state.things[pid], world.module
     scene = actions.observe(world, cid)
-    shown = {id(s) for s in recent_exchanges(world, cid, pid, history)}
-    memories = [s for s in world.state.held(pid, "memory") if id(s) not in shown][-MEMORY_WINDOW:]
-    told, held_back = actions.secrets_open(world, cid, pid)
+    mine = sheet(world, cid, pid, {id(s) for s in recent_exchanges(world, cid, pid, history)})
+    told, held_back = mine.revealed, mine.held_back
     revealed = "".join(f"\nYou are now willing to tell this person, if the talk turns to it:\n{t}\n" for t in told)
     if held_back:
         revealed += ("\nThere is something more that you do not tell this person, who has given you no reason to. "
@@ -184,14 +237,15 @@ def _teller(world: World, cid: str, pid: str, history: int) -> str:
     carried = ", ".join(t.name for t in scene.carried)
     return TELLER.format(
         name=person.name, setting=m.setting.description, description=person.description,
-        temperament=person.temperament or "ordinary", voice=person.voice or "plainly",
-        lines="\n".join(f'- "{l}"' for l in person.lines) or "- (none)",
-        background=person.background or "nothing remarkable", account=m.people[pid].account.strip(),
-        revealed=revealed, want=person.want or "to get by", private=person.private or "nothing in particular.",
-        ties=ties(world, pid), regard=_regard(world, cid, pid), directory=directory(world), deals=deals(world, pid),
+        character=f" {mine.character}" if mine.character else "", temperament=mine.temperament, voice=mine.voice,
+        lines="\n".join(f'- "{l}"' for l in mine.samples) or "- (none)",
+        background=mine.background or "nothing remarkable", account=mine.account,
+        revealed=revealed, want=mine.want or "to get by",
+        secret=_secret(world, pid, KEPT_BACK, "nothing in particular."),
+        ties=mine.ties, regard=_regard(world, cid, pid), directory=directory(world), deals=mine.deals,
         now=now_lines(world, pid), place=scene.place, time=scene.time, speaker=world.state.characters[cid].name,
         carrying=f", who is carrying: {carried}" if carried else "", speech=m.setting.speech,
-        memories="\n".join(f"- {s.text}" for s in memories) or "- You have not met them before.")
+        memories="\n".join(f"- {x}" for x in mine.memories) or "- You have not met them before.")
 
 
 def has_account(world: World, pid: str) -> bool:
@@ -277,6 +331,15 @@ NOT_A_HELPER = ("\n\nYou are a person with your own day to get on with, not a he
                 "asterisks.")
 
 
+def _hurt(world: World, pid: str) -> str:
+    s = world.state
+    attackers = [s.characters[c].name for c, p in s.aimed.items() if p == pid]
+    if s.hurt.get(pid, 0) <= s.minute or not attackers or not s.things[pid].at:
+        return ""
+    return (f"{attackers[0]} attacked you and you are still hurt. You are angry or afraid, and you do not chat or trade "
+            "as if nothing had happened.")
+
+
 def _right_now(world: World, pid: str) -> str:
     """Who is beside them, and whether someone has just hurt them: things nobody would fail to notice."""
     s = world.state
@@ -286,12 +349,7 @@ def _right_now(world: World, pid: str) -> str:
     beside = [s.things[p].name for p in s.people_at(here) if p != pid] + \
              [c.name for c in s.characters.values() if c.place == here]
     out = f"\n\nIn the same place as you right now: {', '.join(beside) or 'nobody you know'}."
-    if s.hurt.get(pid, 0) > s.minute:
-        attackers = [s.characters[c].name for c, p in s.aimed.items() if p == pid]
-        if attackers:
-            out += (f" {attackers[0]} attacked you and you are still hurt. You are angry or afraid, and you do not "
-                    "chat or trade as if nothing had happened.")
-    return out
+    return out + (f" {hurt}" if (hurt := _hurt(world, pid)) else "")
 
 
 def _meaning_to(world: World, cid: str, pid: str) -> str:
@@ -327,19 +385,20 @@ def _persona(world: World, cid: str, pid: str) -> str:
     scene = actions.observe(world, cid)
     carried = ", ".join(t.name for t in scene.carried)
     shown = {id(s) for s in recent_exchanges(world, cid, pid)}  # these go in as dialogue turns instead
-    memories = [m for m in world.state.held(pid, "memory") if id(m) not in shown][-MEMORY_WINDOW:]
-    beliefs = [s.text for s in world.state.held(pid, "belief")] + actions.common_talk(world)
+    mine = sheet(world, cid, pid, shown)
+    beliefs = mine.beliefs + actions.common_talk(world)
     return PERSONA.format(
         setting=world.module.setting.description, speech=world.module.setting.speech, name=person.name, description=person.description,
-        ties=ties(world, pid), directory=directory(world), deals=deals(world, pid), now=now_lines(world, pid), refers=_refers(world, cid, pid),
-        background=person.background or "Nothing remarkable; say little about where you came from.", want=person.want or "to get by",
-        private=person.private or "nothing in particular", place=scene.place,
-        temperament=person.temperament or "ordinary", voice=person.voice or "plainly",
-        lines="\n".join(f'- "{l}"' for l in person.lines) or "- (none)",
+        character=f" {mine.character}" if mine.character else "",
+        ties=mine.ties, directory=directory(world), deals=mine.deals, now=now_lines(world, pid), refers=_refers(world, cid, pid),
+        background=mine.background or "Nothing remarkable; say little about where you came from.", want=mine.want or "to get by",
+        secret=_secret(world, pid, GUARDED, "nothing in particular"), place=scene.place,
+        temperament=mine.temperament, voice=mine.voice,
+        lines="\n".join(f'- "{l}"' for l in mine.samples) or "- (none)",
         regard=_regard(world, cid, pid), time=scene.time,
         knows="\n".join(f"- {k}" for k in beliefs) or "- Nothing much.",
         speaker=world.state.characters[cid].name, carrying=f", who is carrying: {carried}" if carried else "",
-        memories="\n".join(f"- {m.text}" for m in memories) or "- You have not met them before.")
+        memories="\n".join(f"- {x}" for x in mine.memories) or "- You have not met them before.")
 
 
 ASKED_SCHEMA = {"type": "object", "properties": {"subject": {"type": "string"}}, "required": ["subject"]}

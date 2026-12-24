@@ -153,7 +153,8 @@ def _called_by_name(world: World, cid: str, text: str, steps: list[dict]) -> lis
     """A line that opens with somebody's name is said to them, whatever it tells them."""
     if not (said_to := addressed(world, cid, text)):
         return steps
-    words = [s for s in steps if s.get("action") in ("talk", "plead", "yield")] or [
+    words = [{**s, "target": said_to} if s.get("action") == "talk" else s  # whoever else it is about
+             for s in steps if s.get("action") in ("talk", "plead", "yield")] or [
         {"action": "talk", "target": said_to}]
     # calling a name and then saying what you are doing is both: do it, then say it
     return [s for s in steps if s not in words and (ANNOUNCED.search(text) or s.get("handed"))] + words

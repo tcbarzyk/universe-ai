@@ -110,6 +110,7 @@ class Change(_Strict):
     unwatched: list[str] = []  # not while any of these is here and awake
     gone: list[str] = []  # people who leave for good once it is done
     confirm: str = ""  # it cannot be undone: said, with (y/n), before it is tried
+    settles: list[str] = []  # matters its news closes: what anyone had been told about them no longer stands
 
 
 class Stake(_Strict):
@@ -176,6 +177,8 @@ class Move(_Strict):
     seen: str  # what a player who is there sees
     news: str  # what everyone knows afterwards
     pardons: bool = False  # whatever is being done about the player is dropped
+    settles: list[str] = []  # matters its news closes (see Change.settles)
+    confesses: bool = False  # doing it gives away what they were keeping to themselves
 
 
 class Phase(_Strict):
@@ -208,6 +211,7 @@ class Ending(_Strict):
     sets: dict[str, str] = {}  # what it leaves true
     gone: list[str] = []  # people who leave for good
     news: str = ""  # what everyone knows from then on
+    settles: list[str] = []  # matters its news closes (see Change.settles)
 
 
 class Goal(_Strict):
@@ -396,6 +400,9 @@ class ModuleDef(_Strict):
             for stake, v in mv.sets.items():
                 if v not in states.get(stake, ()):
                     raise ValueError(f"move {k!r} sets {stake}={v}, which is not a state of it")
+        closing = [*self.moves.values(), *self.endings, *(c for s in self.stakes.values() for c in s.changes)]
+        if unknown := {m for x in closing for m in x.settles} - set(self.matters):
+            raise ValueError(f"settles unknown matters {sorted(unknown)}")
         named = [("law", self.law)] + [(f"item {k!r} owner", i.owner) for k, i in self.items.items()]
         named += [(f"place {k!r} keeper", p.keeper) for k, p in self.places.items()]
         for pid, person in self.people.items():
