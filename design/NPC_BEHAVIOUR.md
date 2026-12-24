@@ -31,6 +31,14 @@ Nothing here is in `DECISIONS.md` yet. Sections say what the user has said, what
 6. **Coming to you** is a reaction too: thanks, a warning, a grievance.
 7. **Chains are limited** (a few steps), so one sentence cannot run the whole town.
 
+## Built (2026-12-24, first step)
+- Meetings (confront, tell, a town's moves) stay open 20 minutes, told in two parts and then a last word, with the
+  outcome settled when they meet. "Follow" goes with them; no roll.
+- Favours (`favours.py`): hand over, open (including letting someone out), come along, go somewhere; asked directly or
+  through someone sent to ask. Bigger favours need higher rolls, and asking again changes nothing until something else
+  does. Whoever allowed it no longer counts as watching.
+- Not yet: butting in changes nothing about the outcome; calling someone back ("Joan, wait") is not built.
+
 ## Suggested order
 a. Meetings you can follow and watch (2, 3, 4). b. "So-and-so told me" (1). c. Coming to you (6). d. The wider act
 list (5).
@@ -38,3 +46,11 @@ list (5).
 ## Open
 - Which facts are tracked: only ones a town writes, or also what the player asserts?
 - What earns a visit of thanks, and may it interrupt?
+
+## Keep in mind: who the player is (raised 2026-12-24, not to be built yet)
+People should react to the player and sometimes remark on them: their reputation, how they look, what they are carrying
+and how they are dressed. Mostly this arrives with character creation.
+
+## For later: people negotiate (raised 2026-12-24)
+Someone asked for something they will not do may answer with what they will do instead ("I'll not free him, but...")
+or what it would take.

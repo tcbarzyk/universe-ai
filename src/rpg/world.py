@@ -94,6 +94,9 @@ class WorldState(BaseModel):
     over: list[str] = []  # keys of happenings that have finished
     unmasked: list[str] = []  # people seen for who they are in the scene now running
     called: list[str] = []  # keys the player has been told of from afar
+    company: dict[str, dict] = {}  # person -> {"with": character, "until": minute}
+    allowed: list[str] = []  # people who have let something be done, and so are not watching against it
+    meetings: list[dict] = []  # people got together: what it was about and how it goes, until it is over
     scene_log: list[str] = []  # what has been said and done in the scene now (or last) being played
     gone: list[str] = []  # people who have left for good
     news: str = ""  # what everyone knows has happened
@@ -201,6 +204,18 @@ class Event(BaseModel):
 LINGER = 45  # minutes someone stays where a scene sent them, before their day takes over
 
 
+MEETING = 20  # minutes a meeting goes on, whether or not anyone is watching
+
+
+def event_key(who: str, minute: int) -> str:
+    return f"{who}@{minute}"
+
+
+def _meet(state: WorldState, meeting: dict) -> None:
+    state.meetings = [m for m in state.meetings if m["until"] > state.minute and m["who"] != meeting["who"]]
+    state.meetings.append({**meeting, "beat": 0, "until": state.minute + MEETING})
+
+
 def _place_people(state: WorldState, module: ModuleDef) -> None:
     """People with a schedule are wherever the clock says. A pure function of the time, so replays agree."""
     for pid in module.people:
@@ -287,6 +302,9 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         if state.characters[cid].place != d["to"]:
             state.placed.pop(cid, None)  # nobody takes the crate along
         state.characters[cid].place = d["to"]
+        for who, with_ in state.company.items():
+            if with_["with"] == cid and state.minute < with_["until"]:
+                _send(state, who, d["to"], with_["until"])
         state.characters[cid].crossed += [p for p in d.get("crossed", []) if p not in state.characters[cid].crossed]
         if d["to"] not in state.characters[cid].visited:
             state.characters[cid].visited.append(d["to"])
@@ -502,9 +520,34 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             for stake, to in move.sets.items():
                 state.stakes[stake] = [to, state.minute]
             _send(state, move.who, move.at, d["until"])
+            _meet(state, {"id": event_key(move.who, state.minute), "move": d["move"], "who": move.who, "at": move.at})
             state.news = f"{state.news} {move.news}".strip()
         else:
             _stay(state, move.who)
+    elif event.type == "favour":
+        who = d["who"]
+        if d["act"] == "give":
+            state.placed.pop(d["item"], None)
+            state.things[d["item"]].at = CARRIED + cid
+            state.handled.append(d["item"])
+            state.allowed.append(who)
+        elif d["act"] == "open":
+            state.opened.append(d["item"])
+            state.allowed.append(who)
+        elif d["act"] == "come":
+            state.company[who] = {"with": cid, "until": d["until"]}
+            _send(state, who, state.characters[cid].place, d["until"])
+        else:
+            state.company.pop(who, None)
+            _send(state, who, d["place"], d["until"])
+    elif event.type == "hastened":  # someone walked there with them: they arrive together
+        for p in state.plans:
+            if p["who"] == d["who"]:
+                p["due"] = state.minute
+    elif event.type == "beat":  # so much of a meeting has been seen
+        for meeting in state.meetings:
+            if meeting["id"] == d["meeting"]:
+                meeting["beat"] = d["beat"]
     elif event.type == "staged":
         if not state.running:
             state.scene_log = []
@@ -537,6 +580,11 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.plans.append({**d, "who": d["person"], "do": d["act"]})
     elif event.type == "acted":
         _forgo(state, d["person"])
+        if d["act"] != "shun" and d["at"] and d.get("target"):
+            _meet(state, {"id": event_key(d["person"], state.minute), "who": d["person"], "with": d["target"],
+                          "at": d["at"], "about": d.get("text", ""), "act": d["act"], "gives": d.get("gives", False),
+                          "there": d.get("there", False),
+                          "asked": d.get("asked", "")})
         if d["act"] != "shun" and d["at"]:
             _send(state, d["person"], d["at"], d["until"])
     elif event.type == "confiscated":

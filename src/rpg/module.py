@@ -85,6 +85,7 @@ class Clue(_Strict):
     truth: str = Field(default="true", pattern="^(legend|partly|true)$")
     supports: str = ""  # the conclusion it points towards
     points: list[str] = []  # where to go next: places, people or things, each named in `text`
+    admits: bool = False  # learning it from them is them owning up to what they did
 
 
 class Change(_Strict):
@@ -240,6 +241,7 @@ class Person(_Strict):
     lies: tuple[Literal["on", "in", "under", "against", "beside", "behind"], str] | None = None  # what they are on
     found: str = ""  # the same, as told, while it is still so
     persona: str = ""  # loves, grudges, habits and a few fixed facts, for the scene writer. No secrets or clues
+    habit: str = ""  # a tic or pet subject, shown to the model only now and then so that it does not wear out
     # A person with an account talks freely from it (on the "teller" model) instead of being fed one line at a time.
     account: str = ""  # everything they will say to anyone, in prose, addressed to them ("You ...")
     offers: list[Offer] = []

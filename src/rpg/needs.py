@@ -186,10 +186,21 @@ def notice(world: World, cid: str) -> list[str]:
     return out
 
 
+EVERY = 4  # one reply in this many is given their habit and their trouble
+
+
+def now_and_then(world: World, cid: str, pid: str) -> bool:
+    return sum(s.source == cid for s in world.state.held(pid, "memory")) % EVERY == 0
+
+
 def on_their_mind(world: World, cid: str, pid: str) -> str:
     """For a person's instructions: their trouble, and what they hold against the player."""
     lines = []
-    for nid, need in open_needs(world):
+    person = world.module.people.get(pid)
+    due = now_and_then(world, cid, pid)
+    if due and person and person.habit:
+        lines.append(f"A habit of yours, which may show this once: {person.habit}")
+    for nid, need in open_needs(world) if due else []:
         said = next((p.heard for p in reversed(need.phases[:phase(world, nid) + 1]) if p.heard), "")
         if need.who == pid and said:
             lines.append(f"What troubles you just now: {said}. Bring it up in your own words when you are greeted or "

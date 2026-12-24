@@ -159,9 +159,22 @@ def _called_by_name(world: World, cid: str, text: str, steps: list[dict]) -> lis
     return [s for s in steps if s not in words and (ANNOUNCED.search(text) or s.get("handed"))] + words
 
 
+QUOTED = re.compile(r'\s*["“][^"“”]+["”]\s*')
+
+
+def _said_aloud(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """A line wholly in speech marks, read as nothing at all, is said to whoever you were talking to."""
+    if any(s.get("action") != "nothing" for s in steps) or not QUOTED.fullmatch(text):
+        return steps
+    people = actions.observe(world, cid).people
+    partner = world.state.characters[cid].talking_to
+    to = next((p for p in people if p.id == partner), people[0] if people else None)
+    return [{"action": "talk", "target": to.name}] if to else steps
+
+
 def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """The reader's steps, as the game will carry them out."""
-    steps = _no_unasked_fire(steps, text)
+    steps = _said_aloud(world, cid, text, _no_unasked_fire(steps, text))
     steps = _only_blows_that_were_typed(steps, text, actions.observe(world, cid).people)
     steps = _by_way_of(world, cid, text, _to_whom(world, cid, steps))
     return _called_by_name(world, cid, text, _swap(world, cid, text, steps))

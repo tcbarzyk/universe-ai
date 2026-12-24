@@ -24,6 +24,10 @@ advances = true
 scene_writer = true
 resolver = true
 
+[traits.god]  # for testing: remove before this town is played for real
+name = "God tongue"
+description = "Testing only. Anyone believes anything you say."
+bonuses = { Persuasion = 20 }
 [traits.light_fingers]
 name = "Light fingers"
 description = "Things come to your hand without their owners noticing."
@@ -184,7 +188,8 @@ name = "Joan Harbin"
 place = "hall"
 aliases = ["reeve", "harbin", "joan", "mistress harbin"]
 description = "The reeve: broad, grey and tidy, with ink on one thumb and the look of someone who has not slept."
-persona = "She squares things up while she talks. Takes no pleasure in the gallows and will not be seen to dodge it. Believes what is put on the table in front of her and nothing else."
+habit = "You square things up while you talk."
+persona = "Takes no pleasure in the gallows and will not be seen to dodge it. Believes what is put on the table in front of her and nothing else."
 temperament = "Fair, stubborn and literal."
 voice = "Short, exact sentences. Asks for proof."
 lines = ["Put it on the table.", "I did not ask what you think."]
@@ -203,11 +208,12 @@ name = "Bram Stott"
 place = "gaol"
 aliases = ["bram", "stott", "gaoler", "jailer"]
 description = "The gaoler, large and soft, with crumbs in his beard."
-persona = "Thinks about food constantly and describes it. Has grown fond of his prisoner and resents it. Goes for a jug at the Wet Week at ten every night and tells nobody, though everybody knows."
-temperament = "Lazy, kindly, and short-tempered when hungry."
+habit = "Food is on your mind and you say so."
+persona = "Has grown fond of his prisoner and resents it. Goes for a jug at the Wet Week at ten every night and tells nobody, though everybody knows."
+temperament = "Lazy, kindly and short-tempered."
 voice = "Grumbling and slow."
-lines = ["I only hold him. I don't do the other thing.", "There was a pie. I'm not saying where it went."]
-want = "A decent pie and no trouble."
+lines = ["I only hold him. I don't do the other thing.", "Not my business, and I like it that way."]
+want = "A quiet life and no trouble."
 knows = ["The key to the iron gate stays on your belt.", "The candlestick is at the reeve's hall, as evidence."]
 powers = ["detain"]
 bold = 1
@@ -510,6 +516,7 @@ say = "All winter the barley carts were paid for in good silver, and it was Fath
 text = "Marged says the winter's barley was paid for in silver, and that Father Odo met the carts."
 supports = "copies"
 [clues.casting]
+admits = true
 source = "wat"
 points = ["odo"]
 topics = ["candlestick", "pewter", "cast", "mould", "silver", "plate", "w s", "autumn", "tin", "made"]
@@ -526,7 +533,7 @@ supports = "planted"
 source = "tib"
 points = ["aveline"]
 topics = ["goose", "alderman", "honk", "night", "loft", "noise", "cake", "feed"]
-say = "Alderman honks at everybody but did not honk the night before they found it. Apart from yourself, Tib, the only ones he lets by are Nye and Widow Aveline Crouch, because of her cake."
+say = "Alderman honks at everybody but did not honk the night before they found it. The only ones he lets by are me, Nye and Widow Aveline Crouch, and her because of the cake."
 text = "Tib says Alderman the goose did not honk that night, and lets only Nye, Tib and Aveline Crouch past, because she gives him cake."
 supports = "planted"
 [clues.seenher]
@@ -553,6 +560,7 @@ text = "You saw for yourself that it was Aveline Crouch who went up to Nye's lof
 supports = "planted"
 
 [clues.confession]
+admits = true
 source = "aveline"
 points = ["reeve", "odo"]
 needs_any = ["crumbs", "goose", "seenher", "feather", "caught"]

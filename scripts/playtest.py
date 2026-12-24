@@ -114,7 +114,7 @@ async def play(name: str, turns: int, out: Path, module, models, spent, max_usd:
     """models(role, task) -> a client. Returns one record per turn taken."""
     traits, habits = PERSONAS[name]
     world = World.create(out / f"{name}.world", module)
-    traits = [t for t in traits if t in module.traits] or list(module.traits)[:module.rules.max_traits]  # towns differ
+    traits = [t for t in traits if t in module.traits] or [t for t in module.traits if t != "god"][:module.rules.max_traits]  # towns differ
     cid = actions.join(world, "Robin", traits)
     screens, record = [f"{module.intro}\n{screen(world, cid)}"], []
     log = out / f"{name}.txt"

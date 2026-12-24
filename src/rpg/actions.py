@@ -48,6 +48,10 @@ class Unbacked(ActionError):
     """It can be tried, and be seen to be tried; what is lacking only keeps it from changing anything."""
 
 
+class Unargued(Unbacked):
+    """Said without the knowledge to prove it: still something said, to be weighed like any other."""
+
+
 class NotHere(ActionError):
     """Nothing by that name is here (it may still be an everyday thing worth finding)."""
 
@@ -945,6 +949,15 @@ def stands(world: World, pid: str) -> list[str]:
     for c in s.characters.values():  # what they have admitted or told stays told
         out += [f"You have already told {c.name} this, and you do not deny it or forget it: {x.say or x.text}"
                 for k, x in world.module.clues.items() if x.source == pid and k in c.clues]
+    here = s.things[pid].at
+    for iid in s.opened:  # what stands open in front of them
+        if iid in s.things and here and s.things[iid].at == here:
+            out.append(f"The {s.things[iid].name} is open now.")
+    for iid, item in world.module.items.items():  # what was theirs to carry and no longer is
+        if item.place == pid and iid in s.things and s.things[iid].at != pid:
+            out.append(f"You no longer have the {s.things[iid].name}, whatever is said above.")
+    if person and person.lies and person.lies[0] == "behind" and person.lies[1] in s.opened:
+        out.append(f"The {s.things[person.lies[1]].name} is open: nothing keeps you in, and you could walk out.")
     if confined(world, pid):
         out.append("You are locked in and cannot go anywhere until someone lets you out.")
     return out
@@ -972,7 +985,7 @@ def change(world: World, cid: str, deed: str) -> tuple[dict | None, str]:
         raise ActionError("You can't do that here.")
     stake, c = found[0]
     if c.knows and not set(c.knows) & set(world.state.characters[cid].clues):
-        raise Unbacked("You have nothing to back that up with.")
+        raise Unargued("You have nothing to back that up with.")
     if c.needs and not any(c.needs in getattr(world.module.items.get(t.id), "gives", ())
                            for t in observe(world, cid).carried):
         raise Unbacked(f"You have nothing that gives you {c.needs}.")
@@ -980,6 +993,8 @@ def change(world: World, cid: str, deed: str) -> tuple[dict | None, str]:
         if iid not in world.state.opened and iid not in world.state.broken:
             raise Unbacked(f"The {world.state.things[iid].name} is still shut.")
     for pid in c.unwatched:
+        if pid in world.state.allowed:
+            continue
         block = current_block(world, pid)
         if world.state.things[pid].at == world.state.characters[cid].place and not (block and block.state == "asleep"):
             raise Unbacked(f"{world.state.things[pid].name} is watching you.")
@@ -1009,7 +1024,10 @@ def current_block(world: World, person: str):
     run = world.state.running
     if run and person in world.module.happenings[run["id"]].stages[run["stage"]].present:
         return None
-    return world.module.block_at(person, world.state.minute)
+    block = world.module.block_at(person, world.state.minute)
+    if block and world.state.things[person].at != block.place:
+        return None  # they have gone somewhere: what they had been doing is not what they are doing
+    return block
 
 
 def holds(world: World, when: dict[str, str]) -> bool:

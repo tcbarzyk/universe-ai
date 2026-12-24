@@ -38,3 +38,11 @@ def test_only_a_named_tool_is_used(line, tool, used):
                                           ("wenna has said so, open the door", ["open"])])
 def test_calling_a_name_is_speech(world, line, becomes):
     assert after(world, line, action="open", target="plank door") == becomes
+
+
+@pytest.mark.parametrize("line,spoken", [('"The clerk took it!"', True), ('the clerk took it', False),
+                                         ('read the "open" sign', False)])
+def test_a_line_wholly_in_speech_marks_is_said_aloud(world, line, spoken):
+    someone = actions.observe(world, "pc1").people
+    steps = overrides.apply(world, "pc1", line, [])
+    assert bool(steps) is (spoken and bool(someone))

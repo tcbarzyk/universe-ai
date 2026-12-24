@@ -1,8 +1,10 @@
 """Scenes that move people and keep a figure unrecognised, and that the town's story can be finished. SPOILERS."""
 
+import asyncio
 from pathlib import Path
 
-from rpg import actions, needs, sway, turn
+from orchestrator.llm import MockLLM
+from rpg import actions, agency, needs, sway, turn
 from rpg.module import load_module
 from rpg.save import World
 from rpg.world import Event
@@ -137,3 +139,161 @@ def test_a_hatch_that_only_sticks_is_pushed_open_on_the_way_through(tmp_path):
     go(w, c, "lane")
     actions.move(w, c, "loft")
     assert w.state.characters[c].place == "loft" and "hatch" in w.state.opened
+
+
+def told(world, cid, speaker):
+    async def run():
+        return [e async for e in turn.meetings(world, cid, speaker, None)]
+    return "".join(e.get("t") or e.get("say") or "" for e in asyncio.run(run()))
+
+
+def sets_off(w, c):
+    w.commit(Event(type="intends", data={"person": "odo", "act": "tell", "target": "reeve", "text": "The plate was sold.",
+                                         "from": "Ash", "now": True, "due": w.state.minute + 8, "matter": ""}))
+
+
+def test_following_someone_gets_you_there_as_they_do_and_shows_it_from_the_start(tmp_path):
+    w, c = new(tmp_path)
+    go(w, c, "church")
+    sets_off(w, c)
+    assert agency.heading(w, "odo") == "hall"
+    w.commit(Event(type="moved", character=c, data={"to": "hall", "minutes": 3}))
+    w.commit(Event(type="hastened", character=c, data={"who": "odo"}))
+    assert sway.act_due(w)
+    speaker = MockLLM(default="Listen.")
+    first = told(w, c, speaker)
+    assert turn._talking_here(w, c)  # part told: waiting now is listening
+    then = told(w, c, speaker)
+    assert "comes looking for" in first and first.count("Listen.") == 2
+    assert not turn._talking_here(w, c) and actions.current_block(w, "reeve") is not None
+    assert actions.current_block(w, "odo") is None
+    assert "comes looking for" not in then and then.count("Listen.") == 1
+    assert told(w, c, speaker) == ""
+
+
+def test_a_meeting_waits_a_while_for_you_and_then_is_over(tmp_path):
+    for i, (late, heard) in enumerate(((10, True), (30, False))):
+        w, c = new(tmp_path / str(i))
+        go(w, c, "church")
+        sets_off(w, c)
+        w.commit(Event(type="waited", character=c, data={"minutes": 8}))
+        assert sway.act_due(w) and told(w, c, MockLLM()) == ""  # not there to hear it
+        w.commit(Event(type="waited", character=c, data={"minutes": late}))
+        go(w, c, "hall")
+        assert bool(told(w, c, MockLLM(default="Listen."))) is heard
+
+
+def test_the_words_of_a_meeting_follow_how_it_was_settled(tmp_path):
+    w, _ = new(tmp_path)
+    meeting = {"who": "reeve", "with": "odo", "act": "confront", "about": "You sold it.", "gives": True}
+    assert "admit" in turn._beats(w, meeting)[1][1]
+    assert "stand your ground" in turn._beats(w, {**meeting, "gives": False})[1][1]
+
+
+def test_turning_on_someone_in_the_room_is_the_answer_and_is_told_once(tmp_path):
+    w, c = new(tmp_path)
+    go(w, c, "church")
+    sway._decide(w, c, "odo", "confront", "reeve", "You sold it.", [])
+    assert sway.turns_to(w, "odo") == ""  # the reeve is elsewhere: they answer, then set off
+    w.state.plans.clear()
+    w.commit(Event(type="overtaken", character=c, data={"who": "reeve", "at": "church", "until": w.state.minute + 60}))
+    sway._decide(w, c, "odo", "confront", "reeve", "You sold it.", [])
+    assert sway.turns_to(w, "odo") == w.state.things["reeve"].name
+    assert sway.act_due(w)
+    speaker = MockLLM(default="Listen.")
+    assert "comes looking for" not in told(w, c, speaker)
+
+    async def refused():
+        return [e async for e in turn.meetings(w, c, speaker, None, False)]
+    assert asyncio.run(refused()) == []  # a line that did nothing does not move it on
+
+
+def asked(**more):
+    return {"trying": True, "claim": "", "about": "", "harms": False, "threat": False, "act": "none", "target": "",
+            "doer": "", "fits": "unknown", "suits": "neutral", "same_as": "", "corrects": False,
+            "proof": [], "matter": "", "blames": "", **more}
+
+
+def god(tmp_path):
+    w = World.create(tmp_path / "g.world", load_module(Path(__file__).resolve().parents[1] / "packs" / "gallow_cross"))
+    return w, actions.join(w, "Ash", ["god"])
+
+
+def test_someone_talked_into_it_hands_over_opens_and_is_no_longer_watching(tmp_path):
+    w, c = god(tmp_path)
+    go(w, c, "gaol")
+    assert actions.confined(w, "nye")
+    notices, _ = sway.sway(w, c, "bram", asked(act="open", target="Nye"))
+    assert "Bram Stott opens the iron gate." in notices and not actions.confined(w, "nye")
+    assert "bram" in w.state.allowed
+    sway.sway(w, c, "bram", asked(act="give", target="key"))
+    assert w.state.things["gaolkey"].at == f"character:{c}"
+    assert any("no longer have the gaol key" in x for x in actions.stands(w, "bram"))
+
+
+def test_nobody_does_what_they_cannot_and_big_favours_are_hard(tmp_path):
+    w, c = new(tmp_path)
+    go(w, c, "gaol")
+    sway.sway(w, c, "nye", asked(act="open", target="iron gate"))  # no key
+    sway.sway(w, c, "bram", asked(act="open", target="iron gate"))  # no gift of the gab
+    assert actions.confined(w, "nye") and "cellgate" not in w.state.opened
+
+
+def test_company_goes_where_you_go(tmp_path):
+    w, c = god(tmp_path)
+    go(w, c, "gaol")
+    sway.sway(w, c, "bram", asked(act="come"))
+    w.commit(Event(type="moved", character=c, data={"to": "square", "minutes": 3}))
+    assert w.state.things["bram"].at == "square"
+
+
+def test_someone_sent_can_get_it_out_of_another(tmp_path):
+    w, c = god(tmp_path)
+    go(w, c, "lane")
+    sway.sway(w, c, "tib", asked(claim="Nye is innocent.", about="Nye Fletcher", act="open", target="Nye",
+                                 doer="Bram Stott", matter="doubt"))
+    w.commit(Event(type="waited", character=c, data={"minutes": 15}))
+    assert sway.act_due(w) and "cellgate" in w.state.opened
+    assert w.state.meetings[-1]["asked"] and w.state.meetings[-1]["gives"]
+
+
+def test_asking_what_cannot_be_done_is_only_talk_and_an_opened_gate_is_known(tmp_path):
+    w, c = god(tmp_path)
+    go(w, c, "gaol")
+    assert sway.sway(w, c, "nye", asked(act="go", target="the night")) == ([], "")
+    sway.sway(w, c, "bram", asked(act="open", target="Nye"))
+    assert any("nothing keeps you in" in x for x in actions.stands(w, "nye"))
+    assert any("iron gate is open" in x for x in actions.stands(w, "bram"))
+
+
+def accused(who, **more):
+    return asked(claim="You did it.", about=who, harms=True, **more)
+
+
+def test_pressing_hard_enough_makes_someone_own_up(tmp_path):
+    w, c = new(tmp_path)
+    go(w, c, "church")
+    notices, show = sway.sway(w, c, "odo", accused("Father Odo"))
+    assert "needs 16" in notices[0] and not w.state.pending and "will not own" in show
+    (tmp_path / "b").mkdir()
+    w, c = god(tmp_path / "b")
+    go(w, c, "church")
+    notices, show = sway.sway(w, c, "odo", accused("Father Odo"))
+    assert "odo_confesses" in w.state.pending and "give in" in show
+
+
+def test_how_well_it_was_put_carries_to_whoever_it_is_taken_to(tmp_path):
+    w, c = god(tmp_path)
+    go(w, c, "lane")
+    sway.sway(w, c, "tib", asked(claim="Father Odo took the plate.", about="Father Odo", harms=True,
+                                 act="confront", target="Father Odo"))
+    w.commit(Event(type="waited", character=c, data={"minutes": 15}))
+    assert sway.act_due(w) and "odo_confesses" in w.state.pending
+
+
+def test_a_habit_shows_only_now_and_then(tmp_path):
+    w, c = new(tmp_path)
+    go(w, c, "gaol")
+    assert "Food is on your mind" in needs.on_their_mind(w, c, "bram")
+    actions.remember(w, c, "bram", "You said something.")
+    assert "Food" not in needs.on_their_mind(w, c, "bram")

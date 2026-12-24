@@ -126,17 +126,6 @@ def _would_take(world: World, cid: str) -> str:
     return force if wanted and force and world.state.things[force].at == here else ""
 
 
-def _on_the_road(world: World, who: str) -> str:
-    """The person of that name, if they have just set off and are not yet anywhere."""
-    s = world.state
-    people = [actions.Thing(p["who"], s.things[p["who"]].name, "", tuple(s.things[p["who"]].aliases))
-              for p in s.plans if not s.things[p["who"]].at and p["who"] not in s.gone]
-    try:
-        return actions.match(who, people, "person").id
-    except actions.ActionError:
-        return ""
-
-
 async def _person_or_thing(world: World, cid: str, target: str, judge: LLMClient) -> tuple[str, str]:
     """("hit", person id) or ("break", thing) for whatever is being struck at."""
     scene = actions.observe(world, cid)
@@ -493,6 +482,14 @@ async def _change(t: Doing) -> None:
     name = t.name
     try:
         got, happened = actions.change(world, cid, target)
+    except actions.Unargued:  # only a claim so far: whoever hears it makes of it what they will
+        if actions.observe(world, cid).people:
+            listener = actions.person_here(world, cid, str(t.step.get("to") or ""))
+            t.target = listener.name if listener else actions.observe(world, cid).people[0].name
+            await _talk(t)
+            return
+        t.facts.append("There is nobody here to put it to.")
+        return
     except actions.Unbacked as e:  # it is still done where it can be seen: those there answer it
         why = str(e).rstrip(".")
         t.facts.append(f"You try it, but {why[0].lower()}{why[1:]}, so nothing is changed by it.")
@@ -549,20 +546,19 @@ async def _flee(t: Doing) -> None:
                  "You are now wanted.")
 
 async def _follow(t: Doing) -> None:
+    """Going with someone: you get there as they do, and see it from the start."""
     world = t.world
     cid = t.cid
-    target = t.target
-    runner = _on_the_road(world, target)
-    if runner:  # just gone: you may catch them up
-        got = actions.attempt(world, cid, "catch up with them", "Nimble", "", "routine", "none")
-        t.notices.append(roll_line(got))
-        if got["tier"] in actions.rules.TIERS[2:]:
-            world.commit(actions.Event(type="overtaken", character=cid, data={
-                "who": runner, "at": world.state.characters[cid].place,
-                "until": world.state.minute + 15}))
-            t.facts.append(f"You catch {world.state.things[runner].name} up before they are out of reach.")
-            return
-    dest = actions.move(world, cid, _whereabouts(world, cid, target))
+    people = [actions.Thing(i, e.name, "", tuple(e.aliases)) for i, e in world.state.things.items() if e.kind == "person"]
+    pid = actions.match(t.target, people, "person").id
+    name, to = world.state.things[pid].name, agency.heading(world, pid)
+    if to and not actions.confined(world, pid):
+        if to != world.state.characters[cid].place:
+            t.arrivals.append(actions.move(world, cid, world.module.places[to].name))
+        world.commit(actions.Event(type="hastened", character=cid, data={"who": pid}))
+        t.facts.append(f"You go with {name} to {world.module.places[to].name}, and get there together.")
+        return
+    dest = actions.move(world, cid, _whereabouts(world, cid, t.target))
     t.arrivals.append(dest)
     t.facts.append(f"You go after them, to {dest.name}.")
 

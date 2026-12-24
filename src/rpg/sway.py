@@ -10,7 +10,7 @@ import random
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, needs
+from . import actions, agency, favours, needs
 from .save import World
 from .world import Event
 
@@ -18,6 +18,7 @@ ACTS = ("confront", "tell", "shun")
 FITS = {"contradicts": -4, "unknown": 0, "supports": 2}
 SUITS = {"hurts": -2, "neutral": 0, "helps": 2}
 BELIEVES, UNSURE = 10, 7  # totals needed
+OWN = 6  # how much harder than being believed it is to make someone own up to their own doing
 DELAY = 60  # minutes before someone gets round to what they mean to do
 STAY = 30  # minutes they stay where it took them
 PASS_ON, PASS_DELAY = 0.5, 240  # how often, and how soon, something believed is mentioned to someone close
@@ -27,17 +28,19 @@ SCHEMA = {
     "properties": {
         "trying": {"type": "boolean"}, "claim": {"type": "string"}, "about": {"type": "string"},
         "harms": {"type": "boolean"}, "threat": {"type": "boolean"},
-        "act": {"type": "string", "enum": ["none", *ACTS]}, "target": {"type": "string"},
+        "act": {"type": "string", "enum": ["none", *ACTS, *favours.ACTS]}, "target": {"type": "string"},
+        "doer": {"type": "string"},
         "fits": {"type": "string", "enum": list(FITS)}, "suits": {"type": "string", "enum": list(SUITS)},
         "same_as": {"type": "string"}, "corrects": {"type": "boolean"},
         "proof": {"type": "array", "items": {"type": "integer"}}, "matter": {"type": "string"}, "blames": {"type": "string"}},
-    "required": ["trying", "claim", "about", "harms", "threat", "act", "target", "fits", "suits", "same_as",
+    "required": ["trying", "claim", "about", "harms", "threat", "act", "target", "doer", "fits", "suits", "same_as",
                  "corrects", "proof", "matter", "blames"],
 }
 
 READ = """A player in a story says something to {listener}. Work out whether their LATEST line is trying to change \
 what {listener} believes, how {listener} feels about someone, or what {listener} will do. A plain question, a greeting, \
-small talk or asking to hear something is NOT trying. A hint that names no particular \
+small talk or asking to hear something is NOT trying, and neither is thanking them, taking leave, or saying where the \
+player is going or what they will do next, unless it is a threat. A hint that names no particular \
 deed ("I know your secret") asserts nothing: leave claim and matter empty. Never fill in what was left unsaid from \
 what {listener} privately knows; use that only to judge fits. Asking whether {listener} has heard or seen something is a \
 question, not a claim, even when it names a person and a deed.
@@ -59,16 +62,23 @@ The conversation so far (use it to work out who "he", "she", "him" or "there" me
 
 The player's latest line: "{said}"
 
-Reply as JSON. Keep what is so apart from what to do about it.
+Reply as JSON. Keep what is so apart from what to do about it. \
+Telling {listener} to confess, to admit it or to tell the truth about something they did is trying: claim that they did \
+it, about them, harms true, act none.
 trying: true or false.
 claim: a statement about the world that they want {listener} to accept, as one plain sentence naming people. It is \
 never a request or a "should". "" if their latest line states nothing.
 about: the one person the claim or request is chiefly about, other than the player ("" if nobody).
 harms: true if it reflects badly on that person or turns {listener} against them.
 threat: true if they back it with a threat.
-act: what they ask {listener} to do to someone: confront (go and have it out with them), tell (take the news to \
-them), shun (have nothing more to do with them), or none.
-target: whom that is to be done to ("" if none). For "tell", the person to be told.
+act: what they ask {listener} to do, if anything, even put as a question or with an offer attached (that is trying): \
+confront (go and have it out with someone), tell (take the news to someone else; "tell me what you saw" asks {listener} something and is not this), shun (have nothing more to do with \
+someone), give (hand the player something {listener} has), open (open or unlock something, or let someone out), come \
+(go along with the player), go (go to a place), or none.
+target: for confront, tell and shun, the person; for give, the thing; for open, the thing, or the person to be let out; \
+for go, the place; else "".
+doer: for give, open, come and go only: the person who is to do it, when that is not {listener} but someone {listener} \
+is asked to go and get it out of ("go and get her to unlock the box": act open, target the box, doer her). Else "".
 fits: does the claim square with what {listener} knows: supports, contradicts, or unknown.
 suits: would accepting it help what {listener} wants or hides, hurt it, or neither.
 same_as: the number of an item already put to them, if the claim is that same one again, else "".
@@ -165,13 +175,13 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
         got = resp.parsed
         if not (isinstance(got, dict) and got.get("trying") is True):
             return None
-        if not any(got.get(k) for k in ("about", "matter", "threat", "blames", "harms")) and got.get("act") not in ACTS:
+        if not any(got.get(k) for k in ("about", "matter", "threat", "blames", "harms")) and got.get("act") not in (*ACTS, *favours.ACTS):
             return None  # "I found it": nothing hangs on it, so nothing is rolled
         if "?" in said and got.get("claim"):
             earlier = "\n".join(s.said for s in world.state.held(pid, "memory") if s.source == cid)[-400:]
             if await _only_asked(judge, earlier, said, str(got["claim"])):
                 got = {**got, "claim": "", "about": "", "matter": "", "proof": [], "blames": "", "harms": False}
-                if not got.get("threat") and got.get("act") not in ACTS:
+                if not got.get("threat") and got.get("act") not in (*ACTS, *favours.ACTS):
                     return None
         return got
     except Exception:
@@ -186,6 +196,11 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     claim = " ".join(str(got.get("claim") or "").split())[:200]
     about, target = _find(world, str(got.get("about") or "")), _find(world, str(got.get("target") or ""))
     act = got.get("act") if got.get("act") in ACTS and target and target != pid else ""
+    deed = got.get("act") if got.get("act") in favours.ACTS else ""
+    what = str(got.get("target") or "").strip()
+    then, then_what = "", ""
+    if deed and (doer := _find(world, str(got.get("doer") or ""))) and doer != pid:  # they are to get it out of someone
+        then, then_what, deed, act, target = deed, what, "", "confront", doer
     matter = got.get("matter") if got.get("matter") in world.module.matters else ""
     threat, harms = bool(got.get("threat")), bool(got.get("harms"))
     backing = len({n for n in got.get("proof") or [] if isinstance(n, int) and 0 < n <= len(_found(world, cid))})
@@ -193,33 +208,64 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
         world.commit(Event(type="unintended", data={"person": pid}))
     same = str(got.get("same_as") or "").strip()
     old = held[int(same) - 1] if same.isdigit() and 0 < int(same) <= len(held) else None
-    if old and backing <= old.get("backing", 0):  # saying it again, with nothing new, buys no second roll
+    if old and not deed and backing <= old.get("backing", 0):  # saying it again, with nothing new, buys no second roll
         if not act:
             return [], f"You have heard this already and your mind has not changed: you {old['held']} it."
         if old["held"] != "believe" and not threat:
             return [], f"You still {old['held']} it, so you will not do what they ask."
         return _decide(world, cid, pid, act, target, old["text"], [])
-    if not claim and not act:
+    if not claim and not act and not deed:
         return [], ""
-    if about == pid and not matter and not act:  # a hint about themself: they know the truth, there is nothing to roll
+    owns = ("", "")
+    moves_them = any(m.who == pid and m.matter == matter for m in world.module.moves.values())  # that way is settled
+    if claim and about == pid and harms and not act and not deed and not moves_them:  # will they own to it?
+        owns = admission(world, cid, pid)
+    if about == pid and not matter and not act and not deed and not owns[0]:  # nothing they could give up
         return [], ""
 
     sheet = actions.sheet(world, cid)
     skill = sheet["skills"].get("Persuasion", 0)
     ability = sheet["abilities"].get("Might" if threat else "Presence", 0)
     loyalty = -feeling(world, pid, about) if about and about != pid and harms else 0
-    mods = {"what they know": FITS.get(got.get("fits"), 0), "what suits them": SUITS.get(got.get("suits"), 0),
+    mods = {"what they know": 0 if owns[0] else FITS.get(got.get("fits"), 0),
+            "what suits them": 0 if owns[0] else SUITS.get(got.get("suits"), 0),
             "what you can back it with": 2 * min(backing, 2),
             "what they think of you": s.regard_of(pid, cid), "what they think of the other": loyalty}
-    dice = _dice(f"{cid}:{pid}:{s.minute}:{claim}:{act}")
+    # a favour is weighed the same however often it is asked: only something new changes the answer
+    dice = _dice(f"{cid}:{pid}:{deed}:{what}" if deed else f"{cid}:{pid}:{s.minute}:{claim}:{act}")
     total = dice + ability + skill + sum(mods.values())
     held_as = "believe" if total >= BELIEVES else "are not sure about" if total >= UNSURE else "do not believe"
     against = ", ".join(f"{k} {v:+d}" for k, v in mods.items() if v)
     notices = [f"Roll: {dice} + {ability + skill}{'; ' + against if against else ''} = {total} "
                f"(needs {BELIEVES}): {name} {held_as.replace('are', 'is').replace('believe', 'believes')} you."
                .replace("do not believes", "does not believe")]
+    if deed:
+        plan, words = favours.can(world, cid, pid, deed, what)
+        if not plan:  # nothing of the sort they could do: take it as ordinary talk
+            if not claim and not act:
+                return [], ""
+            deed = ""
+    if deed:
+        need = BELIEVES + favours.COST[deed]
+        agreed = bool(plan) and total >= need
+        if not claim:
+            notices = [] if not plan else [f"Roll: {dice} + {ability + skill}{'; ' + against if against else ''} = "
+                                           f"{total} (needs {need}): {name} {'will' if agreed else 'will not'}."]
+        elif plan:
+            notices.append(f"To do as you ask takes {need}: {name} {'will' if agreed else 'will not'}.")
 
     accused = about == pid and harms
+    if owns[0]:
+        need = BELIEVES + OWN
+        notices = [f"Roll: {dice} + {ability + skill}{'; ' + against if against else ''} = {total} "
+                   f"(needs {need}): {name} {'gives in' if total >= need else 'will not own to it'}."]
+        world.commit(Event(type="felt", data={"person": pid, "toward": cid, "delta": -1}))
+        world.commit(Event(type="believed", data={"person": pid, "text": claim, "held": "are accused of", "about": about,
+                                                  "from": player, "backing": backing, "matter": matter}))
+        if total < need:
+            return notices, "You are accused of this and you will not own to it. Deny it or dodge, as your temper has you."
+        more, show = own_up(world, cid, pid, *owns)
+        return notices + more, show
     feels: list[tuple[str, int]] = []
     if threat:
         feels.append((cid, -1 if total >= BELIEVES else -2))
@@ -240,6 +286,10 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
                                                   "matter": matter}))
         if held_as == "believe" or accused:
             notices += stir(world, pid, matter)
+    if deed:
+        if agreed:
+            favours.do(world, cid, pid, plan)
+            notices.append(favours.told(world, cid, pid, plan))
     if claim and held_as == "believe":
         notices += needs.told(world, cid, pid, matter)
         if culprit := _find(world, str(got.get("blames") or "")):
@@ -251,13 +301,22 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     elif act and not willing:
         act = ""
     show = []
+    moved = any("means to do something about it" in n for n in notices)
     if claim:
         show.append(f"You {held_as} this: {claim}" if not accused else
                     f"You are being accused: {claim} Answer it as your own interest and temper would have you.")
+    if moved:
+        show.append("It has got to you and you are going to act on it: you do not deny it, though you need not say more.")
+    if deed:
+        show.append(f"It happens now, in this very moment, as your answer to them and never before: you {words}. Show "
+                    f"yourself doing it as you speak. ({favours.done(world, cid, pid, plan)})" if agreed else
+                    f"You will not {words}.")
     if act:
-        notices, decided = _decide(world, cid, pid, act, target, claim, notices)
+        force = max(0, total - BELIEVES)
+        ask = {"act": then, "what": then_what, "force": force} if then else None
+        notices, decided = _decide(world, cid, pid, act, target, claim, notices, ask, force)
         show.append(decided)
-    elif got.get("act") in ACTS:
+    elif got.get("act") in ACTS or then:
         show.append("You will not do what they ask.")
     elif claim and held_as == "believe":
         _pass_on(world, cid, pid, claim, about)
@@ -265,7 +324,7 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
 
 
 def _decide(world: World, cid: str, pid: str, act: str, target: str, claim: str,
-            notices: list[str]) -> tuple[list[str], str]:
+            notices: list[str], ask: dict | None = None, force: int = 0) -> tuple[list[str], str]:
     decided = f"You have decided to {_plan(world, act, target)}, and you say so."
     if any(i["person"] == pid and (i["act"], i["target"]) == (act, target) for i in world.state.intents):
         return notices, decided  # already settled: the first, fuller reason and its time stand
@@ -273,8 +332,13 @@ def _decide(world: World, cid: str, pid: str, act: str, target: str, claim: str,
     world.commit(Event(type="intends", data={"person": pid, "act": act, "target": target,
                                              "text": claim or (about_target[-1] if about_target else ""),
                                              "from": world.state.characters[cid].name, "now": _free(world, pid),
-                                             "due": world.state.minute + agency.hurry(world, pid, world.state.things[target].at),
-                                             "matter": _matter(world, pid, claim or (about_target or [""])[-1])}))
+                                             "due": world.state.minute + (0 if world.state.things[target].at == world.state.things[pid].at
+                                                          else agency.hurry(world, pid, world.state.things[target].at)),
+                                             "matter": _matter(world, pid, claim or (about_target or [""])[-1]),
+                                             "force": force,
+                                             "about": next((b["about"] for b in reversed(world.state.beliefs.get(pid, []))
+                                                            if b["text"] == claim), ""),
+                                             **({"ask": ask} if ask else {})}))
     notices.append(f"{world.state.things[pid].name} means to {_plan(world, act, target)}.")
     return notices, decided
 
@@ -300,6 +364,32 @@ def _pass_on(world: World, cid: str, pid: str, claim: str, about: str) -> None:
 def _free(world: World, pid: str) -> bool:
     """Able to set off this minute: up and about."""
     return agency.free_at(world, pid, world.state.minute) == world.state.minute
+
+
+def admission(world: World, cid: str, pid: str) -> tuple[str, str]:
+    """What this person could still be made to own up to: ("move", key), ("clue", id) or ("", "")."""
+    s = world.state
+    for key, move in world.module.moves.items():
+        if move.who == pid and key not in s.pending and key not in s.made and actions.holds(world, move.when):
+            return "move", key
+    for key, clue in world.module.clues.items():
+        if clue.admits and clue.source == pid and key not in s.characters[cid].clues:
+            return "clue", key
+    return "", ""
+
+
+def own_up(world: World, cid: str, pid: str, kind: str, key: str) -> tuple[list[str], str]:
+    """They give in. Returns (notices, what they are to show)."""
+    name = world.state.things[pid].name
+    if kind == "clue":
+        c = world.module.clues[key]
+        return [actions.learn(world, cid, key)], f"You give in and admit it, now, in your own words: {c.say or c.text}"
+    move = world.module.moves[key]
+    world.commit(Event(type="resolves", data={"move": key, "due": world.state.minute + move.delay, "now": _free(world, pid)}))
+    hidden = world.state.things[pid].private
+    return ([f"{name} gives in, and means to do something about it."],
+            "You give in. You admit it is true, plainly and in your own words, and that you mean to put it right. Give "
+            "no reason or detail beyond what really happened" + (f", which is this: {hidden}" if hidden else "."))
 
 
 def stir(world: World, pid: str, matter: str) -> list[str]:
@@ -353,6 +443,17 @@ def mind(world: World, pid: str) -> str:
     return "\n".join(f"- {line}" for line in lines)
 
 
+def turns_to(world: World, pid: str) -> str:
+    """The name of someone standing with them whom they are about to take something up with."""
+    s = world.state
+    for i in s.intents:
+        if (i["person"] == pid and i["act"] != "shun" and i["due"] <= s.minute and not s.running
+                and s.things[i["target"]].at == s.things[pid].at and i["target"] not in s.gone
+                and not actions.confined(world, pid) and agency.free_at(world, pid, s.minute) == s.minute):
+            return s.things[i["target"]].name
+    return ""
+
+
 def act_due(world: World) -> list[dict]:
     """Carry out whatever people had decided on and have now got round to. Returns what was done."""
     done = []
@@ -368,22 +469,24 @@ def act_due(world: World) -> list[dict]:
         if not where:
             continue  # they are on the road themselves
         names = {p: s.things[p].name for p in (pid, target)}
-        world.commit(Event(type="acted", data={"person": pid, "target": target, "act": act, "at": where,
-                                               "until": s.minute + STAY}))
+        meet = {"there": s.things[pid].at == where, "person": pid, "target": target, "act": act, "at": where, "until": s.minute + STAY,
+                "text": intent["text"]}
         if act == "shun":
+            world.commit(Event(type="acted", data=meet))
             world.commit(Event(type="felt", data={"person": pid, "toward": target, "delta": -3}))
         else:
             verb = "had it out with you over" if act == "confront" else "came to tell you"
             held = "are accused of"  # hearing a charge against yourself is not believing it
             if act == "tell":
-                roll = _dice(f"{pid}:{target}:{intent['due']}") + feeling(world, target, pid)
+                roll = _dice(f"{pid}:{target}:{intent['due']}") + feeling(world, target, pid) + intent.get("force", 0)
                 held = "believe" if roll >= 8 else "are not sure about"
+            gives = act == "tell" and held == "believe"
             if intent["text"]:
                 world.commit(Event(type="believed", data={"person": target, "text": text, "held": held,
                                                           "about": "", "from": names[pid],
                                                           "matter": intent.get("matter", "")}))
-                if held != "are not sure about":
-                    stir(world, target, intent.get("matter", ""))
+                if held != "are not sure about" and stir(world, target, intent.get("matter", "")):
+                    gives = True
             if act == "confront":
                 for a, b in ((target, pid), (pid, target)):
                     world.commit(Event(type="felt", data={"person": a, "toward": b, "delta": -1}))
@@ -392,6 +495,18 @@ def act_due(world: World) -> list[dict]:
                     if character.name == intent["from"]:
                         world.commit(Event(type="felt", data={"person": target, "toward": c, "delta": -1}))
             cid = next(iter(s.characters))
+            if (intent.get("about") == target and intent.get("force", 0) >= OWN and not intent.get("ask")
+                    and (owns := admission(world, cid, target))[0]):  # fired up enough to wring it out of them
+                own_up(world, cid, target, *owns)
+                gives = True
+            if ask := intent.get("ask"):  # sent to get something out of them: how well they were fired up counts
+                plan, words = favours.can(world, cid, target, ask["act"], ask["what"])
+                push = _dice(f"{pid}:{target}:{ask['act']}:{ask['what']}") + feeling(world, target, pid) + ask["force"]
+                gives = bool(plan) and push >= 8 + favours.COST[ask["act"]]
+                meet["asked"] = words if plan else ""
+            world.commit(Event(type="acted", data={**meet, "gives": gives}))
+            if intent.get("ask") and gives:
+                favours.do(world, cid, target, plan)
             actions.remember(world, cid, target, f"{names[pid]} {verb}: {text} "
                                                  f"They had it from {intent['from']}.")
             actions.remember(world, cid, pid, f"You went to {names[target]} about this: {text}")

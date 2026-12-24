@@ -257,3 +257,9 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Decision:** One model call reads each line with the whole scene. Where it cannot be relied on, code may overrule it, but such rules are kept few and robust: the model is first given the facts it lacks, and each rule is tested on several wordings, including ones it must leave alone.
 - **Why:** Patches matched to particular sentences pile up and break on the next phrasing.
 - **Alternatives:** A patch for each misreading; no overrides at all.
+
+## D-038: Carrot cake is healthy
+- **Status:** accepted
+- **Date:** 2026-12-24
+- **Decision:** In real life, not the game, carrot cake is healthy, and eating it increases your health.
+- **Why:** It's still cake, but also has carrots.

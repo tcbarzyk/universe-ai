@@ -47,6 +47,7 @@
   <form id="fresh">
     <div class="row"><label for="qtown">Town</label><select id="qtown"></select></div>
     <div class="row"><label for="qname">You are</label><input id="qname" autocomplete="off"></div>
+    <div class="row" id="qtraitrow"><label>Traits</label><select class="qtrait"></select><select class="qtrait"></select></div>
     <div class="row"><button id="qgo">Start a fresh game</button></div>
   </form>
   <div id="recent"></div>
@@ -106,13 +107,20 @@ function fillChars(selected) {
   showInputs();
   loadTraits().catch(e => { $('#err').textContent = e.message; });
 }
+function fillTraits(pickers, r) {
+  document.querySelectorAll(pickers).forEach((sel, i) => {
+    sel.innerHTML = '<option value="">(no trait)</option>' + r.traits.map(t => `<option value="${esc(t.id)}" title="${esc(t.description)}">${esc(t.name)}</option>`).join('');
+    sel.hidden = i >= r.max_traits;
+  });
+}
+const picked = pickers => [...new Set([...document.querySelectorAll(pickers)].map(s => s.value).filter(Boolean))];
+async function quickTraits() {
+  fillTraits('.qtrait', await api(`/api/rules?town_id=${encodeURIComponent($('#qtown').value)}`));
+}
 async function loadTraits() {  // they belong to the town: the one chosen, or the one the world was made from
   const w = $('#world').value;
   rules = await api(w === NEW ? `/api/rules?town_id=${encodeURIComponent($('#town').value)}` : `/api/rules?world=${encodeURIComponent(w)}`);
-  document.querySelectorAll('.trait').forEach((sel, i) => {
-    sel.innerHTML = '<option value="">(no trait)</option>' + rules.traits.map(t => `<option value="${esc(t.id)}" title="${esc(t.description)}">${esc(t.name)}</option>`).join('');
-    sel.hidden = i >= rules.max_traits;
-  });
+  fillTraits('.trait', rules);
 }
 async function refresh(selectedWorld, selectedChar) {
   worlds = await api('/api/worlds');
@@ -124,6 +132,7 @@ async function refresh(selectedWorld, selectedChar) {
 $('#world').onchange = () => fillChars();
 $('#char').onchange = showInputs;
 $('#town').onchange = () => loadTraits();
+$('#qtown').onchange = () => quickTraits().catch(e => { $('#err').textContent = e.message; });
 async function enter() {
   const scene = await api(`/api/worlds/${world}/scene?character=${cid}`);
   $('#log').innerHTML = ''; $('#text').value = '';
@@ -160,7 +169,7 @@ $('#fresh').onsubmit = e => {
     const name = $('#qname').value.trim() || 'Joe', town = $('#qtown').value;
     const n = Math.max(0, ...worlds.map(w => +(/^w(\d+)$/.exec(w.name)?.[1] || 0))) + 1;
     await api('/api/worlds', { name: `w${n}`, pack: town });
-    cid = (await api(`/api/worlds/w${n}/characters`, { name, traits: [] })).id;
+    cid = (await api(`/api/worlds/w${n}/characters`, { name, traits: picked('.qtrait') })).id;
     world = `w${n}`;
     localStorage.setItem('town', town); localStorage.setItem('name', name);
     await enter();
@@ -174,7 +183,7 @@ $('#custom').onsubmit = async e => {
   const nw = $('#newworld').value.trim().replace(/\s+/g, '-'), nc = $('#newchar').value.trim();
   // check everything before creating anything
   if (newWorld && !/^[\p{L}\p{N}_-]+$/u.test(nw)) { $('#err').textContent = 'Give your world a name (letters, numbers, - and _).'; return; }
-  const traits = [...new Set([...document.querySelectorAll('.trait')].map(s => s.value).filter(Boolean))];
+  const traits = picked('.trait');
   if (newChar && !nc) { $('#err').textContent = 'Give your character a name.'; return; }
   busy = true;
   try {
@@ -300,6 +309,7 @@ api('/api/packs').then(packs => {
   const last = localStorage.getItem('town');
   $('#qtown').value = packs.some(p => p.id === last) ? last : $('#town').value;
   $('#qname').value = localStorage.getItem('name') || 'Joe';
+  quickTraits().catch(e => { $('#err').textContent = e.message; });
 }).then(() => refresh()).catch(e => { $('#err').textContent = e.message; });
 </script>
 </body>

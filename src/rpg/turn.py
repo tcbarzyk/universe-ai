@@ -299,9 +299,16 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             return
         actions.wait(world, cid, 5)  # waiting mid-scene just lets it go on
         return
+    if all(step["action"] == "wait" and not step.get("until") for step in steps) and _talking_here(world, cid):
+        actions.wait(world, cid, 1)  # waiting on people who are having it out is listening to them
+        yield {"t": "You listen."}
+        return
     done = await perform(world, cid, steps, interpreter, text if len(steps) == 1 else "", text)
     facts, notices, deeds, talk_to, arrivals, authored, wronged = (
         done.facts, done.notices, done.deeds, done.talk_to, done.arrivals, done.authored, done.wronged)
+    for meeting in list(world.state.meetings):
+        if talk_to in (meeting["who"], meeting.get("with")) and 0 < meeting["beat"] < 3:
+            world.commit(actions.Event(type="beat", data={"meeting": meeting["id"], "beat": 3}))
     for n in notices:
         yield {"notice": n}
     for line in authored:
@@ -311,7 +318,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         return
     happened = (f"said: \"{text}\". " if text else "") + " ".join(facts)
     full = any(step["action"] == "look" for step in steps) or any(a.first_visit for a in arrivals)
-    moving = bool(steps) and all(step["action"] == "move" for step in steps)
+    moving = bool(steps) and all(step["action"] in ("move", "follow") for step in steps)
     if world.module.rules.scene_writer and (talk_to or facts) and not full and not moving:
         touched = [(pid, act) for pid, act in wronged[:3]
                    if not any(x["who"] == pid and x["do"] == "arrest" and x["due"] <= world.state.minute
@@ -324,6 +331,8 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         return
     if facts and arrivals and not full and all(step["action"] == "move" for step in steps):
         yield {"t": back_again(world, cid, arrivals)}  # been here before: a short line, no model call
+    elif facts and moving and not full:
+        yield {"t": " ".join(facts)}
     elif facts:
         async for ev in narrate(world, cid, facts, narrator, full):
             yield ev
@@ -445,8 +454,75 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
                 yield {"notice": actions.learn(world, cid, k)}
 
 
+def _talking_here(world: World, cid: str) -> bool:
+    """Is a meeting part told, in front of this player?"""
+    here = world.state.characters[cid].place
+    return any(m["at"] == here and 0 < m["beat"] < 3 and m["until"] > world.state.minute and "with" in m
+               and all(world.state.things[p].at == here for p in (m["who"], m["with"]))
+               for m in world.state.meetings)
+
+
+def _beats(world: World, meeting: dict) -> list[tuple[str, str]]:
+    """(person, what they are to do) for the three parts of a meeting. How it goes was settled when they met."""
+    a, b, about = meeting["who"], meeting["with"], meeting["about"] or "what has been on your mind"
+    first, other = world.state.things[a].name, world.state.things[b].name
+    if asked := meeting.get("asked"):
+        answer = (f"You give in: you {asked}, now, as you speak. Say so in your own way." if meeting["gives"]
+                  else f"You will not {asked}. Say why.")
+        opening = f"You have come to get {other} to {asked}, because of this: {about} Ask it."
+    elif meeting["act"] == "tell":
+        answer = ("You believe it. Say so and say what you make of it." if meeting["gives"]
+                  else "You are not persuaded. Say so, and why.")
+        opening = f"You have come to tell {other} this: {about} Tell them."
+    else:
+        answer = ("You cannot keep it up: you admit what is true in it, as much as you must and no more." if meeting["gives"]
+                  else "You stand your ground. Answer as your interest and temper would have you, conceding nothing.")
+        opening = f"You have come to have it out with {other} about this: {about} Say it to their face."
+    return [(a, opening), (b, f"{first} has just said this to you. {answer}"),
+            (a, f"You have heard {other} out. Have the last word on it and say what you will do now, promising "
+                "nothing you have not already made up your mind to.")]
+
+
+async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient | None,
+                   answered: bool = True) -> AsyncIterator[dict]:
+    """Whoever walks in on people who have got together hears it: the opening, then next turn how it ends."""
+    here = world.state.characters[cid].place
+    for meeting in list(world.state.meetings):
+        if meeting["at"] != here or meeting["until"] <= world.state.minute or meeting["beat"] >= 3 or (meeting["beat"] and not answered):
+            continue
+        if "move" in meeting:
+            world.commit(actions.Event(type="beat", data={"meeting": meeting["id"], "beat": 3}))
+            yield {"t": "\n\n" + world.module.moves[meeting["move"]].seen}
+            continue
+        a, b = meeting["who"], meeting["with"]
+        if any(world.state.things[p].at != here for p in (a, b)):
+            continue
+        beats, start = _beats(world, meeting), meeting["beat"]
+        first, other = world.state.things[a].name, world.state.things[b].name
+        if not start and not meeting.get("there"):
+            yield {"t": f"\n\n{first} comes looking for {other}."}
+        end = 2 if not start else 3
+        world.commit(actions.Event(type="beat", data={"meeting": meeting["id"], "beat": end}))
+        for pid, cue in beats[start:end]:
+            voice = teller if teller and npc.has_account(world, pid) else speaker
+            yield {"speaker": world.state.things[pid].name}
+            said = ""
+            try:
+                async for chunk in npc.line(world, cid, pid, f"{first} and {other} are having it out, with others by.",
+                                            cue, voice):
+                    said += chunk
+                    yield {"say": chunk}
+            except Exception as e:
+                yield {"notice": f"({type(e).__name__})"}
+            if said.strip():
+                actions.record(world, f'{world.state.things[pid].name} said: "{said.strip()}"')
+                for heard in (a, b):
+                    actions.remember(world, cid, heard, f'{world.state.things[pid].name} said to '
+                                     f'{other if pid == a else first}, in front of you: {said.strip()}')
+
+
 async def deeds_of_others(world: World, cid: str, speaker: LLMClient,
-                          teller: LLMClient | None) -> AsyncIterator[dict]:
+                          teller: LLMClient | None, answered: bool = True) -> AsyncIterator[dict]:
     """People carry out what they decided on. Seen and heard only by someone who is there."""
     here = world.state.characters[cid].place
     wrongs.lost_things(world)
@@ -478,33 +554,16 @@ async def deeds_of_others(world: World, cid: str, speaker: LLMClient,
     for key, happened in sway.moves_due(world):
         if happened:
             move = world.module.moves[key]
-            if move.at == here:
-                yield {"t": "\n\n" + move.seen}
-            elif move.news:  # some things are done quietly
+            if move.at != here and move.news:  # some things are done quietly
                 yield {"notice": f"Word reaches you: {move.news}"}
-    for done in sway.act_due(world):
-        if done["at"] != here or done["act"] == "shun":
-            continue
-        actor, other = (world.state.things[done[k]].name for k in ("person", "target"))
-        yield {"t": f"\n\n{actor} comes looking for {other}."}
-        about = done["text"] or "what has been on your mind"
-        for pid, cue in ((done["person"], f"You have come to {other} about this: {about} Say it to their face."),
-                         (done["target"], f"{actor} has just come to you about this: {about} Answer them.")):
-            voice = teller if teller and npc.has_account(world, pid) else speaker
-            yield {"speaker": world.state.things[pid].name}
-            said = ""
-            try:
-                async for chunk in npc.line(world, cid, pid, f"{actor} has come to {other}.", cue, voice):
-                    said += chunk
-                    yield {"say": chunk}
-            except Exception as e:
-                yield {"notice": f"({type(e).__name__})"}
-            if said.strip():
-                actions.record(world, f'{world.state.things[pid].name} said: "{said.strip()}"')
+    sway.act_due(world)
+    async for event in meetings(world, cid, speaker, teller, answered):
+        yield event
 
 
 def _departures(world: World, cid: str) -> list[dict]:
-    return [{"notice": f"{world.state.things[p['who']].name} hurries away, meaning to {agency.intention(world, p)}."}
+    return [{"notice": f"{world.state.things[p['who']].name} hurries away, meaning to {agency.intention(world, p)}."
+                       + (" You could follow." if agency.heading(world, p["who"]) else "")}
             for p in agency.depart(world, cid)]
 
 
@@ -584,7 +643,7 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     if len(world.history()) > happened and (not lingering or spent):  # otherwise waiting or leaving moves a scene on
         async for event in scene_turn(world, cid, kwargs["speaker"], kwargs.get("teller")):
             yield event
-    async for event in deeds_of_others(world, cid, kwargs["speaker"], kwargs.get("teller")):
+    async for event in deeds_of_others(world, cid, kwargs["speaker"], kwargs.get("teller"), answered):
         yield event
     for line in needs.come_about(world, cid):
         yield {"notice": line}

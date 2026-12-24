@@ -145,6 +145,16 @@ def drop(world: World, cid: str, who: str) -> bool:
     return had
 
 
+def heading(world: World, pid: str) -> str:
+    """Where someone who has something in mind is going to do it."""
+    for p in world.state.plans:
+        if p["who"] == pid and p["do"] == "move":
+            return world.module.moves[p["move"]].at
+        if p["who"] == pid and p["do"] in ("confront", "tell"):
+            return world.state.things[p["target"]].at
+    return ""
+
+
 def next_due(world: World, here: str) -> tuple[int | None, bool]:
     """The next minute at which something happens of its own accord, and whether it would happen in front of you."""
     s, due = world.state, []

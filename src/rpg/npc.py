@@ -272,7 +272,8 @@ NOT_A_HELPER = ("\n\nYou are a person with your own day to get on with, not a he
                 "rest are all good ways to finish. Do not name a price, offer work or set terms for anything unless what "
                 "is written above says you do. Nothing is paid, opened or handed over because someone says so: "
                 "count only what they are listed as carrying, and send nobody into a room or door that is not a listed "
-                "place. Give only the words you speak: never narrate what you do, and use no "
+                "place. Do not say again what you have already said: add to it, or answer "
+                "shortly. Never deny having said something that is above as yours. Give only the words you speak: never narrate what you do, and use no "
                 "asterisks.")
 
 
@@ -396,6 +397,9 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
         notices, show = sway.sway(world, cid, pid, tried)
         for note in notices:
             yield {"notice": note}
+        if other := sway.turns_to(world, pid):
+            yield {"t": f"{person.name} hears you out, and turns to {other}."}
+            return
     offered = actions.clues_on_offer(world, cid, pid) if teller else []
     clue = None if teller else await asked_about(world, cid, pid, said, judge)
     system = persona(world, cid, pid)

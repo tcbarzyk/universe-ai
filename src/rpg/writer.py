@@ -33,7 +33,7 @@ Write plain, everyday English that anyone can follow. Explain any unusual word b
 people say and do; never remark on somebody's tone, and no clever figures of speech. At most 80 words, ending on a \
 finished sentence. Start a new paragraph for each person who speaks or acts, and put speech in quotation marks with \
 the speaker named. Only the one or two people it concerns react. A habit or pet subject shows only now and then, never \
-if it shows in what they remember. Only PEOPLE HERE can be seen or heard: nobody else speaks, moves or calls out. Never say \
+if it shows in what they remember. Nobody makes the same speech twice or denies having said what they are shown to have said. Only PEOPLE HERE can be seen or heard: nobody else speaks, moves or calls out. Never say \
 that nobody is there or that no one noticed; if nobody reacts, just tell what happened.
 
 What is true, and you may not change it:
@@ -230,6 +230,9 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
             notices, show = sway.sway(world, cid, addressed, tried)
             for note in notices:
                 yield {"notice": note}
+            if other := sway.turns_to(world, addressed):  # what they do next is the answer: it is told once
+                yield {"t": f"{world.state.things[addressed].name} hears you out, and turns to {other}."}
+                return
             if show:
                 musts.append(f"shows this outcome: {show}")
         offered = actions.clues_on_offer(world, cid, addressed)
