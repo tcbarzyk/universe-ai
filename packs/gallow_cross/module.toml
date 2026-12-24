@@ -584,12 +584,15 @@ masks = { aveline = { name = "cloaked figure", description = "Someone in a long 
 [[happenings.visit.stages]]
 present = ["aveline"]
 text = "A hooded figure with a shuttered lantern comes softly down the lane with a lidded basket on one arm, and stops under Nye Fletcher's loft. A large goose puts its head up, considers, and does not honk."
+now = "A hooded figure with a lantern stands under Nye's loft, with a goose for company."
 [[happenings.visit.stages]]
 present = ["aveline"]
 text = "The figure breaks something small in pieces for the goose, then stands a long while with one hand on the ladder, looking up at the hatch, shoulders shaking."
+now = "The hooded figure is still under the loft, one hand on the ladder."
 [[happenings.visit.stages]]
 present = ["aveline"]
 text = "The figure wipes its face with the edge of the cloak, picks up the lantern and turns to go, up the lane toward the church."
+now = "The hooded figure is gathering up its lantern to leave."
 
 [happenings.dawn]
 title = "First light"
@@ -602,14 +605,17 @@ call = "A drum starts up in the square. It is nearly dawn."
 final = true
 [[happenings.dawn.stages]]
 text = "The sky goes grey over the square. Bram leads Nye out, blinking, with his wrists tied. Half the town has turned out in its nightclothes. Joan Harbin stands by the gallows with a paper, not reading it yet."
+now = "It is nearly dawn, and Nye has been led out to the gallows with half the town watching."
 present = ["nye", "bram", "reeve", "odo", "aveline"]
 lines = [{ who = "reeve", cue = "Say what he is condemned for, and ask whether anyone here has anything to put before you." }]
 [[happenings.dawn.stages]]
 text = "Nye is brought to the foot of the steps. He looks round the faces until he finds Tib's, and pulls a silly one. Father Odo is shaking. Aveline Crouch looks at nothing."
+now = "Nye stands at the foot of the gallows steps and the crowd has gone quiet."
 present = ["nye", "bram", "reeve", "odo", "aveline"]
 lines = [{ who = "nye", cue = "You are about to hang. Say what you have to say." }]
 [[happenings.dawn.stages]]
 text = "The reeve folds the paper and looks to the east, where the edge of the sun is coming. There is time for one more thing to be said or done."
+now = "The reeve is watching for the sun. There is not long left to say or do anything."
 present = ["nye", "bram", "reeve", "odo", "aveline"]
 
 [stakes.nye]

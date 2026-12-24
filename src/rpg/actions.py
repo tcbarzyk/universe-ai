@@ -98,6 +98,7 @@ class Scene:
     map: dict | None = None  # what this character knows of the world's layout
     purse: str = ""  # "12 coins", where the module has money
     light: str = ""  # how long the lamp will last, where the module has dark places
+    going_on: str = ""  # an event under way here, in a line
 
 
 def add_person(world: World, cid: str, sheet: dict) -> str:
@@ -259,6 +260,7 @@ def _observe(world: World, cid: str) -> Scene:
                 if e.kind == kind and e.at == at]
 
     return Scene(
+        going_on=going_on(world, cid),
         time=clock_text(s.minute),
         place_id=here,
         place=m.places[here].name,
@@ -1117,31 +1119,100 @@ def _stage_from(world: World, happening: str, first: int) -> int | None:
     return next((i for i in range(first, len(stages)) if holds(world, stages[i].when)), None)
 
 
+def _span(world: World, hid: str, key: str) -> tuple[int, int]:
+    """(when it began, when its time is up), in minutes since the story's first midnight."""
+    h = world.module.happenings[hid]
+    start = (int(key.split("@")[1]) - 1) * 24 * 60 + h.minute
+    return start, start + h.window
+
+
+def _by_clock(world: World, hid: str, key: str) -> int:
+    """How far along it is for anyone not watching: its stages are spread over its time."""
+    start, end = _span(world, hid, key)
+    count = len(world.module.happenings[hid].stages)
+    return max(0, min(count - 1, (world.state.minute - start) * count // (end - start)))
+
+
+def attending(world: World, cid: str) -> dict | None:
+    """The scene going on where the character stands, if any."""
+    run = world.state.running
+    here = world.state.characters[cid].place
+    return run if run and world.module.happenings[run["id"]].at == here else None
+
+
+def seated(world: World) -> set[str]:
+    """Who a scene has hold of just now: everybody else gets on with their own affairs."""
+    run = world.state.running
+    if not run:
+        return set()
+    h = world.module.happenings[run["id"]]
+    return {p for p in h.stages[run["stage"]].present if world.state.things[p].at == h.at}
+
+
+def still_to_come(world: World) -> bool:
+    """Is there more of the scene to see? A gathering that has said everything is just people sitting together."""
+    run = world.state.running
+    return bool(run) and (world.module.happenings[run["id"]].final
+                          or _stage_from(world, run["id"], run["stage"] + 1) is not None)
+
+
+def going_on(world: World, cid: str) -> str:
+    """What anyone arriving or looking round is told is happening here."""
+    if not (run := attending(world, cid)):
+        return ""
+    stage = world.module.happenings[run["id"]].stages[run["stage"]]
+    return stage.now or stage.text
+
+
 def unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
-    """Move any scene on by one stage. Returns (notices, the stage now playing or None, the happening's id)."""
+    """Move any scene on. It runs by the clock whether or not the player is there; while they are, it moves a stage
+    a turn. Returns (notices, the stage to play now or None, the happening's id)."""
     s, m, here = world.state, world.module, world.state.characters[cid].place
     if run := s.running:
-        h = m.happenings[run["id"]]
-        stage = _stage_from(world, run["id"], run["stage"] + 1) if here == h.at else None
-        if stage is None:
+        hid, h = run["id"], m.happenings[run["id"]]
+        present, over = here == h.at, s.minute >= _span(world, hid, run["key"])[1]
+        nxt = _stage_from(world, hid, run["stage"] + 1)
+        # watched to its end it is over, unless it is a gathering, which keeps its seats until its time is up
+        if over and not (present and nxt is not None) or present and not h.stays and nxt is None and not run.get("away"):
             there = [i for i, e in s.things.items() if e.kind == "person" and e.at == h.at]
             world.commit(Event(type="finished", data={"key": run["key"], "leaves": h.leaves, "present": there}))
-            return ([] if here == h.at else ["You leave it behind you."]), None, run["id"]
-        world.commit(Event(type="staged", data={**run, "stage": stage}))
-        return [], stage, run["id"]
+            then = unfold(world, cid)  # whatever starts next is not kept waiting
+            return then if then[2] else ([], None, hid)
+        kept = {k: run[k] for k in ("id", "key", "stage")}
+        if not present:
+            notices = []
+            if not run.get("away"):
+                by = _span(world, hid, run["key"])[1] % (24 * 60)
+                notices = [f"{h.title} goes on without you." + (f" If you are not back by {by // 60:02d}:{by % 60:02d} "
+                                                                  "it will be settled without you." if h.final else "")]
+            stage = max(run["stage"], _by_clock(world, hid, run["key"]))
+            if not run.get("away") or stage != run["stage"]:
+                world.commit(Event(type="staged", data={**kept, "stage": stage, "away": True}))
+            return notices, None, hid
+        if run.get("away"):  # come back: take it up where it now stands, or begin it if none of it has been seen
+            fresh = run["key"] not in s.heard
+            world.commit(Event(type="staged", data=kept))
+            notices = [learn(world, cid, h.clue)] if h.clue and h.clue not in s.characters[cid].clues else []
+            return notices, kept["stage"] if fresh and kept["stage"] == 0 else None, hid
+        if nxt is None:
+            return [], None, hid
+        world.commit(Event(type="staged", data={**kept, "stage": nxt}))
+        return [], nxt, hid
     if not (found := due(world)):
         return [], None, ""
     hid, key = found
     h = m.happenings[hid]
-    if here != h.at:
-        if not h.call or key in s.called:
-            return [], None, hid
-        world.commit(Event(type="called", data={"key": key}))
-        return [h.call], None, hid
-    if (stage := _stage_from(world, hid, 0)) is None:
+    present = here == h.at
+    stage = _stage_from(world, hid, 0 if present else _by_clock(world, hid, key))
+    if stage is None:
         return [], None, hid
-    world.commit(Event(type="staged", data={"id": hid, "key": key, "stage": stage}))
+    world.commit(Event(type="staged", data={"id": hid, "key": key, "stage": stage, **({} if present else {"away": True})}))
     notices = []
+    if not present:
+        if h.call and key not in s.called:
+            world.commit(Event(type="called", data={"key": key}))
+            notices = [h.call]
+        return notices, None, hid
     if h.clue and h.clue not in s.characters[cid].clues:
         notices.append(learn(world, cid, h.clue))
     return notices, stage, hid

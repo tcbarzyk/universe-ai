@@ -205,7 +205,7 @@ TURNS_READ = 4  # exchanges the reader is shown, enough to follow "him" and a co
 
 def _talk(world: World, cid: str, pid: str) -> str:
     player, name = world.state.characters[cid].name, world.state.things[pid].name
-    if world.state.running:
+    if actions.attending(world, cid):
         return "\n".join(world.state.scene_log[-TURNS_READ * 2:]) or "(nothing yet)"
     spoken = [s for s in world.state.held(pid, "memory") if s.source == cid and s.reply][-TURNS_READ:]
     return "\n".join(f'{player}: "{s.said}"\n{name}: "{s.reply}"' for s in spoken) or "(they have only just begun)"
@@ -615,7 +615,7 @@ def moves_due(world: World) -> list[tuple[str, bool]]:
     out = []
     for key, due in sorted(world.state.pending.items(), key=lambda x: (x[1], x[0])):
         s, move = world.state, world.module.moves[key]
-        if s.running or s.ending is not None or s.minute < due or actions.confined(world, move.who):
+        if move.who in actions.seated(world) or s.ending is not None or s.minute < due or actions.confined(world, move.who):
             continue
         done = move.who not in s.gone and actions.holds(world, move.when)
         world.commit(Event(type="resolved", data={"move": key, "done": done, "until": s.minute + STAY}))
@@ -661,7 +661,7 @@ def turns_to(world: World, pid: str) -> str:
     """The name of someone standing with them whom they are about to take something up with."""
     s = world.state
     for i in s.intents:
-        if (i["person"] == pid and i["act"] != "shun" and i["due"] <= s.minute and not s.running
+        if (i["person"] == pid and i["act"] != "shun" and i["due"] <= s.minute and pid not in actions.seated(world)
                 and s.things[i["target"]].at == s.things[pid].at and i["target"] not in s.gone
                 and not actions.confined(world, pid) and agency.free_at(world, pid, s.minute) == s.minute):
             return s.things[i["target"]].name
@@ -824,7 +824,7 @@ def act_due(world: World) -> list[dict]:
     for intent in list(world.state.intents):
         s = world.state
         pid, target = intent["person"], intent["target"]
-        if pid in busy or s.running or s.minute < intent["due"] or pid in s.gone or target in s.gone or actions.confined(world, pid):
+        if pid in busy or pid in actions.seated(world) or s.minute < intent["due"] or pid in s.gone or target in s.gone or actions.confined(world, pid):
             continue
         if agency.free_at(world, pid, s.minute) != s.minute:
             continue

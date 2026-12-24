@@ -136,6 +136,7 @@ class Line(_Strict):
 
 class Stage(_Strict):
     text: str  # what the player sees
+    now: str = ""  # what is going on by then, for anyone who arrives or looks round
     when: dict[str, str] = {}  # stake states it needs; a stage that does not fit is skipped
     present: list[str] = []  # people brought here, whatever their schedules say
     lines: list[Line] = []
@@ -160,6 +161,7 @@ class Happening(_Strict):
     window: int = 60  # how long after that someone arriving still catches it
     when: dict[str, str] = {}
     stages: list[Stage]
+    stays: bool = False  # a gathering: people stay its whole time, however soon the watcher has heard it all
     call: str = ""  # what the player hears if they are elsewhere when it starts
     clue: str = ""  # learned by being there
     final: bool = False  # the story's ending is decided when it is over

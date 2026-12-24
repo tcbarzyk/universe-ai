@@ -110,7 +110,7 @@ def now_lines(world: World, pid: str) -> str:
     block = actions.current_block(world, pid)
     if block is None:
         run = world.state.running
-        if not run:
+        if not run or world.state.things[pid].at != world.module.happenings[run["id"]].at:
             return ""
         happening = world.module.happenings[run["id"]]
         seen = " ".join(stage.text for stage in happening.stages[:run["stage"] + 1])

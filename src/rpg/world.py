@@ -136,6 +136,7 @@ class WorldState(BaseModel):
     gifts: dict[str, str] = {}  # "person|thing" -> how they took it the first time
     standing: dict[str, int] = {}  # character -> how much harm they are known for
     deals: list[str] = []  # agreements struck
+    heard: list[str] = []  # scenes the player has seen any of
     missed: list[dict] = []  # losses not yet noticed
     hurt: dict[str, int] = {}  # person -> the minute they are over it
     plans: list[dict] = []  # what people mean to do and have not yet done: {"who", "do", "due", ...}
@@ -238,7 +239,9 @@ def _place_people(state: WorldState, module: ModuleDef) -> None:
     if state.running:  # a scene gathers its people, whatever the clock says
         happening = module.happenings[state.running["id"]]
         for pid in happening.stages[state.running["stage"]].present:
-            state.things[pid].at = happening.at
+            # someone sent or talked into going elsewhere stays away, except from the story's last scene
+            if pid not in state.gone and (happening.final or pid not in state.errands):
+                state.things[pid].at = happening.at
 
 
 def _send(state: WorldState, who: str, to: str, until: int) -> None:
@@ -578,12 +581,16 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "staged":
         if not state.running:
             state.scene_log = []
-        state.running = {"id": d["id"], "key": d["key"], "stage": d["stage"]}
+        state.running = {"id": d["id"], "key": d["key"], "stage": d["stage"], **({"away": True} if d.get("away") else {})}
+        if not d.get("away") and d["key"] not in state.heard:
+            state.heard.append(d["key"])
     elif event.type == "finished":
         state.running = None
         state.over.append(d["key"])
         state.unmasked = []
         for who, where in d.get("leaves", {}).items():
+            if who in state.errands:  # they are somewhere else on business of their own
+                continue
             # where they go is where they now belong: what they "came from" is only where the scene had put them
             state.errands[who] = [where, state.minute + LINGER, where]
     elif event.type == "unmasked":

@@ -495,8 +495,10 @@ clue = "seenlamp"
 call = "Someone in the yard murmurs that there's a light moving down by the pump wheel."
 [[happenings.nightlamp.stages]]
 text = "A shuttered lamp comes down the path. By its slit of light a very large shape kneels at the wheel, slaps tallow on the axle, and says, quite distinctly, 'Not now, Duchess.'"
+now = "Someone very large is kneeling at the wheel with a shuttered lamp."
 [[happenings.nightlamp.stages]]
 text = "The shape straightens, groans like a man who has not slept in a week, and goes off up the stream. Among the alders the lamp goes out all at once, as if the hillside had swallowed it."
+now = "The big shape with the lamp is getting up to go."
 
 [goal]
 title = "The lamp below"

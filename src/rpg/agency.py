@@ -291,7 +291,7 @@ def run_against_you(world: World) -> list[dict]:
     for p in [x for x in world.state.plans if x["do"] in AGAINST_YOU]:
         s = world.state
         who, cid, what = p["who"], p["target"], p["text"]
-        if p not in s.plans or s.running or s.ending is not None or s.minute < p["due"] or who in s.gone:
+        if p not in s.plans or who in actions.seated(world) or s.ending is not None or s.minute < p["due"] or who in s.gone:
             continue
         name = s.characters[cid].name
         there = s.things[p["to"]].at if p["to"] else s.characters[cid].place

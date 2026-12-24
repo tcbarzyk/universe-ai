@@ -1007,10 +1007,12 @@ when = { grain = "stored" }
 
 [[happenings.cartload.stages]]
 text = "A lantern is moving in the mill yard. Aldous Fenn is heaving sacks onto a cart by himself, fast, looking up the lane between each one."
+now = "Aldous Fenn is loading sacks onto a cart by lantern light."
 present = ["aldous"]
 
 [[happenings.cartload.stages]]
 text = "He throws a sheet over the load, takes the horse by the head and leads it off toward the old watchtower."
+now = "The loaded cart is being covered and led away."
 
 [happenings.nightcart]
 title = "the miller's night cart"
@@ -1023,10 +1025,12 @@ clue = "seencart"
 
 [[happenings.nightcart.stages]]
 text = "A cart creaks up out of the dark with no light on it until it stops. Aldous Fenn climbs down, hauls open the iron-ringed hatch and begins carrying sacks down into the cellar, one after another."
+now = "Aldous Fenn is carrying sacks from his cart down into the cellar."
 present = ["aldous"]
 
 [[happenings.nightcart.stages]]
 text = "The last sack goes down. He stands a moment with his hand on the hatch, looking up at the broken top of the tower, then drops it shut with a bang and drives away."
+now = "The last of the sacks has gone down and the hatch is being shut."
 present = ["aldous"]
 lines = [{ who = "aldous", cue = "You believe you are alone, at the hatch, at night. You mutter to yourself about the grain and the harvest and what you are owed." }]
 
@@ -1042,33 +1046,39 @@ call = "Down in the town the crier's bell is ringing for harvest night. The stra
 
 [[happenings.harvest.stages]]
 text = "The square is full. The straw Watchman stands finished, head and all, and the children are squabbling over the first brand. Then one of them stops, and points: over the roofs, on the broken tower, a fire is burning."
+now = "The harvest crowd fills the square, and something on the broken tower has them all pointing."
 present = ["isa", "benet", "aldous"]
 lines = [{ who = "isa", cue = "You see the beacon alight for the first time in your life. Speak to those around you." }]
 
 [[happenings.harvest.stages]]
 text = "Doors bang all down the street. People come out with flails, hooks and pot lids, not knowing what they are turning out against. Aldous Fenn climbs onto the crier's step and calls on them to go home."
+now = "The whole town is turning out into the street while the miller calls on them to go home."
 present = ["isa", "benet", "aldous"]
 lines = [{ who = "aldous", cue = "You want everyone indoors before anyone asks what there is to defend. Urge them to go home." }, { who = "benet", cue = "The beacon has shaken you, thinking of what your house's roll records. Answer the miller carefully." }]
 
 [[happenings.harvest.stages]]
 text = "Boots on the market street. Sergeant Rooke halts his company at the edge of the square, pikes up, and finds the whole town standing in his way. He waits to see who will speak."
+now = "The company's pikes face the townspeople across the square."
 present = ["isa", "benet", "aldous", "rooke"]
 lines = [{ who = "rooke", cue = "Tell the town what your company is owed and that you have come to take it. Make it plain you would rather not spill blood." }]
 
 [[happenings.harvest.stages]]
 text = "The pikes come down a hand's breadth. Nobody has given way yet. Whatever is going to be said has to be said now."
+now = "It is a standoff in the square, pikes against flails, and neither side has given way."
 when = { company = "hungry", secret = "buried" }
 present = ["isa", "benet", "aldous", "rooke"]
 lines = [{ who = "isa", cue = "You are frightened and will not give ground. Say something to the sergeant, or to the newcomer beside you if they have spoken up." }]
 
 [[happenings.harvest.stages]]
 text = "Rooke has heard what was said in this square. He looks past the front of the crowd to the miller, and waits."
+now = "The sergeant has heard what was said and is waiting on the miller."
 when = { company = "hungry", secret = "told" }
 present = ["isa", "benet", "aldous", "rooke"]
 lines = [{ who = "rooke", cue = "Make up your mind what you will do, in the light of what you have heard tonight, and put it to the miller." }, { who = "aldous", cue = "Every eye is on you. Answer for yourself." }]
 
 [[happenings.harvest.stages]]
 text = "Rooke's men come back up the street bent under sacks. The pikes go up onto their shoulders."
+now = "The company is coming back up the street laden with sacks."
 when = { company = "paid" }
 present = ["isa", "benet", "aldous", "rooke"]
 lines = [{ who = "rooke", cue = "Your company is paid. Say your last word to the town before you march." }, { who = "aldous", cue = "You watch your own sacks carried past you." }]

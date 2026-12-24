@@ -63,6 +63,8 @@ def stale(m: ModuleDef) -> list[str]:
 def problems(m: ModuleDef) -> list[str]:
     """What is wrong, in plain words. Empty when nothing is."""
     found = stale(m)
+    found += [f"Happening {k!r}, stage {i + 1}, has no `now` line saying what is going on for someone who walks in."
+              for k, h in m.happenings.items() for i, st in enumerate(h.stages) if not st.now]
     shown = {(k, v) for t in m.threads if not isinstance(t, str) for k, v in t.when.items()}
     for k, v in sorted({(k, v) for e in m.endings for k, v in e.when.items() if v != m.stakes[k].initial} - shown):
         found.append(f"An ending turns on {k}={v}, which the journal can never show: add a thread with that `when`.")

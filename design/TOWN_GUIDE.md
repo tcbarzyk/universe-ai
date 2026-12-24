@@ -194,3 +194,11 @@ notices names of real items and common words of position, so read what you write
 - A promise counts only if the town lists it under `[deals]`: who must agree, to what, what is needed to press them,
   and what it changes. Keep them few. Anything else a character offers is talk.
 - Where two people could rightly receive a thing someone lacks, list the second under the need's `also`.
+
+## Scenes (happenings)
+- A scene runs by the clock whether or not the player is there, over its `window`. They can leave and come back.
+- Every stage needs a `now` line: what someone walking in is told is going on. `rpg/lint.py` fails a town without it.
+- Set `stays = true` for a gathering that lasts its whole time (a meal). Without it, a scene watched to its last stage
+  is over (a visitor leaves, a cart drives off).
+- People with their own errand stay away from a scene, except from the last one.
+- Give `leaves` to anyone without a daily routine, or they are left standing where the scene put them.

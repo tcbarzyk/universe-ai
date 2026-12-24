@@ -142,6 +142,7 @@ async function enter() {
   for (const past of await api(`/api/worlds/${world}/history`)) replay(past);
   say('Your journal holds what matters. If it is not in there, it is just talk.', 'notice');
   say(scene.description);
+  if (scene.going_on) say(scene.going_on);
   const names = a => a.map(t => t.name).join(', ');
   if (scene.people.length) say('Here: ' + names(scene.people), 'notice');
   if (scene.items.length) say('You can see: ' + names(scene.items), 'notice');

@@ -144,6 +144,7 @@ def test_waiting_far_off_does_not_skip_harvest_night_and_the_player_is_told(worl
     assert "crier" in actions.unfold(world, cid)[0][0] and actions.unfold(world, cid)[0] == []  # told once
     assert actions.end_due(world) == ""  # still being decided
     wait_until(world, cid, clock(8, 21, 30))
+    actions.unfold(world, cid)
     assert actions.end_due(world).startswith("The beacon burns")  # missed it
 
 

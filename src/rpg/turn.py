@@ -302,14 +302,15 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     for step in steps:
         for note in actions.unmask(world, cid, str(step.get("target") or "")):
             yield {"notice": note}
-    run = world.state.running
+    run = actions.attending(world, cid)
     if run and text and any(step["action"] in ("talk", "other", "change", "attempt") for step in steps):
         async for event in in_public(world, cid, steps, text, interpreter, speaker, teller):
             yield event
         return
-    if run and all(step["action"] in ("look", "wait") for step in steps):
+    if run and all(step["action"] == "look" or step["action"] == "wait" and not step.get("until")
+                   and actions.still_to_come(world) for step in steps):
         if any(step["action"] == "look" for step in steps):  # the everyday description of the place would be wrong now
-            yield {"t": world.module.happenings[run["id"]].stages[run["stage"]].text}
+            yield {"t": actions.going_on(world, cid)}
             return
         actions.wait(world, cid, 5)  # waiting mid-scene just lets it go on
         return
@@ -381,7 +382,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             happened += " " + ev.get("say", "")
             yield ev
         happened = f"spoke with {world.state.things[talk_to].name}. {happened}"
-    elif deeds and not world.state.running:  # in a scene, the scene gives people their lines
+    elif deeds and not actions.attending(world, cid):  # in a scene, the scene gives people their lines
         watchers = actions.observe(world, cid).people
         if watchers:  # one of those present may speak up
             async for ev in npc.react(world, cid, watchers[0].id, " ".join(deeds), speaker):
@@ -395,11 +396,17 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
 async def scene_turn(world: World, cid: str, speaker: LLMClient,
                      teller: LLMClient | None) -> AsyncIterator[dict]:
     """Play the next stage of whatever is going on where the player stands."""
+    was_away = (world.state.running or {}).get("away")
     notices, stage, hid = actions.unfold(world, cid)
     for note in notices:
         if not note.startswith("Clue:"):
             yield {"notice": note}
     if stage is None:
+        for note in notices:
+            if note.startswith("Clue:"):
+                yield {"notice": note}
+        if was_away and (line := actions.going_on(world, cid)):  # walking back into it
+            yield {"t": "\n\n" + line}
         return
     now = world.module.happenings[hid].stages[stage]
     yield {"t": "\n\n" + now.text}
@@ -438,6 +445,8 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
     """Speaking or acting at a scene: everyone hears it, those it concerns answer, and the scene waits."""
     name = world.state.characters[cid].name
     actions.record(world, f'{name} said or did, for all to see: "{text}"', turn=True)
+    if not world.module.happenings[world.state.running["id"]].final:
+        actions.wait(world, cid, 3)  # the evening goes on while you talk; only the last scene stands still
     done = [s for s in steps if s["action"] == "change"]
     if done:
         try:
@@ -701,7 +710,8 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     for line in _departures(world, cid):
         yield line
     spent = (world.state.running or {}).get("turns", 0) >= SCENE_TURNS  # events do not wait for ever
-    if len(world.history()) > happened and (not lingering or spent):  # otherwise waiting or leaving moves a scene on
+    away = world.state.running and not actions.attending(world, cid)  # then it goes by the clock
+    if len(world.history()) > happened and (not lingering or spent or away):  # otherwise waiting or leaving moves a scene on
         async for event in scene_turn(world, cid, kwargs["speaker"], kwargs.get("teller")):
             yield event
     async for event in deeds_of_others(world, cid, kwargs["speaker"], kwargs.get("teller"), answered, happened,

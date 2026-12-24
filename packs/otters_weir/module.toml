@@ -510,6 +510,7 @@ text = "Perpetua admits hiding the box in the dovecote. Her oath stops her sayin
 regard = -3
 
 [happenings.supper]
+stays = true
 title = "The supper for both families"
 at = "green"
 days = [1]
@@ -521,14 +522,17 @@ leaves = { constance = "parlour", lambert = "stables", jessamy = "cottage", ulf 
 [[happenings.supper.stages]]
 present = ["constance", "lambert", "jessamy", "ulf", "perpetua", "fenwick"]
 text = "The two families sit down on opposite sides of the tables. Somebody has put Fenwick next to the bride."
+now = "Both families are sitting down to supper, on opposite sides of the tables."
 lines = [{ who = "constance", cue = "Raise a cup to the two families, and get a dig in." }]
 [[happenings.supper.stages]]
 present = ["constance", "lambert", "jessamy", "ulf", "perpetua", "fenwick"]
 text = "The bread goes round. Lambert cannot stop looking at Fenwick, and Perpetua has not touched her plate."
+now = "Supper is under way on the green: the bread has been round, and there is an edge to the talk."
 lines = [{ who = "ulf", cue = "Ask, in front of everyone, what has become of your money, or be glad you have it back, whichever is so." }]
 [[happenings.supper.stages]]
 present = ["constance", "lambert", "jessamy", "ulf", "perpetua", "fenwick"]
 text = "The candles burn low and nobody is quite ready to get up. There is time to say something that will be heard."
+now = "The supper is nearly done. The candles are low and nobody has got up yet."
 
 [happenings.noon]
 title = "Noon on the green"
@@ -542,10 +546,12 @@ final = true
 [[happenings.noon.stages]]
 present = ["constance", "lambert", "jessamy", "ulf", "perpetua", "barnaby", "fenwick"]
 text = "Both families stand in the sun. Lambert waits under the ribbons, pink to the hairline, and Jessamy comes up from the river on her uncle's arm."
+now = "The wedding is starting: both families stand in the sun, and Lambert waits under the ribbons."
 lines = [{ who = "ulf", cue = "Say whether you will give your niece away, and on what terms, as things now stand." }]
 [[happenings.noon.stages]]
 present = ["constance", "lambert", "jessamy", "ulf", "perpetua", "barnaby", "fenwick"]
 text = "There is a pause in which anybody with something to say had better say it."
+now = "The wedding is under way, and has come to the point where anyone with something to say must say it."
 
 [stakes.wedding]
 name = "the wedding"
@@ -741,7 +747,7 @@ text = "Jessamy marries him with nothing on the table. Dame Constance has given 
 title = "Eyes open"
 news = "Jessamy Reed and Lambert Harcastle are married: the wedding was held on the green at noon today. The dowry was handed over and the Harcastle debts are known."
 when = { wedding = "planned", dowry = "returned", debts = "known" }
-text = "They are married at noon with nothing hidden. Jessamy holds the purse, Dame Constance has sworn off cards until at least Sunday, and Ulf cries from the first note to the last. It is the only wedding anyone can remember where both families stayed to the end."
+text = "They are married at noon with nothing hidden. Everyone now knows what the Harcastles owe, so every penny of the box will be watched, Dame Constance has sworn off cards until at least Sunday, and Ulf cries from the first note to the last. It is the only wedding anyone can remember where both families stayed to the end."
 
 [[endings]]
 title = "Paid in pearls"
