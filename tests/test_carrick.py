@@ -207,3 +207,11 @@ async def test_with_two_people_there_hitting_someone_asks_who(world):
     await turn(world, cid, {"action": "talk", "target": ""}, text="Pip")
     assert world.state.grudges and cid not in world.state.asking
 
+
+async def test_running_when_nobody_holds_you_leaves_or_asks_where(world):
+    cid = actions.join(world, "Ada")
+    events = await turn(world, cid, {"action": "flee", "target": "Pip"}, text="run from pip")
+    assert events[0].get("notice") == "Where?" and world.state.characters[cid].place == "yard"
+    await turn(world, cid, {"action": "flee", "target": "alehouse"}, text="run to the alehouse")
+    assert world.state.characters[cid].place != "yard"
+

@@ -481,7 +481,14 @@ async def _change(t: Doing) -> None:
     cid = t.cid
     target = t.target
     name = t.name
-    got, happened = actions.change(world, cid, target)
+    try:
+        got, happened = actions.change(world, cid, target)
+    except actions.Unbacked as e:  # it is still done where it can be seen: those there answer it
+        why = str(e).rstrip(".")
+        t.facts.append(f"You try it, but {why[0].lower()}{why[1:]}, so nothing is changed by it.")
+        if watching := actions.observe(world, cid).people:
+            t.wronged.append((watching[0].id, "unbacked"))
+        return
     if got:
         t.notices.append(roll_line(got))
         if got["harm"]:
@@ -504,9 +511,17 @@ async def _flee(t: Doing) -> None:
     cid = t.cid
     target = t.target
     held = cid in world.state.held_until
-    if not held and cid not in world.state.demands:
-        t.notices.append("Nothing is holding you. Just say where you want to go.")
-        t.stop = True
+    if not held and cid not in world.state.demands:  # nobody has hold of you: running is leaving
+        exits = actions.observe(world, cid).exits
+        said = actions.norm(target)
+        meant = [e for e in exits if said and said in map(actions.norm, (e.name, *e.aliases))] or (
+            exits if len(exits) == 1 else [])
+        if not meant:
+            t.notices.append("Where?")
+            t.stop = True
+            return
+        t.target = meant[0].name
+        await _move(t)
         return
     got, ran = agency.slip_away(world, cid, "break out" if held else "run for it",
                                 "hard" if held else "routine")
@@ -688,7 +703,8 @@ async def _physical(t: Doing) -> None:
 def _by_craft(plain):
     """Where things can be worked, the one set of rules for doing so; elsewhere, what it has always been."""
     async def handle(t: Doing) -> None:
-        await (_physical if craft.active(t.world.module) else plain)(t)
+        opening = t.verb in ("open", "pry") and _workable(t.world, t.cid, t.target) in t.world.state.shut
+        await (_physical if craft.active(t.world.module) or opening else plain)(t)
     return handle
 
 

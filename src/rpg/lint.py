@@ -22,6 +22,9 @@ def _names(item: Item, text: str) -> str:
     return ""
 
 
+CLOSED = re.compile(r"(?i)\b(corked|stoppered|lidded|cork|stopper|lid)\b")
+
+
 def stale(m: ModuleDef) -> list[str]:
     """Descriptions that will turn untrue once the player does something: they say where a thing is, or name one
     that can be taken, handed over or changed."""
@@ -34,6 +37,9 @@ def stale(m: ModuleDef) -> list[str]:
     for k, item in m.items.items():
         if (item.portable or k in offered) and (word := PLACED.search(item.facts)):
             found.append(f"Item {k!r} says where it is ({word[0]!r}) in its facts: use lies or found.")
+    for k, item in m.items.items():
+        if not item.shut and "locked" not in item.props and (word := CLOSED.search(f"{item.description} {item.facts}")):
+            found.append(f"Item {k!r} is closed only in words ({word[0]!r}): set shut to loose or sealed.")
     for k, item in m.items.items():
         if item.lies and (item.lies[1] == k or item.lies[1] not in m.items or m.items[item.lies[1]].place != item.place):
             found.append(f"Item {k!r} lies {item.lies[0]} {item.lies[1]!r}, which is not another item in the same place.")

@@ -105,6 +105,7 @@ class WorldState(BaseModel):
     made_abilities: dict[str, list[str]] = {}  # things the player put together
     warned_of: list[str] = []
     confirm: dict[str, dict] = {}  # character -> the warned-of act awaiting a yes
+    shut: dict[str, str] = {}  # item -> "loose" or "sealed": closed, without a lock
     asking: dict[str, dict] = {}  # character -> an act missing who or what, awaiting the answer
     heard_of: dict[str, list[str]] = {}  # character -> places they have been told of
     forgiven: dict[str, list[str]] = {}  # character -> people who have let it all go
@@ -163,6 +164,8 @@ class WorldState(BaseModel):
                                        portable=i.portable, hidden=i.hidden, aliases=i.aliases)
             if i.lies:
                 state.placed[iid] = list(i.lies)
+            if i.shut:
+                state.shut[iid] = i.shut
         state.stakes = {k: [v.initial, 0] for k, v in module.stakes.items()}
         state.regard = {f"{pid}|{other}": n for pid, p in module.people.items() for other, n in p.feels.items()}
         _place_people(state, module)
@@ -377,6 +380,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "found":
         state.things[d["item"]] = Entity(kind="item", name=d["name"], description=d["description"],
                                          at=state.characters[cid].place, origin="improvised", portable=d.get("portable", True))
+        if d.get("shut"):
+            state.shut[d["item"]] = d["shut"]
         if d.get("lies"):
             state.placed[d["item"]] = list(d["lies"])
         if d.get("flammable"):

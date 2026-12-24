@@ -250,6 +250,7 @@ class Item(_Strict):
     # doing things to things (rpg/craft.py)
     props: list[Literal["locked", "burns", "breaks"]] = []
     abilities: list[Literal["opens", "pries", "strikes", "flame", "reaches", "raises", "ties", "hooks", "cuts"]] = []
+    shut: Literal["", "loose", "sealed"] = ""  # closed without a lock: loose opens by hand, sealed takes a tool
     crude: bool = False  # makeshift: doing its work with it is a roll
     within: str = ""  # sewn or fixed into that item (keep it `hidden`): it takes something sharp to get out
     shows: str = ""  # what is noticed about the item it is within, while it is still there

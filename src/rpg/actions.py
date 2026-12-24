@@ -44,6 +44,10 @@ class Unclear(ActionError):
         self.query = query
 
 
+class Unbacked(ActionError):
+    """It can be tried, and be seen to be tried; what is lacking only keeps it from changing anything."""
+
+
 class NotHere(ActionError):
     """Nothing by that name is here (it may still be an everyday thing worth finding)."""
 
@@ -628,7 +632,7 @@ def names_it_exactly(what: str, thing: Thing) -> bool:
 
 
 def add_found(world: World, cid: str, name: str, description: str, portable: bool = True,
-              lies: tuple[str, str] | None = None, flammable: bool = False) -> str:
+              lies: tuple[str, str] | None = None, flammable: bool = False, shut: str = "") -> str:
     """Make an everyday thing real, where the character stands."""
     name, description = name.strip().lower()[:40], description.strip()[:300]
     # where it is belongs in `lies`: a sentence saying so would stay after it had been moved
@@ -643,7 +647,8 @@ def add_found(world: World, cid: str, name: str, description: str, portable: boo
     iid = f"found{len(world.state.improvised('item')) + 1}"
     world.commit(Event(type="found", character=cid,
                        data={"item": iid, "name": name, "description": description, "portable": portable,
-                             "lies": list(lies) if lies else None, "flammable": flammable}))
+                             "lies": list(lies) if lies else None, "flammable": flammable,
+                             "shut": shut if shut in CLOSED else ""}))
     return iid
 
 
@@ -803,6 +808,11 @@ def examine(world: World, cid: str, what: str) -> Thing:
 KNOWN_CHARS = 900
 
 
+# how a thing without a lock is closed, said so that nobody takes a cork for a padlock
+CLOSED = {"loose": "It is closed only loosely: a hand will open it.",
+          "sealed": "It is sealed tight: hands alone will not open it."}
+
+
 def facts(world: World, tid: str) -> str:
     """What is true of a thing or place, while it is whole and shut, beyond what is printed: the author's facts and what has since been said of it
     close up. Every model that has to say or judge something about it reads this, so that they agree."""
@@ -812,7 +822,8 @@ def facts(world: World, tid: str) -> str:
     spec = world.module.items.get(tid) or world.module.places.get(tid)
     shown = e.description if (e := world.state.things.get(tid)) else getattr(spec, "description", "")
     said = [d for d in world.state.details(tid)[-2:] if d not in shown]
-    text = " ".join(t.strip() for t in ([spec.facts] if spec else []) + said if t)
+    closed = CLOSED.get(s.shut.get(tid, ""), "")
+    text = " ".join(t.strip() for t in [closed] + ([spec.facts] if spec else []) + said if t)
     if len(text) <= KNOWN_CHARS:
         return text
     cut = text[:KNOWN_CHARS]
@@ -890,14 +901,14 @@ def change(world: World, cid: str, deed: str) -> tuple[dict | None, str]:
         raise ActionError("You can't do that here.")
     stake, c = found[0]
     if c.knows and not set(c.knows) & set(world.state.characters[cid].clues):
-        raise ActionError("You have nothing to back that up with.")
+        raise Unbacked("You have nothing to back that up with.")
     if c.needs and not any(c.needs in getattr(world.module.items.get(t.id), "gives", ())
                            for t in observe(world, cid).carried):
-        raise ActionError(f"You have nothing that gives you {c.needs}.")
+        raise Unbacked(f"You have nothing that gives you {c.needs}.")
     if c.cost:
         purse = world.state.characters[cid].purse
         if purse < c.cost:
-            raise ActionError(f"That takes {c.cost} {world.module.rules.coin}, and you have {purse}.")
+            raise Unbacked(f"That takes {c.cost} {world.module.rules.coin}, and you have {purse}.")
         world.commit(Event(type="paid", character=cid, data={"coins": c.cost}))
         got = None
     else:

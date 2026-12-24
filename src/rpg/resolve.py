@@ -12,7 +12,7 @@ from .save import World
 FIND_SCHEMA = {
     "type": "object",
     "properties": {"listed": {"type": "string"}, "plausible": {"type": "boolean"},
-                   "name": {"type": "string"}, "description": {"type": "string"}, "fixed": {"type": "boolean"},
+                   "name": {"type": "string"}, "description": {"type": "string"}, "fixed": {"type": "boolean"}, "shut": {"type": "string", "enum": ["", "loose", "sealed"]},
                    "rests": {"type": "string", "enum": ["", "on", "in", "under", "against", "beside", "behind"]},
                    "support": {"type": "string"}, "burns": {"type": "boolean"}},
     "required": ["listed", "plausible", "name", "description"],
@@ -42,7 +42,7 @@ A new thing must be exactly the kind of thing they asked for, never a substitute
 Reply as JSON. If plausible, give a short lowercase name (an adjective and a noun) and a one-sentence
 description. If it rests on, in, under, against, beside or behind one of the LISTED things, give that in "rests" and \
 the thing's listed name in "support"; otherwise leave both empty. The description says what it is like and never where \
-it is. burns = it would readily catch fire. If not plausible, set plausible to false and leave the others empty."""
+it is. burns = it would readily catch fire. shut = if it is closed without a lock, "loose" (a cork, lid or flap a hand opens) or "sealed". If not plausible, set plausible to false and leave the others empty."""
 
 MEET_SCHEMA = {
     "type": "object",
@@ -126,7 +126,8 @@ async def find(world: World, cid: str, target: str, judge: LLMClient) -> str | N
         named = isinstance(p, dict) and p.get("plausible") is True and p.get("name") and p.get("description")
         if named:
             return actions.add_found(world, cid, str(p["name"]), str(p["description"]), portable=p.get("fixed") is not True,
-                                     lies=_support(world, cid, p), flammable=p.get("burns") is True)
+                                     lies=_support(world, cid, p), flammable=p.get("burns") is True,
+                                     shut=str(p.get("shut") or ""))
         if not mentioned:
             return None
         # the player was told of it, so it is here whatever the model says; it just stays where it is

@@ -411,6 +411,12 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
         if done(world, target.id):
             state = "open" if target.id in world.state.opened else "broken"
             raise actions.ActionError(f"The {target.name} is {state} already.")
+        closed = world.state.shut.get(target.id) if how in ("opens", "pries") else ""
+        if closed == "loose":
+            world.commit(Event(type="opened", character=cid, data={"item": target.id}))
+            return [f"The {target.name} comes open."]
+        if closed == "sealed" and not tool_name:
+            raise actions.ActionError(f"The {target.name} is sealed tight. You would need something to break the seal.")
         if needed not in props and not (how == "pries" and "locked" in props and "breaks" in props):
             return await _unplanned(world, cid, target, how, tool_name, judge, rolls)
 

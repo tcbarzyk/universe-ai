@@ -323,6 +323,7 @@ portable = false
 name = "flask of oil"
 place = "tegwen"
 description = "A stoppered clay flask of lamp oil."
+shut = "loose"
 fuel = 60
 
 [items.ledgerslate]

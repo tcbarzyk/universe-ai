@@ -346,3 +346,19 @@ async def test_kicking_what_someone_sits_on_is_a_roll_and_they_take_it_badly(wor
     assert "Not on the upturned pail now." in actions.examine(world, cid, "wenna").description
     assert "Not on the upturned pail now." in writer.brief(world, cid, "look", [], [], "clerk", [])
 
+
+async def test_what_is_only_loosely_shut_opens_by_hand_with_no_referee(world):
+    cid = actions.join(world, "Ada")
+    actions.take(world, cid, "jug")
+    assert "closed only loosely" in resolver.picture(world, cid)
+    judge = proposing({"do": "open", "thing": "jug of cider"})
+    events = await turn(world, cid, judge, "open cider")
+    assert "jug" in world.state.opened and "Roll" not in notices(events) and len(judge.calls) <= 2
+    assert "closed only loosely" not in resolver.picture(world, cid)
+
+
+def test_a_found_thing_says_how_it_is_closed(world):
+    cid = actions.join(world, "Ada")
+    iid = actions.add_found(world, cid, "tin mug", "A tin mug with a lid.", shut="loose")
+    assert world.state.shut[iid] == "loose"
+
