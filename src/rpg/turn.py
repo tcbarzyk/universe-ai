@@ -35,7 +35,7 @@ Nothing happens or changes. Never suggest that something might be hidden, inside
 reaching another way would show more: if they ask for what is not in KNOWN, say plainly that they find nothing more."""
 
 VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "sell", "change", "give", "pay", "break", "hit", "use", "yield", "plead", "flee", "follow", "put", "open", "pry", "light", "burn", "put_out", "knock_down", "join",
-         "use_up", "nothing", "other"]
+         "use_up", "climb", "nothing", "other"]
 
 SCHEMA = {
     "type": "object",
@@ -361,8 +361,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         return
     if direct is not None:
         steps = [direct] if direct.get("action") in VERBS else []
-    elif not (steps := craft.active(world.module) and not _addressed(world, cid, text)
-              and resolver.climbing(world, cid, text)):
+    else:
         try:
             scene = actions.observe(world, cid)
             partner = world.state.characters[cid].talking_to or world.state.aimed.get(cid)

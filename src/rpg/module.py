@@ -212,6 +212,8 @@ class Person(_Strict):
     temperament: str = ""  # how they carry themselves and treat people
     voice: str = ""  # how they talk
     lines: list[str] = []  # two or three sample lines in their own voice
+    lies: tuple[Literal["on", "in", "under", "against", "beside", "behind"], str] | None = None  # what they are on
+    found: str = ""  # the same, as told, while it is still so
     persona: str = ""  # loves, grudges, habits and a few fixed facts, for the scene writer. No secrets or clues
     # A person with an account talks freely from it (on the "teller" model) instead of being fed one line at a time.
     account: str = ""  # everything they will say to anyone, in prose, addressed to them ("You ...")
@@ -247,7 +249,10 @@ class Item(_Strict):
     milestone: bool = False  # getting hold of it teaches you something
     # doing things to things (rpg/craft.py)
     props: list[Literal["locked", "burns", "breaks"]] = []
-    abilities: list[Literal["opens", "pries", "strikes", "flame", "reaches", "raises", "ties", "hooks"]] = []
+    abilities: list[Literal["opens", "pries", "strikes", "flame", "reaches", "raises", "ties", "hooks", "cuts"]] = []
+    crude: bool = False  # makeshift: doing its work with it is a roll
+    within: str = ""  # sewn or fixed into that item (keep it `hidden`): it takes something sharp to get out
+    shows: str = ""  # what is noticed about the item it is within, while it is still there
     key: str = ""  # the item that unlocks it
     high: bool = False  # out of reach until reached, climbed to or brought down
     drops: list[str] = []  # high items that come down when this gives way (it holds them up)

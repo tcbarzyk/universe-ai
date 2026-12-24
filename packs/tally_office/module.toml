@@ -50,7 +50,9 @@ aliases = ["window", "door", "doorway"]
 name = "Old Wenna"
 place = "yard"
 aliases = ["wenna", "clerk", "old woman"]
-description = "The clerk, very old and very stubborn, sitting on an upturned pail."
+description = "The clerk, very old and very stubborn."
+lies = ["on", "pail"]
+found = "Sitting on an upturned pail."
 temperament = "Contrary, sharp, and fonder of a drink than of rules."
 voice = "Short and dry."
 persona = "She has a soft spot for cider and says she has none. She has sat on that pail for thirty years and will tell you so."
@@ -80,17 +82,18 @@ then = "The small office window. Its bar is gone, and a person could climb throu
 portable = false
 props = ["breaks"]
 worked = "The window is small, but you can get through it."
+inside = ["nail"]
 facts = "A single bar of ash wood, as thick as a wrist, held by two nails at each end. The nails are rusted through at the heads and the wood round them is soft. Behind it is an open hole, no glass, wide enough for a thin person."
 
 [items.coat]
 name = "old coat"
 place = "yard"
 aliases = ["coat"]
-description = "A patched old coat. Something stiff is sewn into the lining: a miner's tag bearing your grandfather's name."
+description = "A patched old coat."
 found = "It hangs on a peg beside the door."
 lies = ["beside", "door"]
 flammable = true
-facts = "Heavy brown wool, greasy at the cuffs, twice patched with coarse thread, smelling of tallow and coal. A miner's coat, cut for a shorter man than you. The pockets are empty. The tag is a thumb-sized piece of brass stamped with a name and a number."
+facts = "Heavy brown wool, greasy at the cuffs, twice patched with coarse thread, smelling of tallow and coal. A miner's coat, cut for a shorter man than you. The pockets are empty."
 
 [items.key]
 name = "office key"
@@ -162,11 +165,39 @@ facts = "Rough pine nailed with iron, waist high, empty but for a few wisps of s
 
 [items.knife]
 name = "clasp knife"
+abilities = ["cuts"]
 place = "office"
 aliases = ["knife", "blade"]
 description = "A short folding knife with a horn handle, its blade still keen."
 found = "It lies on the floor by the wall."
 facts = "A working man's folding knife. The horn handle is yellowed and worn, and the blade, about a finger long, has been kept sharp."
+
+[items.tag]
+name = "miner's tag"
+place = "yard"
+aliases = ["tag", "miners tag", "brass tag"]
+description = "A thumb-sized brass tag stamped with your grandfather's name and a number."
+hidden = 99
+within = "coat"
+shows = "Something stiff is sewn into the lining: a miner's tag bearing your grandfather's name."
+facts = "Worn brass with a hole for a cord, the stamped letters rubbed soft."
+
+[items.pail]
+name = "upturned pail"
+place = "yard"
+aliases = ["pail", "bucket"]
+description = "A battered wooden pail, upside down."
+portable = false
+facts = "Staves bound with two iron hoops, empty, worn pale on the bottom from being sat on."
+
+[items.nail]
+name = "rusty nail"
+place = "yard"
+aliases = ["nail"]
+description = "A square iron nail from the window bar, rusted, with a ragged edge where its head broke."
+hidden = 99
+abilities = ["cuts"]
+crude = true
 
 [items.shelf]
 name = "long shelf"

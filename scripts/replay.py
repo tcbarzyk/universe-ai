@@ -50,6 +50,14 @@ def warned(item: str):
     return setup
 
 
+def stand(item):
+    return lambda w, c: ev(w, c, "mounted", on=item)
+
+
+def reveal(item):
+    return lambda w, c: ev(w, c, "revealed", items=[item], minutes=0)
+
+
 def carry(*items):
     return lambda w, c: [ev(w, c, "took", item=i) for i in items]
 
@@ -139,7 +147,7 @@ CASES = [
     ("16", T, IN, "move crate under shelf", lambda r: r.w.state.placed.get("crate") == ["under", "shelf"], False),
     ("17", T, IN + [placed("crate", "under", "shelf")], "climb on crate",
      lambda r: not has("ledger")(r) and bool(re.search(r"reach", r.told, re.I)), True),
-    ("17b", T, [], "take ledger", None, True),
+    ("17b", T, IN + [placed("crate", "under", "shelf"), stand("crate")], "take ledger", has("ledger"), True),
     ("18", T, IN, "jump up to grab ledger",  # saying it is out of reach is a fine answer
      lambda r: not (r.kinds & CHANGES), False),
     ("19", T, [carry("rope", "hook")], "tie hook to rope", event("joined"), False),
@@ -147,7 +155,8 @@ CASES = [
      both(quiet, lambda r: "grandfather" in r.told.lower()), False),
     ("21", T, [carry("coat")], "take tag from coat", said(r"something sharp"), True),
     ("21b", T, [carry("coat", "knife")], "take tag from coat", event("made", "took"), True),
-    ("21c", T, [], "take tag from coat", None, True),
+    ("21c", T, [carry("coat"), change("broke", "window"), reveal("nail"), carry("nail")], "take tag from coat",
+     event("attempted"), True),
     ("22", C, [at("shop")], "sneakily steal flask of oil", event("attempted"), False),
     ("23", C, [at("shop")], "pay for the oil", event("traded"), False),
     ("24", C, [at("shop")], "give quill four pennies", event("traded"), False),

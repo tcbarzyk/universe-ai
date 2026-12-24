@@ -209,7 +209,9 @@ async def test_climbing_gets_what_is_up_there_but_not_from_something_broken(worl
     assert "is broken" in notices(await turn(world, cid, wants, "climb on the crate"))
     assert "ledger" not in carried(world, cid)
     world.state.broken.remove("crate")
-    await turn(world, cid, silent, "jump onto the crate")
+    await turn(world, cid, proposing({"do": "climb", "thing": "empty crate"}), "jump onto the crate")
+    assert world.state.placed[cid] == ["on", "crate"] and "ledger" not in carried(world, cid)
+    await turn(world, cid, proposing({"do": "take", "thing": "tally ledger"}), "take the ledger")
     assert "ledger" in carried(world, cid)
 
 
@@ -290,4 +292,57 @@ async def test_with_one_person_there_nobody_is_asked_who(world):
     cid = actions.join(world, "Ada")
     heard = MockLLM(default="{}").script(json.dumps({"actions": [{"action": "hit", "target": ""}]}))
     assert "Who?" not in notices(await turn(world, cid, heard, "punch someone"))
+
+
+async def test_getting_down_or_moving_the_crate_puts_things_out_of_reach_again(world):
+    cid = actions.join(world, "Ada")
+    world.state.opened.append("door")
+    actions.move(world, cid, "office")
+    up = {"do": "climb", "thing": "empty crate"}
+    await turn(world, cid, proposing(up), "climb on the crate")
+    await turn(world, cid, proposing({"do": "climb", "thing": ""}), "get down")
+    assert "out of your reach" in notices(await turn(world, cid, proposing({"do": "take", "thing": "tally ledger"}), "take it"))
+    await turn(world, cid, proposing(up), "climb on the crate")
+    await turn(world, cid, proposing({"do": "put", "thing": "empty crate", "where": "under", "other": "long shelf"}), "shove it")
+    assert cid not in world.state.placed
+
+
+async def test_what_is_sewn_in_takes_something_sharp(world):
+    cid = actions.join(world, "Ada")
+    actions.take(world, cid, "old coat")
+    take = {"do": "take", "thing": "miner's tag"}
+    assert "something sharp" in notices(await turn(world, cid, proposing(take), "take tag from coat"))
+    assert "sewn into the lining" in actions.examine(world, cid, "coat").description
+    world.commit(Event(type="revealed", character=cid, data={"items": ["knife"], "minutes": 0}))
+    world.state.things["knife"].at = f"character:{cid}"
+    await turn(world, cid, proposing(take), "take tag from coat")
+    assert "tag" in carried(world, cid)
+    assert "sewn into the lining" not in actions.examine(world, cid, "coat").description
+
+
+async def test_a_nail_is_sharp_enough_but_only_on_a_roll(world, tmp_path):
+    cid = actions.join(world, "Ada")
+    actions.take(world, cid, "old coat")
+    world.commit(Event(type="revealed", character=cid, data={"items": ["nail"], "minutes": 0}))
+    actions.take(world, cid, "nail")
+    for _ in range(8):
+        events = await turn(world, cid, proposing({"do": "take", "thing": "miner's tag"}), "cut out the tag")
+        assert "Roll" in notices(events)
+        if "tag" in carried(world, cid):
+            break
+    assert "tag" in carried(world, cid)
+    assert World.load(tmp_path / "w.world").state.things["tag"].at == f"character:{cid}"
+
+
+async def test_kicking_what_someone_sits_on_is_a_roll_and_they_take_it_badly(world):
+    cid = actions.join(world, "Ada")
+    assert "pail" in actions.examine(world, cid, "wenna").description
+    for _ in range(8):
+        events = await turn(world, cid, proposing({"do": "knock_down", "thing": "upturned pail"}), "kick the pail")
+        assert "Roll" in notices(events) and world.state.regard_of("clerk", cid) < 0
+        if "clerk" not in world.state.placed:
+            break
+    assert "clerk" not in world.state.placed
+    assert "Not on the upturned pail now." in actions.examine(world, cid, "wenna").description
+    assert "Not on the upturned pail now." in writer.brief(world, cid, "look", [], [], "clerk", [])
 

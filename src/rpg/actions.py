@@ -195,13 +195,18 @@ def _observe(world: World, cid: str) -> Scene:
 
     def told(i: str, e) -> str:
         """What it is like now, and where it lies if nobody has touched it."""
-        spec = m.items.get(i)
-        base = looks.get(i) or (spec.then if spec and spec.then and (i in s.opened or i in s.broken) else e.description)
+        spec = m.items.get(i) or m.people.get(i)
+        base = looks.get(i) or (spec.then if getattr(spec, "then", "") and (i in s.opened or i in s.broken)
+                                else e.description)
+        base += "".join(f" {it.shows}" for k, it in m.items.items()
+                        if it.within == i and it.shows and s.things[k].hidden is not None)
+        if e.kind == "person" and (how := posture(world, i)):
+            return f"{base} {how}"
         link = s.placed.get(i)
         untouched = bool(spec) and e.at == spec.place and i not in s.handled and i not in s.lowered
         if spec and spec.found and untouched and link == (list(spec.lies) if spec.lies else None):
             return f"{base} {spec.found}"
-        if link and link[1] in s.things:  # the position as it is now, told from the record of it
+        if link and link[1] in s.things and (e.kind == "item" or s.things[link[1]].at == e.at):  # the position as it is now, told from the record of it
             base += f" It is {link[0]} the {s.things[link[1]].name}."
         return base
 
@@ -642,6 +647,25 @@ def add_found(world: World, cid: str, name: str, description: str, portable: boo
     return iid
 
 
+def posture(world: World, pid: str) -> str:
+    """What somebody is on, or what they were on and are not now. Told from the record, never from their description."""
+    s, spec = world.state, world.module.people.get(pid)
+    if not spec or not spec.lies:
+        return ""
+    if s.placed.get(pid) == list(spec.lies) and s.things[pid].at == spec.place:
+        return spec.found
+    return f"Not on the {s.things[spec.lies[1]].name} now."
+
+
+def raised(world: World, cid: str) -> bool:
+    """Is this character up on something that gets them to what is high?"""
+    s = world.state
+    link = s.placed.get(cid)
+    spec = world.module.items.get(link[1]) if link and link[0] == "on" else None
+    return bool(spec and "raises" in spec.abilities and link[1] not in s.broken
+                and s.things[link[1]].at == s.characters[cid].place)
+
+
 def take(world: World, cid: str, what: str) -> Thing:
     scene = observe(world, cid)
     for held in scene.carried:
@@ -650,7 +674,8 @@ def take(world: World, cid: str, what: str) -> Thing:
     thing = match(what, scene.items, "thing")
     if not portable(world, thing.id):
         raise ActionError(f"The {thing.name} isn't something you can carry off.")
-    if (spec := world.module.items.get(thing.id)) and spec.high and thing.id not in world.state.lowered:
+    if (spec := world.module.items.get(thing.id)) and spec.high and thing.id not in world.state.lowered \
+            and not raised(world, cid):
         raise ActionError(f"The {thing.name} is out of your reach.")
     world.commit(Event(type="took", character=cid, data={"item": thing.id}))
     return thing

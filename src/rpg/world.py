@@ -154,6 +154,8 @@ class WorldState(BaseModel):
                                        at=p.place, want=p.want, private=p.private,
                                        background=p.background, temperament=p.temperament, voice=p.voice, lines=p.lines)
             state.statements += [Statement(kind="belief", text=k, holder=pid) for k in p.knows]
+            if p.lies:
+                state.placed[pid] = list(p.lies)
         state.statements += [Statement(kind="link", text=l.text, holder="world", about=[l.a, l.b], status="true")
                              for l in module.links]
         for iid, i in module.items.items():
@@ -275,6 +277,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             state.doors[cid] = d["to"]
         else:
             state.doors.pop(cid, None)
+        if state.characters[cid].place != d["to"]:
+            state.placed.pop(cid, None)  # nobody takes the crate along
         state.characters[cid].place = d["to"]
         state.characters[cid].crossed += [p for p in d.get("crossed", []) if p not in state.characters[cid].crossed]
         if d["to"] not in state.characters[cid].visited:
@@ -413,6 +417,14 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
                                  if "how" in d else None)
         if step:  # what was warned about, so that "yes" can mean it
             state.confirm[cid] = {**step, "item": d["item"]}
+    elif event.type == "mounted":  # got up on something, or down again
+        if d["on"]:
+            state.placed[cid] = ["on", d["on"]]
+        else:
+            state.placed.pop(cid, None)
+    elif event.type == "unseated":
+        state.placed.pop(d["person"], None)
+        state.handled.append(d["from"])
     elif event.type == "asked":
         state.asking[cid] = {k: d[k] for k in ("step", "field", "line")}
     elif event.type == "gifted":

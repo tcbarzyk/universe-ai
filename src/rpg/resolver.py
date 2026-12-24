@@ -12,10 +12,9 @@ from .resolve import find
 from .save import World
 from .world import CARRIED, Event
 
-DO = ["take", "drop", "put", "open", "pry", "break", "burn", "light", "knock_down", "join", "use_up", "put_out"]
+DO = ["take", "drop", "put", "open", "pry", "break", "burn", "light", "knock_down", "join", "use_up", "put_out", "climb"]
 WHERE = ["on", "under", "against", "in", "beside", "behind"]
 MAX_CHANGES = 3
-CLIMBING = re.compile(r"(?i)\b(climb|jump|stand|step|clamber|hop|get)\b.*\b(on|onto|up)\b")
 TAKING = re.compile(r"(?i)\b(take|grab|get|pick|carry|pull|lift|pocket|steal)\b")
 DOUSING = re.compile(r"(?i)\b(put\w* (?:it |the fire )?out|out|stamp\w*|smother\w*|douse\w*|extinguish\w*|snuff\w*|beat\w*|quench\w*|pour\w*)\b")
 KINDLE = re.compile(r"(?i)\b(light|lit|kindle|fire|flame|burn\w*|ignite|torch|spark|alight|ablaze)\b")
@@ -29,8 +28,9 @@ PROMPT = """
 This place has things that can be worked. For doing something to them, use these (target = the thing acted on; uses = \
 what it is done with, only if the player named it). Prefer these over attempt and other for anything done to a thing. \
 move is only the player going somewhere: shifting a thing is put:
-- take: they end up holding it. If it is out of reach, uses = what they stand on, climb, hook or poke it with. Climbing, \
-jumping or standing on something is take only if that gets them a thing that is out of reach
+- take: they end up holding it, including getting out what is sewn or fixed into something (uses = what they cut, \
+stand on, hook or poke it with)
+- climb: get up onto a thing and stay there (target = that thing), or get down again (target = "")
 - put: move a thing to a place by another thing (where = on, in, under, against or beside; other = that thing). \
 Throwing or laying something into or onto a fire, or what holds one, is put
 - pry: lever, prise or pry something open or loose, such as a lid, a board, a bar or its nails
@@ -39,7 +39,8 @@ read it is examine
 - break: damage it
 - light: set a fire going in it.  burn: destroy it with fire where it is (throwing it on a fire is put)
 - put_out: stamp, smother or douse a fire on it
-- knock_down: get a high thing to fall
+- knock_down: get a high thing to fall, or knock what someone is sitting or standing on out from under them (target = \
+that thing)
 - join: tie or fit the thing to `other`
 - use_up: eat or drink all of it"""
 
@@ -77,25 +78,18 @@ def picture(world: World, cid: str) -> str:
     """Everything that bears on what an act would do."""
     s = actions.observe(world, cid)
     listed = lambda xs: "\n".join(f"- {t.name}: {actions.known(world, t)}" for t in xs) or "- nothing"  # noqa: E731
-    things = "\n".join(f"- {t.name}{' (OUT OF REACH)' if craft.out_of_reach(world, t.id) else ''}: {actions.known(world, t)}"
+    things = "\n".join(f"- {t.name}{' (OUT OF REACH)' if craft.out_of_reach(world, t.id, cid) else ''}: {actions.known(world, t)}"
                        for t in s.items) or "- nothing"
+    things += "".join(f"\n- {world.state.things[i].name}: sewn into the {world.state.things[h].name}"
+                      for i, h in craft.sewn(world, cid))
+    if link := world.state.placed.get(cid):
+        things += f"\nThe player is standing on the {world.state.things[link[1]].name}."
     before = [said for place, said in world.state.told.get(cid, []) if place == s.place_id][-1:]
     through = openings(world, cid)
     ways = ", ".join(e.name + (f" (by the {', '.join(through[e.id])})" if e.id in through else "") for e in s.exits)
     return (f"Place: {s.place}. {s.description} {actions.facts(world, s.place_id)}\nWays on: {ways}\n"
             f"People here:\n{listed(s.people)}{wanted(world, cid)}\nThings here:\n{things}\n"
             f"They carry:\n{listed(s.carried)}" + (f"\nThe last reply they read: {before[0][-600:]}" if before else ""))
-
-
-def climbing(world: World, cid: str, text: str) -> list[dict]:
-    """Getting up on something made for it is settled here, so that it goes the same way every time."""
-    if not CLIMBING.search(text):
-        return []
-    scene, said = actions.observe(world, cid), set(actions.norm(text).split())
-    stand = next((t for t in scene.items if "raises" in craft.abilities(world, t.id)
-                  and said & set(actions.norm(t.name).split())), None)
-    up = next((t for t in scene.items if craft.out_of_reach(world, t.id)), None)
-    return [{"action": "take", "target": up.name, "uses": stand.name}] if stand and up else []
 
 
 def grounded(steps: list[dict], text: str) -> list[dict]:
@@ -138,16 +132,37 @@ def _asked_for(tool: str, text: str) -> str:
 
 async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClient, out: Outcome) -> None:
     do, tool = change["do"], _asked_for(str(change.get("with") or "").strip(), text)
+    if do == "climb" and not actions.norm(str(change["thing"])):
+        if cid not in world.state.placed:
+            raise actions.ActionError("You are on the ground already.")
+        world.commit(Event(type="mounted", character=cid, data={"on": ""}))
+        out.facts.append("You get down.")
+        return
+    if freed := _sewn_meant(world, cid, do, str(change["thing"]), tool):
+        out.facts += craft.cut_free(world, cid, freed, tool, out.rolls)
+        return
     thing = await _thing(world, cid, str(change["thing"]), judge)
     held = world.state.things[thing.id].at.startswith(CARRIED)
     use = lambda how, by: craft.use(world, cid, thing.name, how, by, judge, out.rolls)  # noqa: E731
 
-    if do == "put_out":
+    riders = [p.id for p in actions.observe(world, cid).people
+              if world.state.placed.get(p.id, ["", ""])[1] == thing.id]
+    if riders and do in ("break", "put", "take", "knock_down"):
+        _unseat(world, cid, thing, riders[0], out)
+    elif do == "climb":
+        if thing.id in world.state.broken:
+            raise actions.ActionError(f"The {thing.name} is broken; it will not bear you.")
+        world.commit(Event(type="mounted", character=cid, data={"on": thing.id}))
+        out.facts.append(f"You climb up onto the {thing.name}. You are standing on it now.")
+        if actions.raised(world, cid):
+            out.facts += [f"The {t.name} is within your reach now, though not yet in your hand."
+                          for t in actions.observe(world, cid).items if craft.out_of_reach(world, t.id)]
+    elif do == "put_out":
         out.facts += craft.douse(world, cid, thing.name, tool)
     elif do == "take":
         if held:
             raise actions.ActionError(f"You're already carrying the {thing.name}.")
-        if craft.out_of_reach(world, thing.id):
+        if craft.out_of_reach(world, thing.id, cid):
             by = tool or _raiser(world, cid)
             if not by:
                 raise actions.ActionError(f"The {thing.name} is out of your reach.")
@@ -196,6 +211,36 @@ async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClie
             named = await _thing(world, cid, tool, judge)
             how = "opens" if named.id == spec.key else "pries"
         out.facts += await use(how, tool)
+
+
+def _sewn_meant(world: World, cid: str, do: str, named: str, tool: str) -> str:
+    """The thing sewn in that the player is after: named, or what cutting into its holder would get out."""
+    words = set(actions.norm(named).split()) - {"the", "a", "an", "my", "of"}
+    held = craft._tool(world, cid, tool) if tool else None
+    for iid, holder in craft.sewn(world, cid):
+        called = lambda i: {w for n in (world.state.things[i].name, *world.state.things[i].aliases)  # noqa: E731
+                            for w in actions.norm(n).split()} - {"the", "a", "of"}
+        if do in ("take", "break", "pry", "open", "knock_down") and words & (called(iid) - called(holder)):
+            return iid
+        if do in ("break", "open", "pry") and words & called(holder) and held and "cuts" in craft.abilities(world, held.id):
+            return iid
+    return ""
+
+
+def _unseat(world: World, cid: str, thing, pid: str, out: Outcome) -> None:
+    """Going for what somebody is on is a roll. Either way they take it badly."""
+    name = world.state.things[pid].name
+    roll = actions.attempt(world, cid, f"get the {thing.name} out from under {name}", world.module.rules.abilities[0],
+                           "", "routine")
+    out.rolls.append(roll)
+    if "failure" in roll["tier"]:
+        out.facts.append(f"You go for the {thing.name}, but {name} keeps their seat.")
+    else:
+        world.commit(Event(type="unseated", character=cid, data={"person": pid, "from": thing.id}))
+        out.facts.append(f"The {thing.name} goes out from under {name}, who is off it now.")
+    world.commit(Event(type="regarded", character=cid, data={"person": pid, "delta": -1}))
+    actions.witness(world, cid, f"{world.state.characters[cid].name} went for the {thing.name} you were on.")
+    out.reactions.append((pid, "handled"))
 
 
 async def act(world: World, cid: str, step: dict, text: str, judge: LLMClient) -> Outcome:

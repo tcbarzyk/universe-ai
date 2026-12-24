@@ -18,7 +18,7 @@ from .world import CARRIED, Event
 
 # what a thing can be used for, and how it reads to the player
 ABILITIES = {"opens": "unlock", "pries": "prise", "strikes": "break", "flame": "set light to", "reaches": "reach",
-             "raises": "get up to", "ties": "tie on to", "hooks": "hook on to"}
+             "raises": "get up to", "ties": "tie on to", "hooks": "hook on to", "cuts": "cut"}
 JOINS = {frozenset({"ties", "hooks"}): "reaches"}  # what two abilities make when joined
 
 REFEREE = """In an adventure game, the player wants to use "{tool}" to {how} the {target}.
@@ -61,7 +61,9 @@ def done(world: World, iid: str) -> bool:
     return iid in s.opened or iid in s.broken
 
 
-def out_of_reach(world: World, iid: str) -> bool:
+def out_of_reach(world: World, iid: str, cid: str = "") -> bool:
+    if cid and actions.raised(world, cid):
+        return False
     spec = world.module.items.get(iid)
     return bool(spec and spec.high and iid not in world.state.lowered and world.state.things[iid].kind == "item"
                 and not world.state.things[iid].at.startswith(CARRIED))
@@ -206,7 +208,7 @@ def _settle(world: World, cid: str, target, how: str) -> list[str]:
         out.append("You can now see: " + ", ".join(world.state.things[i].name for i in found) + ".")
     if how != "opens":
         for iid in spec.drops:
-            if out_of_reach(world, iid):
+            if out_of_reach(world, iid, cid):
                 world.commit(Event(type="fell", character=cid, data={"item": iid}))
                 out.append(f"The {world.state.things[iid].name} comes down within reach.")
     return out
@@ -333,6 +335,35 @@ def _with(tool_name: str) -> str:
     return f"with {tool_name}" if not tool_name or tool_name.startswith(("your ", "my ", "a ", "the ")) else f"with the {tool_name}"
 
 
+def sewn(world: World, cid: str) -> list[tuple[str, str]]:
+    """What is still sewn or fixed into something here or in hand: (the thing, what it is in)."""
+    scene = actions.observe(world, cid)
+    about = {t.id for t in scene.items + scene.carried}
+    return [(iid, it.within) for iid, it in world.module.items.items()
+            if it.within in about and world.state.things[iid].hidden is not None]
+
+
+def cut_free(world: World, cid: str, iid: str, tool_name: str, rolls: list | None = None) -> list[str]:
+    """Get out what is fixed into something. It takes an edge; a makeshift one may slip, and nothing is lost."""
+    carried = actions.observe(world, cid).carried
+    named = _tool(world, cid, tool_name) if tool_name else None
+    edges = [t for t in carried if "cuts" in abilities(world, t.id)]
+    if not edges:
+        raise actions.ActionError("You would need something sharp for this.")
+    clean = lambda t: not (world.module.items.get(t.id) and world.module.items[t.id].crude)  # noqa: E731
+    edge = named if named and named.id in {t.id for t in edges} else sorted(edges, key=clean, reverse=True)[0]
+    inside, holder = world.state.things[iid].name, world.state.things[world.module.items[iid].within].name
+    if not clean(edge):
+        roll = actions.attempt(world, cid, f"cut the {inside} free", world.module.rules.abilities[0], "", "routine")
+        if rolls is not None:
+            rolls.append(roll)
+        if "failure" in roll["tier"]:
+            return [f"The {edge.name} slips and the {holder} holds on to the {inside}. You could try again."]
+    world.commit(Event(type="revealed", character=cid, data={"items": [iid], "minutes": 0}))
+    world.commit(Event(type="took", character=cid, data={"item": iid}))
+    return [f"You cut the {inside} out of the {holder} with the {edge.name}. You hold it now."]
+
+
 async def use(world: World, cid: str, target_name: str, how: str, tool_name: str, judge: LLMClient,
               rolls: list | None = None) -> list[str]:
     """What happens. Raises ActionError with the reason when nothing does. Dice thrown are added to `rolls`."""
@@ -357,12 +388,12 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
     reaching = how in ("reaches", "raises")
     if reaching and tool_name and (means := _tool(world, cid, tool_name)) and means.id in world.state.broken:
         raise actions.ActionError(f"The {means.name} is broken; it will not get you up there.")
-    if reaching and not out_of_reach(world, target.id) and how in abilities(world, target.id):
+    if reaching and not out_of_reach(world, target.id, cid) and how in abilities(world, target.id):
         # "climb on the crate": the crate is the means, and what it gets you to is whatever is up there
-        if up := [t for t in actions.observe(world, cid).items if out_of_reach(world, t.id)]:
+        if up := [t for t in actions.observe(world, cid).items if out_of_reach(world, t.id, cid)]:
             tool_name, target = target.name, up[0]
             spec = world.module.items.get(target.id)
-    if how == "strikes" and tool_name and out_of_reach(world, target.id):  # something thrown or swung at it
+    if how == "strikes" and tool_name and out_of_reach(world, target.id, cid):  # something thrown or swung at it
         roll = actions.attempt(world, cid, f"knock down the {target.name}", world.module.rules.abilities[0], "", "easy")
         if rolls is not None:
             rolls.append(roll)
@@ -370,9 +401,9 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
             return [f"You miss the {target.name}."]
         world.commit(Event(type="fell", character=cid, data={"item": target.id}))
         return [f"You knock the {target.name} down. It is within reach now."]
-    if how == "raises" and not out_of_reach(world, target.id):
+    if how == "raises" and not out_of_reach(world, target.id, cid):
         raise actions.ActionError("There is nothing up there that you cannot already reach.")
-    if reaching and not out_of_reach(world, target.id):
+    if reaching and not out_of_reach(world, target.id, cid):
         raise actions.ActionError(f"The {target.name} is within your reach already.")
     if not reaching:
         needed = {"opens": "locked", "pries": "breaks", "strikes": "breaks", "flame": "burns"}[how]

@@ -57,7 +57,7 @@ happen around what the player did."""
 
 def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] = frozenset()) -> str:
     thing, spec = world.state.things[pid], world.module.people.get(pid)
-    out = [f"### {thing.name}: {thing.description}",
+    out = [f"### {thing.name}: {thing.description} {actions.posture(world, pid)}".rstrip(),
            f"Manner: {thing.temperament or 'ordinary'} Talks: {thing.voice or 'plainly'}"]
     if spec and spec.persona:
         out.append(spec.persona.strip())
