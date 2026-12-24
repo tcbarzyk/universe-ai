@@ -63,6 +63,8 @@ def stale(m: ModuleDef) -> list[str]:
 def problems(m: ModuleDef) -> list[str]:
     """What is wrong, in plain words. Empty when nothing is."""
     found = stale(m)
+    found += [f"Ending {e.title!r} has no `news`: nobody in the town would know it had happened."
+              for e in m.endings if not e.news]
     abilities = {a for i in m.items.values() for a in i.abilities}
     for k, item in m.items.items():
         if item.within and (item.within not in m.items or item.hidden is None):

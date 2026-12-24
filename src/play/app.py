@@ -159,6 +159,19 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
         w.close()
         return data
 
+    @app.get("/api/worlds/{world}/history")
+    async def history(world: str, last: int = 8):
+        """The latest turns as they were shown, so that coming back does not start from a blank page."""
+        kept = path(world).with_suffix(".turns")
+        lines = kept.read_text().splitlines()[-max(1, min(last, 50)):] if kept.exists() else []
+        out = []
+        for line in lines:
+            try:
+                out.append(json.loads(line))
+            except ValueError:  # a turn cut off half-written
+                continue
+        return out
+
     @app.post("/api/worlds/{world}/turn")
     async def turn(world: str, body: TurnIn):
         text = body.text.strip()

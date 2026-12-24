@@ -706,6 +706,22 @@ def posture(world: World, pid: str) -> str:
     return f"Not {spec.lies[0]} the {s.things[spec.lies[1]].name} now."
 
 
+def stowed_high(world: World, cid: str, holder: str, hidden: bool = False) -> list[str]:
+    """What is up in or on this thing, here: only what is still unseen, if `hidden`."""
+    s, here = world.state, world.state.characters[cid].place
+    return [k for k, i in world.module.items.items()
+            if i.high and i.lies and i.lies[1] == holder and s.things[k].at == here
+            and (not hidden or s.things[k].hidden is not None)]
+
+
+def look_from_above(world: World, cid: str, holder: str) -> str:
+    """Up on something, a look finds what is up there: no separate search is wanted."""
+    if not (raised(world, cid) and (up := stowed_high(world, cid, holder, hidden=True))):
+        return ""
+    world.commit(Event(type="revealed", character=cid, data={"items": up, "minutes": 0}))
+    return "From up here you can see: " + ", ".join(world.state.things[i].name for i in up) + "."
+
+
 def raised(world: World, cid: str) -> bool:
     """Is this character up on something that gets them to what is high?"""
     s = world.state
@@ -725,7 +741,7 @@ def take(world: World, cid: str, what: str) -> Thing:
         raise ActionError(f"The {thing.name} isn't something you can carry off.")
     if (spec := world.module.items.get(thing.id)) and spec.high and thing.id not in world.state.lowered \
             and not raised(world, cid):
-        raise ActionError(f"The {thing.name} is out of your reach.")
+        raise ActionError(f"The {thing.name} is out of your reach: you would need something to stand on, or something long to get it with.")
     world.commit(Event(type="took", character=cid, data={"item": thing.id}))
     return thing
 
@@ -1083,7 +1099,8 @@ def unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
         h = m.happenings[run["id"]]
         stage = _stage_from(world, run["id"], run["stage"] + 1) if here == h.at else None
         if stage is None:
-            world.commit(Event(type="finished", data={"key": run["key"], "leaves": h.leaves}))
+            there = [i for i, e in s.things.items() if e.kind == "person" and e.at == h.at]
+            world.commit(Event(type="finished", data={"key": run["key"], "leaves": h.leaves, "present": there}))
             return ([] if here == h.at else ["You leave it behind you."]), None, run["id"]
         world.commit(Event(type="staged", data={**run, "stage": stage}))
         return [], stage, run["id"]

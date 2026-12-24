@@ -67,7 +67,7 @@ SAY_SCHEMA = {"type": "object", "properties": {"say": {"type": "string"}, "notes
 
 PLAYER = """You are a person playing a text adventure. You know nothing about it beyond what has been on your screen.
 {habits}
-
+{warning}
 Type the way a real player does: one short, plain line. To do something, type only the action ("go to the mill", "take the rope"). To speak, type only the words, starting with the person's name. Never both in one line.
 Do one thing at a time. React to what just happened. If something fails twice, try something else.
 
@@ -120,7 +120,12 @@ def signs(turns: list[dict]) -> list[str]:
     return out
 
 
-async def play(name: str, turns: int, out: Path, module, models, spent, max_usd: float, god: bool = False) -> list[dict]:
+NEW = ("This game is new and probably buggy, so do not expect things to work. Keep playing anyway: if something will "
+       "not work, try other words, then another way, then go somewhere else. Say in your notes what seemed broken.")
+
+
+async def play(name: str, turns: int, out: Path, module, models, spent, max_usd: float, god: bool = False,
+               warning: str = "") -> list[dict]:
     """models(role, task) -> a client. Returns one record per turn taken."""
     traits, habits = PERSONAS[name]
     world = World.create(out / f"{name}.world", module)
@@ -138,7 +143,7 @@ async def play(name: str, turns: int, out: Path, module, models, spent, max_usd:
         for _attempt in range(2):
             try:
                 reply = await player.complete(
-                    PLAYER.format(habits=habits, turn=turn, turns=turns, notes=notes,
+                    PLAYER.format(habits=habits, warning=warning, turn=turn, turns=turns, notes=notes,
                                   typed=" / ".join(t["typed"] for t in record[-12:]) or "nothing yet",
                                   screens="\n\n".join(screens[-5:])), schema=SAY_SCHEMA, max_tokens=700)
                 typed = str(reply.parsed["say"]).strip() or "look around"
@@ -161,6 +166,7 @@ async def play(name: str, turns: int, out: Path, module, models, spent, max_usd:
         record.append({"typed": typed, "shown": shown, "error": error})
         screens.append(f"> {typed}\n{shown}\n{screen(world, cid)}")
         log.open("a").write(f"\n{screens[-1]}\n" + (f"!! {error}\n" if error else ""))
+    log.open("a").write(f"\n=== final notes: {notes}\n")
     world.close()
     return record
 
@@ -170,6 +176,7 @@ async def main() -> None:
     p.add_argument("personas", nargs="*", help=f"from: {', '.join(PERSONAS)} (default: all)")
     p.add_argument("--pack", default="hollin_ford")
     p.add_argument("--god", action="append", default=[], help="a player to give the town's testing trait (may repeat)")
+    p.add_argument("--buggy", action="store_true", help="tell the players the game is new and probably broken")
     p.add_argument("--turns", type=int, default=30)
     p.add_argument("--max-usd", type=float, default=0.20)
     p.add_argument("--lane", default="haiku", help="lane for reading and most speech")
@@ -194,7 +201,8 @@ async def main() -> None:
 
     module = load_module(ROOT / "packs" / a.pack)
     print(f"{len(names)} players, up to {a.turns} turns each, cap ${a.max_usd}: {out}", flush=True)
-    records = await asyncio.gather(*(play(n, a.turns, out, module, models, spent, a.max_usd, n in a.god) for n in names))
+    records = await asyncio.gather(*(play(n, a.turns, out, module, models, spent, a.max_usd, n in a.god,
+                                     NEW if a.buggy else "") for n in names))
     lines = []
     for n, record in zip(names, records):
         use = log.spent(f"play:{n}")

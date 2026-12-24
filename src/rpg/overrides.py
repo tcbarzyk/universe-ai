@@ -142,6 +142,28 @@ def _to_whom(world: World, cid: str, steps: list[dict]) -> list[dict]:
     return out
 
 
+CONSUMING = re.compile(r"(?i)\b(eat|eats|drink|drinks|finish|swallow|devour|chew|sip|gulp|use (?:it |them |the .+ )?up)\b")
+PUTTING_DOWN = re.compile(r"(?i)^\s*(?:put|set|lay|place)\s+(down\s+)?(?:the |my |a |an )?(.+?)"
+                          r"(\s+down)?(\s+(?:on|onto) (?:the )?(?:ground|floor|earth))?\s*[.!]?\s*$")
+
+
+def consumes(text: str) -> bool:
+    """Only words about eating, drinking or finishing a thing can use it up."""
+    return bool(CONSUMING.search(text))
+
+
+def _put_down(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Put the rope down", "set down the lamp": letting go of something carried, with nowhere else named."""
+    m = PUTTING_DOWN.match(text)
+    if not m or not (m[1] or m[3] or m[4]):
+        return steps
+    said = actions.norm(m[2])
+    for thing in actions.observe(world, cid).carried:
+        if said in map(actions.norm, (thing.name, *thing.aliases)) or said == actions.norm(thing.name).split()[-1]:
+            return [{"action": "drop", "target": thing.name}]
+    return steps
+
+
 def named_tool(tool: str, text: str) -> str:
     """A tool is only used if the player named it: choosing one for them would be solving it for them."""
     words = set(actions.norm(tool).split()) - BODY - {"the", "a", "an", "of"}
@@ -179,4 +201,4 @@ def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     steps = _said_aloud(world, cid, text, _no_unasked_fire(steps, text))
     steps = _only_blows_that_were_typed(steps, text, actions.observe(world, cid).people)
     steps = _by_way_of(world, cid, text, _to_whom(world, cid, steps))
-    return _called_by_name(world, cid, text, _swap(world, cid, text, steps))
+    return _put_down(world, cid, text, _called_by_name(world, cid, text, _swap(world, cid, text, steps)))

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
+SAID = 3  # how many of the player's own words and deeds at a scene are remembered
 KEPT = 8  # how many of the latest things that happened to someone go into their prompt
 TOLD = ("told", "accused", "news")  # word that reached them, as against what happened to them
 
@@ -38,7 +39,7 @@ SILENT = {
     "the player's own affair, seen by nobody in particular": "character_joined moved waited took paid "
     "fuelled milestone improved attempted harmed healed met found detailed judged made ruled joined cautioned woken "
     "missed lapsed heard_of told",
-    "told when it is played out": "noticed called scene staged finished unmasked beat hastened hurried planned carried "
+    "told when it is played out": "noticed called scene staged unmasked beat hastened hurried planned carried "
     "overtaken",
 }
 
@@ -249,6 +250,32 @@ def _stood(state, module, event):
         _news(state, event.data["news"], [])
 
 
+def _finished(state, module, event):
+    """What everyone at a scene came away with: that it happened, and what the player did in it."""
+    d = event.data
+    if not (there := d.get("present")):
+        return
+    happening = module.happenings[d["key"].split("@")[0]]
+    shown = [line for line in state.scene_log if " said or did, for all to see: " in line]
+    told = [happening.stages[0].text, *(line[:160] for line in shown[-SAID:])]
+    text = f"You were there for {happening.title.lower()} at {module.places[happening.at].name}. " + " ".join(told)
+    for pid in there:
+        _add(state, pid, text, "saw", weight=3)
+
+
+def _assaulted(state, module, event):
+    """Violence is seen: the one it was done to remembers it, and so does everyone who was standing there."""
+    d, who = event.data, _player(state, event)
+    name, place = _name(state, d["person"]), state.characters[event.character].place
+    how = f" with the {d['with']}" if d.get("with") else ""
+    did = "struck" if d["landed"] else "went for"
+    _add(state, d["person"], f"{who} {did} you{how}.", weight=3, about=[event.character])
+    for pid, thing in state.things.items():
+        if thing.kind == "person" and thing.at == place and pid != d["person"] and pid not in state.gone:
+            _add(state, pid, f"You saw {who} {'strike' if d['landed'] else 'go for'} {name}{how} with your own eyes.",
+                 "saw", weight=3, about=[event.character, d["person"]])
+
+
 def _ended(state, module, event):
     ending = module.endings[event.data["ending"]]
     if ending.news:
@@ -259,7 +286,8 @@ WRITERS = {"believed": _believed, "gossiped": _gossiped, "intends": _intends, "u
            "acted": _acted, "resolves": _resolves, "resolved": _resolved, "favour": _favour, "refused": _refused, "looked": _looked, "came_upon": _came_upon, "traded": _traded, "dropped": _put_down,
            "placed": _put_down, "doubted": _doubted,
            "departed": _departed, "forgone": _forgone, "detained": _detained, "gave": _gave, "sold": _sold,
-           "changed": _changed, "stood": _stood, "ended": _ended}
+           "changed": _changed, "stood": _stood, "ended": _ended,
+           "finished": _finished, "assaulted": _assaulted}
 
 
 def note(state, module, event) -> None:

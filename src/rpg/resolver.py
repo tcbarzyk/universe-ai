@@ -40,7 +40,7 @@ read it is examine
 - knock_down: get a high thing to fall, or knock what someone is sitting or standing on out from under them (target = \
 that thing)
 - join: tie or fit the thing to `other`
-- use_up: eat or drink all of it"""
+- use_up: eat or drink all of it (using one thing on another is never this)"""
 
 @dataclass
 class Outcome:
@@ -132,7 +132,7 @@ async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClie
         if craft.out_of_reach(world, thing.id, cid):
             by = tool or _raiser(world, cid)
             if not by:
-                raise actions.ActionError(f"The {thing.name} is out of your reach.")
+                raise actions.ActionError(f"The {thing.name} is out of your reach: you would need something to stand on, or something long to get it with.")
             means = await _thing(world, cid, by, judge)
             out.facts += await use("raises" if "raises" in craft.abilities(world, means.id) else "reaches", means.name)
             return
@@ -160,6 +160,18 @@ async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClie
     elif do == "join":
         other = await _thing(world, cid, str(change.get("other") or change.get("with") or ""), judge)
         out.facts += await craft.use(world, cid, thing.name, "ties", other.name, judge, out.rolls)
+    elif do == "use_up" and not overrides.consumes(text):  # "use the hook on the holes", read as using the holes up
+        means = await _thing(world, cid, tool, judge) if tool else None
+        long = means and {"reaches", "hooks", "raises"} & set(craft.abilities(world, means.id))
+        if long and (up := actions.stowed_high(world, cid, thing.id, hidden=True)):
+            world.commit(actions.Event(type="revealed", character=cid, data={"items": up, "minutes": 0}))
+            out.facts.append(f"You feel about with the {means.name} and there is something there: "
+                             + ", ".join(world.state.things[i].name for i in up) + ".")
+        elif long and (up := actions.stowed_high(world, cid, thing.id)):
+            out.facts += await craft.use(world, cid, world.state.things[up[0]].name, "reaches", means.name, judge,
+                                         out.rolls)
+        else:
+            out.facts.append("You try it, and nothing comes of it.")
     elif do == "use_up":
         if craft.needed(world, thing.id):
             raise actions.ActionError(f"You think better of it: you may yet need the {thing.name}.")

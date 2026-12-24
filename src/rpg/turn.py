@@ -138,6 +138,14 @@ the outcome you describe must match it exactly.
 - No purple prose, no questions to the player, no list of options."""
 
 
+def _further(world: World, scene: actions.Scene) -> str:
+    """Known places that are not next door: without these the reader swaps one for a neighbour."""
+    near = {e.id for e in scene.exits} | {world.state.characters[c].place for c in world.state.characters}
+    names = [p.name for k, p in world.module.places.items() if p.known and k not in near]
+    return ("\nPlaces further off that can also be walked to, by name (moving to one has its name as target): "
+            + "; ".join(names)) if names else ""
+
+
 async def interpret(client: LLMClient, scene: actions.Scene, text: str, seen: str, partner: str = "nobody",
                     rules=None, deeds: list[str] = [], demand: str = "nobody", extra: str = "") -> list[dict]:
     prompt = INTERPRET.format(abilities=", ".join(rules.abilities) if rules else "", skills=", ".join(rules.skills) if rules else "",
@@ -251,7 +259,8 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             steps = await interpret(interpreter, scene, text, resolver.picture(world, cid),
                                     next((p.name for p in scene.people if p.id == partner), "nobody"),
                                     world.module.rules, actions.deeds_here(world, cid),
-                                    _demander(world, cid), resolver.PROMPT if craft.active(world.module) else "")
+                                    _demander(world, cid), _further(world, scene)
+                                    + (resolver.PROMPT if craft.active(world.module) else ""))
         except Exception as e:  # model down or bad output: say so, change nothing
             yield {"notice": f"Couldn't interpret that ({type(e).__name__}: {e})"}
             return
@@ -758,6 +767,8 @@ async def close_up(world: World, cid: str, target: str, asked: str,
     except actions.ActionError as e:
         yield {"notice": str(e)}
         return
+    if up := actions.look_from_above(world, cid, thing.id):
+        yield {"notice": up}
     if said := actions.writing(world, thing.id):  # the words themselves, not a description of the page
         for note in actions.study(world, cid, thing.id):
             yield {"notice": note}

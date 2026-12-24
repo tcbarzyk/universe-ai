@@ -138,11 +138,19 @@ async function enter() {
   $('#log').innerHTML = ''; $('#text').value = '';
   $('#start').hidden = true; $('#game').hidden = false;
   renderSheet(await api(`/api/worlds/${world}/sheet?character=${cid}`));
-  renderScene(scene); renderJournal(await api(`/api/worlds/${world}/journal?character=${cid}`)); say(scene.description);
+  renderScene(scene); renderJournal(await api(`/api/worlds/${world}/journal?character=${cid}`));
+  localStorage.setItem('game', JSON.stringify({ world, cid }));  // a reload comes straight back here
+  for (const past of await api(`/api/worlds/${world}/history`)) replay(past);
+  say(scene.description);
   const names = a => a.map(t => t.name).join(', ');
   if (scene.people.length) say('Here: ' + names(scene.people), 'notice');
   if (scene.items.length) say('You can see: ' + names(scene.items), 'notice');
   $('#text').focus();
+}
+function replay({ typed, shown }) {
+  say(typeof typed === 'string' ? typed : [typed.action, typed.target].filter(Boolean).join(' '), 'you');
+  for (const line of shown.split('\n').map(l => l.trim()).filter(Boolean))
+    say(line, line.startsWith('[') ? 'said' : line.startsWith('(') ? 'notice' : undefined);
 }
 async function once(work) {
   if (busy) return;
@@ -198,6 +206,7 @@ $('#custom').onsubmit = async e => {
 $('#menu').onclick = async () => {
   if (busy) return;
   $('#game').hidden = true; $('#start').hidden = false; $('#err').textContent = '';
+  localStorage.removeItem('game');
   try { await refresh(world, cid); } catch (e) { $('#err').textContent = e.message; }
 };
 function say(text, cls = '') {
@@ -310,7 +319,12 @@ api('/api/packs').then(packs => {
   $('#qtown').value = packs.some(p => p.id === last) ? last : $('#town').value;
   $('#qname').value = localStorage.getItem('name') || 'Joe';
   quickTraits().catch(e => { $('#err').textContent = e.message; });
-}).then(() => refresh()).catch(e => { $('#err').textContent = e.message; });
+}).then(() => refresh()).then(async () => {
+  const last = JSON.parse(localStorage.getItem('game') || 'null');
+  if (last && worlds.some(w => w.name === last.world && w.characters.some(c => c.id === last.cid))) {
+    world = last.world; cid = last.cid; await enter();
+  }
+}).catch(e => { $('#err').textContent = e.message; });
 </script>
 </body>
 </html>

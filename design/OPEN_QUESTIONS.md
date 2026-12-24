@@ -79,3 +79,10 @@ The user should not have to replay a module over and over to find out whether a 
 - The user wants to work on this after the first stakes and endings.
 - Today: only deeds a module lists change anything; other attempts roll and are narrated. Items matter only through
   what they `give` (so far "fire").
+
+## A "use" button (flagged by the user for later, 2026-12-24)
+- Idea, not yet decided: a button in the play page for "use X on Y" (say, the hook on the nest holes), so that
+  interactions need not be typed.
+- Why: the user's view is that the model is strongest at dialogue; physical actions are where typing gets misread.
+- To settle: whether it is one general "use on" or a few plain verbs; which things can be picked as targets; how it
+  sits beside typing, which stays.

@@ -498,6 +498,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.things[d["item"]].at = CARRIED + cid
     elif event.type == "shifted":
         state.things[d["item"]].at = d["to"]
+    elif event.type == "assaulted":  # what it did is in `struck` and the grudge: this is for those who remember it
+        pass
     elif event.type == "struck":
         state.hurt[d["person"]] = d["until"]
         state.aimed[cid] = d["person"]
@@ -576,7 +578,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.over.append(d["key"])
         state.unmasked = []
         for who, where in d.get("leaves", {}).items():
-            _send(state, who, where, state.minute + LINGER)
+            # where they go is where they now belong: what they "came from" is only where the scene had put them
+            state.errands[who] = [where, state.minute + LINGER, where]
     elif event.type == "unmasked":
         state.unmasked.append(d["person"])
     elif event.type == "called":

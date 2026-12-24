@@ -393,6 +393,8 @@ async def _examine(t: Doing) -> None:
     if said := actions.writing(world, seen.id):
         t.authored.append(said)
     t.notices += actions.study(world, cid, seen.id)
+    if up := actions.look_from_above(world, cid, seen.id):
+        t.facts.append(up)
 
 async def _sell(t: Doing) -> None:
     t.facts.append(actions.sell(t.world, t.cid, t.target, str(t.step.get("to") or "")))

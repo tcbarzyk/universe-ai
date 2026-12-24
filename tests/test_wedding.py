@@ -4,7 +4,7 @@ import asyncio
 from pathlib import Path
 
 from orchestrator.llm import MockLLM
-from rpg import actions, needs, sway, turn
+from rpg import actions, deeds, needs, record, sway, turn
 from rpg.module import load_module
 from rpg.save import World
 from rpg.world import Event
@@ -108,3 +108,83 @@ def test_nobody_opens_her_desk_while_she_looks_on(tmp_path):
 def test_being_cornered_never_sets_off_something_else(tmp_path):
     w, c = new(tmp_path)
     assert sway.admission(w, c, "constance") == ("", "")
+
+
+def test_guests_go_home_after_supper(tmp_path):
+    w, c = new(tmp_path)
+    w.commit(Event(type="staged", data={"id": "supper", "key": "supper@1", "stage": 0}))
+    w.commit(Event(type="finished", data={"key": "supper@1", "leaves": w.module.happenings["supper"].leaves}))
+    w.commit(Event(type="waited", character=c, data={"minutes": 600}))
+    assert w.state.things["constance"].at == "parlour" and w.state.things["ulf"].at == "boathouse"
+
+
+def test_putting_something_down_needs_nowhere_to_put_it(tmp_path):
+    from rpg import overrides
+    w, c = new(tmp_path)
+    w.state.characters[c].place = "stables"
+    w.commit(Event(type="took", character=c, data={"item": "ladder"}))
+    for line in ("put ladder down", "put down ladder", "put the short ladder down on the ground", "put ladder on ground"):
+        assert overrides.apply(w, c, line, [{"action": "attempt", "target": "x"}]) == \
+            [{"action": "drop", "target": "short ladder"}], line
+    kept = [{"action": "attempt", "target": "x"}]
+    assert overrides.apply(w, c, "put ladder under the tree", kept) == kept
+    assert overrides.consumes("eat the pie") and not overrides.consumes("use the boathook on the nest holes")
+
+
+def test_fetching_a_stuck_thing_is_not_theft_and_the_green_is_nobodys(tmp_path):
+    from rpg import deeds
+    w, c = new(tmp_path)
+    w.commit(Event(type="fell", character=c, data={"item": "veil"}))
+    _, wrong = asyncio.run(deeds.take(w, c, "wedding veil", MockLLM()))
+    assert not wrong
+    assert sway._home(w, "green", "jessamy") == ""
+    assert sway._home(w, "parlour", "ulf") == "constance"
+
+
+def test_looking_from_up_there_finds_the_box(tmp_path):
+    w, c = new(tmp_path)
+    w.state.characters[c].place = "dovecote"
+    w.commit(Event(type="took", character=c, data={"item": "ladder"}))
+    w.commit(Event(type="dropped", character=c, data={"item": "ladder"}))
+    w.commit(Event(type="mounted", character=c, data={"on": "ladder"}))
+    play(w, c, {"action": "examine", "target": "nest holes"})
+    assert w.state.things["dowrybox"].hidden is None
+
+
+def test_using_a_long_thing_on_the_nest_holes_is_not_using_them_up(tmp_path):
+    from rpg import resolver
+    w, c = new(tmp_path)
+    w.state.characters[c].place = "boathouse"
+    w.commit(Event(type="took", character=c, data={"item": "boathook"}))
+    w.state.characters[c].place = "dovecote"
+    step = {"action": "use_up", "target": "nest holes", "uses": "long boathook"}
+    out = asyncio.run(resolver.act(w, c, step, "use the boathook on the nest holes", MockLLM()))
+    assert w.state.things["dowrybox"].hidden is None, out.facts
+
+
+def test_those_at_a_scene_remember_it_and_what_the_player_did(tmp_path):
+    w, c = new(tmp_path)
+    w.state.characters[c].place = "green"
+    w.commit(Event(type="staged", data={"id": "noon", "key": "noon@2", "stage": 0}))
+    actions.record(w, 'Ash said or did, for all to see: "I dance wildly"', turn=True)
+    there = [p for p in ("lambert", "jessamy") if w.state.things[p].at == "green"]
+    assert there
+    w.commit(Event(type="finished", data={"key": "noon@2", "leaves": {}, "present": there}))
+    for pid in there:
+        assert any("I dance wildly" in f for f in record.lately(w.state, pid)), pid
+
+
+def test_a_blow_is_remembered_by_whoever_saw_it(tmp_path):
+    w, c = new(tmp_path)
+    w.state.characters[c].place = "kitchen"
+    w.state.things["wren"].at = "kitchen"
+    deeds.strike(w, c, "barnaby")
+    assert any("Barnaby Stitch with your own eyes" in f for f in record.lately(w.state, "wren"))
+    assert any(f.startswith("Ash ") and " you" in f for f in record.lately(w.state, "barnaby"))
+    assert not any("Barnaby" in f for f in record.lately(w.state, "lambert"))
+
+
+def test_an_ending_is_news_to_everyone(tmp_path):
+    w, c = new(tmp_path)
+    w.commit(Event(type="ended", data={"ending": 1}))
+    assert "married" in w.state.news

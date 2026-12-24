@@ -191,6 +191,10 @@ async def take(world: World, cid: str, what: str, judge: LLMClient) -> tuple[str
         got = actions.take(world, cid, what)
         got_name, got_id = f"the {got.name}", got.id
     theirs = owner(world, got_id)
+    spec = world.module.items.get(got_id)
+    if spec and spec.high and any(n.gift == got_id and k not in world.state.needs_met
+                                  for k, n in world.module.needs.items()):
+        theirs = ""  # got down for them, who could not get it themselves
     if not theirs:
         return f"You take {got_name}.", []
     return f"You take {got_name}.", offence(world, cid, "theft", f"took {got_name}", theirs, got_id)
@@ -279,6 +283,8 @@ def strike(world: World, cid: str, pid: str, using: str = "",
     got = actions.attempt(world, cid, f"strike {name}", "Might", "Fighting", "routine", "none")
     hurts: list[str] = []
     landed = got["tier"] in rules.TIERS[2:]
+    world.commit(Event(type="assaulted", character=cid, data={"person": pid, "landed": landed,
+                                                              "with": weapon.name if weapon else ""}))
     if landed:
         world.commit(Event(type="struck", character=cid, data={"person": pid, "until": world.state.minute + HURT_FOR,
                                                             "using": using}))

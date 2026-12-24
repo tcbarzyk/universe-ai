@@ -610,6 +610,7 @@ value = 12
 
 [[endings]]
 title = "The captain's name"
+news = "Rent day has come. Crane has been exposed as the one who robbed the pillars and is locked up, the sacks of silver have come to light, and nobody is paying the rent."
 when = { blame = "crane", night = "shown" }
 text = "Rent day comes and nobody pays it. The Lady's own man rides up to find a sack of silver on the alehouse table, a book open beside it, and Crane locked in with the onions. Carrick keeps its roofs, works the deep vein on fair shares, and chalks seven names above the hearth with Aled's at the head."
 gone = ["crane", "cobb"]
@@ -617,20 +618,24 @@ sets = { rent = "paid" }
 
 [[endings]]
 title = "Caught in the wet"
+news = "Rent day has come. Crane has fled before light, his private working of the mine is known, and the rent goes uncollected."
 when = { night = "shown" }
 text = "A steward with a private silver mine is in no position to turn anyone out. Crane leaves before light with the clean boots on and the cupboard empty, and the rent goes uncollected. The deep vein is Carrick's to argue over. The Long Fall is still, by general agreement, Aled Price's fault."
 gone = ["crane"]
 
 [[endings]]
 title = "The name cleared"
+news = "Rent day has come. The village knows now that Crane robbed the pillars, but he is still collecting, and Bron Price has left."
 when = { blame = "crane" }
 text = "The village knows now who robbed the pillars, and will not look at him. It does not stop him collecting. Bron Price walks out of Carrick behind a handcart with her head up, and at night someone's lamp still moves below."
 
 [[endings]]
 title = "Paid to the penny"
+news = "Rent day has passed with the rent paid and no door broken in."
 when = { rent = "paid" }
 text = "Rent day passes without a door broken in. Crane bows you out of the office with great warmth. Carrick has one more year, which is more than it had, and at night someone's lamp still moves below."
 
 [[endings]]
 title = "Rent day"
+news = "Rent day has come: the doors have been broken in and the village is being turned out."
 text = "The doors come off their hinges one by one and the bedding goes into the mud. Carrick goes down the valley road with its pots on its back. Behind the empty cottages the pump wheel is still turning, and somebody is greasing it."

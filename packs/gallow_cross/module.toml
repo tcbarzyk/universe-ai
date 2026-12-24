@@ -764,29 +764,35 @@ seen_in = ["square", "gallows"]
 
 [[endings]]
 title = "Nothing was stolen"
+news = "The Bishop has come and heard it all: nothing was stolen, and Nye Fletcher is let out."
 when = { nye = "cleared", plate = "sold" }
 text = "The Bishop arrives at noon to a full account, a priest on his knees and a town that stands up one by one to say what it ate. He is a long time deciding. He keeps the pewter candlestick for his own table, and leaves Father Odo his church. Nye is let out in time for dinner and steals the Bishop's other glove."
 
 [[endings]]
 title = "The goose knew"
+news = "Nye Fletcher is free, Aveline Crouch is to answer for what she did, and Father Odo has been taken away by the Bishop."
 when = { nye = "cleared" }
 text = "Nye walks out into the morning and cannot think what to do with it. Aveline Crouch will answer for what she did. The Bishop arrives at noon, asks where his church's silver is, and does not like any of the answers; by evening Father Odo has been taken away in a cart, and there is nobody to say who will feed the town next winter."
 
 [[endings]]
 title = "Over the wall"
+news = "Nye Fletcher has escaped the gaol and is a wanted man, and most believe he stole the church silver."
 when = { nye = "fled" }
 text = "Dawn finds an empty cell and a rope with nothing to do. Nye Fletcher is three hills away and a wanted man for good, and the whole town knows he stole the church silver, because why else would he run? Tib is told he has gone on a long visit, which for once is true."
 
 [[endings]]
 title = "A week's grace"
+news = "The hanging did not happen at dawn: the reeve has put it off for a week."
 when = { nye = "respited" }
 text = "No drum at dawn. The reeve has given it a week, and the Bishop will be gone by then. It is not a pardon. Somebody still put that candlestick in the loft, and somebody still has not said so."
 
 [[endings]]
 title = "Not today"
+news = "There was no hanging: the gallows was down. The Bishop has taken Nye Fletcher away in irons to be tried in the city."
 when = { gallows = "down" }
 text = "There is nothing to hang him from. The Bishop arrives at noon to a heap of pine and a prisoner, takes charge of both, and Nye rides away in irons to be tried in the city. He is alive as he goes over the hill. That is as much as anyone can say."
 
 [[endings]]
 title = "First light"
+news = "Nye Fletcher was hanged at dawn, and the Bishop has been and gone."
 text = "The sun comes up and it is done. The Bishop arrives at noon, admires the pewter, blesses Father Odo, and goes. At night a goose sits under an empty loft and will not be fed."

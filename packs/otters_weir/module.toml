@@ -287,7 +287,7 @@ voice = "Quick, cheeky, bargaining."
 lines = ["What's it worth?", "I didn't see it. I might have seen it."]
 want = "A sugar mouse from Barnaby, who will not give her one."
 private = "You borrowed Barnaby's best knife to cut a kite string and left it in the grass. You have a spare key to your grandmother's writing desk."
-knows = ["Gran's pearl comb clicks on your teeth like glass, because it is glass now.", "Gran locks her papers in the writing desk, and you have a key.", "You left Barnaby's knife in the long grass on the green."]
+knows = ["Sugar mice are made by Barnaby Stitch in the wedding kitchen, and by nobody else.", "Gran's pearl comb clicks on your teeth like glass, because it is glass now.", "Gran locks her papers in the writing desk, and you have a key.", "You left Barnaby's knife in the long grass on the green."]
 bold = 1
 wants = ["mouse"]
 
@@ -297,6 +297,7 @@ place = "green"
 aliases = ["pear tree", "tree"]
 description = "A broad old pear tree, hard green fruit and mossy boughs."
 portable = false
+breakable = false
 facts = "Twice the height of a man to the first good fork, the bark too slick to shin."
 
 [items.veil]
@@ -377,7 +378,7 @@ name = "oven rake"
 place = "kitchen"
 aliases = ["rake", "poker"]
 description = "A long iron rake for drawing embers, flat and hooked at one end."
-abilities = ["pries", "hooks"]
+abilities = ["pries", "hooks", "reaches"]
 weapon = true
 
 [items.tablecloth]
@@ -425,6 +426,7 @@ place = "dovecote"
 aliases = ["nest hole", "holes", "pigeons", "birds", "feathers"]
 description = "Rows of square holes climbing the wall, with grey pigeons crowding the lowest ledges, muttering and refusing to go up."
 portable = false
+breakable = false
 facts = "Every bird is down low. Far above, one row of nest holes is empty and the droppings there are freshly scraped, as if something big has been shoved in among them."
 
 [items.dowrybox]
@@ -691,34 +693,41 @@ seen_in = ["green", "peartree"]
 
 [[endings]]
 title = "Over the water"
+news = "There was no wedding here: Jessamy Reed and Lambert Harcastle have left across the river together."
 when = { wedding = "eloped" }
 text = "A week later a letter comes from the far bank. Jessamy has found work doing a miller's accounts and Lambert has found work with the miller's horses. The families have not spoken since, except to agree that it was your fault."
 
 [[endings]]
 title = "Eyes open"
+news = "Jessamy Reed and Lambert Harcastle are married: the wedding was held on the green at noon today. The dowry was handed over and the Harcastle debts are known."
 when = { wedding = "planned", dowry = "returned", debts = "known" }
 text = "They are married at noon with nothing hidden. Jessamy holds the purse, Dame Constance has sworn off cards until at least Sunday, and Ulf cries from the first note to the last. It is the only wedding anyone can remember where both families stayed to the end."
 
 [[endings]]
 title = "Paid in pearls"
+news = "Jessamy Reed and Lambert Harcastle are married: the wedding was held on the green at noon today, and the dowry was handed over."
 when = { wedding = "planned", dowry = "returned", debts = "hidden" }
 text = "A lovely wedding. Everyone says so. By harvest the Reeds' twenty years of pennies have gone to a man who plays cards, and Jessamy, who can count, has stopped speaking to her husband's grandmother for good."
 
 [[endings]]
 title = "No dowry, no difference"
+news = "Jessamy Reed and Lambert Harcastle are married: the wedding was held on the green at noon today, with no dowry on the table. The Harcastle debts are known."
 when = { wedding = "planned", debts = "known" }
 text = "Jessamy marries him with nothing on the table and everything said. The box is still wherever it is. Ulf calls this the best and worst day of his life, and Dame Constance starts eyeing the ferry takings."
 
 [[endings]]
 title = "Everyone goes home"
+news = "The wedding was called off. Ulf Reed has his box back and has taken Jessamy home."
 when = { wedding = "off", dowry = "returned" }
 text = "Noon comes and the tables stand empty. Ulf has his box under one arm and his niece by the other. Lambert polishes harness until spring."
 
 [[endings]]
 title = "War on the river"
+news = "The wedding was called off, the dowry box was never recovered, and the two families are now at war."
 when = { wedding = "off" }
 text = "No wedding and no box. By nightfall the ferry has been cut adrift, the Harcastle geese are in the Reeds' pot, and both families will tell their grandchildren who started it. Some of them will name you."
 
 [[endings]]
 title = "The empty table"
+news = "There was no wedding: Dame Constance would not have a bride without a dowry, and the two families are quarrelling over it."
 text = "Noon comes. Dame Constance will not hear of a bride without a dowry, and Ulf will not hear of anything else. They are still shouting when the cake falls over."

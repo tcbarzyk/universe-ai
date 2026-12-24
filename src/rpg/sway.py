@@ -627,7 +627,9 @@ def turns_to(world: World, pid: str) -> str:
 
 
 def _home(world: World, place: str, but: str) -> str:
-    """Whose room this is: who is blamed for what turns up in it."""
+    """Whose room this is: who is blamed for what turns up in it. Where crowds go is nobody's."""
+    if world.module.places[place].crowd:
+        return ""
     return next((p for p, spec in world.module.people.items()
                  if p != but and spec.place == place and p not in world.state.gone), "")
 
