@@ -10,6 +10,7 @@ Change any "Should" you disagree with. Rows marked **?** are choices only you ca
 - Objects have properties such as "sharp". When an action needs one you lack, the game names it: "You would need something sharp for this."
 - Positions are tracked for people and the player as well as objects.
 - Actions that destroy or cannot be undone ask for a y/n confirmation.
+- When a line is too vague to act on and a wrong guess would matter, the game asks only "Who?" or "What?", without listing the choices, and the next line answers it. It does not ask when there is only one candidate or nothing is at stake.
 
 ## Test room (tally office)
 

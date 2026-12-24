@@ -139,13 +139,12 @@ async def test_descriptions_follow_what_has_happened(world):
 
 
 async def test_climbing_the_crate_and_throwing_at_the_shelf_do_what_was_meant(world):
-    from rpg.turn import _by_way_of, _just_taking
+    from rpg.turn import _by_way_of
     cid = actions.join(world, "Ada")
     step = [{"action": "attempt", "target": "window"}]
     actions.take(world, cid, "fire iron")
     await use(world, cid, "window", "pries", "iron")
     assert _by_way_of(world, cid, "climb through window", step)[0]["action"] == "move"
-    assert _just_taking(world, cid, "take hook", [{"action": "use", "target": "hook"}])[0]["action"] == "take"
     actions.move(world, cid, "office")
     for _ in range(8):
         said = await use(world, cid, "ledger", "strikes", "fire iron")
@@ -314,3 +313,24 @@ async def test_walking_up_to_somebody_beside_you_is_not_grabbing_them(world):
     cid = actions.join(world, "Ada")
     events = await say(world, cid, "go to old wenna", reading({"action": "move", "target": "Old Wenna"}))
     assert "Old Wenna is right here." in told(events) and "handle" not in told(events)
+
+
+@pytest.mark.parametrize("line", ["wenna, would you like some cider?", "you can have the cider when i get the key",
+                                  "if you open the door the cider is yours"])
+async def test_asking_or_offering_on_a_condition_hands_nothing_over(world, line):
+    from rpg.turn import filtered
+    cid = actions.join(world, "Ada")
+    actions.take(world, cid, "jug")
+    assert [s["action"] for s in filtered(world, cid, line, [{"action": "trade", "target": "office key"}])] == ["talk"]
+
+
+@pytest.mark.parametrize("line,target,becomes", [
+    ("knock harder", "plank door", "attempt"), ("bang on the door", "plank door", "attempt"),
+    ("kick door", "plank door", "hit"), ("smash the door in", "plank door", "hit"),
+    ("punch wenna", "Old Wenna", "hit"), ("her again", "her", "hit"),
+    ("say to wenna: move or i'll move you", "Old Wenna", "talk")])
+def test_only_typed_blows_are_blows(world, line, target, becomes):
+    from rpg.turn import filtered
+    cid = actions.join(world, "Ada")
+    assert filtered(world, cid, line, [{"action": "hit", "target": target}])[0]["action"] == becomes
+

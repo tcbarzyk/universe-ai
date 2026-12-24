@@ -39,9 +39,9 @@ def intent(*steps):
     return json.dumps({"actions": [{"action": a, "target": t, **x} for a, t, x in steps]})
 
 
-async def turn(world, cid, steps, speaker):
+async def turn(world, cid, steps, speaker, text="do it"):
     return [e async for e in play_turn(world, cid, interpreter=MockLLM().script(intent(*steps)), narrator=MockLLM(),
-                                       speaker=speaker, text="do it")]
+                                       speaker=speaker, text=text)]
 
 
 async def test_a_handful_can_be_taken_from_what_is_too_big_to_carry(world):
@@ -192,5 +192,5 @@ async def test_hitting_a_thing_breaks_it_rather_than_looking_for_a_person(world,
     cid = at(world, "the market square")
     rolls(monkeypatch, 12)
     world.commit(actions.Event(type="judged", data={"item": "strawman", "breakable": True, "portion": ""}))
-    await turn(world, cid, [("hit", "straw watchman", {})], MockLLM(default="Oi!"))
+    await turn(world, cid, [("hit", "straw watchman", {})], MockLLM(default="Oi!"), "punch the straw watchman")
     assert "strawman" in world.state.broken

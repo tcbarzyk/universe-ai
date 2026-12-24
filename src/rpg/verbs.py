@@ -407,7 +407,8 @@ async def _sell(t: Doing) -> None:
 
 
 async def _pay(t: Doing) -> None:
-    world, cid, pid = t.world, t.cid, t.target
+    world, cid = t.world, t.cid
+    pid = t.target if t.target in world.state.things else (await find_person(world, cid, t.target, t.judge))
     owed, name = actions.debts(world, cid, pid), world.state.things[pid].name
     coin, purse = world.module.rules.coin, world.state.characters[cid].purse
     if purse < owed:

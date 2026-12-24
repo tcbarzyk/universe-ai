@@ -34,7 +34,7 @@ The player has not moved or touched anything: describe only what can be perceive
 Nothing happens or changes. Never suggest that something might be hidden, inside or underneath, or that looking or \
 reaching another way would show more: if they ask for what is not in KNOWN, say plainly that they find nothing more."""
 
-VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "sell", "change", "give", "break", "hit", "use", "yield", "plead", "flee", "follow", "put", "open", "pry", "light", "burn", "put_out", "knock_down", "join",
+VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "sell", "change", "give", "pay", "break", "hit", "use", "yield", "plead", "flee", "follow", "put", "open", "pry", "light", "burn", "put_out", "knock_down", "join",
          "use_up", "nothing", "other"]
 
 SCHEMA = {
@@ -55,7 +55,8 @@ INTERPRET = """You translate a player's words in a text adventure into engine ac
 
 Actions:
 - move: go somewhere (target = the place the player named). Climbing up or down, crossing or heading into one of the \
-listed ways on is a move, never an attempt.
+listed ways on is a move, never an attempt. So is getting through any opening, however they put it: target = \
+the place it leads to. This is move even if it is a squeeze or a scramble, not attempt.
 - take / drop: pick up, grab, collect or put down (and nothing more: throwing or putting a thing into, at or onto \
 something is other) ANY thing, listed or not, including something small lying loose (target = just the thing). Cutting, picking or prying something loose in order to keep it is take
 - examine: look closely at, or ask about, one person, thing or feature (target = it)
@@ -71,7 +72,7 @@ If the player speaks without naming anyone, target the person they are talking w
 The People listed here are not the only ones about: there may be unnamed others. If the player asks for one of those, \
 or for "another" or "other" someone, the target is the player's own words ("another one of the guards"), never a \
 listed person.
-- attempt: try something risky or uncertain that could fail or hurt, such as climbing, forcing, sneaking, lifting, \
+- attempt: try something risky or uncertain that could fail or hurt, such as scaling a wall, forcing, sneaking, lifting, \
 persuading under pressure (target = short summary; ability = one of: {abilities}; skill = one of: {skills}, or ""; \
 difficulty = one of: {difficulties}; danger = what a failure could cost you physically: none, low (bruises, \
 scrapes), high (a fall, a blade, fire, drowning)). Things that cannot fail are not attempts.
@@ -83,7 +84,11 @@ not a trade.
 - change: do one of the listed Deeds, in any words that mean the same (target = the deed, exactly as listed). Choose this \
 over attempt or talk whenever what they say or do carries out a listed deed, even if they address one person while \
 doing it. Only asking about it is talk.
-- give: hand something carried to a person (target = the thing; to = who)
+- give: hand something carried to a person or animal there and then (target = the thing; to = who): holding it out, \
+putting it on them, or saying "here is your X" or "take the X, Name". Saying what they WILL give, or that someone can \
+have it if something happens first, hands over nothing: that is talk
+- pay: pay someone what the player owes them (target = who). Money is not a thing carried: handing over coins for \
+something sold here is trade (target = the thing sold)
 - break: smash, kick over, cut or damage a thing on purpose (setting it alight is other, never break), including hitting a thing (target = the thing; uses = \
 what it is done with, if anything)
 - hit: strike, punch, kick, stab or attack a person, or throw something at them (target = who; uses = the weapon or \
@@ -141,12 +146,21 @@ async def interpret(client: LLMClient, scene: actions.Scene, text: str, seen: st
     return [a for a in found if isinstance(a, dict) and a.get("action") in VERBS][:MAX_STEPS]
 
 
-def _only_blows_that_were_typed(steps: list[dict], text: str) -> list[dict]:
-    """"Knock harder" and "move, or I'll move you" are not attacks, whatever they were read as."""
-    if wrongs.means_harm(text):
-        return steps
+def _only_blows_that_were_typed(steps: list[dict], text: str, people: list[actions.Thing] = []) -> list[dict]:
+    """"Knock harder" and "move, or I'll move you" are not attacks, whatever they were read as. A very short line
+    is taken as it was read only when it is aimed at somebody ("him again")."""
     instead = "talk" if wrongs.THREAT.search(text) else "attempt"
-    return [{**s, "action": instead} if s.get("action") == "hit" else s for s in steps]
+    out = []
+    for s in steps:
+        if s.get("action") == "hit":
+            said = set(actions.norm(str(s.get("target") or "")).split())
+            at_someone = not said or any(said & set(actions.norm(" ".join((p.name, *p.aliases))).split()) for p in people) \
+                or said <= {"him", "her", "them"}
+            meant = wrongs.means_harm(text) if at_someone else wrongs.BLOW.search(wrongs.THREAT.sub("", text))
+            if not (meant or actions.norm(text) == "again"):
+                s = {**s, "action": instead}
+        out.append(s)
+    return out
 
 
 ANNOUNCED = re.compile(r"(?i)\bI(?:'m| am)\s+(?:now\s+|just\s+)?\w+ing\b")
@@ -176,49 +190,6 @@ def _absent(world: World, cid: str, text: str) -> str:
         return ""
 
 
-BUY = re.compile(r"(?i)^\s*(?:i(?:'ll| will| want to)? )?(?:buy|purchase)\b")
-PAY = re.compile(r"(?i)^\s*(?:i(?:'ll| will| want to)? )?(?:pay\b|(?:give|hand)\b.*\b(?:coins?|money|penn(?:y|ies))\b)")
-
-
-def _trade_or_pay(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
-    """"Buy the oil" must never turn out to be helping yourself to it, and a debt can be paid off."""
-    scene = actions.observe(world, cid)
-    words = set(actions.norm(text).split())
-    if BUY.search(text):
-        for offer in scene.offers:
-            if words & set(actions.norm(offer["item"]).split()):
-                return [{"action": "trade", "target": offer["item"]}]
-    if PAY.search(text):
-        owed = [p.id for p in scene.people if actions.debts(world, cid, p.id)]
-        if owed and "rent" not in words:
-            return [{"action": "pay", "target": owed[0]}]
-    return steps
-
-
-PUT = re.compile(r"(?i)^\s*(?:i )?(?:put|give|hand|return)\b")
-
-
-def _meant_for(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
-    """"Put the hat on the pony": a thing somebody needs, used on what they need it for, is given to them."""
-    if not PUT.search(text):
-        return steps
-    scene = actions.observe(world, cid)
-    parts = re.split(r"(?i)\b(?:on|onto|to)\b", text, maxsplit=1)
-    what, onto = set(actions.norm(parts[0]).split()), set(actions.norm(parts[-1]).split())
-    here = {p.id: p.name for p in scene.people}
-    for _, need in needs.open_needs(world):
-        others = {w for pid, name in here.items() if pid != need.who for w in actions.norm(name).split()}
-        if need.who not in here or not need.gift or onto & others:  # handed to somebody else by name
-            continue
-        for item in scene.carried:
-            thing = actions.norm(item.name).split()
-            mine = {thing[-1]} if len(parts) > 1 else set(thing)  # "give bishop the hat": bishop is what it is for
-            purpose = set(actions.norm(need.title).split()) - mine - {"the", "a", "his", "her", "their", "of", "want"}
-            if world.state.parts.get(item.id, item.id) == need.gift and what & set(thing) and onto & purpose:
-                return [{"action": "give", "target": item.name, "to": here[need.who]}]
-    return steps
-
-
 PRICE = re.compile(r"(?i)\b(how much|price|cost|worth)\b")
 
 
@@ -229,25 +200,26 @@ def _prices(world: World, cid: str, text: str) -> list[str]:
     return ["For sale: " + "; ".join(f"{o['item']}, {o['price']}" for o in offers) + "."]
 
 
-THROUGH = re.compile(r"(?i)^\s*(?:i )?(?:(?:try|want) to )?(?:squeeze|crawl|climb|slip|wriggle|duck|go|get|head|walk|step)\b")
+# going yourself, as against reaching, throwing or calling through: a line with none of these is left as it was read
+GOING = re.compile(r"(?i)\b(climb|squeeze|crawl|slip|wriggle|clamber|scramble|duck|dive|jump|hop|step|walk|go|get|head|"
+                   r"sneak|creep|vault|swing|myself|luck)\b")
 
 
 def _by_way_of(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
-    """"Squeeze through the gap": naming the way itself takes it, rather than looking for a thing called that."""
-    if not THROUGH.search(text):
+    """Getting through a named opening is going where it leads, when the reader took it for a feat."""
+    if len(steps) != 1 or steps[0].get("action") not in ("attempt", "other") or steps[0].get("uses") or not GOING.search(text):
         return steps
-    here, said = world.state.characters[cid].place, f" {actions.norm(text)} "
     exits = {e.id: e.name for e in actions.observe(world, cid).exits}
-    for path in world.module.paths:
-        if here in path.between and any(f" {actions.norm(a)} " in said for a in path.aliases):
-            there = path.between[1] if path.between[0] == here else path.between[0]
-            if there in exits:
-                return [{"action": "move", "target": exits[there]}]
+    for there, names in resolver.openings(world, cid).items():
+        called = "|".join(re.escape(actions.norm(n)) for n in names)
+        if re.search(rf"\b(through|into)\b(?: \w+){{0,2}}? ({called})\b", actions.norm(text)):
+            return [{"action": "move", "target": exits[there]}]
     return steps
 
 
 HANDING = re.compile(r"(?i)(?:^|[,:]\s*)(?:and |now |so )?(?:(?:here(?:'s| is| are))|take|have|i(?:'ll| will)? give you)\b")
 UNLESS = re.compile(r"(?i)\b(?:if|when|once|until|unless|before|after|won't|not)\b")
+CONDITION = re.compile(r"(?i)\b(?:if|when|once|until|unless)\b|\?\s*[\"']?\s*$")
 
 
 def _held_out(text: str, item: str) -> bool:
@@ -257,8 +229,12 @@ def _held_out(text: str, item: str) -> bool:
 
 
 def _swap(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
-    """Handing somebody the very thing they will trade for is making the trade."""
+    """Handing somebody the very thing they will trade for is making the trade. Asking, or offering on a
+    condition, hands nothing over."""
     asked = any(s["action"] in ("give", "trade") for s in steps)
+    if asked and CONDITION.search(text):
+        said_to = _addressed(world, cid, text) or next((str(s.get("to") or "") for s in steps if s.get("to")), "")
+        return [{"action": "talk", "target": said_to or next(iter(p.name for p in actions.observe(world, cid).people), "")}]
     scene = actions.observe(world, cid)
     words = set(actions.norm(f"{text} " + " ".join(str(s.get("target") or "") for s in steps)).split())
     for person in scene.people:
@@ -272,21 +248,28 @@ def _swap(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     return steps
 
 
-PICK_UP = re.compile(r"(?i)^\s*(?:i )?(?:take|grab|pick up|get)\b(?!.*\b(?:with|using|off|apart|down)\b)")
+def _to_whom(world: World, cid: str, steps: list[dict]) -> list[dict]:
+    """Giving what somebody here wants gives it to them, unless somebody else is named: "to the animal", or to
+    nobody, is to whoever wants it for the animal."""
+    scene, out = actions.observe(world, cid), []
+    for s in steps:
+        if s.get("action") == "give":
+            what, to = (set(actions.norm(str(s.get(k) or "")).split()) for k in ("target", "to"))
+            for _, need in needs.open_needs(world):
+                who = next((p for p in scene.people if p.id == need.who), None)
+                item = next((t for t in scene.carried if world.state.parts.get(t.id, t.id) == need.gift), None)
+                others = {w for p in scene.people if p.id != need.who for w in actions.norm(p.name).split()}
+                if who and item and what & set(actions.norm(item.name).split()) and not to & others:
+                    s = {**s, "to": who.name}
+                    break
+        out.append(s)
+    return out
 
 
-def _just_taking(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
-    """"Take the hook" is picking it up, not doing something to it."""
-    if not PICK_UP.search(text) or len(steps) != 1 or steps[0]["action"] not in ("use", "break"):
-        return steps
-    scene = actions.observe(world, cid)
-    try:
-        thing = actions.match(str(steps[0].get("target") or ""), scene.items, "thing")
-    except actions.ActionError:
-        return steps
-    if actions.portable(world, thing.id) and not craft.out_of_reach(world, thing.id):
-        return [{"action": "take", "target": thing.name}]
-    return steps
+def filtered(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """The few readings that code overrules. Each needs test lines it changes and lines it leaves alone."""
+    steps = _only_blows_that_were_typed(steps, text, actions.observe(world, cid).people)
+    return _swap(world, cid, text, _by_way_of(world, cid, text, _to_whom(world, cid, steps)))
 
 
 YES = re.compile(r"(?i)^\s*(?:yes|yeah|yep|do it|i mean it|go on|go ahead|burn it|break it|do it anyway)\b")
@@ -364,7 +347,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         except Exception as e:  # model down or bad output: say so, change nothing
             yield {"notice": f"Couldn't interpret that ({type(e).__name__}: {e})"}
             return
-    steps = _just_taking(world, cid, text, _swap(world, cid, text, _by_way_of(world, cid, text, _meant_for(world, cid, text, _trade_or_pay(world, cid, text, _only_blows_that_were_typed(steps, text)))))) if direct is None else steps
+    steps = filtered(world, cid, text, steps) if direct is None else steps
     if said_to := _addressed(world, cid, text):
         words = [s for s in steps if s.get("action") in ("talk", "plead", "yield")] or [
             {"action": "talk", "target": said_to}]

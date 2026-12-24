@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from orchestrator.llm import LLMClient
 
-from . import actions, craft, deeds as wrongs
+from . import actions, craft, needs, deeds as wrongs
 from .resolve import find
 from .save import World
 from .world import CARRIED, Event
@@ -51,6 +51,28 @@ class Outcome:
     reactions: list[tuple[str, str]] = field(default_factory=list)
 
 
+def openings(world: World, cid: str) -> dict[str, list[str]]:
+    """For each way out of here, what the way itself is called: the opening, the steps, the hole."""
+    here = world.state.characters[cid].place
+    exits = {e.id for e in actions.observe(world, cid).exits}
+    out = {}
+    for path in world.module.paths:
+        if here in path.between and path.aliases:
+            there = path.between[1] if path.between[0] == here else path.between[0]
+            if there in exits:
+                out[there] = path.aliases
+    return out
+
+
+def wanted(world: World, cid: str) -> str:
+    """Who here is after something the player has in their hands."""
+    scene = actions.observe(world, cid)
+    here = {p.id: p.name for p in scene.people}
+    carried = {world.state.parts.get(t.id, t.id): t.name for t in scene.carried}
+    return "".join(f"\nWanted: {n.title} Handing over the {carried[n.gift]} for that is give, to = {here[n.who]}."
+                   for _, n in needs.open_needs(world) if n.who in here and n.gift in carried)
+
+
 def picture(world: World, cid: str) -> str:
     """Everything that bears on what an act would do."""
     s = actions.observe(world, cid)
@@ -58,8 +80,10 @@ def picture(world: World, cid: str) -> str:
     things = "\n".join(f"- {t.name}{' (OUT OF REACH)' if craft.out_of_reach(world, t.id) else ''}: {actions.known(world, t)}"
                        for t in s.items) or "- nothing"
     before = [said for place, said in world.state.told.get(cid, []) if place == s.place_id][-1:]
-    return (f"Place: {s.place}. {s.description} {actions.facts(world, s.place_id)}\nWays on: {', '.join(e.name for e in s.exits)}\n"
-            f"People here: {', '.join(p.name for p in s.people) or 'nobody'}\nThings here:\n{things}\n"
+    through = openings(world, cid)
+    ways = ", ".join(e.name + (f" (by the {', '.join(through[e.id])})" if e.id in through else "") for e in s.exits)
+    return (f"Place: {s.place}. {s.description} {actions.facts(world, s.place_id)}\nWays on: {ways}\n"
+            f"People here:\n{listed(s.people)}{wanted(world, cid)}\nThings here:\n{things}\n"
             f"They carry:\n{listed(s.carried)}" + (f"\nThe last reply they read: {before[0][-600:]}" if before else ""))
 
 

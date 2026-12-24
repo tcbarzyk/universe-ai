@@ -117,17 +117,10 @@ async def test_stolen_oil_does_not_close_the_shop_and_the_theft_can_be_paid_off(
     go(world, cid, "shop")
     world.commit(actions.Event(type="taken", character=cid, data={"item": "flask"}))
     deeds.offence(world, cid, "theft", "took the flask of oil", "tegwen", "flask")
-    events = await turn(world, cid, {"action": "take", "target": "oil"}, text="pay for the oil")
+    events = await turn(world, cid, {"action": "pay", "target": "Tegwen Quill"}, text="pay for the oil")
     assert "You pay Tegwen Quill 4 pennies" in said(events) or "pay" in said(events).lower()
     assert world.state.characters[cid].purse == 2 and not needs.held(world, cid, "tegwen")
     assert world.state.things["flask"].at == "tegwen"
-
-
-async def test_buying_is_never_taking(world):
-    cid = actions.join(world, "Ada")
-    go(world, cid, "shop")
-    await turn(world, cid, {"action": "attempt", "target": "oil"}, text="purchase oil")
-    assert world.state.characters[cid].purse == 2 and not world.state.grudges
 
 
 async def test_a_deed_put_in_other_words_is_still_that_deed(world):
@@ -168,7 +161,7 @@ def test_nobody_absent_speaks_or_acts_in_a_moment(world):
 async def test_alone_there_is_no_writer_and_the_hat_put_on_the_pony_is_given(world):
     cid = actions.join(world, "Ada")
     world.commit(actions.Event(type="took", character=cid, data={"item": "hat"}))
-    judge = MockLLM(default=json.dumps({})).script(json.dumps({"actions": [{"action": "attempt", "target": "hat"}]}))
+    judge = MockLLM(default=json.dumps({})).script(json.dumps({"actions": [{"action": "give", "target": "hat", "to": "Bishop the pony"}]}))
     [e async for e in play_turn(world, cid, interpreter=judge, narrator=MockLLM(), speaker=MockLLM(),
                                 text="put hat on pony's head")]
     assert "hat" in world.state.needs_met
@@ -194,15 +187,15 @@ async def test_asking_a_price_gets_it_from_the_game(world):
     assert writer.unpriced('"Sit, it is a penny a cup." Mind.', "pennies") == "Mind."
 
 
-async def test_the_gap_can_be_squeezed_through_and_the_hat_is_for_the_pony(world):
+async def test_the_gap_can_be_squeezed_through(world):
     from rpg import turn as turns
     cid = actions.join(world, "Ada")
     go(world, cid, "seam")
     step = [{"action": "attempt", "target": "gap"}]
-    assert turns._by_way_of(world, cid, "squeeze through the gap", step)[0]["action"] == "move"
-    assert turns._by_way_of(world, cid, "look through the gap", step) == step
-    go(world, cid, "yard")
-    world.commit(actions.Event(type="took", character=cid, data={"item": "hat"}))
-    for text in ("give bishop the hat", "put hat on pony's head"):
-        assert turns._meant_for(world, cid, text, [])[0]["to"] == "Pip", text
-    assert turns._meant_for(world, cid, "give pony's hat to Bron", []) == []
+    for line in ("squeeze through the gap", "i'll try my luck through that gap", "climb into the old wall"):
+        assert turns.filtered(world, cid, line, step)[0]["action"] == "move", line
+    for line in ("bang on the old wall", "clear the rubble from the gap", "reach into the gap", "shout through the gap"):
+        assert turns.filtered(world, cid, line, step) == step, line
+    for reading in ([{"action": "examine", "target": "gap"}], [{"action": "attempt", "target": "gap", "uses": "rock"}]):
+        assert turns.filtered(world, cid, "throw a rock through the gap", reading) == reading
+

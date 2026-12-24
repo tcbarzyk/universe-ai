@@ -293,7 +293,7 @@ def strike(world: World, cid: str, pid: str, using: str = "",
 
 
 BLOW = re.compile(r"(?i)\b(hit|punch|kick|stab|strike|attack|slash|swing|throw|hurl|shoot|slap|shove|push|beat|smash|"
-                  r"kill|cut|headbutt|bash|club|tackle|choke|trip|break|fight|lunge|charge|whack|clobber)\w*|"
+                  r"kill|cut|headbutt|bash|club|smack|thump|thwack|tackle|choke|trip|break|fight|lunge|charge|whack|clobber)\w*|"
                   r"\bknock\w* (him|her|them|\w+) (out|down|over)\b|\bthrew\b|\bstruck\b")
 THREAT = re.compile(r"(?i)\b(or (i'll|i will)|or else)\b.*")
 
