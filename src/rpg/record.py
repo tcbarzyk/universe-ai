@@ -96,7 +96,7 @@ def _gossiped(state, module, event):
 
 def _intends(state, module, event):
     d = event.data
-    doing = {"confront": "have it out with {}", "tell": "take something to {}", "shun": "have no more to do with {}"}
+    doing = {"confront": "have it out with {}", "tell": "take something to {}", "visit": "go and see {}", "shun": "have no more to do with {}"}
     about = f" ({d['text']})" if d.get("text") else ""
     _done_with(state, d["person"], "they changed their mind")
     _add(state, d["person"], f"You made up your mind to {doing[d['act']].format(_name(state, d['target']))}{about}, "

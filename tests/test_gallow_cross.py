@@ -306,7 +306,8 @@ def test_someone_who_has_given_in_knows_it_and_can_be_hurried_along(tmp_path):
     assert any("do not go back on it" in x for x in actions.stands(w, "odo"))
     notices, _ = sway.sway(w, c, "odo", asked(act="tell", target="Joan Harbin"))
     assert "Father Odo will not put it off any longer." in notices and not w.state.intents
-    w.commit(Event(type="waited", character=c, data={"minutes": 1}))
+    assert not sway.moves_due(w)  # it is a walk from the church to the hall
+    w.commit(Event(type="waited", character=c, data={"minutes": 10}))
     assert sway.moves_due(w) == [("odo_confesses", True)]
     assert any("it is known" in x for x in actions.stands(w, "odo"))
 

@@ -263,3 +263,10 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Date:** 2026-12-24
 - **Decision:** In real life, not the game, carrot cake is healthy, and eating it increases your health.
 - **Why:** It's still cake, but also has carrots.
+
+## D-039: Errands keep their words, and characters may start fights
+- **Status:** accepted
+- **Date:** 2026-12-24
+- **Decision:** An errand or other meeting is who to see, what to do there in plain words, and a tone (friendly, asking or hostile). The words stay open; the game records what comes of it. Characters can start fights themselves; how fighting works is settled later. The same shape is used for meetings characters arrange on their own. Sending someone must not feel like a command simulator: whether they agree has to follow from who they are and why they would.
+- **Why:** Fixed kinds of errand lose what was asked, and a bare dice roll makes people obey or refuse for no reason.
+- **Alternatives:** More fixed errand types.

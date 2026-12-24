@@ -147,7 +147,7 @@ class WorldState(BaseModel):
 
     @property
     def intents(self) -> list[dict]:
-        return [p for p in self.plans if p["do"] in ("confront", "tell", "shun")]
+        return [p for p in self.plans if p["do"] in ("confront", "tell", "visit", "shun")]
 
     @property
     def pending(self) -> dict[str, int]:
@@ -254,9 +254,9 @@ def _stay(state: WorldState, who: str) -> None:
 
 def _forgo(state: WorldState, person: str) -> None:
     """Drop what they had meant to do about one another (one such thing at a time)."""
-    if any(p["who"] == person and p["do"] in ("confront", "tell", "shun") for p in state.plans):
+    if any(p["who"] == person and p["do"] in ("confront", "tell", "visit", "shun") for p in state.plans):
         _stay(state, person)
-    state.plans = [p for p in state.plans if not (p["who"] == person and p["do"] in ("confront", "tell", "shun"))]
+    state.plans = [p for p in state.plans if not (p["who"] == person and p["do"] in ("confront", "tell", "visit", "shun"))]
 
 
 def _unsupport(state: WorldState, iid: str) -> None:
@@ -593,7 +593,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             _meet(state, {"id": event_key(d["person"], state.minute), "who": d["person"], "with": d["target"],
                           "at": d["at"], "about": d.get("text", ""), "act": d["act"], "gives": d.get("gives", False),
                           "there": d.get("there", False),
-                          "asked": d.get("asked", ""), "note": d.get("note", "")})
+                          "asked": d.get("asked", ""), "note": d.get("note", ""),
+                          **{k: d[k] for k in ("purpose", "tone", "threatened") if k in d}})
         if d["act"] != "shun" and d["at"]:
             _send(state, d["person"], d["at"], d["until"])
     elif event.type == "confiscated":
@@ -683,9 +684,9 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "detained":
         state.demands.pop(cid, None)
         for p in state.plans:
-            if p.get("target") == cid and p["do"] not in ("confront", "tell", "shun"):
+            if p.get("target") == cid and p["do"] not in ("confront", "tell", "visit", "shun"):
                 _stay(state, p["who"])
-        state.plans = [p for p in state.plans if p.get("target") != cid or p["do"] in ("confront", "tell", "shun")]
+        state.plans = [p for p in state.plans if p.get("target") != cid or p["do"] in ("confront", "tell", "visit", "shun")]
         state.held_until[cid] = d["until"]
         state.locked_by[cid] = d["by"]
         state.characters[cid].place = d["at"]

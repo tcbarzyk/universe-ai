@@ -17,7 +17,7 @@ from .save import World
 KEPT = 300  # characters of the moment that an onlooker carries away
 QUOTED = re.compile(r'["\u201c]([^"\u201c\u201d]*)["\u201d]')
 TITLES = {"old", "young", "mr", "mrs", "master", "mistress", "sir", "lady", "brother", "sister", "the"}
-ASKING = re.compile(r"(?i)\b(who|why|where|when|what happened|how did|tell me|about|remember)\b")  # facts are wanted
+ASKING = re.compile(r"(?i)\b(who|why|where|when|what happened|how did|did you|have you|tell me|about|remember)\b")  # facts are wanted
 NUMBER = (r"(?:\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|"
           r"hundred|half a|a few|[a-z]+ty-[a-z]+)")
 BRIEFING = re.compile(r"WHAT HAPPENED|PEOPLE HERE|THINGS HERE|FOR SALE|MUST APPEAR|THE PLAYER|(?i:\bnarrat|the player's)")
@@ -210,6 +210,8 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         f"PEOPLE HERE:\n{people or 'nobody'}",
         "MUST APPEAR:\n" + "\n".join(must) if must else "",
         f"THE PLAYER (\"you\"; people call them {world.state.characters[cid].name}) typed: {text}",
+        f"They say or do it to {world.state.things[addressed].name}, and it is {world.state.things[addressed].name} "
+        "who answers." if addressed else "",
         "WHAT HAPPENED: " + (" ".join(facts) or "Only what was said."),
         "CHANGED HANDS IN THIS VERY MOMENT (it was otherwise until now, so tell it happening): " + "; ".join(moved) + "."
         if moved else "NOTHING CHANGES HANDS in this moment. Whatever is offered or held out stays where CARRIED and "

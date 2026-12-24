@@ -58,3 +58,12 @@ and how they are dressed. Mostly this arrives with character creation.
 ## For later: people negotiate (raised 2026-12-24)
 Someone asked for something they will not do may answer with what they will do instead ("I'll not free him, but...")
 or what it would take.
+
+## Errands, cause and threats (built 2026-12-24, D-039)
+- An errand to a person keeps what to do there (`purpose`) and a manner (`tone`). A new kind, `visit`, covers anything
+  that is not confronting, telling or shunning.
+- Asked on no new fact, their own cause decides: eager is yes and none or against is no, with no roll. Doubtful cases
+  roll. Doubt is enough to send someone to go and ask.
+- A threat rolls on Might: a weapon helps, their boldness and someone with authority nearby work against it, and they
+  need no cause. Whoever stands firm and is not timid reports it.
+- Not built: fights, reputation, and any consequence for threatening the person who gives the orders.

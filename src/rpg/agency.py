@@ -17,7 +17,7 @@ from . import actions, rules
 from .save import World
 from .world import Event
 
-SOCIAL = ("confront", "tell", "shun")
+SOCIAL = ("confront", "tell", "visit", "shun")
 AGAINST_YOU = ("report", "summon", "arrest")
 KNOWN_FOR = 4  # once you are known for this much, you are harder to forgive
 HASTE = 8  # nobody with news to carry takes longer than this to get anywhere
@@ -150,7 +150,7 @@ def heading(world: World, pid: str) -> str:
     for p in world.state.plans:
         if p["who"] == pid and p["do"] == "move":
             return world.module.moves[p["move"]].at
-        if p["who"] == pid and p["do"] in ("confront", "tell"):
+        if p["who"] == pid and p["do"] in ("confront", "tell", "visit"):
             return world.state.things[p["target"]].at
     return ""
 

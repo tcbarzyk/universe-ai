@@ -483,6 +483,15 @@ def _beats(world: World, meeting: dict) -> list[tuple[str, str]]:
         answer = ("You cannot keep it up: you admit what is true in it, as much as you must and no more." if meeting["gives"]
                   else "You stand your ground. Answer as your interest and temper would have you, conceding nothing.")
         opening = f"You have come to have it out with {other} about this: {about} Say it to their face."
+    if purpose := meeting.get("purpose"):
+        if meeting["act"] == "visit":
+            answer = "Answer it as your own interest and temper would have you, telling only what you know."
+            opening = f"You have come to see {other} to do this, in your own words: {purpose}"
+        else:
+            opening += f" What you mean to do: {purpose}"
+        opening += f" Your manner is {meeting.get('tone', 'asking')}."
+    if meeting.get("threatened"):
+        opening += f" You are only here because {meeting['threatened']} threatened you, and you may let it show."
     return [(a, opening), (b, f"{first} has just said this to you. {answer}"),
             (a, f"You have heard {other} out. Have the last word on it and say what you will do now, promising "
                 "nothing you have not already made up your mind to.")]
@@ -507,8 +516,10 @@ async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient
             yield {"speaker": world.state.things[pid].name}
             said = ""
             try:
-                async for chunk in npc.line(world, cid, pid, move.seen, "You have just seen this happen. Say what you "
-                                            "make of it and what follows from it, now.", voice):
+                cue = "You have just seen this happen. Say what you make of it and what follows from it, now."
+                if settled := actions.stands(world, pid):
+                    cue += " This has changed where you stand, and you speak accordingly: " + " ".join(settled)
+                async for chunk in npc.line(world, cid, pid, move.seen, cue, voice):
                     said += chunk
                     yield {"say": chunk}
             except Exception as e:
@@ -540,9 +551,10 @@ async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient
                 yield {"notice": f"({type(e).__name__})"}
             if said.strip():
                 actions.record(world, f'{world.state.things[pid].name} said: "{said.strip()}"')
+                to, name = other if pid == a else first, world.state.things[pid].name
                 for heard in (a, b):
-                    actions.remember(world, cid, heard, f'{world.state.things[pid].name} said to '
-                                     f'{other if pid == a else first}, in front of you: {said.strip()}')
+                    actions.remember(world, cid, heard, f"You said to {to}: {said.strip()}" if heard == pid else
+                                     f"{name} said to you: {said.strip()}")
         if note:
             yield {"notice": note}
 
