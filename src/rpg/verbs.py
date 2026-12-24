@@ -54,6 +54,8 @@ class Doing:
     arrivals: list[actions.Exit] = field(default_factory=list)
     talk_to: str | None = None
     stop: bool = False  # nothing after this step happens
+    line: str = ""  # everything they typed, however many actions were read from it
+    paid: list[str] = field(default_factory=list)  # names of what this turn's trades took and gave
 
     @property
     def name(self) -> str:
@@ -254,7 +256,7 @@ async def _take(t: Doing) -> None:
         t.facts.append(said)
         t.wronged += reactions
     except actions.ActionError as e:  # not simply lying there: see what it would take
-        got = await improv.perform(world, cid, t.text or f"take {named}", t.step, judge)
+        got = await improv.perform(world, cid, t.text or f"take {named}", t.step, judge, t.line)
         if got is None:
             raise e
         t.facts += got.facts
@@ -317,6 +319,18 @@ async def _give(t: Doing) -> None:
     cid = t.cid
     judge = t.judge
     target = t.target
+    if _done(t):
+        return
+    scene = actions.observe(world, cid)
+    try:
+        actions.match(target, scene.carried, "thing")
+    except actions.NotHere:  # handing over what lies beside you begins with picking it up
+        lying = actions.match(target, scene.items, "thing")
+        if not actions.portable(world, lying.id) or craft.out_of_reach(world, lying.id):
+            raise actions.NotHere(f"You aren't holding the {lying.name}.", target) from None
+        said, reactions = await wrongs.take(world, cid, lying.name, judge)
+        t.facts.append(said)
+        t.wronged += reactions
     lifted = _lifted(world, cid, target)
     to = str(t.step.get("to") or "")
     scene = actions.observe(world, cid)
@@ -326,6 +340,11 @@ async def _give(t: Doing) -> None:
         except actions.NotHere:
             to = world.state.things[await find_person(world, cid, to, judge)].name
     gave = actions.match(target, actions.observe(world, cid).carried, "thing").id
+    # giving somebody the very thing they will trade for is the trade, however the line was put
+    for offer in actions.open_offers(world, wrongs.recipient(world, cid, to).id):
+        if offer.wants == gave:
+            _bargain(t, world.state.things[offer.item].name)
+            return
     said, who, how = await wrongs.give(world, cid, target, to, judge)
     t.facts.append(said)
     took = next(k for k, words in wrongs.TAKEN.items() if words == how)
@@ -433,11 +452,23 @@ async def _search(t: Doing) -> None:
                                               else "You find nothing you had not already seen."))
 
 async def _trade(t: Doing) -> None:
+    if _done(t):
+        return
+    _bargain(t, t.target)
+
+def _done(t: Doing) -> bool:
+    """Was this thing already bought or handed over by an earlier step of the same line?"""
+    return actions.norm(t.target).removeprefix("the ") in t.paid
+
+def _bargain(t: Doing, target: str) -> None:
     world = t.world
     cid = t.cid
-    target = t.target
     name = t.name
+    offered = {o["item"] for o in actions.observe(world, cid).offers}
+    held = {x.id: x.name for x in actions.observe(world, cid).carried}
     got, who, paid = actions.trade(world, cid, target)
+    gone = set(held) - {x.id for x in actions.observe(world, cid).carried}
+    t.paid += [actions.norm(n) for n in (got.name, *(held[i] for i in gone), *(offered & {got.name}))]
     t.facts.append(f"You agree with {who}: you give {paid}, and you are handed the {got.name}. It is: {world.state.things[got.id].description}")
     actions.witness(world, cid, f"{name} traded with {who} for the {got.name}.")
 
@@ -631,7 +662,7 @@ async def _freeform(t: Doing) -> None:
             t.notices.append(done)
     except actions.ActionError:
         pass
-    got = await improv.perform(t.world, t.cid, t.text or t.target, t.step, t.judge)
+    got = await improv.perform(t.world, t.cid, t.text or t.target, t.step, t.judge, t.line)
     if got is None:  # nothing usable from the model: roll if it was risky, and claim no change
         risky = t.verb == "attempt" and t.world.module.rules.abilities
         await (_feat if risky else _weird)(t)
@@ -672,9 +703,10 @@ async def _as_deed(world: World, cid: str, text: str, judge: LLMClient) -> str:
     return deeds[n - 1] if 0 < n <= len(deeds) else ""
 
 
-async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, text: str = "") -> Doing:
+async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, text: str = "",
+                  line: str = "") -> Doing:
     """Run steps in order, stopping at the first that cannot go on. Talking ends the chain."""
-    t = Doing(world, cid, judge, text)
+    t = Doing(world, cid, judge, text, line=line or text)
     if text and len(steps) > 1 and all(s["action"] in ("attempt", "other") for s in steps):
         steps = steps[:1]  # one free-form sentence is judged once, whole
     for step in steps:
@@ -694,7 +726,12 @@ async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, t
                 raise actions.ActionError(f"{world.state.things[keeper].name} is in the doorway. You are not let in.")
             await HANDLERS.get(t.verb, _weird)(t)
         except actions.ActionError as e:
-            t.notices.append(str(e))
+            if isinstance(e, actions.NotHere) and (who := actions.person_here(world, cid, e.query)):
+                said, reactions = wrongs.handled(world, who.id)  # a person, asked for as though a thing
+                t.facts.append(said)
+                t.wronged += reactions
+            else:
+                t.notices.append(actions.refusal(world, cid, e))
             break
         if t.stop:
             break

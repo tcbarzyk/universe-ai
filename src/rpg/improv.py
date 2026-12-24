@@ -11,7 +11,7 @@ from . import actions, deeds, needs, rules
 from .save import World
 from .world import Event
 
-KINDS = ["take", "move", "break", "burn", "consume", "mend", "hurt", "heard", "opinion"]
+KINDS = ["take", "move", "break", "burn", "consume", "mend", "hurt", "handle", "heard", "opinion"]
 SIDE_EFFECTS = ("heard", "opinion")  # these count only when nothing else was to happen
 MAX_EFFECTS = 3
 
@@ -24,6 +24,7 @@ SCHEMA = {"type": "object", "properties": {
     "required": ["possible", "why_not", "risky", "effects"]}
 
 PROMPT = """In a story, the player tries: "{text}"
+Their whole line was: "{line}"
 Say what it would really change if it worked. Use only these effects, at most {limit}, and only what the player's \
 words ask for:
 - take: the player gets a thing (thing = the very thing they end up holding, never the shelf, rack or bag it comes \
@@ -33,7 +34,8 @@ off or out of; person = whom it is taken from, if anyone)
 - burn: a thing is set alight (thing)
 - mend: something broken is put back together (thing)
 - consume: a thing is eaten, drunk or used up, so that none of it is left (thing)
-- hurt: a person is struck or injured (person; thing = what it is done with, if anything)
+- hurt: a person is struck or injured on purpose (person; thing = what it is done with, if anything)
+- handle: a person is touched, held, helped or pulled at with no harm meant (person)
 - (a tool or part that plainly belongs to something listed here is there to be taken)
 - heard: the people here see or hear it, and nothing else comes of it
 - opinion: a person thinks better or worse of the player (person; delta = 1 or -1)
@@ -58,10 +60,10 @@ class Result:
     seen: str = ""  # what those present saw, when nobody else is prompted to speak
 
 
-async def judge_effects(world: World, cid: str, text: str, judge: LLMClient) -> dict | None:
+async def judge_effects(world: World, cid: str, text: str, judge: LLMClient, line: str = "") -> dict | None:
     scene = actions.observe(world, cid)
     names = lambda xs: ", ".join(t.name for t in xs) or "none"
-    prompt = PROMPT.format(text=text, limit=MAX_EFFECTS, place=scene.place, people=names(scene.people),
+    prompt = PROMPT.format(text=text, line=line or text, limit=MAX_EFFECTS, place=scene.place, people=names(scene.people),
                            items=names(scene.items), carried=names(scene.carried))
     try:
         got = (await judge.complete(prompt, schema=SCHEMA, max_tokens=400)).parsed
@@ -92,9 +94,10 @@ def _new_thing(world: World, cid: str, name: str, of: str) -> str:
     return iid
 
 
-async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClient) -> Result | None:
+async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClient,
+                  line: str = "") -> Result | None:
     """Carry out a free-form action. None if the model gave nothing usable."""
-    got = await judge_effects(world, cid, text, judge)
+    got = await judge_effects(world, cid, text, judge, line)
     if got is None:
         return None
     effects = [e for e in got["effects"] if isinstance(e, dict) and e.get("kind") in KINDS][:MAX_EFFECTS]
@@ -112,6 +115,15 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
         kind, name = e["kind"], str(e.get("thing") or "")
         person = _find(scene.people, str(e.get("person") or ""))
         thing = _find(scene.items + scene.carried, name)
+        if kind in ("take", "move") and thing is None and (who := actions.person_here(world, cid, name)):
+            kind, person = "handle", who  # a person is not a thing to be picked up
+        elif kind == "hurt" and not deeds.means_harm(line or text):  # nobody is struck who was not meant to be
+            kind = "handle"
+        e = {**e, "kind": kind}
+        if kind == "handle":
+            if person:
+                plans.append((e, None, person))
+            continue
         if kind == "take":
             if person:  # out of their hands or pockets
                 theirs = [actions.Thing(i, t.name, "") for i, t in world.state.things.items() if t.at == person.id
@@ -157,7 +169,7 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
     mending = [x for x in plans if x[0]["kind"] == "mend"]
     stealing = any(e["kind"] == "take" and p for e, _, p in plans)
     won, full = True, False
-    if got.get("risky") or stealing or mending:  # a repair can always be botched
+    if got.get("risky") and any(e["kind"] != "handle" for e, _, _ in plans) or stealing or mending:  # a repair can always be botched
         ability = "Nimble" if stealing else str(step.get("ability") or "") or world.module.rules.abilities[0]
         skill = "Sneaking" if stealing else str(step.get("skill") or "")
         roll = actions.attempt(world, cid, text, ability, skill, str(step.get("difficulty") or ""),
@@ -249,6 +261,10 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
                                                          else "breaks."))
             if theirs or kind == "burn":  # a fire is everyone's business
                 _wrong(world, cid, "damage", f"{done} the {thing.name}", theirs, False, out)
+        elif kind == "handle":
+            said, reactions = deeds.handled(world, person.id)
+            out.facts.append(said)
+            out.reactions += reactions
         elif kind == "hurt":
             pid = person.id
             said, reactions, roll, hurts = deeds.strike(world, cid, pid, thing.name if thing else "")

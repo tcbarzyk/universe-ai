@@ -254,3 +254,11 @@ async def test_what_is_put_on_a_lit_hearth_catches(world):
     judge = proposing({"do": "put", "thing": "old coat", "where": "on", "other": "brazier"}, {"do": "put_out", "thing": "brazier"})
     events = await turn(world, cid, judge, "throw the coat on the fire")
     assert "coat" in world.state.fires and "not on fire" not in notices(events)
+
+
+@pytest.mark.parametrize("line", ["punch wenna", "kick old Wenna", "hit wenna with the fire iron"])
+async def test_a_blow_at_somebody_is_left_to_the_ordinary_reader(world, line):
+    from rpg import resolver
+    cid = actions.join(world, "Ada")
+    unused = MockLLM(default="{}")
+    assert await resolver.read(world, cid, line, unused) is None and not unused.calls

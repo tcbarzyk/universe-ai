@@ -98,8 +98,19 @@ def _climb(world: World, cid: str, text: str) -> dict | None:
     return {"changes": [{"do": "take", "thing": up.name, "with": stand.name}], "why": "", "text": f"{text} ({stand.name})"}
 
 
+def _attacks_someone(world: World, cid: str, text: str) -> bool:
+    """A blow aimed at a person is not a change to a thing: the ordinary reader knows how to strike."""
+    if not (blow := wrongs.BLOW.search(wrongs.THREAT.sub("", text))):
+        return False
+    after = actions.norm(text[blow.end():]).split()
+    names = {w for p in actions.observe(world, cid).people for n in (p.name, *p.aliases) for w in actions.norm(n).split()}
+    return bool(names & set(after[:2])) or after in (["him"], ["her"], ["them"])
+
+
 async def read(world: World, cid: str, text: str, judge: LLMClient) -> dict | bool | None:
     """What the line would change; False if it changes no thing; None if the model gave nothing usable."""
+    if _attacks_someone(world, cid, text):
+        return None
     if climbed := _climb(world, cid, text):
         return climbed
     try:
@@ -123,7 +134,7 @@ async def _thing(world: World, cid: str, name: str, judge: LLMClient):
         except actions.NotHere:
             if not await find(world, cid, name, judge):
                 break
-    raise actions.ActionError(f"There's no {name} here.")
+    raise actions.NotHere(f"There's no {name} here.", name)
 
 
 def _raiser(world: World, cid: str) -> str:
@@ -207,7 +218,12 @@ async def carry_out(world: World, cid: str, got: dict, judge: LLMClient) -> Outc
         try:
             await _apply(world, cid, change, text, judge, out)
         except actions.ActionError as e:  # this cannot be done, so nothing meant to follow it happens either
-            out.notices.append(str(e))
+            if isinstance(e, actions.NotHere) and (who := actions.person_here(world, cid, e.query)):
+                said, reactions = wrongs.handled(world, who.id)
+                out.facts.append(said)
+                out.reactions += reactions
+            else:
+                out.notices.append(actions.refusal(world, cid, e))
             break
     if not changes:
         out.notices.append(got["why"] or "Nothing comes of it.")

@@ -39,6 +39,10 @@ class Barred(ActionError):
 class NotHere(ActionError):
     """Nothing by that name is here (it may still be an everyday thing worth finding)."""
 
+    def __init__(self, message: str, query: str = ""):
+        super().__init__(message)
+        self.query = query  # what was asked for, so that a refusal can be made true
+
 
 @dataclass
 class Thing:
@@ -253,7 +257,27 @@ def match(query: str, things: list, what: str):
         return found[0]
     if found:
         raise ActionError(f"Which {what}: {', '.join(t.name for t in found)}?")
-    raise NotHere(f"There's no {what} like '{query}' here.")
+    raise NotHere(f"There's no {what} like '{query}' here.", query)
+
+
+def person_here(world: World, cid: str, name: str) -> Thing | None:
+    """The person those words name, if they are standing here. Stricter than match: "Wenna's key" is not Wenna."""
+    q = re.sub(r"^(to |the |a |an )+", "", norm(name))
+    for p in observe(world, cid).people:
+        if q and (q in map(norm, (p.name, *p.aliases)) or set(q.split()) <= set(norm(p.name).split())):
+            return p
+    return None
+
+
+def refusal(world: World, cid: str, error: ActionError) -> str:
+    """Never say a thing is not here when it is lying in front of you."""
+    if isinstance(error, NotHere) and error.query:
+        try:
+            thing = match(error.query, observe(world, cid).items, "thing")
+            return f"You aren't holding the {thing.name}."
+        except ActionError:
+            pass
+    return str(error)
 
 
 def join(world: World, name: str, traits: list[str] | None = None) -> str:

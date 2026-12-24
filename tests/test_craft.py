@@ -254,3 +254,57 @@ async def test_nothing_already_somewhere_is_made_twice(world):
     assert made and "stone step" in world.state.things[made].description  # in the words the player was given
     assert not actions.mentioned(world, cid, "her key") and not actions.mentioned(world, cid, "Wenna")
     assert actions.mentioned(world, cid, "the stone step") and not actions.mentioned(world, cid, "gold chest")
+
+
+def reading(*steps):
+    return MockLLM(default=json.dumps({})).script(json.dumps({"actions": list(steps)}))
+
+
+async def say(world, cid, text, judge, speaker=None):
+    from rpg.turn import play_turn
+    return [e async for e in play_turn(world, cid, interpreter=judge, narrator=MockLLM(),
+                                       speaker=speaker or MockLLM(), text=text)]
+
+
+def told(events):
+    return " ".join(e.get("notice", "") + e.get("t", "") for e in events)
+
+
+@pytest.mark.parametrize("steps", [
+    [{"action": "take", "target": "jug of cider"}, {"action": "give", "target": "jug of cider", "to": "Old Wenna"},
+     {"action": "trade", "target": "office key"}],
+    [{"action": "give", "target": "jug of cider", "to": "Old Wenna"}],
+    [{"action": "trade", "target": "office key"}, {"action": "give", "target": "jug of cider", "to": "Old Wenna"}],
+])
+async def test_the_cider_buys_the_key_however_the_line_is_read(world, steps):
+    cid = actions.join(world, "Ada")
+    if steps[0]["action"] == "trade":
+        actions.take(world, cid, "jug")
+    events = await say(world, cid, "Take the jug, then. Wenna, here's your cider. Now the key, please", reading(*steps))
+    assert has(world, cid, "key") and world.state.things["jug"].at == "clerk"
+    assert "holding" not in told(events) and "thinks" not in told(events)
+
+
+async def test_a_thing_lying_there_is_not_called_absent(world):
+    cid = actions.join(world, "Ada")
+    events = await say(world, cid, "drop the cider", reading({"action": "drop", "target": "jug of cider"}))
+    assert "aren't holding the jug of cider" in told(events)
+
+
+@pytest.mark.parametrize("action", ["take", "drop"])
+async def test_a_person_asked_for_as_a_thing_is_still_here(world, action):
+    cid = actions.join(world, "Ada")
+    writer = MockLLM(default="She stays put.")
+    events = await say(world, cid, "lift wenna off her pail", reading({"action": action, "target": "Old Wenna"}), writer)
+    assert "There's no" not in told(events) and "does not go anywhere" in writer.calls[0]["messages"][0]["content"]
+
+
+async def test_nobody_is_struck_who_was_not_meant_to_be(world):
+    cid = actions.join(world, "Ada")
+    judge = MockLLM(default=json.dumps({})).script(
+        json.dumps({"actions": [{"action": "attempt", "target": "lift Old Wenna out of her seat"},
+                                {"action": "talk", "target": "Old Wenna"}]}),
+        json.dumps({"possible": True, "why_not": "", "risky": True,
+                    "effects": [{"kind": "hurt", "person": "Old Wenna"}]}))
+    await say(world, cid, "Wenna, I'm going to look under your seat. Stand up for a moment.", judge)
+    assert not world.state.hurt

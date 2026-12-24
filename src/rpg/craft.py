@@ -329,7 +329,7 @@ def douse(world: World, cid: str, target_name: str, with_name: str) -> list[str]
     """Put a fire out. Bare hands will do for one that has only just caught."""
     target = _tool(world, cid, target_name)
     if target is None:
-        raise actions.ActionError(f"There's no {target_name} here.")
+        raise actions.NotHere(f"There's no {target_name} here.", target_name)
     if target.id not in world.state.fires and target.id not in world.state.alight:
         raise actions.ActionError(f"The {target.name} is not on fire.")
     if world.state.fires.get(target.id, 0) >= fire.SPREADS and not (with_name and _tool(world, cid, with_name)):
@@ -349,7 +349,7 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
     how = how if how in ABILITIES else "strikes"
     target = _tool(world, cid, target_name)
     if target is None:
-        raise actions.ActionError(f"There's no {target_name} here.")
+        raise actions.NotHere(f"There's no {target_name} here.", target_name)
     spec = world.module.items.get(target.id)
     tool_name = tool_name.strip()
     if not tool_name and how in ("flame", "pries"):  # not named: whatever in hand is made for it

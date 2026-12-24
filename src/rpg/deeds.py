@@ -216,10 +216,9 @@ async def smash(world: World, cid: str, what: str, judge: LLMClient, using: str 
     return f"You break the {thing.name}{f' with the {tool.name}' if tool else ''}, and only that.", wrong, got
 
 
-async def give(world: World, cid: str, what: str, to: str, judge: LLMClient) -> tuple[str, str, str]:
-    """Hand something over. Returns (what happened, the person, how they are to take it)."""
+def recipient(world: World, cid: str, to: str) -> actions.Thing:
+    """Who something is being handed to: named, or whoever you are dealing with."""
     scene = actions.observe(world, cid)
-    thing = actions.match(what, scene.carried, "thing")
     person = actions.match(to, scene.people, "person") if to else None
     if person is None:
         partner = world.state.characters[cid].talking_to
@@ -227,6 +226,13 @@ async def give(world: World, cid: str, what: str, to: str, judge: LLMClient) -> 
             scene.people[0] if len(scene.people) == 1 else None)
     if person is None:
         raise actions.ActionError("Give it to whom?")
+    return person
+
+
+async def give(world: World, cid: str, what: str, to: str, judge: LLMClient) -> tuple[str, str, str]:
+    """Hand something over. Returns (what happened, the person, how they are to take it)."""
+    thing = actions.match(what, actions.observe(world, cid).carried, "thing")
+    person = recipient(world, cid, to)
     key = f"{person.id}|{thing.name.lower()}"
     took = await _taken(world, person.id, thing.id, key, judge)
     world.commit(Event(type="gave", character=cid, data={"item": thing.id, "person": person.id}))
@@ -286,7 +292,25 @@ def strike(world: World, cid: str, pid: str, using: str = "",
     return said, reactions, got, hurts
 
 
+BLOW = re.compile(r"(?i)\b(hit|punch|kick|stab|strike|attack|slash|swing|throw|hurl|shoot|slap|shove|push|beat|smash|"
+                  r"kill|cut|headbutt|bash|club|tackle|choke|trip|break|fight|lunge|charge|whack|clobber)\w*|"
+                  r"\bknock\w* (him|her|them|\w+) (out|down|over)\b|\bthrew\b|\bstruck\b")
+THREAT = re.compile(r"(?i)\b(or (i'll|i will)|or else)\b.*")
+
+
+def means_harm(words: str) -> bool:
+    """Did they type a blow? Very short lines are taken as they were read."""
+    return len(words.split()) < 3 or bool(BLOW.search(THREAT.sub("", words)))
+
+
+def handled(world: World, pid: str) -> tuple[str, list[tuple[str, str]]]:
+    """Laying hands on somebody without meaning harm: they stay put, and have something to say about it."""
+    name = world.state.things[pid].name
+    return f"You try to handle {name}, who is not hurt and does not go anywhere.", [(pid, "handled")]
+
+
 REACTION = {
+    "handled": "You will not be pushed or pulled about, and say so.",
     "object": "You do not like what you just saw, and say so.",
     "demand": "That was done to what is yours. Demand it be put right.",
     "call": "You shout for others, and say what you saw.",

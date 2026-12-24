@@ -137,17 +137,11 @@ async def interpret(client: LLMClient, scene: actions.Scene, text: str, partner:
     return [a for a in found if isinstance(a, dict) and a.get("action") in VERBS][:MAX_STEPS]
 
 
-BLOW = re.compile(r"(?i)\b(hit|punch|kick|stab|strike|attack|slash|swing|throw|hurl|shoot|slap|shove|push|beat|smash|"
-                  r"kill|cut|headbutt|bash|club|tackle|choke|trip|break|fight|lunge|charge|whack|clobber)\w*|"
-                  r"\bknock\w* (him|her|them|\w+) (out|down|over)\b|\bthrew\b|\bstruck\b")
-THREAT = re.compile(r"(?i)\b(or (i'll|i will)|or else)\b.*")
-
-
 def _only_blows_that_were_typed(steps: list[dict], text: str) -> list[dict]:
     """"Knock harder" and "move, or I'll move you" are not attacks, whatever they were read as."""
-    if len(text.split()) < 3 or BLOW.search(THREAT.sub("", text)):
+    if wrongs.means_harm(text):
         return steps
-    instead = "talk" if THREAT.search(text) else "attempt"
+    instead = "talk" if wrongs.THREAT.search(text) else "attempt"
     return [{**s, "action": instead} if s.get("action") == "hit" else s for s in steps]
 
 
@@ -422,7 +416,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             return
         actions.wait(world, cid, 5)  # waiting mid-scene just lets it go on
         return
-    done = await perform(world, cid, steps, interpreter, text if len(steps) == 1 else "")
+    done = await perform(world, cid, steps, interpreter, text if len(steps) == 1 else "", text)
     facts, notices, deeds, talk_to, arrivals, authored, wronged = (
         done.facts, done.notices, done.deeds, done.talk_to, done.arrivals, done.authored, done.wronged)
     for n in notices:
