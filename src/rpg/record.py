@@ -99,19 +99,20 @@ def _intends(state, module, event):
     d = event.data
     doing = {"confront": "have it out with {}", "tell": "take something to {}", "visit": "go and see {}", "shun": "have no more to do with {}"}
     about = f" ({d['text']})" if d.get("text") else ""
-    _done_with(state, d["person"], "they changed their mind")
+    _done_with(state, f"{d['person']}:{d['target']}", "they changed their mind")
     _add(state, d["person"], f"You made up your mind to {doing[d['act']].format(_name(state, d['target']))}{about}, "
                              f"after what {d['from']} said.",
-         about=[d["target"]], plan="" if d["act"] == "shun" else d["person"])
+         about=[d["target"]], plan="" if d["act"] == "shun" else f"{d['person']}:{d['target']}")
 
 
 def _unintended(state, module, event):
-    _done_with(state, event.data["person"], "they thought better of it")
+    who = event.data["person"]
+    _end(state, "they thought better of it", lambda f: f.plan.split(":")[0] == who)
 
 
 def _acted(state, module, event):
     d = event.data
-    _done_with(state, d["person"], "they did it")
+    _done_with(state, f"{d['person']}:{d['target']}", "they did it")
     if d["act"] == "shun":
         return
     about = f": {d['text']}" if d.get("text") else "."
@@ -210,7 +211,8 @@ def _departed(state, module, event):
 
 
 def _forgone(state, module, event):
-    _done_with(state, event.data["who"], "they were talked out of it")
+    who = event.data["who"]
+    _end(state, "they were talked out of it", lambda f: f.plan.split(":")[0] == who)
     _add(state, event.data["who"], f"{_player(state, event)} talked you out of what you meant to do about them.",
          weight=2, about=[event.character])
 

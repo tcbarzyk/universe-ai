@@ -253,6 +253,18 @@ async def _take(t: Doing) -> None:
         t.notices += got.notices
         t.wronged += got.reactions
 
+async def _reach(t: Doing) -> None:
+    """Get at something high with a long thing: feel for it if it has not been seen, then bring it down."""
+    world, cid, iid, rolls = t.world, t.cid, t.target, []
+    thing, tool = world.state.things[iid], str(t.step.get("uses") or "")
+    if thing.hidden is not None:
+        world.commit(Event(type="revealed", character=cid, data={"items": [iid], "minutes": 0}))
+        t.facts.append(f"You feel about with the {tool} and there is something up there: {thing.name}.")
+    said = await craft.use(world, cid, thing.name, "reaches", tool, t.judge, rolls)
+    t.notices += [roll_line(r) for r in rolls]
+    t.facts += said
+
+
 async def _use(t: Doing) -> None:
     rolls: list = []
     how, tool = str(t.step.get("how") or ""), str(t.step.get("uses") or "")
@@ -395,6 +407,11 @@ async def _examine(t: Doing) -> None:
     t.notices += actions.study(world, cid, seen.id)
     if up := actions.look_from_above(world, cid, seen.id):
         t.facts.append(up)
+    line, found = actions.rummage(world, cid, seen.id)
+    if line:
+        t.facts.append(line)
+        for i in found:
+            t.notices += actions.study(world, cid, i)
 
 async def _sell(t: Doing) -> None:
     t.facts.append(actions.sell(t.world, t.cid, t.target, str(t.step.get("to") or "")))
@@ -445,7 +462,10 @@ async def _search(t: Doing) -> None:
             t.notices += notes
             t.facts.append(f"You go through the {thing.name}. {thing.description}")
             return
-    got, found = actions.search(world, cid, str(t.step.get("skill") or ""))
+    # going through one of the town's own things turns up what is in it, not whatever else is hidden about the place
+    holder = next((x.id for x in [*actions.observe(world, cid).items, *actions.observe(world, cid).carried]
+                   if x.id in world.module.items and named in map(actions.norm, (x.name, *x.aliases))), "")
+    got, found = actions.search(world, cid, str(t.step.get("skill") or ""), holder=holder)
     t.notices.append(roll_line(got))
     for f in found:
         t.notices += actions.study(world, cid, f.id)
@@ -716,7 +736,7 @@ def _by_craft(plain):
     return handle
 
 
-HANDLERS = {"use": _use, "pay": _pay, "sell": _sell, "move": _move, "take": _by_craft(_take), "break": _by_craft(_break), **{v: _by_craft(_freeform) for v in ("put", "open", "pry", "light", "burn", "put_out", "knock_down", "join", "use_up", "climb")}, "give": _give, "hit": _hit, "drop": _drop, "examine": _examine, "wait": _wait, "search": _search, "trade": _trade, "change": _change, "treat": _treat, "flee": _flee, "follow": _follow, "yield": _yield, "plead": _plead, "look": _look, "talk": _talk, "attempt": _freeform, "other": _freeform}
+HANDLERS = {"reach": _reach, "use": _use, "pay": _pay, "sell": _sell, "move": _move, "take": _by_craft(_take), "break": _by_craft(_break), **{v: _by_craft(_freeform) for v in ("put", "open", "pry", "light", "burn", "put_out", "knock_down", "join", "use_up", "climb")}, "give": _give, "hit": _hit, "drop": _drop, "examine": _examine, "wait": _wait, "search": _search, "trade": _trade, "change": _change, "treat": _treat, "flee": _flee, "follow": _follow, "yield": _yield, "plead": _plead, "look": _look, "talk": _talk, "attempt": _freeform, "other": _freeform}
 
 
 DEED = """A player in a story types: "{text}"

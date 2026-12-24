@@ -15,6 +15,7 @@ from orchestrator.llm import LLMClient
 
 from . import actions, agency, needs, sway
 from .save import World
+from .world import CARRIED
 
 TURNS = 2  # recent exchanges fed back as dialogue turns. More makes the model imitate and copy its own replies (6: half copied one, tested)
 MEMORY_WINDOW = 14  # most recent memories put in the prompt (older ones are not yet summarised)
@@ -349,6 +350,14 @@ def _right_now(world: World, pid: str) -> str:
     beside = [s.things[p].name for p in s.people_at(here) if p != pid] + \
              [c.name for c in s.characters.values() if c.place == here]
     out = f"\n\nIn the same place as you right now: {', '.join(beside) or 'nobody you know'}."
+    mine = [e.name for e in s.things.values() if e.kind == "item" and e.at == pid and e.hidden is None]
+    if mine:
+        out += f" You have with you: {', '.join(mine)}."
+    theirs = [f"the {e.name} is {s.things[spec.owner].name}'s" for i, e in s.things.items()
+              if (spec := world.module.items.get(i)) and spec.owner in s.things and spec.owner != pid and e.hidden is None
+              and (e.at == here or e.at.startswith(CARRIED))]
+    if theirs:
+        out += f" Whose things are whose: {'; '.join(theirs)}."
     return out + (f" {hurt}" if (hurt := _hurt(world, pid)) else "")
 
 
@@ -364,12 +373,36 @@ def _meaning_to(world: World, cid: str, pid: str) -> str:
     return ""
 
 
+FILLER = set("a an the and or but i you he she it we they is are was be to of in on at for my your his her that this "
+             "not no do dont i'm im i'll ill have has had what with so as if me them am".split())
+
+
+def worn(world: World, pid: str, most: int = 6) -> list[str]:
+    """Turns of phrase they have used in more than one reply: what makes a character sound stuck."""
+    seen: dict[str, set[int]] = {}
+    said = [x.reply for x in world.state.statements if x.holder == pid and x.reply][-12:]
+    for n, reply in enumerate(said):
+        words = re.findall(r"[a-z']+(?:-[a-z]+)?", reply.lower())
+        for i in range(len(words) - 2):
+            gram = words[i:i + 3]
+            if sum(w not in FILLER for w in gram) >= 2:
+                seen.setdefault(" ".join(gram), set()).add(n)
+    out: list[str] = []
+    for gram, where in sorted(seen.items(), key=lambda kv: -len(kv[1])):
+        if len(where) > 1 and not any(len(set(gram.split()) & set(o.split())) > 1 for o in out):
+            out.append(gram)
+    return out[:most]
+
+
 def persona(world: World, cid: str, pid: str) -> str:
     """Everything a person is told before they speak."""
     if thoughts := sway.mind(world, pid):
         news_so_far = f"\n\nWhat has been put to you lately, and where you stand. Speak and behave accordingly:\n{thoughts}"
     else:
         news_so_far = ""
+    if tired := worn(world, pid):
+        news_so_far += ("\n\nYou have worn these out; do not use them again, or the point they make: "
+                        + "; ".join(f'"{g}"' for g in tired) + ".")
     news = world.state.news  # last, and overriding: small models otherwise go on as if it had not happened
     if settled := actions.stands(world, pid):
         news_so_far += "\n\nHow things stand now. This overrides anything above that says otherwise:\n" + "\n".join(

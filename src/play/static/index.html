@@ -236,7 +236,7 @@ const STATUS = {claim: 'unverified', true: 'confirmed', partly: 'partly true', d
 function renderJournal(leads) {
   $('#journal-head').hidden = $('#journal').hidden = !leads.length;
   $('#journal').innerHTML = leads.length ? leads.map(l => `<div class="thing"><span><b>${esc(l.name)}</b> <small>(${l.kind})</small>${l.go ? ` <button data-go="${esc(l.go)}">go there</button>` : ''}</span>${l.notes.map(n =>
-    `<em>${esc(n.text)} <small>[${l.kind === 'trouble' ? (n.note || 'unsettled') : (STATUS[n.status] || esc(n.status)) + (n.note ? ': ' + esc(n.note) : '')}]</small></em>`).join('')}</div>`).join('')
+    `<em${l.kind === 'trouble' && n.note ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(n.text)} <small>[${l.kind === 'trouble' ? (n.note || 'unsettled') : (STATUS[n.status] || esc(n.status)) + (n.note ? ': ' + esc(n.note) : '')}]</small></em>`).join('')}</div>`).join('')
     : '<em>Nothing to follow up yet. Talk to people about the places and folk around you.</em>';
   $('#journal').querySelectorAll('button[data-go]').forEach(b => b.onclick = () => turn({ direct: { action: 'move', target: b.dataset.go } }, `Go: ${b.dataset.go}`));
 }
@@ -264,7 +264,7 @@ function renderUsage(u) {
 function renderScene(s) {
   const q = s.mystery;
   $('#mystery').innerHTML = q ? `<div class="thing"><span><b>${esc(q.title)}</b></span><em>${esc(q.question)}</em><em>${q.days_left} days until ${esc(q.deadline)}</em></div>` +
-    q.clues.map(c => `<div class="thing"><span>${esc(c.text)}</span><em>${c.truth === 'legend' ? 'a legend' : c.truth === 'partly' ? 'a family story' : 'evidence'} · ${esc(c.from)}</em></div>`).join('') : '';
+    q.clues.map(c => `<div class="thing"><span${c.truth === 'over' ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(c.text)}</span><em>${c.truth === 'over' ? 'dealt with' : c.truth === 'legend' ? 'a legend' : c.truth === 'partly' ? 'a family story' : 'evidence'} · ${esc(c.from)}</em></div>`).join('') : '';
   renderMap(s.map);
   $('#place').textContent = s.place; $('#time').textContent = s.time;
   list('#exits', s.exits, [['Go', 'move']]);

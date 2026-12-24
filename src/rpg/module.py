@@ -86,6 +86,7 @@ class Clue(_Strict):
     supports: str = ""  # the conclusion it points towards
     points: list[str] = []  # where to go next: places, people or things, each named in `text`
     admits: bool = False  # learning it from them is them owning up to what they did
+    over: str = ""  # an item: once it has been moved from where the module put it, this is no longer so
 
 
 class Change(_Strict):

@@ -68,7 +68,8 @@ until you're done"), target = that person's name. ASKING someone whether or when
 after?") is talk, not wait: they must be able to answer.
 - Anything the player says TO someone is talk (or plead), whatever it tells them to do: it never makes the player do it
 - talk: say or ask something to a person (target = who it is said to, never merely whom it is about). Quoted speech and questions put to a person are talk. \
-If the player speaks without naming anyone, target the person they are talking with.
+If the player speaks without naming anyone, target the person they are talking with. Showing somebody a thing, with \
+or without saying something, is talk (uses = the thing): they keep hold of it, so it is never give.
 The People listed here are not the only ones about: there may be unnamed others. If the player asks for one of those, \
 or for "another" or "other" someone, the target is the player's own words ("another one of the guards"), never a \
 listed person.
@@ -227,7 +228,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         direct, text = answer
     if direct is None and YES.match(text):
         direct = world.state.confirm.get(cid)  # "yes, burn it": the thing they were just warned about
-        if direct:  # "do it" tells a writer nothing: say what is being done
+        if direct and direct.get("words"):  # they said what they were doing, before being asked if they meant it
+            text = direct["words"]
+        elif direct:  # "do it" tells a writer nothing: say what is being done
             verb = {"flame": "set light to", "strikes": "hit", "pries": "lever at", "opens": "open"}.get(
                 direct.get("how"), "finish" if direct["action"] == "use_up" else "use")
             text = f"{verb} the {direct['target']}" + (f" with the {direct['uses']}" if direct.get("uses") else "")
@@ -769,6 +772,12 @@ async def close_up(world: World, cid: str, target: str, asked: str,
         return
     if up := actions.look_from_above(world, cid, thing.id):
         yield {"notice": up}
+    line, found = actions.rummage(world, cid, thing.id)
+    if line:
+        yield {"notice": line}
+        for i in found:
+            for note in actions.study(world, cid, i):
+                yield {"notice": note}
     if said := actions.writing(world, thing.id):  # the words themselves, not a description of the page
         for note in actions.study(world, cid, thing.id):
             yield {"notice": note}

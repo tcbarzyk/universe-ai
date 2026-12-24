@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from . import actions, deeds as wrongs, needs
+from . import actions, craft, deeds as wrongs, needs
 from .save import World
 
 # what anyone has about them: never a thing in its own right
@@ -196,9 +196,66 @@ def _said_aloud(world: World, cid: str, text: str, steps: list[dict]) -> list[di
     return [{"action": "talk", "target": to.name}] if to else steps
 
 
+LONG = {"reaches", "hooks", "raises"}
+HARM = re.compile(r"(?i)\b(smash|break|destroy|burn|hit|strike|chop|cut|kick|knock (?:it |them )?(?:down|over)|pull down)\b")
+GETTING = {"attempt", "break", "take", "use", "use_up", "pry", "knock_down", "put", "open", "other"}
+
+
+def _said(world: World, iid: str, said: str) -> bool:
+    spec, thing = world.module.items.get(iid), world.state.things[iid]
+    return any(re.search(rf"\b{re.escape(actions.norm(n))}\b", said)
+               for n in (thing.name, *(spec.aliases if spec else [])))
+
+
+def _reaching(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """A long thing put to what holds something high up is reaching for it, not trying to break or use up the holder."""
+    if not steps or any(s["action"] not in GETTING for s in steps) or HARM.search(text):
+        return steps
+    carried = actions.observe(world, cid).carried
+    given = next((str(s["uses"]) for s in steps if s.get("uses")), "")
+    named = named_tool(given, text)
+    short = [w for w in actions.norm(text).split() if len(w) > 3]  # "the hook" for a boathook
+    tool = next((t for t in carried if LONG & set(craft.abilities(world, t.id))
+                 and (_said(world, t.id, actions.norm(text)) or actions.norm(t.name) == actions.norm(named)
+                      or actions.norm(given) == actions.norm(t.name)
+                      and any(actions.norm(t.name).endswith(w) for w in short))), None)
+    if tool is None or any(s["action"] == "put" for s in steps) and not re.search(r"(?i)\b(use|reach|poke|get|fish)\b", text):
+        return steps
+    said = actions.norm(" ".join([text, *(str(s.get("target") or "") for s in steps)]))
+    here = world.state.characters[cid].place
+    for iid, item in world.module.items.items():
+        if not (item.high and world.state.things[iid].at == here and craft.out_of_reach(world, iid, cid)):
+            continue
+        holder = item.lies[1] if item.lies else ""
+        seen = world.state.things[iid].hidden is None
+        if (seen and _said(world, iid, said)) or (holder in world.module.items and _said(world, holder, said)):
+            return [{"action": "reach", "target": iid, "uses": tool.name}]
+    return steps
+
+
+def _examine_named(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Look over the long grass", read as a look around: it is that thing they are looking at."""
+    if len(steps) != 1 or steps[0]["action"] != "look" or steps[0].get("target"):
+        return steps
+    said = actions.norm(text)
+    named = next((t for t in actions.observe(world, cid).items if _said(world, t.id, said)), None)
+    return [{"action": "examine", "target": named.name}] if named else steps
+
+
+def _shown_not_given(text: str, steps: list[dict]) -> list[dict]:
+    """Showing is not handing over."""
+    if not re.match(r"(?i)\s*(?:i )?show\b", text) or re.search(r"(?i)\b(give|hand)\b", text):
+        return steps
+    kept = [s for s in steps if s["action"] != "give"]
+    if not kept:
+        return [{"action": "talk", "target": str(s.get("to") or "")} for s in steps[:1]]
+    return kept
+
+
 def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """The reader's steps, as the game will carry them out."""
     steps = _said_aloud(world, cid, text, _no_unasked_fire(steps, text))
     steps = _only_blows_that_were_typed(steps, text, actions.observe(world, cid).people)
     steps = _by_way_of(world, cid, text, _to_whom(world, cid, steps))
-    return _put_down(world, cid, text, _called_by_name(world, cid, text, _swap(world, cid, text, steps)))
+    steps = _put_down(world, cid, text, _called_by_name(world, cid, text, _swap(world, cid, text, steps)))
+    return _examine_named(world, cid, text, _reaching(world, cid, text, _shown_not_given(text, steps)))

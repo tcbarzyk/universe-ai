@@ -160,24 +160,14 @@ async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClie
     elif do == "join":
         other = await _thing(world, cid, str(change.get("other") or change.get("with") or ""), judge)
         out.facts += await craft.use(world, cid, thing.name, "ties", other.name, judge, out.rolls)
-    elif do == "use_up" and not overrides.consumes(text):  # "use the hook on the holes", read as using the holes up
-        means = await _thing(world, cid, tool, judge) if tool else None
-        long = means and {"reaches", "hooks", "raises"} & set(craft.abilities(world, means.id))
-        if long and (up := actions.stowed_high(world, cid, thing.id, hidden=True)):
-            world.commit(actions.Event(type="revealed", character=cid, data={"items": up, "minutes": 0}))
-            out.facts.append(f"You feel about with the {means.name} and there is something there: "
-                             + ", ".join(world.state.things[i].name for i in up) + ".")
-        elif long and (up := actions.stowed_high(world, cid, thing.id)):
-            out.facts += await craft.use(world, cid, world.state.things[up[0]].name, "reaches", means.name, judge,
-                                         out.rolls)
-        else:
-            out.facts.append("You try it, and nothing comes of it.")
+    elif do == "use_up" and not overrides.consumes(text):  # one thing used on another is not used up
+        out.facts.append("You try it, and nothing comes of it.")
     elif do == "use_up":
         if craft.needed(world, thing.id):
             raise actions.ActionError(f"You think better of it: you may yet need the {thing.name}.")
         if thing.id not in world.state.warned_of:
             world.commit(Event(type="cautioned", character=cid, data={
-                "item": thing.id, "step": {"action": "use_up", "target": thing.name}}))
+                "item": thing.id, "step": {"action": "use_up", "target": thing.name, "words": text}}))
             raise actions.ActionError(f"That would be the last of the {thing.name}. Go ahead? (y/n)")
         world.commit(Event(type="lost", character=cid, data={"items": [thing.id]}))
         out.facts.append(f"You finish the {thing.name}; none of it is left.")

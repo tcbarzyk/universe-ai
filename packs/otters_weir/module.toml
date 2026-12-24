@@ -22,10 +22,6 @@ advances = true
 scene_writer = true
 resolver = true
 
-[traits.god]  # for testing
-name = "God tongue"
-description = "Testing only. Anyone believes anything you say."
-bonuses = { Persuasion = 20 }
 [traits.light_fingers]
 name = "Light fingers"
 description = "Things come to your hand without their owners noticing."
@@ -53,6 +49,7 @@ description = "A wide patch of trodden grass in the middle of the village, strun
 crowd = "Neighbours carrying benches and taking sides."
 
 [places.parlour]
+keeper = "constance"
 name = "The Harcastle parlour"
 aliases = ["parlour", "harcastle house", "big house", "harcastles"]
 known = true
@@ -61,6 +58,7 @@ y = 2.0
 description = "A good room gone slightly shabby: a long settle with a split cushion, a hearth too large for its fire, and pale squares on the walls where hangings used to be."
 
 [places.kitchen]
+keeper = "barnaby"
 name = "The wedding kitchen"
 aliases = ["kitchen", "bakehouse"]
 known = true
@@ -69,6 +67,7 @@ y = 4.0
 description = "Hot, floury and very tidy. Every bowl has a chalk mark, and something enormous is cooling under a cloth at the far end."
 
 [places.gatehouse]
+keeper = "perpetua"
 name = "The gatehouse"
 aliases = ["gatehouse", "writing room", "notary", "notary's room"]
 known = true
@@ -77,6 +76,7 @@ y = 1.0
 description = "A small square room over the Harcastle gate where contracts get written. It smells of ink and sealing wax, and of something farmyard underneath."
 
 [places.stables]
+keeper = "lambert"
 name = "The stables"
 aliases = ["stables", "stable"]
 known = true
@@ -85,6 +85,7 @@ y = 3.0
 description = "Warm, dim stalls with more room than horses. Someone has been polishing harness far beyond what harness needs."
 
 [places.chandlery]
+keeper = "fenwick"
 name = "Tallow's chandlery"
 aliases = ["chandlery", "candle shop", "tallow's"]
 known = true
@@ -93,6 +94,7 @@ y = 2.0
 description = "A shop where candles dangle in pairs from the rafters and every surface is slightly waxy."
 
 [places.cottage]
+keeper = "jessamy"
 name = "The ferry cottage"
 aliases = ["cottage", "ferry cottage", "reeds' house"]
 known = true
@@ -101,6 +103,7 @@ y = 4.0
 description = "The Reeds' low cottage by the water: scrubbed, crowded and smelling of smoked eel."
 
 [places.boathouse]
+keeper = "ulf"
 name = "The boathouse"
 aliases = ["boathouse"]
 known = true
@@ -318,8 +321,17 @@ owner = "barnaby"
 aliases = ["knife", "blade"]
 description = "A long, very sharp knife with a handle bound in waxed thread and the letters B.S. burnt into it."
 hidden = 6
+lies = ["in", "longgrass"]
 abilities = ["cuts", "pries"]
 weapon = true
+
+[items.longgrass]
+name = "long grass"
+place = "green"
+aliases = ["tall grass", "grass"]
+description = "A stretch of long grass past the ribbons, where nobody has trodden it flat."
+portable = false
+breakable = false
 
 [items.mouse]
 name = "sugar mouse"
@@ -408,7 +420,7 @@ astray = { fenwick = "flame", ulf = "reeds" }
 name = "long boathook"
 place = "boathouse"
 owner = "ulf"
-aliases = ["boathook"]
+aliases = ["boathook", "hook"]
 description = "A pole as long as two men, shod with an iron hook."
 abilities = ["reaches", "hooks"]
 
@@ -482,6 +494,7 @@ points = ["dovecote", "perpetua"]
 text = "The tablecloth in Perpetua's room has pigeon feathers ground into it and the mark of something square. It has been to the dovecote."
 supports = "notary"
 [clues.roost]
+over = "dowrybox"
 source = "pigeons"
 points = ["dovecote"]
 text = "The pigeons of the dovecote will not go up: something has been shoved into the high nest holes. A ladder or a long hook would reach."
@@ -688,7 +701,7 @@ title = "The wedding at noon"
 question = "The Reeds' dowry box is gone and the wedding is tomorrow at noon. Find it, or don't. See them married, or stop it. It is up to you."
 deadline_day = 2
 deadline = "the wedding"
-deadline_minute = 780
+deadline_minute = 720
 seen_in = ["green", "peartree"]
 
 [[endings]]

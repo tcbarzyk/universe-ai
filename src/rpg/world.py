@@ -252,11 +252,14 @@ def _stay(state: WorldState, who: str) -> None:
         state.errands[who][1] = state.minute
 
 
+DOING = ("confront", "tell", "visit", "shun")
+
+
 def _forgo(state: WorldState, person: str) -> None:
     """Drop what they had meant to do about one another (one such thing at a time)."""
-    if any(p["who"] == person and p["do"] in ("confront", "tell", "visit", "shun") for p in state.plans):
+    if any(p["who"] == person and p["do"] in DOING for p in state.plans):
         _stay(state, person)
-    state.plans = [p for p in state.plans if not (p["who"] == person and p["do"] in ("confront", "tell", "visit", "shun"))]
+    state.plans = [p for p in state.plans if not (p["who"] == person and p["do"] in DOING)]
 
 
 def _unsupport(state: WorldState, iid: str) -> None:
@@ -597,11 +600,13 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.regard[key] = max(-3, min(3, state.regard.get(key, 0) + d["delta"]))
     elif event.type == "unintended":
         _forgo(state, d["person"])
-    elif event.type == "intends":
-        _forgo(state, d["person"])
+    elif event.type == "intends":  # a new one about the same person replaces the old; others wait their turn
+        state.plans = [p for p in state.plans if not (p["who"] == d["person"] and p["do"] in DOING
+                                                      and p.get("target") == d["target"])]
         state.plans.append({**d, "who": d["person"], "do": d["act"]})
     elif event.type == "acted":
-        _forgo(state, d["person"])
+        state.plans = [p for p in state.plans if not (p["who"] == d["person"] and p["do"] in DOING
+                                                      and p.get("target") == d.get("target"))]
         if d["act"] != "shun" and d["at"] and d.get("target"):
             _meet(state, {"id": event_key(d["person"], state.minute), "who": d["person"], "with": d["target"],
                           "at": d["at"], "about": d.get("text", ""), "act": d["act"], "gives": d.get("gives", False),

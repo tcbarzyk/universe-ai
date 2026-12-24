@@ -1,10 +1,11 @@
 """The wedding town: each way through it can be reached, and planting a thing can turn people."""
 
 import asyncio
+import json
 from pathlib import Path
 
 from orchestrator.llm import MockLLM
-from rpg import actions, deeds, needs, record, sway, turn
+from rpg import actions, deeds, needs, npc, overrides, record, sway, turn
 from rpg.module import load_module
 from rpg.save import World
 from rpg.world import Event
@@ -151,17 +152,6 @@ def test_looking_from_up_there_finds_the_box(tmp_path):
     assert w.state.things["dowrybox"].hidden is None
 
 
-def test_using_a_long_thing_on_the_nest_holes_is_not_using_them_up(tmp_path):
-    from rpg import resolver
-    w, c = new(tmp_path)
-    w.state.characters[c].place = "boathouse"
-    w.commit(Event(type="took", character=c, data={"item": "boathook"}))
-    w.state.characters[c].place = "dovecote"
-    step = {"action": "use_up", "target": "nest holes", "uses": "long boathook"}
-    out = asyncio.run(resolver.act(w, c, step, "use the boathook on the nest holes", MockLLM()))
-    assert w.state.things["dowrybox"].hidden is None, out.facts
-
-
 def test_those_at_a_scene_remember_it_and_what_the_player_did(tmp_path):
     w, c = new(tmp_path)
     w.state.characters[c].place = "green"
@@ -188,3 +178,93 @@ def test_an_ending_is_news_to_everyone(tmp_path):
     w, c = new(tmp_path)
     w.commit(Event(type="ended", data={"ending": 1}))
     assert "married" in w.state.news
+
+
+def at_the_dovecote_with_the_hook(tmp_path):
+    w, c = new(tmp_path)
+    w.state.characters[c].place = "boathouse"
+    w.commit(Event(type="took", character=c, data={"item": "boathook"}))
+    w.state.characters[c].place = "dovecote"
+    return w, c
+
+
+def test_the_hook_put_to_the_nest_holes_reaches_for_what_is_up_there(tmp_path):
+    w, c = at_the_dovecote_with_the_hook(tmp_path)
+    reach = [{"action": "reach", "target": "dowrybox", "uses": "long boathook"}]
+    holes = {"action": "break", "target": "nest holes", "uses": "long boathook"}
+    tried = {"action": "attempt", "target": "use boathook to reach the high nest holes", "uses": "long boathook"}
+    assert overrides.apply(w, c, "use the boathook on the nest holes", [holes]) == reach
+    assert overrides.apply(w, c, "use hook on nest holes", [tried]) == reach
+    assert overrides.apply(w, c, "smash the nest holes with the boathook", [holes]) == [holes]
+    w.commit(Event(type="revealed", character=c, data={"items": ["dowrybox"], "minutes": 0}))
+    take = {"action": "take", "target": "dowry box", "uses": "long boathook"}
+    assert overrides.apply(w, c, "use hook to get dowry box", [take]) == reach
+
+
+def test_reaching_finds_the_box(tmp_path):
+    w, c = at_the_dovecote_with_the_hook(tmp_path)
+    read = json.dumps({"actions": [{"action": "break", "target": "nest holes", "uses": "long boathook"}]})
+
+    async def go():
+        kw = dict(interpreter=MockLLM(default=read), narrator=MockLLM(), speaker=MockLLM())
+        return [e async for e in turn.play_turn(w, c, text="use the boathook on the nest holes", **kw)]
+    asyncio.run(go())
+    assert w.state.things["dowrybox"].hidden is None
+
+
+def test_the_grass_can_be_looked_at_and_searching_a_box_searches_only_the_box(tmp_path):
+    w, c = new(tmp_path)
+    w.state.characters[c].place = "green"
+    assert overrides.apply(w, c, "look over the tall grass", [{"action": "look", "target": ""}]) == \
+        [{"action": "examine", "target": "long grass"}]
+    assert actions.lying_in(w, c, "longgrass") == ["knife"]
+    put(w, c, "dowrybox", "green")
+    assert actions.lying_in(w, c, "dowrybox") == []
+    _, found = actions.search(w, c, holder="dowrybox")
+    assert not found and w.state.things["knife"].hidden is not None
+    for _ in range(8):
+        if actions.rummage(w, c, "longgrass")[1]:
+            break
+    assert w.state.things["knife"].hidden is None
+
+
+def test_showing_is_not_giving_and_waiting_for_the_wedding_works(tmp_path):
+    w, c = new(tmp_path)
+    steps = [{"action": "give", "target": "sugar mouse", "to": "Ulf Reed"}, {"action": "talk", "target": "Ulf Reed"}]
+    assert overrides.apply(w, c, "show him the sugar mouse and say to Ulf: look", steps) == steps[1:]
+    assert actions.minutes_until(w, "wedding") == actions.minutes_until(w, "the wedding") is not None
+
+
+def test_one_intention_does_not_erase_another(tmp_path):
+    w, c = new(tmp_path)
+    for target in ("constance", "wren"):
+        w.commit(Event(type="intends", data={"person": "jessamy", "act": "confront", "target": target, "text": "x",
+                                             "from": "Ash", "due": 9999}))
+    assert [p["target"] for p in w.state.plans] == ["constance", "wren"]
+
+
+def test_a_wrongdoer_is_kept_out_and_a_moved_box_dates_the_clue(tmp_path):
+    w, c = new(tmp_path)
+    w.commit(Event(type="stood", character=c, data={"to": 9, "news": ""}))
+    w.state.characters[c].place = "green"
+    assert actions.move(w, c, "kitchen").door
+    w.commit(Event(type="learned", character=c, data={"clue": "roost"}))
+    put(w, c, "dowrybox", "green")
+    assert actions.mystery(w, c)["clues"][0]["truth"] == "over"
+
+
+def test_a_worn_phrase_is_noticed(tmp_path):
+    w, c = new(tmp_path)
+    for said in ("Ask me when I'm hungry, Joe.", "No. Ask me when I'm hungry."):
+        w.commit(Event(type="spoke", character=c, data={"person": "wren", "said": "hm", "reply": said, "minutes": 1}))
+    assert any("hungry" in g for g in npc.worn(w, "wren"))
+
+
+def test_the_hook_read_as_put_or_as_two_steps_still_reaches(tmp_path):
+    w, c = at_the_dovecote_with_the_hook(tmp_path)
+    reach = [{"action": "reach", "target": "dowrybox", "uses": "long boathook"}]
+    put_it = {"action": "put", "target": "long boathook", "where": "against", "other": "nest holes"}
+    assert overrides.apply(w, c, "use the hook on the nest holes", [put_it]) == reach
+    assert overrides.apply(w, c, "lean the hook against the nest holes", [put_it]) == [put_it]
+    two = [{"action": "take", "target": "dowry box"}, put_it]
+    assert overrides.apply(w, c, "use hook to get at the nest holes", two) == reach

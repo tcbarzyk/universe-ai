@@ -613,7 +613,30 @@ def overlooked(world: World, cid: str) -> bool:
                for e in world.state.things.values())
 
 
-def search(world: World, cid: str, skill: str = "") -> tuple[dict, list[Thing]]:
+def lying_in(world: World, cid: str, holder: str) -> list[str]:
+    """Hidden things here that are in, on or under this one."""
+    s, here = world.state, world.state.characters[cid].place
+    return [i for i, e in s.things.items()
+            if e.kind == "item" and e.at == here and e.hidden is not None
+            and (s.placed.get(i, ["", ""])[1] == holder
+                 or (i in world.module.items and world.module.items[i].within == holder))]
+
+
+def rummage(world: World, cid: str, holder: str) -> tuple[str, list[str]]:
+    """A close look at a thing with something hidden in it is a search of it. ("", []) when there is nothing to look for.
+    What is high up is only felt for from up there, or found by searching."""
+    s = world.state
+    hidden = [i for i in lying_in(world, cid, holder)
+              if not (i in world.module.items and world.module.items[i].high)]
+    if not hidden:
+        return "", []
+    got, found = search(world, cid, holder=holder)
+    line = (f"You go through it and find: {', '.join(f.name for f in found)}." if found
+            else "Something about it makes you think it is worth another look.")
+    return line, [f.id for f in found]
+
+
+def search(world: World, cid: str, skill: str = "", holder: str = "") -> tuple[dict, list[Thing]]:
     """Look carefully for what is hidden here. One roll; everything whose number it reaches is noticed."""
     r = world.module.rules
     skill = skill.strip().title()
@@ -621,8 +644,10 @@ def search(world: World, cid: str, skill: str = "") -> tuple[dict, list[Thing]]:
     ability = "Wits" if "Wits" in r.abilities else r.abilities[0]
     result = _roll(world, cid, "search carefully", ability, skill, "routine", 15)
     here = world.state.characters[cid].place
+    within = lying_in(world, cid, holder) if holder else None
     found = [i for i, e in world.state.things.items()
-             if e.kind == "item" and e.at == here and e.hidden is not None and e.hidden <= result["total"]]
+             if e.kind == "item" and e.at == here and e.hidden is not None and e.hidden <= result["total"]
+             and (within is None or i in within)]
     if found:
         world.commit(Event(type="revealed", character=cid, data={"items": found, "minutes": 0}))
     return result, [Thing(i, world.state.things[i].name, world.state.things[i].description) for i in found]
@@ -638,7 +663,7 @@ def minutes_until(world: World, when: str) -> int | None:
     if days := re.search(r"\b(\d{1,2}) days?\b", text):
         return int(days[1]) * 24 * 60 or None
     goal = world.module.goal
-    if goal and goal.deadline.lower() in text:  # "until <what the deadline is called>"
+    if goal and re.sub(r"^(the|a) ", "", goal.deadline.lower()) in text:  # "until <what the deadline is called>"
         due = (goal.deadline_day - 1) * 24 * 60 + goal.deadline_minute
         if due > world.state.minute:
             return due - world.state.minute
@@ -1168,6 +1193,8 @@ def mystery(world: World, cid: str) -> dict | None:
         return None
     s, clues = world.state, world.module.clues
     found = [clues[k] for k in s.characters[cid].clues]
+    found = [c.model_copy(update={"truth": "over"}) if c.over and s.things[c.over].at != world.module.items[c.over].place
+             else c for c in found]
     word = [{"text": s.news, "truth": "true", "from": "word in town"}] if s.news else []
     if s.ending is not None:
         return {"title": goal.title, "question": f"It is over: {world.module.endings[s.ending].title}.",

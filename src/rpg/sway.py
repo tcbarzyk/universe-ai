@@ -774,11 +774,11 @@ def noticing(world: World, cid: str, since: int) -> list[str]:
 
 def act_due(world: World) -> list[dict]:
     """Carry out whatever people had decided on and have now got round to. Returns what was done."""
-    done = []
+    done, busy = [], set()
     for intent in list(world.state.intents):
         s = world.state
         pid, target = intent["person"], intent["target"]
-        if s.running or s.minute < intent["due"] or pid in s.gone or target in s.gone or actions.confined(world, pid):
+        if pid in busy or s.running or s.minute < intent["due"] or pid in s.gone or target in s.gone or actions.confined(world, pid):
             continue
         if agency.free_at(world, pid, s.minute) != s.minute:
             continue
@@ -789,6 +789,7 @@ def act_due(world: World) -> list[dict]:
         names = {p: s.things[p].name for p in (pid, target)}
         meet = {"there": s.things[pid].at == where, "person": pid, "target": target, "act": act, "at": where, "until": s.minute + STAY,
                 "text": intent["text"], **{k: intent[k] for k in ("purpose", "tone", "threatened", "words") if k in intent}}
+        busy.add(pid)  # one errand at a time
         if act == "shun":
             world.commit(Event(type="acted", data=meet))
             world.commit(Event(type="felt", data={"person": pid, "toward": target, "delta": -3}))

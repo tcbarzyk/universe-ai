@@ -181,3 +181,9 @@ notices names of real items and common words of position, so read what you write
 - `sets = { stake = "state" }` on a need: handing the thing over changes where the story stands.
 - Only a move with `confesses = true` can be forced out of somebody who is cornered.
 - A locked thing with an `owner` cannot be opened while they are there and awake: give a way to draw them off.
+
+## Checks found by play (2026-12-24)
+- A place somebody lives or works in names them as `keeper`, so that they can shut the door on a wrongdoer.
+- Wherever a person says a thing is ("in the long grass"), that is a thing in the pack, and the hidden one `lies` in it.
+- A clue that stops being so when something is moved names it in `over`.
+- Every ending has `news`.
