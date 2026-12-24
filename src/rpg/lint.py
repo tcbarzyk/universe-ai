@@ -63,6 +63,20 @@ def stale(m: ModuleDef) -> list[str]:
 def problems(m: ModuleDef) -> list[str]:
     """What is wrong, in plain words. Empty when nothing is."""
     found = stale(m)
+    abilities = {a for i in m.items.values() for a in i.abilities}
+    for k, item in m.items.items():
+        if item.within and (item.within not in m.items or item.hidden is None):
+            found.append(f"Item {k!r} is within {item.within!r}: that must be an item, and this one kept `hidden`.")
+        if item.within and "cuts" not in abilities:
+            found.append(f"Item {k!r} is sewn or fixed in, and nothing has the ability to cut.")
+        if item.high and not abilities & {"raises", "reaches", "hooks"} and not any(k in i.drops for i in m.items.values()):
+            found.append(f"Item {k!r} is out of reach, and nothing gets a player up to it or brings it down.")
+    for k, person in m.people.items():
+        if person.lies and (person.lies[1] not in m.items or m.items[person.lies[1]].place != person.place
+                            or not person.found):
+            found.append(f"Person {k!r} is on something: it must be an item where they are, and `found` must say so.")
+    found += [f"The barred way between {a!r} and {b!r} needs aliases: what the opening is called."
+              for a, b, barred, names in ((*p.between, p.barred, p.aliases) for p in m.paths) if barred and not names]
     if m.goal:
         visible = {p for p, place in m.places.items() if place.known}
         visible |= {i for i, item in m.items.items() if item.hidden is None and item.place in visible}

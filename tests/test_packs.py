@@ -30,3 +30,17 @@ def test_the_checks_notice_descriptions_that_will_go_out_of_date():
     m.people["clerk"].description = "An old clerk with the office key round her neck."
     text = " ".join(problems(m))
     assert "'rope' says where it is" in text and "Place 'yard' names" in text and "Person 'clerk' is described" in text
+
+
+def test_the_checks_notice_things_nobody_could_get_at():
+    m = load_module(PACKS[0].parent / "tally_office")
+    for item in m.items.values():
+        item.abilities = []
+    m.items["ledger"].high, m.items["shelf"].drops = True, []
+    m.items["tag"].hidden = None
+    m.people["clerk"].found = ""
+    m.paths[0].aliases = []
+    text = " ".join(problems(m))
+    for said in ("kept `hidden`", "ability to cut", "out of reach", "Person 'clerk' is on something", "needs aliases"):
+        assert said in text, said
+

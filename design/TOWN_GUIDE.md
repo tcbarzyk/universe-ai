@@ -39,7 +39,7 @@ liking whom.
 - Nothing setting-specific goes into the engine.
 
 ## Not yet covered
-Timed events (the night cart), how towns connect, how much of a town may be generated, and character
+The tide or weather changing a place, how towns connect, how much of a town may be generated, and character
 tiers (see OPEN_QUESTIONS).
 
 ## Needs (D-032)
@@ -76,6 +76,43 @@ hours of work or waiting.
 - Few hazards in a row. Three "hard" crossings left a player dying.
 - Write the funny and odd things into people and items; the models will not invent good ones.
 
+
+## Doing things to things
+
+A new town turns this on. It is on when any item has `props`, `abilities` or `high`; also set
+`[rules] resolver = true` and `scene_writer = true`. So far only the two-place test room (`packs/tally_office`) uses it,
+so expect trouble in a whole town.
+
+| To get | Write |
+|---|---|
+| something locked | `props = ["locked"]`, `key = "<item>"`; add `"burns"` or `"breaks"` for other ways through |
+| a cork, lid or flap | `shut = "loose"` (opens by hand) or `"sealed"` (takes a tool) |
+| something out of reach | `high = true`, with something that `raises` or `reaches`, or a holder that `drops` it |
+| something sewn or fixed in | on the hidden thing: `hidden = 99`, `within = "<item>"`, `shows = "what gives it away"` |
+| a tool | `abilities`: opens, pries, strikes, flame, reaches, raises, ties, hooks, cuts |
+| a makeshift tool | add `crude = true`: it works on a roll |
+| fire | `flammable = true`, `lies` to say what touches what, `lose` for what goes with a thing |
+| somebody on something | on the person: `lies = ["on", "<item>"]`, `found = "Sitting on a barrel."` |
+| a way through a window or hole | a path with `barred = [...]` and `aliases` naming the opening |
+| what it is like | `facts`: what the models need that the description does not say |
+
+- Every tool a puzzle needs should have a second, worse substitute somewhere (a nail for a knife).
+- Nothing the player fails at may close the only way to something important (D-033).
+- Where something is goes in `lies`, never only in words: "wedged high in a crack" without `high = true` can just be
+  picked up.
+- Give the pet, the pony or the mascot a name in the description of whoever minds it, or no model knows what is meant.
+
+## What a player may try that fails
+
+A scripted change that needs knowledge, a tool or money is still attempted where people can see, and they answer it.
+Write `facts` and personas so that they have something to say when a claim cannot be backed.
+
+## Before handing a town over
+
+1. `uv run pytest -q` (runs the checks above over every town).
+2. Add lines for the town to `scripts/replay.py`, typed as a person would, including several wordings of each key
+   action, then run it (real model, a few cents).
+3. Play it through without reading your own notes: once carefully, once breaking things.
 
 ## Characters who react (optional, being tried in Carrick)
 

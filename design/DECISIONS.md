@@ -229,3 +229,31 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Decision:** When player freedom and tidiness conflict, freedom wins, even if play gets messier. Retrying, brute force and (if built) undo are allowed. Characters may carry a small pouch or tool belt that can produce common tools, depending on who they are and the situation. Nothing the player fails at may close the only way to something important.
 - **Why:** The point is to do what you want; locking players out of a story or puzzle is worse than letting them force it.
 - **Alternatives:** One roll per approach; only tools the world has shown the player.
+
+## D-034: Things have positions and properties, and an action that lacks one says which
+- **Status:** accepted
+- **Date:** 2026-12-23
+- **Decision:** The game tracks what things, people and the player are on, in or under. Objects have properties such as sharp, locked or loosely shut, and when an action needs something the player lacks, the game names it ("you would need something sharp for this"). A better tool works cleanly where a makeshift one needs a roll. Loosely capped containers open by hand; locked or sealed ones do not.
+- **Why:** Lets players solve things with whatever fits, and stops the models guessing that an ordinary cork is hard to open.
+- **Alternatives:** Positions and properties only in descriptions; a referee model judging every case.
+
+## D-035: Ask before destroying, and ask who or what when a line is too vague
+- **Status:** accepted
+- **Date:** 2026-12-23
+- **Decision:** An action that destroys something or cannot be undone asks y/n first. A line too vague to act on, where a wrong guess would matter, gets only "Who?" or "What?", without a list of choices, and the next line answers. The game does not ask when there is one candidate or nothing is at stake.
+- **Why:** Guessing does things the player did not mean; asking too often is just as annoying.
+- **Alternatives:** Always guess; list the choices.
+
+## D-036: An attempt that can be seen happens, even when it cannot succeed
+- **Status:** accepted
+- **Date:** 2026-12-23
+- **Decision:** If others could see or hear what the player does, it happens and they react. Lacking the evidence, tool or money only keeps the story from changing. A short note is enough only when there is nothing to see, such as something out of reach or not there.
+- **Why:** A printed refusal where the world should react feels like hitting a wall.
+- **Alternatives:** Refuse with a message.
+
+## D-037: Code may overrule the reading of a line, as little as possible
+- **Status:** accepted
+- **Date:** 2026-12-23
+- **Decision:** One model call reads each line with the whole scene. Where it cannot be relied on, code may overrule it, but such rules are kept few and robust: the model is first given the facts it lacks, and each rule is tested on several wordings, including ones it must leave alone.
+- **Why:** Patches matched to particular sentences pile up and break on the next phrasing.
+- **Alternatives:** A patch for each misreading; no overrides at all.

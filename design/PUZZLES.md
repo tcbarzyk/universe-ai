@@ -4,7 +4,9 @@
 note is the proposal as first discussed, not a record of decisions (those live in `DECISIONS.md`).
 
 Built: properties `locked`, `burns`, `breaks`; high things and what holds them up; tool abilities; joining two things;
-a referee for unlabelled tools and unlabelled targets. The referee picks from a fixed list (nothing, burns, lights,
+a referee for unlabelled tools and unlabelled targets; since then, loose and
+sealed things, things sewn in, sharp tools, people and the player standing on things, and a y/n before destroying.
+`TOWN_GUIDE.md` says how to write them. The referee picks from a fixed list (nothing, burns, lights,
 breaks, opens) and its ruling is saved. It never destroys what something else depends on, and warns once before
 destroying anything. Not built: ordered or multi-step actions, clue-driven mechanisms. "Use" is offered only in towns
 that label their things, so Carrick and Hollin Ford behave as before.
