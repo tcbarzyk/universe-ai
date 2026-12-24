@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from orchestrator.llm import LLMClient
 
 from . import actions, agency, craft, deeds as wrongs, improv, needs, resolver, sway
+from . import tasks
 from .resolve import find, find_person, reach_for
 from .save import World
 from . import use_on
@@ -88,6 +89,7 @@ def pass_time(world: World, cid: str, minutes: int, named: bool = False) -> tupl
             wrongs.lost_things(world)
             news = [f"Word reaches you: {world.module.moves[k].news}" for k, done in sway.moves_due(world) if done and world.module.moves[k].news]
             notices += news
+            notices += tasks.run(world, cid)
             sway.act_due(world)
             agency.run_against_you(world)
             if agency.release(world, cid):

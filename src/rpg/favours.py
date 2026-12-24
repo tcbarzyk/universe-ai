@@ -5,12 +5,12 @@
 
 from __future__ import annotations
 
-from . import actions, agency
+from . import actions, agency, tasks
 from .save import World
 from .world import Event
 
-ACTS = ("give", "open", "come", "go")
-COST = {"give": 3, "open": 4, "come": 2, "go": 0}  # how much harder than being believed
+ACTS = ("give", "open", "come", "go", "task")  # "task": an errand of several steps (see tasks.py)
+COST = {"give": 3, "open": 4, "come": 2, "go": 0, "task": 2}  # how much harder than being believed
 ALONG = 120  # minutes someone keeps you company
 THERE = 30  # minutes someone stays where they were sent
 
@@ -32,6 +32,9 @@ def can(world: World, cid: str, pid: str, act: str, what: str) -> tuple[dict | N
     """(what doing it would take, in words), or (None, why they cannot). Words complete "You ..."."""
     s, here = world.state, world.state.things[pid].at
     items = [i for i, e in s.things.items() if e.kind == "item"]
+    if act == "task":  # here `what` is the steps as read
+        steps, words = tasks.check(world, cid, pid, what)
+        return ({"act": act, "steps": steps, "doing": words}, words) if steps else (None, words)
     if act == "give":
         if not (item := _match(what, [i for i in items if s.things[i].at == pid], world)):
             return None, "have no such thing on you to hand over"
@@ -65,6 +68,9 @@ def can(world: World, cid: str, pid: str, act: str, what: str) -> tuple[dict | N
 
 
 def do(world: World, cid: str, pid: str, plan: dict) -> None:
+    if plan["act"] == "task":
+        tasks.start(world, cid, pid, plan["steps"], plan["doing"])
+        return
     span = ALONG if plan["act"] == "come" else THERE
     world.commit(Event(type="favour", character=cid,
                        data={**plan, "who": pid, "until": world.state.minute + span}))
@@ -85,6 +91,9 @@ def done(world: World, cid: str, pid: str, plan: dict) -> str:
     if plan["act"] == "come":
         return (f"{name} will come with {you}. Only walking there together begins now: nothing is fetched, taken or "
                 "used yet, so do not show that, or yourself holding anything you were not already holding.")
+    if plan["act"] == "task":
+        return (f"{name} is going to {plan['doing']}. None of it has happened yet: agree to it, adding no condition or price, and do not show any "
+                "of it done.")
     return told(world, cid, pid, plan)
 
 
@@ -97,4 +106,6 @@ def told(world: World, cid: str, pid: str, plan: dict) -> str:
         return f"{name} opens the {s.things[plan['item']].name}."
     if plan["act"] == "come":
         return f"{name} will come with you."
+    if plan["act"] == "task":
+        return f"{name} means to {plan['doing']}."
     return f"{name} sets off for {world.module.places[plan['place']].name}."

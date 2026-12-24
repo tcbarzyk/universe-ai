@@ -45,11 +45,34 @@ def called(opening: str, people: list):
     return None
 
 
+# what comes after a name when the name is being spoken to: "wren take this to her", but not "wren says you won't"
+ASKED = (r"(?:go|take|get|fetch|bring|give|tell|ask|come|open|unlock|put|climb|carry|follow|show|wait|pick|help|stop|"
+         r"look|listen|leave|find|search|check|hook|pull|push|move|read|meet|please|pls|can (?:u|you)|could (?:u|you)|"
+         r"will (?:u|you)|would (?:u|you)|are (?:u|you)|do (?:u|you)|did (?:u|you)|have (?:u|you)|what|whats|where|"
+         r"wheres|why|how|u|you)")
+BARE = re.compile(rf"(?i)\s*(?:(?:hey|oi|ok|okay|so|and|now)[, ]+)?([a-z']+(?: [a-z']+)??)(?:\s+mate)?(?:\s*[.!,]\s*|\s+(?={ASKED}\b))")
+
+
 def addressed(world: World, cid: str, text: str) -> str:
     """The name of someone here whom the words open by calling on ("Name, ..." or "say to Name: ...")."""
     opening = re.match(r"(?i)\s*(?:say to |tell )?([\w' ]{2,30}?)\s*[,:]", text)
-    who = opening and called(opening[1], actions.observe(world, cid).people)
+    people = actions.observe(world, cid).people
+    who = opening and called(opening[1], people)
+    if not who and (bare := BARE.match(text)):
+        who = called(bare[1], people)
     return who.name if who else ""
+
+
+FOLLOWING = re.compile(r"(?i)^\s*(?:i )?(?:follow|go after|run after)\s+(?:after )?([\w' ]{2,30}?)\s*[.!]*\s*$")
+
+
+def _following(world: World, text: str, steps: list[dict]) -> list[dict]:
+    """"Follow Barnaby" is said of someone who has just left, which the reader takes for talking to nobody."""
+    if not (m := FOLLOWING.match(text)):
+        return steps
+    known = [actions.Thing(i, e.name, "", tuple(e.aliases)) for i, e in world.state.things.items() if e.kind == "person"]
+    who = called(m[1], known)
+    return [{"action": "follow", "target": who.name}] if who else steps
 
 
 def _no_unasked_fire(steps: list[dict], text: str) -> list[dict]:
@@ -281,4 +304,5 @@ def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     steps = _only_blows_that_were_typed(steps, text, actions.observe(world, cid).people)
     steps = _by_way_of(world, cid, text, _to_whom(world, cid, steps))
     steps = _put_down(world, cid, text, _called_by_name(world, cid, text, _swap(world, cid, text, steps)))
+    steps = _following(world, text, steps)
     return _threatened(world, cid, text, _take_first(world, cid, text, _as_typed(text, _examine_named(world, cid, text, use_on.one_way(world, cid, text, _shown_not_given(text, steps))))))

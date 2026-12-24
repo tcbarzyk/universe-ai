@@ -532,6 +532,9 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
         if clue:
             yield {"notice": actions.learn(world, cid, clue)}
         if judge is not None:
+            from . import tasks  # it builds on what imports this
+            for said_so in await tasks.promised(world, cid, pid, reply, judge):
+                yield {"notice": said_so}
             for k in await conveyed(world, offered, reply, judge):
                 yield {"notice": actions.learn(world, cid, k)}
             claims = await extract_claims(world, pid, said, reply, judge)

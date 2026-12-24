@@ -12,6 +12,7 @@ from collections.abc import AsyncIterator
 from orchestrator.llm import LLMClient
 
 from . import actions, deeds, npc, sway
+from . import tasks
 from .save import World
 
 KEPT = 300  # characters of any one memory or line that goes to an onlooker
@@ -289,6 +290,10 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
     actions.overhear(world, cid, [(cid, f"{me} said or did{to}", text),
                                   *((i, f"{names[i]} said", line) for i, line in said.items())],
                      but=(addressed,) if addressed else (), weighty=pressed)
+    if judge is not None:  # whoever says they will, will
+        for i, line in said.items():
+            for note in await tasks.promised(world, cid, i, line, judge):
+                yield {"notice": note}
     if in_scene:
         for i, line in said.items():
             if i != addressed:

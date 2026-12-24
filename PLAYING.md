@@ -54,6 +54,9 @@ out. You can click most of it instead of typing.
 - **You can blackmail people:** say what you want and who you will tell, as in `say to Ned: pay up, or your wife hears
   about the barrel`. It works best when it is so and you can show it. You can ask for money, a thing, silence, a promise
   or an errand. Telling the secret spends it.
+- **Send people on errands:** ask them to fetch or deliver a thing, bring somebody, open something or pass on a
+  message, several steps at once if you like. They say no at once if they cannot; if they agree, it takes time, and you
+  can follow. What someone says they will do, they do.
 - **Look closely** at anything that seems odd, and search when you think something is hidden.
 - **Your journal holds what matters.** If something is not in there, it is just talk.
 - **Undo** takes back your last turn, and puts what you typed back in the box so you can change it.

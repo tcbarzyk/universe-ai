@@ -12,6 +12,7 @@ from collections.abc import AsyncIterator
 from orchestrator.llm import LLMClient
 
 from . import actions, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on
+from . import tasks
 from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
@@ -681,6 +682,8 @@ async def deeds_of_others(world: World, cid: str, speaker: LLMClient,
             if move.at != here and move.news:  # some things are done quietly
                 yield {"notice": f"Word reaches you: {move.news}"}
     for note in sway.noticing(world, cid, since):
+        yield {"notice": note}
+    for note in tasks.run(world, cid):
         yield {"notice": note}
     sway.act_due(world)
     async for event in meetings(world, cid, speaker, teller, answered, judge):

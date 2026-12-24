@@ -306,3 +306,12 @@ New entries are appended by the Control Room when you click Accept on a proposal
   journal, and can be spent by telling. Townspeople blackmailing the player, and phones, are not part of this.
 - **Why:** It uses what the game already records, and the detective town will want it.
 - **Alternatives:** Leave it an ordinary threat.
+
+## D-044: Characters carry out plans of several steps
+- **Status:** accepted
+- **Date:** 2026-12-24
+- **Decision:** Build the plans in `NPC_BEHAVIOUR.md` ("Plans made of steps"). No dice on the doing: a character
+  refuses before starting if they cannot or will not, and otherwise it happens unless something changes on the way. A
+  promise made unasked is binding where it can be done.
+- **Why:** Characters agreed to things the game could not carry out.
+- **Alternatives:** Keep one act per plan.

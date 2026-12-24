@@ -55,7 +55,7 @@ def depart(world: World, cid: str) -> list[dict]:
     s, seen = world.state, []
     for p in list(s.plans):
         who = p["who"]
-        if not p.get("now") or p.get("left") or who in s.gone or actions.confined(world, who) or not s.things[who].at or p["due"] <= s.minute:
+        if p["do"] == "task" or not p.get("now") or p.get("left") or who in s.gone or actions.confined(world, who) or not s.things[who].at or p["due"] <= s.minute:
             continue
         if s.things[who].at == s.characters[cid].place:
             seen.append(p)
@@ -148,6 +148,8 @@ def drop(world: World, cid: str, who: str) -> bool:
 def heading(world: World, pid: str) -> str:
     """Where someone who has something in mind is going to do it."""
     for p in world.state.plans:
+        if p["who"] == pid and p["do"] == "task" and p["leg"]:
+            return p["leg"]
         if p["who"] == pid and p["do"] == "move":
             return world.module.moves[p["move"]].at
         if p["who"] == pid and p["do"] in ("confront", "tell", "visit"):
@@ -162,7 +164,10 @@ def next_due(world: World, here: str) -> tuple[int | None, bool]:
     for p in s.plans:
         if p["who"] in s.gone or actions.confined(world, p["who"]):
             continue
-        if p["do"] == "move":
+        if p["do"] == "task":
+            when = later(free_at(world, p["who"], max(p["due"], s.minute)))
+            due.append((when, p["leg"] == here))  # worth stopping for only if they are coming to you
+        elif p["do"] == "move":
             due.append((later(p["due"]), world.module.moves[p["move"]].at == here))
         elif p["do"] in SOCIAL:
             if p["target"] not in s.gone:

@@ -149,6 +149,7 @@ class WorldState(BaseModel):
     locked_by: dict[str, str] = {}
     made: list[str] = []  # moves already made
     beliefs: dict[str, list] = {}  # person -> [{"text", "held", "about", "from"}]: what has been put to them
+    owed: dict[str, str] = {}  # person -> why they could not do what they said, until they have told you
     errands: dict[str, list] = {}  # person -> [place, until]: where acting on it has taken them
 
     @property
@@ -289,7 +290,7 @@ def _unsupport(state: WorldState, iid: str) -> None:
 def _moved(state: WorldState, event) -> None:
     """Things that have left where they were take their old position with them."""
     d = event.data
-    gone = {"took": ["item"], "taken": ["item"], "dropped": ["item"], "gave": ["item"], "shifted": ["item"],
+    gone = {"took": ["item"], "npc_took": ["item"], "npc_gave": ["item"], "taken": ["item"], "dropped": ["item"], "gave": ["item"], "shifted": ["item"],
             "traded": ["item", "gave"]}.get(event.type)
     ids = [d[k] for k in gone if d.get(k)] if gone else d.get("items", []) if event.type == "lost" else []
     for iid in ids:
@@ -643,6 +644,32 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "extorted":
         state.extorted[d["person"]] = state.extorted.get(d["person"], 0) + d["coins"]
         state.characters[cid].purse += d["coins"]
+    elif event.type == "tasked":  # a new errand takes the place of the last
+        state.plans = [p for p in state.plans if not (p["who"] == d["who"] and p["do"] == "task")]
+        state.plans.append({**d, "do": "task", "i": 0, "leg": "", "with": [], "now": True})
+        state.company.pop(d["who"], None)
+        state.owed.pop(d["who"], None)
+    elif event.type in ("task_step", "task_joined"):
+        for p in state.plans:
+            if p["who"] == d["who"] and p["do"] == "task":
+                if event.type == "task_joined":
+                    p["with"] = [*p["with"], d["other"]]
+                else:
+                    p.update(i=d["i"], due=d["due"], leg=d["leg"])
+    elif event.type == "task_moved":
+        _send(state, d["who"], d["to"], d["until"])
+    elif event.type == "task_ended":
+        state.plans = [p for p in state.plans if not (p["who"] == d["who"] and p["do"] == "task")]
+        if not d["ok"]:
+            state.owed[d["who"]] = d["why"]
+    elif event.type == "accounted":
+        state.owed.pop(d["who"], None)
+    elif event.type == "npc_took":
+        state.handled.append(d["item"])
+        state.placed.pop(d["item"], None)
+        state.things[d["item"]].at = d["who"]
+    elif event.type == "npc_gave":
+        state.things[d["item"]].at = CARRIED + cid if d["to"] == cid else d["to"]
     elif event.type == "intends":  # a new one about the same person replaces the old; others wait their turn
         state.plans = [p for p in state.plans if not (p["who"] == d["person"] and p["do"] in DOING
                                                       and p.get("target") == d["target"])]

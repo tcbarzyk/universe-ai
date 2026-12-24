@@ -74,3 +74,25 @@ put it down, they conclude that whoever's room it is had it. The bold confront t
 whoever gives orders. People remember what they see you put down and what they sell you; one who is accused, or come
 to about a thing, says what they saw, and it is weighed. Lines spoken between characters in front of you are read and
 weighed the same way. Not yet built: anyone going to a seller to check, or word of it reaching you when you are away.
+
+## Plans made of steps (accepted 2026-12-24, D-044; `src/rpg/tasks.py`)
+
+**Why.** A character can be asked for anything but can only: hand something to the player, open something, come along,
+go somewhere, or go and confront, tell, visit or shun someone. A plan is one such act. Seen in playtests:
+- "Ask Wren to fetch Ulf" was recorded as Wren coming with the player.
+- "Ask her to take the veil to Lambert's mum" got "Right. Fair enough", and nothing was recorded.
+- Ulf agreed to bring the box down with their pole, walked to the dovecote and stood there.
+
+**Proposal.**
+1. A plan is a short list of steps (up to four): go, take, give (to anyone), use a thing on a thing, say something to
+   someone, bring someone. Fetching is go, take, go, give.
+2. The steps are the player's own actions under the player's own rules: reach, locks, what is carried.
+3. A request is turned into steps before the character answers. Code checks every step can be done and decides whether
+   they will. The reply is told exactly that: these steps, or no and why.
+4. Steps happen over time, and can be watched, followed and interrupted. A step that cannot be done ends the plan, and
+   they say so when next met.
+5. A promise made unasked is read the same way: recorded if it can be done.
+
+**Settled.** No dice on the doing; unprompted promises are binding.
+
+**Not in the first version.** Conditions ("after supper", "if you pay me"), plans characters invent for themselves.

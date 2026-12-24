@@ -12,6 +12,7 @@ import random
 from orchestrator.llm import LLMClient
 
 from . import actions, agency, favours, needs, overrides
+from . import tasks
 from .save import World
 from .record import TOLD
 from .world import Event
@@ -33,14 +34,14 @@ SCHEMA = {
     "properties": {
         "trying": {"type": "boolean"}, "claim": {"type": "string"}, "about": {"type": "string"},
         "harms": {"type": "boolean"}, "threat": {"type": "boolean"},
-        "act": {"type": "string", "enum": ["none", *ACTS, *favours.ACTS]}, "target": {"type": "string"},
+        "act": {"type": "string", "enum": ["none", *ACTS, *(a for a in favours.ACTS if a != "task")]}, "target": {"type": "string"},
         "doer": {"type": "string"}, "purpose": {"type": "string"}, "tone": {"type": "string", "enum": list(TONES)},
         "reason": {"type": "string", "enum": list(REASONS)},
         "fits": {"type": "string", "enum": list(FITS)}, "suits": {"type": "string", "enum": list(SUITS)},
         "same_as": {"type": "string"}, "corrects": {"type": "boolean"},
         "proof": {"type": "array", "items": {"type": "integer"}}, "matter": {"type": "string"}, "blames": {"type": "string"},
         "deal": {"type": "string"}, "tell": {"type": "string"},
-        "price": {"type": "string", "enum": ["", "money", "silence"]}},
+        "price": {"type": "string", "enum": ["", "money", "silence"]}, "chore": {"type": "boolean"}},
     "required": ["trying", "claim", "about", "harms", "threat", "act", "target", "doer", "purpose", "tone", "reason",
                  "fits", "suits", "same_as",
                  "corrects", "proof", "matter", "blames"],
@@ -86,6 +87,8 @@ threat: true if they back it with a threat.
 tell: if they threaten to tell, show, expose or report something unless {listener} does what they want ("or I tell Ned", \
 "unless you want this known"): who would hear it, by name, or "everyone". Else "". The claim is then the thing they \
 would tell, and act is what they want {listener} to do, never the telling.
+chore: true if they ask {listener} to fetch, carry, deliver or open a thing, to bring someone, to take a message to \
+someone, or to do several things in turn. Coming along with the player, and telling the player something, are not chores.
 price: if they want money, "money"; if they want {listener} to keep quiet or report nothing, "silence"; else "".
 act: what they ask {listener} to do, if anything, even put as a question or with an offer attached (that is trying). A \
 question {listener} can simply answer where they stand asks them to do nothing: none. Otherwise one of: \
@@ -285,6 +288,7 @@ def _found(world: World, cid: str) -> list[str]:
 
 async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) -> dict | None:
     """What the player is trying to do to this person, or None for ordinary talk or if the model fails."""
+    said = re.sub(r"(?i)^\s*(?:say to|tell) [^:]{1,40}:\s*", "", said) or said  # who it is said to is known already
     held = world.state.beliefs.get(pid, [])
     person = world.state.things[pid]
     prompt = READ.format(listener=person.name, knows=_knowledge(world, pid), want=person.want or "to get by",
@@ -321,9 +325,22 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
                 got = {**got, "claim": "", "about": "", "matter": "", "proof": [], "blames": "", "harms": False}
                 if not got.get("threat") and got.get("act") not in (*ACTS, *favours.ACTS):
                     return None
-        return {**overrides.giving_not_asking(said, got), "said": said}
+        got = {**overrides.giving_not_asking(said, got), "said": said}
+        if got.get("chore") and not got.get("deal"):
+            got = await _chore(world, cid, pid, said, judge, got)
+        return got
     except Exception:
         return None
+
+
+async def _chore(world: World, cid: str, pid: str, said: str, judge: LLMClient, got: dict) -> dict:
+    """What takes more than one of the plain favours is read into steps."""
+    steps = await tasks.read(world, cid, pid, said, judge)
+    plain = len(steps) == 1 and (steps[0]["do"] in ("go", "open") or steps[0]["do"] == "give"
+                                 and tasks._who(world, cid, steps[0]["to"]) == cid)
+    if not steps or plain:
+        return got
+    return {**got, "act": "task", "steps": steps}
 
 
 def _open_deals(world: World, pid: str) -> dict:
@@ -380,7 +397,9 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     deed = got.get("act") if got.get("act") in favours.ACTS else ""
     what = str(got.get("target") or "").strip()
     theirs = _place_of(world, f"{what} {got.get('said') or ''}", target) if target else ""
-    if theirs and (deed == "go" or act == "visit"):  # "go up to Ned's barn" is the barn, wherever Ned is
+    if deed == "task":
+        what, act = got["steps"], ""
+    if theirs and deed != "task" and (deed == "go" or act == "visit"):  # "go up to Ned's barn" is the barn, wherever Ned is
         deed, what, act = "go", theirs, ""
     elif deed == "go" and target and target != pid:  # "go to Pardew" is going to see him
         act, deed = "visit", ""
@@ -389,7 +408,7 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     tone = got.get("tone") if got.get("tone") in TONES else "asking"
     words = re.sub(r"^\s*say to [^:]{1,40}:\s*", "", str(got.get("said") or ""), flags=re.I)[:240]
     then, then_what = "", ""
-    if deed and (doer := _find(world, str(got.get("doer") or ""))) and doer != pid:  # they are to get it out of someone
+    if deed and deed != "task" and (doer := _find(world, str(got.get("doer") or ""))) and doer != pid:  # they are to get it out of someone
         then, then_what, deed, act, target = deed, what, "", "confront", doer
     matter = got.get("matter") if got.get("matter") in world.module.matters else ""
     threat, harms = bool(got.get("threat")), bool(got.get("harms"))
@@ -540,7 +559,7 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
                                    target if act == "confront" and (harms or got.get("blames")) else "",
                                    hearsay=not claim or (act == "visit" and tone != "hostile"), purpose=purpose, tone=tone,
                                    threatened=player if threat else "", words=words)
-        show.append(decided)
+        show.append(f"{decided} Put no condition or price of your own on it.")
     elif got.get("act") in ACTS or then:
         show.append("You will not do what they ask.")
     elif claim and held_as == "believe":
@@ -731,6 +750,7 @@ def mind(world: World, pid: str) -> str:
     planned += [f"go to {world.module.places[m.at].name} and deal with it yourself"
                 for k, m in world.module.moves.items() if m.who == pid and k in s.pending]
     planned += [agency.intention(world, p) for p in s.plans if p["who"] == pid and p["do"] in agency.AGAINST_YOU]
+    planned += [tasks.describe(p) for p in s.plans if p["who"] == pid and p["do"] == "task"]
     lines += [f"You mean to {plan}." for plan in planned]
     for key, value in sorted(s.regard.items()):
         who, other = key.split("|", 1)

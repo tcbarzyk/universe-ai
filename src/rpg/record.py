@@ -34,7 +34,8 @@ SILENT = {
     "told through how they feel or what they were told": "felt regarded heard_of noted eased mended "
     "apologised grudged fulfilled unmet needed filled lied exposed claimed verified disclosed asked "
     "remembered spoke",
-    "told through how things stand now": "extorted exposed_hold learned opened lost taken broke lit caught flared doused fell shifted "
+    "told through how things stand now": "task_step task_joined task_moved accounted npc_took "
+    "extorted exposed_hold learned opened lost taken broke lit caught flared doused fell shifted "
     "mounted unseated struck gifted revealed pardoned charged released warned demanded confiscated reclaimed deferred settled",
     "the player's own affair, seen by nobody in particular": "character_joined moved waited took paid "
     "fuelled milestone improved attempted harmed healed met found detailed judged made ruled joined cautioned woken "
@@ -244,11 +245,34 @@ def _held(state, module, event):
     d, asker = event.data, _player(state, event)
     want = {"money": "you paid them", "silence": "you kept quiet about them", "deal": "you gave your word",
             "errand": "you did an errand for them", "give": "you handed something over", "open": "you opened something",
-            "come": "you went with them", "go": "you went where they said", "answer": "you told them what they asked"}[d["ask"]]
+            "come": "you went with them", "go": "you went where they said", "answer": "you told them what they asked",
+            "task": "you did an errand for them"}[d["ask"]]
     end = {"broke": "You had nothing to give.", "gave": "You gave way.", "stalled": "You have not answered.", "called": "You told them it would not stick.",
            "refused": "You refused.", "confessed": "You mean to tell it yourself first."}[d["outcome"]]
     _add(state, d["person"], f"{asker} threatened to tell {d['to']} this unless {want}: {d['secret']} {end}",
          weight=4, about=[event.character])
+
+
+def _npc_gave(state, module, event):
+    d = event.data
+    thing, giver = state.things[d["item"]].name, state.things[d["who"]].name
+    whom = _player(state, event) if d["to"] == event.character else state.things[d["to"]].name
+    _add(state, d["who"], f"You gave the {thing} to {whom} yourself: {whom} has it now, and it is no longer where you "
+         "kept or saw it before.", weight=2, about=[d["item"]])
+    if d["to"] != event.character:
+        _add(state, d["to"], f"{giver} gave you the {thing}. You have it now.", weight=2, about=[d["item"]])
+
+
+def _tasked(state, module, event):
+    d = event.data
+    _add(state, d["who"], f"You told {_player(state, event)} you would {d['doing']}.", weight=2,
+         about=[event.character])
+
+
+def _task_ended(state, module, event):
+    d = event.data
+    _add(state, d["who"], f"Since then you have done all of it, and it is over: you were to {d['why']}." if d["ok"] else
+         f"You could not finish what you said you would: {d['why']}.", weight=2, about=[event.character])
 
 
 def _changed(state, module, event):
@@ -314,7 +338,7 @@ WRITERS = {"rescheduled": _rescheduled, "believed": _believed, "gossiped": _goss
            "placed": _put_down, "doubted": _doubted,
            "departed": _departed, "forgone": _forgone, "detained": _detained, "gave": _gave, "sold": _sold,
            "agreed": _agreed, "changed": _changed, "stood": _stood, "ended": _ended,
-           "held": _held, "finished": _finished, "assaulted": _assaulted}
+           "held": _held, "tasked": _tasked, "npc_gave": _npc_gave, "task_ended": _task_ended, "finished": _finished, "assaulted": _assaulted}
 
 
 def note(state, module, event) -> None:

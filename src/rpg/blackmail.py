@@ -11,7 +11,7 @@ from .save import World
 from .world import Event
 
 SO = {"supports": 2, "unknown": -2, "contradicts": -4}  # is it so, going by what they themselves know
-COST = {"silence": 0, "answer": 1, "errand": 1, "go": 1, "come": 1, "money": 2, "give": 2, "open": 3}
+COST = {"task": 2, "silence": 0, "answer": 1, "errand": 1, "go": 1, "come": 1, "money": 2, "give": 2, "open": 3}
 NEAR = 3  # how far short they may fall and still only be stalling
 EVERYONE = "everyone"
 
@@ -88,7 +88,7 @@ def weigh(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
         if not coins:
             outcome = "broke"
     if outcome == "gave" and ask in favours.ACTS:
-        thing = str(got.get("target") or "")
+        thing = got["steps"] if ask == "task" else str(got.get("target") or "")
         plan, doing = favours.can(world, cid, pid, ask, thing)
         if not plan:
             return [f"{name} cannot do that."], f"You would, but you cannot: you {doing}. Say so."
