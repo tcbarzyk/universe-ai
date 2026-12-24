@@ -308,3 +308,9 @@ async def test_nobody_is_struck_who_was_not_meant_to_be(world):
                     "effects": [{"kind": "hurt", "person": "Old Wenna"}]}))
     await say(world, cid, "Wenna, I'm going to look under your seat. Stand up for a moment.", judge)
     assert not world.state.hurt
+
+
+async def test_walking_up_to_somebody_beside_you_is_not_grabbing_them(world):
+    cid = actions.join(world, "Ada")
+    events = await say(world, cid, "go to old wenna", reading({"action": "move", "target": "Old Wenna"}))
+    assert "Old Wenna is right here." in told(events) and "handle" not in told(events)

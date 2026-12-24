@@ -726,7 +726,10 @@ async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, t
                 raise actions.ActionError(f"{world.state.things[keeper].name} is in the doorway. You are not let in.")
             await HANDLERS.get(t.verb, _weird)(t)
         except actions.ActionError as e:
-            if isinstance(e, actions.NotHere) and (who := actions.person_here(world, cid, e.query)):
+            who = actions.person_here(world, cid, e.query) if isinstance(e, actions.NotHere) else None
+            if who and t.verb == "move":  # "go to her", and she is beside you: walking up is not laying hands on
+                t.notices.append(f"{who.name} is right here.")
+            elif who:
                 said, reactions = wrongs.handled(world, who.id)  # a person, asked for as though a thing
                 t.facts.append(said)
                 t.wronged += reactions
