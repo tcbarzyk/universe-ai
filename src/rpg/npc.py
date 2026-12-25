@@ -221,13 +221,23 @@ def sheet(world: World, cid: str, pid: str, skip: set[int] = frozenset(), fresh:
     weighty = [s.text for s in kept if s.note == "weighty"]
     return Sheet(
         character=spec.persona.strip() if spec else "", temperament=thing.temperament or "ordinary",
-        voice=thing.voice or "plainly", samples=list(thing.lines), want=thing.want, background=thing.background,
+        voice=thing.voice or "plainly", samples=list(thing.lines), want=_still_wants(world, pid), background=thing.background,
         account=spec.account.strip() if spec else "", revealed=told, held_back=held_back,
         beliefs=[s.text for s in world.state.held(pid, "belief")],
         out=OUT.format(thing.private) if thing.private and actions.owned_up(world, pid) else "",
         ties=ties(world, pid), deals=deals(world, pid), thoughts=sway.mind(world, pid), stands=actions.stands(world, pid),
         trouble=needs.on_their_mind(world, cid, pid).strip(), hurt=_hurt(world, pid),
         meaning=_meaning_to(world, cid, pid), memories=remembered[-MEMORY_WINDOW:], weighty=weighty[-WEIGHTY:])
+
+
+def _still_wants(world: World, pid: str) -> str:
+    """What they are after. Once they have had the very thing it names, they are told so, or they go on asking."""
+    want = world.state.things[pid].want
+    for nid, need in world.module.needs.items():
+        if need.who == pid and nid in world.state.needs_met and need.gift in world.state.things \
+                and world.state.things[need.gift].name.split()[-1].lower() in want.lower():
+            return f"You wanted this and have had it, so you ask for no more on that account: {want}"
+    return want
 
 
 def recalled(mine: Sheet) -> list[str]:

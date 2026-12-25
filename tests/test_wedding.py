@@ -301,3 +301,14 @@ def test_use_prybar_on_gate_keeps_which_is_which(tmp_path):
     step = use_on.plain(w, c, "use prybar on gate")
     assert overrides.apply(w, c, "use prybar on gate", step) == \
         [{"action": "use_on", "target": "cellgate", "uses": "bar", "aim": ""}]
+
+
+def test_somebody_who_has_had_what_they_wanted_stops_being_told_to_want_it(tmp_path):
+    from rpg import actions, npc
+    from rpg.module import load_module
+    from rpg.save import World
+    w = World.create(tmp_path / "m.world", load_module("packs/otters_weir"))
+    c = actions.join(w, "Rowan", [])
+    assert npc.sheet(w, c, "wren").want.startswith("A sugar mouse")
+    w.state.needs_met.update({"mouse": "done"} if isinstance(w.state.needs_met, dict) else {"mouse"})
+    assert "have had it" in npc.sheet(w, c, "wren").want

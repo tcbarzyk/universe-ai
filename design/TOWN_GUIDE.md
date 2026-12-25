@@ -213,3 +213,15 @@ A showdown is a scene that settles something. On a happening:
   "culprit" means in a later scene if nobody was blamed; write `{culprit}` in its text.
 - `unless_met`: it never happens once that need is filled.
 Module-level `[[aftermath]]` lines say what became of each person, by `when`, `blamed` and `met`.
+
+## What the user said after playing the wedding town (2026-12-24)
+- The dialogue was the most fun of any town so far and the easiest to follow. Characters were decent but a bit flat.
+- The missing thing was far too easy to place, and then annoying to get.
+- No quirk for its own sake (a man who talks to fish). An odd character or two is fine.
+- Characters should be reactive, interesting and fairly believable, and be seen to do things.
+- Several ways to the same thing (persuade, threaten, do a task, take it) were liked.
+- A character asking again for what they had been given was a dead lead.
+- Detective town: interrogation, catching people in contradictions, blackmail, a social side that carries the story,
+  creative and fairly expansive, so that it stress tests the engine.
+- Never tell the user a town's solution before they have played it. After they have, give them the whole of it so they
+  can say what they liked and did not.

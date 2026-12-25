@@ -315,3 +315,13 @@ New entries are appended by the Control Room when you click Accept on a proposal
   promise made unasked is binding where it can be done.
 - **Why:** Characters agreed to things the game could not carry out.
 - **Alternatives:** Keep one act per plan.
+
+## D-045: Phones, being on air and catching people out
+- **Status:** accepted
+- **Date:** 2026-12-24
+- **Decision:** Build the proposal in `PHONES_BLACKMAIL.md`, in its order: calling, incoming calls and messages,
+  catching people out, on air, each tried in a small test place first.
+- **Why:** The next town needs talk between people who are not together, and a way to beat somebody with what they said.
+- **Watch:** The user is concerned that catching people out, limited to written lies, is rigid. Accepted to try; judge
+  it in play and loosen it if it feels like finding the one right key.
+- **Alternatives:** Let the model judge any contradiction.

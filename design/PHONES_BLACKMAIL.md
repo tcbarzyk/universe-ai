@@ -1,7 +1,7 @@
 # Draft plan: blackmail and phones
 
-Status: **blackmail is built (D-043, `src/rpg/blackmail.py`). Phones are a draft, not accepted:** do not build them
-until they are in `DECISIONS.md`.
+Status: **blackmail is built (D-043, `src/rpg/blackmail.py`). Phones, on air and catching people out are accepted
+(D-045) and being built.**
 
 Rules settled while building blackmail, open to change:
 - Money, things, errands and promises can be got from a person once, unless you hold something about a clearly different
@@ -27,33 +27,43 @@ even when that exposes their own secret.
 
 Build: (1) the hold and the roll; (2) what can be asked and how they answer; (3) journal, telling, and a playtest.
 
-## Phones
+## Phones, being on air and catching people out (D-045)
 
-A phone is talking to somebody who is not there. Today every conversation needs you both in one place.
+### Phones
+- A number is something you get: from a person, a card, a list or someone else's phone.
+- A call takes a few minutes of the night. They may not answer (asleep, busy) and may hang up.
+- They cannot see your room. They know only what you tell them. People with you hear your half, people with them hear
+  theirs.
+- Incoming calls come from scenes and from people's own plans. Ignoring one is recorded.
+- Messages are kept, can be played back and can be used against people.
+- Errands work by phone, and a caller may lie about who or where they are.
 
-- **A number is something you get:** from a person, a card, a list, or someone else's phone.
-- **A call** takes minutes. They may not answer (asleep or busy, from their day), and may hang up.
-- **They cannot see your room.** They know what you tell them or send them.
-- **Who hears:** people with you hear your half only; people with them hear theirs only.
-- **Incoming calls** come from scenes and from people's own plans. Ignoring one is recorded.
-- **Messages** are kept, can be shown as evidence, and can be read on a phone left lying about.
-- **Errands by phone:** "ring Ana and tell her" needs no walking.
-- **A voice may not be who it says.** A caller can lie about their name.
+### On air
+- A switch in the studio. While it is on, what is said there is heard by everyone listening, who remember it and may
+  ring back about it.
+- A recording is a thing. Playing it says its words aloud, so playing it on air tells everyone.
 
-Build: (1) numbers and calling; (2) incoming calls and messages; (3) phones as things, borrowed or stolen.
-Try step 1 in a two-room test before writing a town. Calls cost model time like any conversation.
+### Catching people out
+- The town writes the lies that matter: who tells it, when, and what breaks it (a thing, something seen or heard, or
+  somebody else's account).
+- When someone states one, the journal notes who claimed what and when. True claims are noted the same way, so the list
+  does not point out the lies.
+- You put it to them in your own words. If you name the claim and hold what breaks it, they cannot shrug it off: they
+  change their story, admit something or turn on someone, as written. No dice.
+- With the wrong thing, or nothing, they brush it off, think worse of you and will not take the same point again for a
+  while.
+- Talk the models make up is colour: it is not a claim and cannot be caught (D-040).
 
-Not in the first version: cameras, the internet, tracing and tapping.
+### Build order, each tried in a small test place before the town
+1. Calling: numbers, who hears what, errands by phone.
+2. Incoming calls and messages.
+3. Catching people out.
+4. On air.
 
-## The town to prove it
+Not in the first version: cameras, the internet, tracing and tapping, phones as things to borrow or steal (they come
+with the town if it needs them), police powers on site, townspeople blackmailing the player.
 
-One sealed building for one night, with phones as the only other new thing. Suggested: a late-night radio station, the
-host found dead between songs, listeners still calling in.
-
-## Open questions
-1. Is that the setting?
-2. Police with powers, or nobody who has to talk their way in?
-3. Should townspeople be able to blackmail you in the first version?
+The town that uses all this is in `NIGHT_SHIFT.md`, which the user does not read before playing.
 
 ## When phones are built
 The writer's telling is read back against the game (`src/rpg/telling.py`). A call or message counts there only if the
