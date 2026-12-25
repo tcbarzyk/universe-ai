@@ -156,6 +156,13 @@ arrivals are written as before.
 - Write the pack in plain words. An unexplained trade word reaches the player unexplained.
 - Known fault: asked for something that does not exist, people often make up who has it.
 
+## Looks, activity and place (D-052)
+
+- `description`: looks only. `rpg/lint.py` fails one that says what the person is doing.
+- `doing`: what they are busy with as the story opens, completing "you are": "making a list".
+- `post`: why they are at their own place, completing "you are": "at your desk, where you run the programme".
+- `shaken`: what they feel. Actions written here ("put yourself in the doorway") get performed in every reply.
+
 ## Descriptions
 `rpg/lint.py` checks every town for the usual ways of breaking the first three, and the tests fail if one does. It only
 notices names of real items and common words of position, so read what you write as well.

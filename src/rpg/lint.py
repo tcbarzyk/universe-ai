@@ -14,6 +14,12 @@ PLACED = re.compile(r"(?i)\b(hangs?|hung|hanging|lies|lying|sits?|sitting|stands
                     r"\s+(?:just\s+)?(on|in|from|by|behind|under|against|beside|near|inside|above|below|at)\b")
 
 
+# what somebody is up to, or a mood of the moment: true when written and not for long
+BUSY = re.compile(r"(?i)\b(sitting|sits|standing|stands|holding|winding|unwinding|watching|watches|bent|bending|"
+                  r"hammering|mending|tying|counting|chewing|minding|minds|washes|sheltering|hugging|clutching|"
+                  r"works|narrat\w+|listens|glancing|already)\b")
+
+
 def _names(item: Item, text: str) -> str:
     """The name the text uses for this thing, if it does."""
     for name in (item.name, item.name.split()[-1], *item.aliases):
@@ -53,6 +59,10 @@ def stale(m: ModuleDef) -> list[str]:
             changes = item.portable or item.props
             if item.place == k and changes and (name := _names(item, place.description)):
                 found.append(f"Place {k!r} names {name!r}, which can be taken or changed: leave it to item {i!r}.")
+    for k, person in m.people.items():
+        if word := BUSY.search(person.description):
+            found.append(f"Person {k!r} is described by what they are doing ({word[0]!r}): a description is looks only; "
+                         f"use `doing`.")
     for k, person in m.people.items():
         for i, item in m.items.items():
             if (item.place == k or any(o.item == i for o in person.offers)) and (name := _names(item, person.description)):

@@ -163,6 +163,7 @@ class WorldState(BaseModel):
     messages: list[dict] = []  # left for a player on a telephone
     orders: list[dict] = []  # ordinary things people have undertaken to supply (D-046)
     owed: dict[str, str] = {}  # person -> why they could not do what they said, until they have told you
+    why: dict[str, list] = {}  # person -> [place, what took them there]; every move records one
     errands: dict[str, list] = {}  # person -> [place, until]: where acting on it has taken them
 
     @property
@@ -268,13 +269,23 @@ def _place_people(state: WorldState, module: ModuleDef) -> None:
         for pid in (cast(state, happening, who) for who in happening.stages[state.running["stage"]].present):
             # someone sent or talked into going elsewhere stays away, except from the story's last scene
             if pid not in state.gone and (happening.final or pid not in state.errands):
+                if state.things[pid].at != happening.at:  # already there is already explained
+                    state.why[pid] = [happening.at, f"because of this: {happening.title}"]
                 state.things[pid].at = happening.at
 
 
-def _send(state: WorldState, who: str, to: str, until: int) -> None:
+def _called(state: WorldState, who: str) -> str:
+    if who in state.characters:
+        return state.characters[who].name
+    return state.things[who].name if who in state.things else "someone"
+
+
+def _send(state: WorldState, who: str, to: str, until: int, why: str) -> None:
     """Take someone to a place for a while ("" is on the road, out of sight), remembering where they belong."""
     home = state.errands[who][2] if who in state.errands else state.things[who].at
     state.errands[who] = [to, until, home]
+    if to:  # on the road is out of sight: nothing to explain until they arrive
+        state.why[who] = [to, why]
 
 
 def _stay(state: WorldState, who: str) -> None:
@@ -343,7 +354,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.characters[cid].place = d["to"]
         for who, with_ in state.company.items():
             if with_["with"] == cid and state.minute < with_["until"]:
-                _send(state, who, d["to"], with_["until"])
+                _send(state, who, d["to"], with_["until"],
+                      f"with {state.characters[cid].name}, who asked you to come")
         state.characters[cid].crossed += [p for p in d.get("crossed", []) if p not in state.characters[cid].crossed]
         if d["to"] not in state.characters[cid].visited:
             state.characters[cid].visited.append(d["to"])
@@ -503,7 +515,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.characters[cid].call = ""
         state.characters[cid].talking_to = None
     elif event.type == "came_out":
-        _send(state, d["person"], d["to"], 10**9)
+        by = state.characters[cid].name if cid in state.characters else "someone"
+        _send(state, d["person"], d["to"], 10**9, f"because {by} talked you into coming out")
         state.things[d["person"]].at = d["to"]
         for c in state.characters.values():  # still on the line as they walk, unless that brings them face to face
             if c.call == d["person"]:
@@ -618,7 +631,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         if d["done"]:  # not if events overtook them
             for stake, to in move.sets.items():
                 state.stakes[stake] = [to, state.minute]
-            _send(state, move.who, move.at, d["until"])
+            _send(state, move.who, move.at, d["until"], f"because you made up your mind to. {move.news}".strip())
             _meet(state, {"id": event_key(move.who, state.minute), "move": d["move"], "who": move.who, "at": move.at})
             state.news = f"{state.news} {move.news}".strip()
         else:
@@ -635,10 +648,11 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             state.allowed.append(who)
         elif d["act"] == "come":
             state.company[who] = {"with": cid, "until": d["until"]}
-            _send(state, who, state.characters[cid].place, d["until"])
+            _send(state, who, state.characters[cid].place, d["until"],
+                  f"with {state.characters[cid].name}, who asked you to come")
         else:
             state.company.pop(who, None)
-            _send(state, who, d["place"], d["until"])
+            _send(state, who, d["place"], d["until"], f"because {state.characters[cid].name} asked you to")
     elif event.type == "came_upon":
         state.things[d["item"]].at = d["who"]
         state.placed.pop(d["item"], None)
@@ -683,6 +697,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
                 continue
             # where they go is where they now belong: what they "came from" is only where the scene had put them
             state.errands[who] = [where, state.minute + LINGER, where]
+            state.why[who] = [where, f"after this: {module.happenings[state.over[-1].split('@')[0]].title}"]
     elif event.type == "unmasked":
         state.unmasked.append(d["person"])
     elif event.type == "called":
@@ -704,7 +719,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "raised":
         next(w for w in state.words if w.id == d["id"]).heard[d["who"]]["raised"] = True
     elif event.type == "sought":
-        _send(state, d["who"], d["at"], d["until"])
+        by = state.characters[cid].name if cid in state.characters else "someone"
+        _send(state, d["who"], d["at"], d["until"], f"looking for {by}, because of what is being said about you")
     elif event.type == "felt":  # how someone feels about a character or another person
         key = f"{d['person']}|{d['toward']}"
         state.regard[key] = max(-3, min(3, state.regard.get(key, 0) + d["delta"]))
@@ -735,7 +751,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
                 else:
                     p.update(i=d["i"], due=d["due"], leg=d["leg"])
     elif event.type == "task_moved":
-        _send(state, d["who"], d["to"], d["until"])
+        doing = next((p["doing"] for p in state.plans if p["who"] == d["who"] and p["do"] == "task"), "")
+        _send(state, d["who"], d["to"], d["until"], f"to {doing}" if doing else "on an errand")
     elif event.type == "task_ended":
         state.plans = [p for p in state.plans if not (p["who"] == d["who"] and p["do"] == "task")]
         if not d["ok"]:
@@ -762,7 +779,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
                           "asked": d.get("asked", ""), "note": d.get("note", ""),
                           **{k: d[k] for k in ("purpose", "tone", "threatened", "words") if k in d}})
         if d["act"] != "shun" and d["at"]:
-            _send(state, d["person"], d["at"], d["until"])
+            _send(state, d["person"], d["at"], d["until"], f"to take something up with {_called(state, d.get('target', ''))}")
     elif event.type == "confiscated":
         held = state.seized.get(cid, {"items": [], "victims": []})
         state.seized[cid] = {"by": d["by"], "items": held["items"] + d["items"],
@@ -824,12 +841,12 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "planned":
         state.plans.append(d)
     elif event.type == "departed":  # said their piece, and gone
-        _send(state, d["who"], "", d["until"])
+        _send(state, d["who"], "", d["until"], "")
         for p in state.plans:
             if p["who"] == d["who"]:
                 p["left"] = True
     elif event.type == "overtaken":  # someone on the road, caught up with
-        _send(state, d["who"], d["at"], d["until"])
+        _send(state, d["who"], d["at"], d["until"], "on your way somewhere")
         for p in state.plans:
             if p["who"] == d["who"]:
                 p["due"] = max(p["due"], d["until"])
@@ -838,7 +855,11 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         if mine:
             state.plans.remove(mine)
         if d["at"]:
-            _send(state, d["who"], d["at"], d["until"])
+            about = _called(state, mine.get("target", "")) if mine else ""
+            to = _called(state, mine.get("to", "")) if mine else ""
+            _send(state, d["who"], d["at"], d["until"], {
+                "arrest": f"to take {about} in hand", "report": f"to tell {to} what {about} did",
+                "summon": f"to have {about} taken in hand"}.get(d["do"], "to see to something you had decided on"))
     elif event.type == "forgone":
         state.plans = [p for p in state.plans if not (p["who"] == d["who"] and p.get("target") == cid)]
         _stay(state, d["who"])

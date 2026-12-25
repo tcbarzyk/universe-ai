@@ -51,6 +51,7 @@ name = "Old Wenna"
 place = "yard"
 aliases = ["wenna", "clerk", "old woman"]
 description = "The clerk, very old and very stubborn."
+post = "in the office yard"
 lies = ["on", "pail"]
 found = "Sitting on an upturned pail."
 temperament = "Contrary, sharp, and fonder of a drink than of rules."

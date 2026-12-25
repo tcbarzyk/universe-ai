@@ -16,6 +16,9 @@ Text-RPG engine (`src/rpg`) with data-only game modules (`packs/`), plus an agen
 - **Nothing setting-specific in `src/rpg/`.** Content goes in `packs/`.
 - **Player-facing output comes from `actions.observe`.** Never expose `private` fields.
 - **Where a thing is relative to another is data, never only prose.** Packs say `lies = ["on", "woodpile"]`; the game keeps it in `state.placed` and drops it when either moves; anything a model makes up says its support in `rests`/`support`. `rpg/lint.py` fails a pack that only says it in words. The same goes for any new state (on fire, open, broken): a field the engine can act on, then words written from it.
+- **Keep the kinds of fact about a person apart.** `description` is looks only; `doing` is what they are busy with as
+  the story opens; why they are somewhere is state that every move records (`world._send` requires it); `shaken` is
+  feeling, not actions. Anything that can change is state, never prose.
 - **Never use unseeded randomness.** Replaying events must give the same state (store roll results in the event).
 - **Never call a model directly.** Use `LLMClient`; tests use `MockLLM`. No test may need a live model or network.
 - "Module" means a game package; engine parts are "components".

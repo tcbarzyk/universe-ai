@@ -319,7 +319,9 @@ class Weight(_Strict):
 class Person(_Strict):
     name: str
     place: str
-    description: str
+    description: str  # looks only: what a stranger would see at any hour. Not what they are doing
+    doing: str = ""  # what they are busy with as the story opens, after "you are": "making a list"
+    post: str = ""  # why they are at their own place, after "you are": "on shift at your desk"
     want: str = ""
     private: str = ""  # never shown to the player
     aliases: list[str] = []

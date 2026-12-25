@@ -1017,11 +1017,42 @@ def regard_label(n: int) -> str:
             1: "warming to", 2: "fond of", 3: "devoted to"}[n]
 
 
+OPENING = 30  # minutes the thing they were busy with as the story opened goes on for, if nothing stirs them
+
+
+def opening_activity(world: World, pid: str) -> str:
+    s, spec = world.state, world.module.people.get(pid)
+    if (not spec or not spec.doing or s.things[pid].at != spec.place or pid in s.why or lately(s, pid)
+            or s.minute - world.module.start_minute >= OPENING):
+        return ""
+    return spec.doing
+
+
+def why_here(world: World, pid: str) -> str:
+    """What someone with no scheduled task is doing where they are, or why they are there. Every way of moving a person
+    records a reason, and their own place is a reason by itself."""
+    s, spec = world.state, world.module.people.get(pid)
+    if pid not in s.things or not (here := s.things[pid].at):
+        return ""
+    place, why = s.why.get(pid, ("", ""))
+    if s.running and here == world.module.happenings[s.running["id"]].at and pid in seated_in(world, s.running):
+        return "You are here for what is going on around you now."
+    if place == here and why:
+        errand = s.errands.get(pid)
+        if errand and errand[0] == here and s.minute < errand[1]:
+            return f"You are here {why}."
+        return f"You came here {why}. You have not left yet."
+    if spec and here == spec.place:
+        if doing := opening_activity(world, pid):
+            return f"Right now you are {doing}."
+        return f"You are {spec.post or 'where you are usually to be found'}."
+    return ""
+
+
 def _at_work(world: World, person: Thing) -> Thing:
     block = current_block(world, person.id)
-    if block is None:
-        return person
-    return replace(person, description=f"{person.description} Right now: {block.doing}.")
+    doing = block.doing if block else opening_activity(world, person.id)
+    return replace(person, description=f"{person.description} Right now: {doing}.") if doing else person
 
 
 def stake_state(world: World, stake: str) -> str:

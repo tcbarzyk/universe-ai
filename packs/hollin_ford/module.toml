@@ -276,7 +276,8 @@ knows = ["Rafe Tanner, Isa's brother, left two winters ago. There is talk he poa
 aliases = ["reeve"]
 name = "Margery Cole"
 place = "hall"
-description = "The reeve, a brisk woman of middle years with inky fingers and her keys on her belt. She is bent over a ledger, counting under her breath and starting again."
+description = "The reeve, a brisk woman of middle years with inky fingers and her keys on her belt."
+doing = "bent over a ledger, counting under your breath and starting again"
 want = "Order until harvest."
 private = "You have been holding back part of the toll before you write it down, to buy grain for the town this winter."
 
@@ -301,7 +302,8 @@ knows = ["Isa's brother Rafe went off to the woods, people say. The old herb wom
 aliases = ["miller"]
 name = "Aldous Fenn"
 place = "mill"
-description = "The miller, broad and careful, floured to the elbows. He stands by the scale with his thumbs in his belt, watching each sack weighed."
+description = "The miller, broad and careful, floured to the elbows, with his thumbs in his belt."
+doing = "by the scale, seeing each sack weighed"
 want = "To keep the lord's favour."
 private = "He has been hoarding grain."
 
@@ -331,7 +333,8 @@ lines = ["Sit if you like. What troubles you?", "I'll pray on it. Tell me more."
 aliases = ["prior"]
 name = "Prior Benet"
 place = "priory"
-description = "The prior, thin and soft-spoken, in a patched black habit. He is tying up bundles of herbs and listens longer than is comfortable."
+description = "The prior, thin and soft-spoken, in a patched black habit."
+doing = "tying up bundles of herbs"
 want = "The mill land back."
 private = "One of his charters is forged."
 
@@ -356,7 +359,8 @@ knows = ["The toll clerk at the bridge is Ede Marsh, who counts every cart and s
 aliases = ["sergeant"]
 name = "Sergeant Rooke"
 place = "camp"
-description = "A grizzled sergeant with a broken nose and a soldier's faded coat. He sits on an upturned cask, mending a sword strap and watching the road."
+description = "A grizzled sergeant with a broken nose and a soldier's faded coat."
+doing = "on an upturned cask, mending a sword strap with an eye on the road"
 want = "Back pay for the company."
 private = "He can't hold them much longer."
 
@@ -386,7 +390,7 @@ lines = ["Drink or doorway, love. I'm not running a church.", "You'll hear plent
 aliases = ["innkeeper"]
 name = "Isa Tanner"
 place = "kettle"
-description = "The innkeeper, sleeves rolled, a jug on her hip. She is quick to fill a cup and quicker to size up whoever holds it."
+description = "The innkeeper, sleeves rolled, a jug on her hip."
 want = "Her brother home safe."
 private = "You fear your brother has gone to join the poachers, and have told nobody."
 
@@ -409,7 +413,8 @@ knows = ["You knew Isa's brother Rafe. You have heard he lives rough in Ashwell,
 aliases = ["apprentice"]
 name = "Wat"
 place = "smithy"
-description = "The smith's apprentice, a lanky youth with burn-scarred forearms. He works the bellows and keeps glancing down the lane."
+description = "The smith's apprentice, a lanky youth with burn-scarred forearms."
+doing = "at the bellows, with half an eye down the lane"
 want = "To leave town."
 private = "He owes money to the wrong man."
 
@@ -431,7 +436,8 @@ knows = ["Isa's brother Rafe was a lean lad who left two winters ago. Drovers sa
 aliases = ["smith", "the smith", "blacksmith", "master smith"]
 name = "Osric"
 place = "smithy"
-description = "The smith, a thick-armed man in a scorched leather apron, hammering at the forge."
+description = "The smith, a thick-armed man in a scorched leather apron."
+doing = "hammering at the forge"
 want = "Reliable hands, and to be paid for the soldiers' repairs."
 private = "He is going deaf in one ear and hides it."
 
@@ -460,7 +466,7 @@ lines = ["Don't hover. Say what you want or let me get on.", "Bark's no good gre
 aliases = ["healer", "old woman"]
 name = "Old Hawise"
 place = "woods"
-description = "A small, weathered old woman in a sacking apron, a basket of roots on her arm. She has no patience for small talk and looks it."
+description = "A small, weathered old woman in a sacking apron, a basket of roots on her arm."
 want = "To be left alone."
 private = "Some of her remedies work when they shouldn't."
 

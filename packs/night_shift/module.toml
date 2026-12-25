@@ -172,13 +172,15 @@ text = "Lorraine Voss is Benny Voss's mother."
 
 # ---------------------------------------------------------------- people
 [people.ines]
-shaken = "You have produced his programme for nine years. You argued with him daily and would not have known what to do without him. You are holding on by giving orders; your voice catches when you say his name, and you cannot make yourself look towards Studio A."
+shaken = "You have produced his programme for nine years. You argued with him daily and would not have known what to do without him. You are holding on by taking charge; your voice catches when you say his name, and you cannot bear to think of him lying in there."
 known_as = "Produces The Night Line and runs the building at night. Brisk, fair, in a hurry."
 name = "Ines Ferreira"
 place = "booth"
 aliases = ["ines", "producer"]
 listens = true
-description = "The producer: headphones round her neck, sleeves pushed up, already making a list."
+description = "The producer: headphones round her neck, sleeves pushed up."
+doing = "making a list of what has to be done"
+post = "at your desk in the control booth, where you run the programme"
 persona = "Runs the programme and takes charge of anything that happens. Fair to people, short with time-wasters, and fiercely protective of Sunil. She/her."
 temperament = "Brisk, organised, guarded once Sunil comes into it."
 voice = "Clipped and practical."
@@ -189,13 +191,15 @@ bold = 1
 feels = { sunil = 3, augie = -1 }
 
 [people.sunil]
-shaken = "You saw a man you worked beside lying dead, and you have lied about it since. You say very little, keep winding the same cable, keep Ines in sight and put yourself between her and the door."
+shaken = "You saw a man you worked beside lying dead, and you have lied about it since. You are on edge and say very little, and you are afraid for Ines."
 known_as = "The engineer. Very quiet, and seldom far from Ines."
 name = "Sunil Rao"
 place = "booth"
 aliases = ["sunil", "engineer"]
 listens = true
-description = "The engineer: thin, unshaven, winding and unwinding the same length of cable."
+description = "The engineer: thin and unshaven."
+doing = "winding and unwinding the same length of cable"
+post = "in the control booth, where you work the desk"
 persona = "Quiet, precise, and slow to anger. His younger brother lost a leg two years ago to a driver who never stopped, and he rarely speaks of it. Devoted to Ines. He/him."
 temperament = "Careful and withdrawn, then suddenly fierce."
 voice = "Soft and exact."
@@ -206,13 +210,15 @@ bold = 0
 feels = { ines = 3 }
 
 [people.dot]
-shaken = "Twenty years of emptying his ashtrays. You did not much like him and you keep finding you have made him a cup of tea. You are dry because that is how you manage, but your hands are not steady and you will not sit with your back to a door."
+shaken = "Twenty years of emptying his ashtrays. You did not much like him, and some part of you still expects him to want his tea. You are dry because that is how you manage, but you are badly shaken and easily startled."
 known_as = "The night cleaner. Has been here longer than the carpet."
 name = "Dot Hibbert"
 place = "closet"
 aliases = ["dot", "cleaner"]
 listens = true
-description = "The night cleaner, small and square in a blue overall, holding a mug she has not drunk from."
+description = "The night cleaner, small and square in a blue overall."
+doing = "holding a mug of tea you have not touched"
+post = "in the cleaner's room, which is yours"
 persona = "Has cleaned here twenty years and sees everything. Gives nothing away free and trades what she knows a piece at a time, without malice. She/her."
 temperament = "Watchful, dry, stubborn."
 voice = "Flat and unhurried."
@@ -223,7 +229,7 @@ bold = 0
 
 [people.augie]
 rings_back = "Augie. Let's not be like that with each other. You still haven't told me what you mean to tell them."
-shaken = "You have known him since before the station. Finding him shook you badly and taking the money shames you. You talk too fast, too heartily, and keep asking whether the doors are locked."
+shaken = "You have known him since before the station. Finding him shook you badly and taking the money shames you. You talk too fast and too heartily, and you are frightened."
 known_as = "Owns the station. Came in angry tonight and shouted at Rex about a buyer."
 name = "Augie Marsh"
 place = "backlot"
@@ -232,6 +238,7 @@ poses = "at home, in your study"
 poses_until = "a_car"
 listens = true
 description = "The station's owner: big, tanned in December, in a camel coat that has got soaked."
+post = "in your car in the back lot, out of the rain"
 persona = "Owns the station and wants to sell it. Charming, quick to offer a favour or a little money, and nasty the moment he is crossed. He/him."
 temperament = "Hearty, bargaining, then threatening."
 voice = "Warm and salesmanlike."
@@ -252,7 +259,9 @@ poses = "at home, in your own kitchen on Ferry Terrace"
 poses_until = "l_not_home"
 poses_then = "somewhere you will not name"
 listens = true
-description = "A woman in her forties, soaked at the hem, hugging herself, clutching herself for warmth."
+description = "A woman in her forties, soaked at the hem."
+doing = "hugging yourself to get warm"
+post = "shut in Studio B, where you have hidden yourself"
 persona = "A regular caller: warm, sensible, the sort who remembers your name and asks whether you have eaten. She offers help before she is asked for it and steers talk gently towards what has been found. She/her."
 temperament = "Motherly, attentive, very controlled."
 voice = "Gentle and reasonable."
@@ -268,7 +277,8 @@ name = "Benny Voss"
 place = "voss_house"
 aliases = ["benny"]
 listens = true
-description = "Eighteen, long-wristed, in yesterday's sweatshirt, very awake."
+description = "Eighteen, long-wristed, in yesterday's sweatshirt."
+post = "at home, where you have been waiting up"
 persona = "Lorraine's son. Frightened for his mum and truthful about almost everything. He will not talk about driving, and has not driven in two years. He/him."
 temperament = "Jumpy, open, easily steered by kindness."
 voice = "Fast and unsure."
@@ -286,7 +296,9 @@ name = "Dr. Pell"
 place = "pell_flat"
 aliases = ["pell", "doctor", "chemist"]
 listens = true
-description = "A round, pink pharmacist in a silk dressing gown, with a glass."
+description = "A round, pink pharmacist in a silk dressing gown."
+doing = "sitting with a glass in your hand"
+post = "at home in your flat"
 persona = "A pharmacist, lonely, drunk at this hour and fond of the sound of himself. Will try money first and unpleasantness second. He/him."
 temperament = "Expansive, maudlin, spiteful when frightened."
 voice = "Slurred and elaborate."

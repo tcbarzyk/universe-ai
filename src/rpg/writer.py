@@ -64,6 +64,9 @@ def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] =
            f"Manner: {mine.temperament} Talks: {mine.voice}"]
     if mine.character:
         out.append(mine.character)
+    block = actions.current_block(world, pid)
+    out.append(f"Right now they are {block.doing}." if block else
+               f"Told to them, about themselves: {why}" if (why := actions.why_here(world, pid)) else "")
     player = world.state.characters[cid].name
     out.append(f"Towards {player}: {actions.regard_label(world.state.regard_of(pid, cid))}.")
     out += [x for x in (mine.trouble, mine.hurt, mine.meaning.strip()) if x]
@@ -75,7 +78,7 @@ def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] =
     if mine.stands:
         out.append("How things stand for them now, whatever is said above: " + " ".join(mine.stands))
     if not addressed:
-        return "\n".join(out)
+        return "\n".join(x for x in out if x)
     if mine.want:
         out.append(f"What they want: {mine.want}")
     if mine.samples:
@@ -86,7 +89,7 @@ def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] =
     out += [f"- {a}" for a in about if a] + [mine.ties, mine.deals]
     if mine.thoughts:
         out.append(f"What has been put to them lately: {mine.thoughts}")
-    return "\n".join(out)
+    return "\n".join(x for x in out if x)
 
 
 def _cue(world: World, cid: str, pid: str, act: str) -> str:

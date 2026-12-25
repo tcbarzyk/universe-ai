@@ -322,3 +322,15 @@ New entries are appended by the Control Room when you click Accept on a proposal
   - Code decides who hears what from whom. Models only supply the words.
   - This is the last new kind of behaviour for characters for now.
 - **Why:** The player should notice that people talk to each other, without the rules becoming tangled.
+
+## D-052: Looks, activity and reasons are kept apart
+- **Status:** accepted
+- **Date:** 2026-12-25
+- **Decision:**
+  - A description is looks only: what a stranger would see at any hour. No activity, mood or place.
+  - What someone is busy with as the story opens is its own field. It stops when they are moved, when something
+    happens to them, or after a while.
+  - Everyone is somewhere for a reason. Whatever moves a person records why, and their own place is a reason by itself.
+  - A note on how events have taken someone says how they feel, not what their body is doing.
+  - Personality, past, knowledge and secrets are not re-sorted: the test did not show enough to justify it.
+- **Why:** An activity written into a description was repeated wherever the person was and whatever had happened.
