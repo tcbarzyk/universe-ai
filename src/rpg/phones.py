@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import re
 
+from orchestrator.llm import LLMClient
+
 from . import actions
 from .module import ModuleDef
 from .save import World
@@ -103,6 +105,9 @@ def ring(world: World, cid: str, target: str) -> list[str]:
     out = [] if not (line := on_line(world, cid)) else hang_up(world, cid)
     if line and line.id == pid:
         return [f"You are already speaking to {name}."]
+    if world.state.minute < world.state.cut_off.get(pid, [0])[0]:
+        world.commit(Event(type="rang", character=cid, data={"person": pid, "answered": False, "minutes": 1}))
+        return out + [f"You ring {name}. They will not pick up, not yet."]
     block = actions.current_block(world, pid)
     answered = reachable(world, pid) and not (block and block.state == "asleep")
     refused = answered and bool(actions.barred(world, cid, pid))
@@ -113,6 +118,43 @@ def ring(world: World, cid: str, target: str) -> list[str]:
     if refused:
         return out + [f"You ring {name}. They hear your voice and hang up."]
     return out + [f"You ring {name}. They answer."]
+
+
+AWAY = 15  # minutes before someone who has put the telephone down will pick it up again
+STRAIN = {"insult": 2, "threat": 2, "accusation": 1}
+TEMPER_SCHEMA = {"type": "object", "properties": {"line": {"type": "string", "enum": [*STRAIN, "neither"]}},
+                 "required": ["line"]}
+TEMPER = """In a story somebody says this to {name} down the telephone:
+{said}
+
+Is it an insult (calling them names, mocking or swearing at them), a threat (telling them what will happen to them if \
+they do not do something), an accusation (saying they have done something wrong or are lying), or neither? A blunt \
+question, a demand or bad news is neither. Reply as JSON: {{"line": "..."}}"""
+
+
+async def crosses(world: World, cid: str, pid: str, said: str, judge: LLMClient) -> bool:
+    """Is this more than they will take? The line is only sorted by the model; what they will stand is theirs."""
+    try:
+        resp = await judge.complete(TEMPER.format(name=world.state.things[pid].name, said=said[:300]),
+                                    schema=TEMPER_SCHEMA, max_tokens=20)
+        points = STRAIN.get(str(resp.parsed.get("line")), 0)
+    except Exception:
+        return False
+    if not points:
+        return False
+    spec = world.module.people.get(pid)
+    limit = max(2, 3 + (spec.bold if spec else 0) + max(0, world.state.regard_of(pid, cid)))
+    world.commit(Event(type="crossed", character=cid, data={"person": pid, "points": points}))
+    return world.state.strain[pid] >= limit
+
+
+def cut_off(world: World, cid: str, pid: str) -> list[str]:
+    """They put the telephone down."""
+    if not (line := on_line(world, cid)) or line.id != pid:
+        return []
+    world.commit(Event(type="cut_off", character=cid, data={"person": pid, "until": world.state.minute + AWAY,
+                                                            "place": world.state.characters[cid].place}))
+    return [f"{line.name} hangs up on you."]
 
 
 def hang_up(world: World, cid: str) -> list[str]:
@@ -173,6 +215,11 @@ def _expected(world: World, cid: str) -> list[dict]:
             said = f"It's {world.state.things[o['who']].name}. Your order's ready: {o['name']}."
             out.append({"key": f"order{n}", "who": o["who"], "place": o["from"], "say": said, "message": said,
                         "due": o["due"]})
+    for pid, (until, place) in world.state.cut_off.items():  # they still want something: they ring again
+        spec, key = world.module.people.get(pid), f"back{pid}{until}"
+        if spec and spec.rings_back and key not in had and world.state.things[pid].at != world.state.characters[cid].place:
+            out.append({"key": key, "who": pid, "place": place, "say": spec.rings_back, "message": spec.rings_back,
+                        "due": until})
     return [x for x in out if x["who"] not in world.state.gone]
 
 

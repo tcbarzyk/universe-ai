@@ -55,6 +55,7 @@ abilities = ["Might", "Nimble", "Wits", "Presence", "Grit"]
 skills = ["Sneaking", "Persuasion", "Craft", "Lore"]
 scene_writer = true
 records_claims = true
+hang_ups = true
 ends = true
 resolver = true
 advances = true
@@ -221,6 +222,7 @@ knows = ["The person on the telephones is new tonight: they started at ten and y
 bold = 0
 
 [people.augie]
+rings_back = "Augie. Let's not be like that with each other. You still haven't told me what you mean to tell them."
 shaken = "You have known him since before the station. Finding him shook you badly and taking the money shames you. You talk too fast, too heartily, and keep asking whether the doors are locked."
 known_as = "Owns the station. Came in angry tonight and shouted at Rex about a buyer."
 name = "Augie Marsh"
@@ -240,6 +242,7 @@ bold = 1
 purse = 40
 
 [people.lorraine]
+rings_back = "It's Lorraine again. I'm sorry I put the telephone down, love. I can't sit not knowing what you're going to do."
 shaken = "For two years he was the voice you told things to, and you killed him tonight. You are close to coming apart and hold it down by being kind and practical; now and then you speak of him as if he were still alive, and stop."
 known_as = "A regular caller. Rex told you to put her straight through."
 name = "Lorraine Voss"
@@ -259,6 +262,7 @@ knows = ["Rex wrote what people told him in a small black book that he kept in h
 bold = -1
 
 [people.benny]
+rings_back = "It's Benny. Sorry I hung up. Please, is there any word of my mum?"
 shaken = "You know of no death unless somebody tells you. You are frightened for your mum, and hearing that someone is dead where she might be makes it far worse."
 name = "Benny Voss"
 place = "voss_house"
@@ -275,6 +279,7 @@ bold = -1
 feels = { lorraine = 3 }
 
 [people.pell]
+rings_back = "Pell. I was hasty. There is still the matter of my page, and I am still willing to be generous."
 shaken = "You know of no death unless somebody tells you: you only heard the programme stop. If you are told, the news frightens you more than it grieves you, then grieves you more than you expected. You drink, get maudlin and ask who else knows."
 known_as = "A regular caller, a chemist by the call sheet."
 name = "Dr. Pell"
@@ -853,6 +858,16 @@ knows = ["l_not_home", "l_knew", "in_b", "l_page"]
 when = { page = "burnt", confession = "none" }
 sets = { confession = "given" }
 
+[deals.comes_out]
+who = "lorraine"
+asks = "unlock the door of Studio B and come out"
+entry = "Lorraine Voss has unlocked Studio B and come out."
+knows = ["l_not_home", "l_knew", "in_b", "l_page", "mum_out"]
+hard = 4
+opens = "b_door"
+to = "corridor"
+eases = [{ why = "their son being in the building", by = 3, who = "benny", at = ["lobby", "corridor", "booth"] }, { why = "the page being gone", by = 3, when = { page = "burnt" } }]
+
 [deals.benny_stays]
 who = "benny"
 asks = "stay indoors until morning and leave finding your mother to me"
@@ -1014,7 +1029,7 @@ text = "Benny said it on air in his own words, so there was nothing left for any
 title = "The whole truth"
 news = "Lorraine Voss is charged with killing Rex Calloway."
 when = { verdict = "lorraine" }
-text = "They find her in Studio B with the telephone still in her hand. The rest comes out at the hearing, Mill Road and all, and Sunil hears it from the second row."
+text = "They find her with the telephone still in her hand. The rest comes out at the hearing, Mill Road and all, and Sunil hears it from the second row."
 [[endings]]
 title = "The owner"
 news = "Augie Marsh has been taken in for the killing of Rex Calloway."

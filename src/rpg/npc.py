@@ -555,6 +555,10 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
     from . import blackmail  # it builds on what this imports
     faced = bool(tried) and blackmail.is_one(tried) and world.state.holds.get(pid, {}).get("outcome") != "gave"
     clue = None if teller or faced or faced_with else await asked_about(world, cid, pid, said, judge)  # a threat seen off gets nothing
+    angry = bool(world.module.rules.hang_ups and judge is not None and _phoned(world, cid, pid)
+                 and await phones.crosses(world, cid, pid, said, judge))
+    if angry:
+        show = f"{show} You have had enough and are putting the telephone down: say one short thing and stop.".strip()
     system = persona(world, cid, pid)
     if clue:  # placed beside the question: further up, in the persona, it gets skipped
         c = world.module.clues[clue]
@@ -600,6 +604,9 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
             elif world.module.setting.rumours and not clue:  # a clue is already noted, in exact words
                 for text in await extract_claims(world, pid, said, reply, judge):
                     actions.claim(world, cid, pid, text)
+        if angry:
+            for notice in phones.cut_off(world, cid, pid):
+                yield {"notice": notice}
 
 
 CLAIMS_SCHEMA = {"type": "object",

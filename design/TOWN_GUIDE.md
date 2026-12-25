@@ -266,3 +266,9 @@ Module-level `[[aftermath]]` lines say what became of each person, by `when`, `b
 - A line a character says as a hint is one they can be asked about: put what they mean by it in what they know.
 - `records_claims` notes what people say of themselves; they are then held to it. `ends` stops play once the ending
   has been told, for a town that is one story.
+
+## Hanging up and coming out (D-050)
+
+- `hang_ups` switches it on. Give callers who want something a `rings_back` line.
+- A deal with `opens` (the barred way) and `to` lets someone be talked out. `knows` is the evidence that gets a
+  hearing; `eases` are things that have happened which make it likelier, each with a few words shown beside the roll.

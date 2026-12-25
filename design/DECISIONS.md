@@ -364,3 +364,15 @@ prologue was considered and left for now.
   - A hint a character drops must be something they can be asked about. No cryptic set lines.
 - **Why:** The user accused the right person and the game did not take it, people seemed not to care that a man was
   dead, and some lines read as recited. Catching people out "felt good, like when it actually worked".
+
+## D-050: Hanging up, and being talked out from behind a door
+- **Status:** accepted
+- **Date:** 2026-12-25
+- **Decision:**
+  - People put the telephone down on whoever insults, threatens or keeps accusing them, sooner if they are nervous. A
+    model only sorts the line; the game decides. They will not pick up for a while, and ring back if they still want
+    something.
+  - Someone shut in can be talked into opening up over the telephone (speaking through the door itself is not built), given real reasons: what the player has
+    shown they know, and things that have changed (who has arrived, what has been destroyed). A threat never does it.
+    This is for any town.
+- **Why:** The user expected an upset caller to hang up, and to be able to talk Lorraine out as well as break in.

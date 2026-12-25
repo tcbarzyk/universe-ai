@@ -362,7 +362,8 @@ async def _chore(world: World, cid: str, pid: str, said: str, judge: LLMClient, 
 
 def _open_deals(world: World, pid: str) -> dict:
     return {k: d for k, d in world.module.deals.items()
-            if d.who == pid and k not in world.state.deals and actions.holds(world, d.when)}
+            if d.who == pid and k not in world.state.deals and actions.holds(world, d.when)
+            and not (d.opens and (d.opens in world.state.opened or d.opens in world.state.broken))}
 
 
 def bargain(world: World, cid: str, pid: str, key: str) -> tuple[list[str], str]:
@@ -374,6 +375,8 @@ def bargain(world: World, cid: str, pid: str, key: str) -> tuple[list[str], str]
                 f"You will not agree to {deal.asks}, and see no reason why you should.")
     sheet = actions.sheet(world, cid)
     mods = {"what you can back it with": 2 * min(len(known), 2), "what they think of you": s.regard_of(pid, cid)}
+    mods |= {e.why: e.by for e in deal.eases if actions.holds(world, e.when)
+             and (not e.who or e.who in s.things and s.things[e.who].at in e.at)}
     dice = _dice(f"{cid}:{pid}:deal:{key}")
     mine = sheet["skills"].get("Persuasion", 0) + sheet["abilities"].get("Presence", 0)
     total, need = dice + mine + sum(mods.values()), BELIEVES + deal.hard
@@ -393,7 +396,16 @@ def agree(world: World, cid: str, key: str) -> list[str]:
     for stake, to in deal.sets.items():
         world.commit(Event(type="changed", character=cid,
                            data={"stake": stake, "to": to, "news": deal.entry, "gone": []}))
-    return [f"Journal: {deal.entry}"]
+    out = [f"Journal: {deal.entry}"]
+    if deal.opens:
+        world.commit(Event(type="opened", character=cid, data={"item": deal.opens}))
+        bar, name = world.state.things[deal.opens].name, world.state.things[deal.who].name
+        if deal.to:
+            world.commit(Event(type="came_out", character=cid, data={"person": deal.who, "to": deal.to}))
+        here = world.state.characters[cid].place == deal.to
+        out.insert(0, f"The lock of the {bar} turns, and {name} comes out." if here
+                   else f"Somewhere behind {name}'s voice a lock turns: they have opened the {bar}.")
+    return out
 
 
 def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
@@ -403,7 +415,11 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
         return blackmail.weigh(world, cid, pid, got)
     if (key := str(got.get("deal") or "")) in _open_deals(world, pid):  # whatever else was said is weighed first
         notices, show = sway(world, cid, pid, {**got, "deal": "", "act": "none"})
+        if got.get("threat") and world.module.deals[key].opens:
+            return notices, f"{show} You will not open up for a threat: you stay where you are.".strip()
         more, settled = bargain(world, cid, pid, key)
+        if key in world.state.deals and world.module.deals[key].opens:
+            show = ""  # they have opened up: what they make of each thing said no longer shapes the reply
         return notices + more, " ".join(x for x in (show, settled) if x)
     s, name = world.state, world.state.things[pid].name
     player = s.characters[cid].name

@@ -145,6 +145,8 @@ class WorldState(BaseModel):
     gifts: dict[str, str] = {}  # "person|thing" -> how they took it the first time
     standing: dict[str, int] = {}  # character -> how much harm they are known for
     deals: list[str] = []  # agreements struck
+    strain: dict[str, int] = {}  # person -> how much they have had to take down the telephone
+    cut_off: dict[str, list] = {}  # person -> [when they will pick up again, the telephone they were rung on]
     times: dict[str, tuple[int, int]] = {}  # scene -> (day, minute) it was moved to
     blamed: str = ""  # who last had the blame fixed on them in front of everyone
     heard: list[str] = []  # scenes the player has seen any of
@@ -409,7 +411,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         if d["message"]:
             state.messages.append({"to": cid, "who": d["who"], "place": d["place"], "text": d["message"],
                                    "minute": d["at"], "heard": False})
-        c.ringing = {}
+        if c.ringing.get("key") == d["key"]:  # a second caller getting nowhere does not silence the first
+            c.ringing = {}
     elif event.type == "listened":
         for n in d["messages"]:
             state.messages[n]["heard"] = True
@@ -502,6 +505,19 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
                                          description=f"{order['name'].capitalize()}, put by for {state.characters[cid].name}.")
     elif event.type == "agreed":
         state.deals.append(d["deal"])
+    elif event.type == "crossed":
+        state.strain[d["person"]] = state.strain.get(d["person"], 0) + d["points"]
+    elif event.type == "cut_off":
+        state.strain.pop(d["person"], None)
+        state.cut_off[d["person"]] = [d["until"], d["place"]]
+        state.characters[cid].call = ""
+        state.characters[cid].talking_to = None
+    elif event.type == "came_out":
+        _send(state, d["person"], d["to"], 10**9)
+        state.things[d["person"]].at = d["to"]
+        for c in state.characters.values():  # still on the line as they walk, unless that brings them face to face
+            if c.call == d["person"]:
+                c.call_at = d["to"]
     elif event.type == "changed":
         if cid in state.characters:
             state.characters[cid].done.append(d["stake"])

@@ -265,6 +265,16 @@ class Ending(_Strict):
     settles: list[str] = []  # matters its news closes (see Change.settles)
 
 
+class Ease(_Strict):
+    """A reason that makes agreeing easier, while it holds."""
+
+    why: str  # shown beside the number in the roll
+    by: int
+    when: dict[str, str] = {}
+    who: str = ""  # someone who has to be at one of `at`
+    at: list[str] = []
+
+
 class Deal(_Strict):
     """Something a person can be brought to agree to. These are the only promises that count: once struck it is
     recorded, changes how the story stands, and goes in the journal."""
@@ -275,7 +285,10 @@ class Deal(_Strict):
     knows: list[str] = []  # any one of these clues is needed before they will hear of it
     when: dict[str, str] = {}
     hard: int = 0  # added to what it takes to be believed
-    sets: dict[str, str]
+    sets: dict[str, str] = {}
+    opens: str = ""  # a shut way they open from their own side on agreeing; a threat never gets it
+    to: str = ""  # where they come to then
+    eases: list[Ease] = []
 
 
 class Goal(_Strict):
@@ -332,6 +345,7 @@ class Person(_Strict):
     listed: bool = False  # anyone can ring them
     listens: bool = False  # has the radio on
     shaken: str = ""  # how what has happened has taken them, and what it makes them do
+    rings_back: str = ""  # what they say on ringing again after putting the telephone down
     known_as: str = ""  # what the player already knows of them going in: their line in the journal's who's who
     poses: str = ""  # where they let on to be, to anyone who cannot see them
     poses_until: str = ""  # the clue that ends the pretence
@@ -406,6 +420,7 @@ class Rules(_Strict):
     rest_minutes: int = 480  # rest this long to recover one level; also the wait between tending attempts
     records_claims: bool = False  # what people say about themselves goes in the journal, and they stand by it
     ends: bool = False  # the story is over once its ending is told: nothing more is played
+    hang_ups: bool = False  # people put the telephone down on whoever abuses, threatens or keeps accusing them
 
 
 class Trait(_Strict):
