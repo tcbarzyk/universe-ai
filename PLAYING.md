@@ -63,3 +63,6 @@ out. You can click most of it instead of typing.
 - **Time passes.** Things happen whether or not you are there to see them.
 - If something does not work, say it more plainly: `use [this] on [that]` is the surest way to use one thing on another.
 - Try things. The worst that usually happens is that somebody gets cross with you.
+
+## Telephones
+In a town that has them: `ring Dora` needs a telephone where you are and their number (read a card, be told, or they are listed). Whoever answers cannot see you, so nothing can be handed across. `hang up`, or walk away from the telephone, to end it. `packs/switchboard` is a small place for trying calls.

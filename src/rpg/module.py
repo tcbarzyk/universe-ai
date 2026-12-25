@@ -27,6 +27,7 @@ class Place(_Strict):
     milestone: bool = False  # getting here for the first time teaches you something
     x: float | None = None  # where it sits on the player's map (any units); all or none of the places need them
     y: float | None = None
+    phone: bool = False  # there is a telephone here
 
 
 class Hazard(_Strict):
@@ -87,6 +88,7 @@ class Clue(_Strict):
     points: list[str] = []  # where to go next: places, people or things, each named in `text`
     admits: bool = False  # learning it from them is them owning up to what they did
     over: str = ""  # an item: once it has been moved from where the module put it, this is no longer so
+    numbers: list[str] = []  # people whose numbers it gives you
 
 
 class Change(_Strict):
@@ -312,6 +314,7 @@ class Person(_Strict):
     wants: list[str] = []  # items they would be truly glad to be given, or a part of one
     feels: dict[str, int] = {}  # other person -> -3 .. 3, how they start out feeling about them
     refers: dict[str, str] = {}  # person id -> what they would send you to that person for
+    listed: bool = False  # anyone can ring them
 
     @field_validator("refers", mode="before")
     @classmethod
@@ -338,7 +341,7 @@ class Item(_Strict):
     writing: str = ""  # what is written on it, shown word for word to whoever looks
     # doing things to things (rpg/craft.py)
     props: list[Literal["locked", "burns", "breaks"]] = []
-    abilities: list[Literal["opens", "pries", "strikes", "flame", "reaches", "raises", "ties", "hooks", "cuts"]] = []
+    abilities: list[Literal["opens", "pries", "strikes", "flame", "reaches", "raises", "ties", "hooks", "cuts", "calls"]] = []
     shut: Literal["", "loose", "sealed"] = ""  # closed without a lock: loose opens by hand, sealed takes a tool
     crude: bool = False  # makeshift: doing its work with it is a roll
     within: str = ""  # sewn or fixed into that item (keep it `hidden`): it takes something sharp to get out
@@ -358,6 +361,7 @@ class Item(_Strict):
     found: str = ""  # where it lies. Told only until it is handled or brought down, never part of the thing itself
     # person -> matter: whoever misses it and finds it in that person's room is convinced of the matter
     astray: dict[str, str] = {}
+    numbers: list[str] = []  # people whose numbers are on it
 
 
 class Rules(_Strict):
@@ -533,6 +537,10 @@ class ModuleDef(_Strict):
             if place not in self.places:
                 raise ValueError(f"{what} refers to unknown place {place!r}")
 
+        for kind, group in (("item", self.items), ("clue", self.clues)):
+            for key, spec in group.items():
+                if unknown := [p for p in spec.numbers if p not in self.people]:
+                    raise ValueError(f"{kind} {key!r} gives numbers for unknown people {unknown}")
         need(self.start, "start")
         for p in self.paths:
             for end in p.between:

@@ -1485,7 +1485,8 @@ def exhausted(world: World, cid: str, item: str) -> str:
 
 def study(world: World, cid: str, item: str) -> list[str]:
     """Looking closely at a thing gives up whatever it has to tell. Returns notices."""
-    return [learn(world, cid, k) for k in _open(world, cid, item)]
+    from . import phones  # it builds on this
+    return [learn(world, cid, k) for k in _open(world, cid, item)] + phones.noted(world, cid, item)
 
 
 def next_free(world: World, person: str) -> tuple[int, str]:
@@ -1520,8 +1521,10 @@ PATIENCE = 2  # exchanges a busy person will put up with before it starts to tel
 
 
 def speak(world: World, cid: str, person: str, said: str, reply: str) -> str:
-    """Record an exchange with someone who is here."""
-    if world.state.things[person].at != world.state.characters[cid].place:
+    """Record an exchange with someone who is here, or on the line."""
+    from . import phones  # it builds on this
+    line = phones.on_line(world, cid)
+    if world.state.things[person].at != world.state.characters[cid].place and not (line and line.id == person):
         raise ActionError("They aren't here.")
     now = world.state.minute
     block_ = current_block(world, person)

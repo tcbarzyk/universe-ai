@@ -6,7 +6,7 @@ they can show for it, who would hear and how much nerve the person has. Telling 
 
 from __future__ import annotations
 
-from . import actions, agency, favours, sway
+from . import actions, agency, favours, sway, phones
 from .save import World
 from .world import Event
 
@@ -87,6 +87,9 @@ def weigh(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
         coins = min(asked, max(0, person.purse - s.extorted.get(pid, 0)))
         if not coins:
             outcome = "broke"
+    by_hand = ask == "money" or ask in phones.BY_HAND
+    if outcome == "gave" and by_hand and phones.apart(world, cid, pid):
+        outcome = "stalled"  # nothing goes down a telephone line
     if outcome == "gave" and ask in favours.ACTS:
         thing = got["steps"] if ask == "task" else str(got.get("target") or "")
         plan, doing = favours.can(world, cid, pid, ask, thing)

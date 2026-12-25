@@ -1,0 +1,104 @@
+# A test place for telephones (D-045), not a town with a mystery. Free to read.
+id = "switchboard"
+name = "Switchboard (telephone test)"
+intro = "A rainy evening at the parcel office. The telephone works. Try ringing people, asking them things and sending them on errands."
+start = "office"
+start_minute = 1080
+
+[setting]
+rumours = false
+description = "a small town in the 1990s on a rainy evening"
+speech = "Speak like ordinary people: plain and short. No flowery talk."
+look = "Wet, ordinary, 1990s."
+
+[rules]
+abilities = ["Might", "Nimble", "Wits", "Presence", "Grit"]
+skills = ["Persuasion", "Sneaking"]
+scene_writer = true
+resolver = true
+
+[places.office]
+name = "The parcel office"
+aliases = ["office"]
+known = true
+phone = true
+description = "A counter, a kettle and a wall of pigeonholes. A beige telephone sits by the till."
+
+[places.yard]
+name = "The yard"
+aliases = ["yard"]
+known = true
+description = "Puddles, a van and a stack of crates."
+
+[places.bakery]
+name = "Kettering's bakery"
+aliases = ["bakery"]
+known = true
+phone = true
+description = "Warm, closed for the night, smelling of yeast."
+
+[places.flat]
+name = "Lusk's flat"
+aliases = ["flat"]
+known = true
+phone = true
+description = "A small front room with the television on and the sound off."
+
+[[paths]]
+between = ["office", "yard"]
+minutes = 1
+[[paths]]
+between = ["office", "bakery"]
+minutes = 4
+[[paths]]
+between = ["yard", "flat"]
+minutes = 5
+
+[people.dora]
+name = "Dora Kettering"
+place = "bakery"
+listed = true
+aliases = ["dora", "baker"]
+description = "A broad woman with floury forearms."
+persona = "Practical and curious. Likes to know why before doing anything, then does it properly."
+temperament = "Brisk, kindly, nosy."
+voice = "Quick and direct."
+want = "To get the morning dough proved and hear the gossip."
+knows = ["Mr. Lusk came in this afternoon asking when the parcel office shuts.", "Mr. Lusk's parcel is the one with the red string."]
+
+[people.lusk]
+name = "Mr. Lusk"
+place = "flat"
+aliases = ["lusk"]
+description = "A thin man in a cardigan."
+persona = "Guarded and fussy. Says less than he knows and does not like being hurried."
+temperament = "Anxious, polite, evasive."
+voice = "Careful and hedging."
+want = "His parcel, without anybody asking what is in it."
+private = "The parcel holds love letters you wrote and never sent, returned by a friend."
+knows = ["You are waiting for a parcel tied with red string."]
+
+[people.col]
+name = "Col"
+place = "yard"
+aliases = ["col", "driver"]
+description = "The van driver, sheltering under the eaves with a flask."
+persona = "Easygoing. Will run anything anywhere for a decent reason."
+temperament = "Placid."
+voice = "Slow and friendly."
+want = "A dry evening."
+knows = ["You delivered a parcel with red string to the office this morning."]
+
+[items.card]
+name = "address card"
+place = "office"
+aliases = ["card"]
+description = "A card pinned by the till with a name and a telephone number."
+writing = "Mr. Lusk, the flat over the yard. Telephone him when it comes."
+numbers = ["lusk"]
+
+[items.parcel]
+name = "parcel"
+place = "office"
+aliases = ["parcel", "package"]
+description = "A shoebox-sized parcel tied with red string."

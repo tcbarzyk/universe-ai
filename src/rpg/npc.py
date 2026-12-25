@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, needs, sway
+from . import actions, agency, needs, phones, sway
 from .save import World
 from .world import CARRIED
 
@@ -263,8 +263,8 @@ def _teller(world: World, cid: str, pid: str, history: int) -> str:
         revealed=revealed, want=mine.want or "to get by",
         secret=_secret(world, pid, KEPT_BACK, "nothing in particular."),
         ties=mine.ties, regard=_regard(world, cid, pid), directory=directory(world), deals=mine.deals,
-        now=now_lines(world, pid), place=scene.place, time=scene.time, speaker=world.state.characters[cid].name,
-        carrying=f", who is carrying: {carried}" if carried else "", speech=m.setting.speech,
+        now=now_lines(world, pid), place=_where(world, cid, pid, scene), time=scene.time, speaker=world.state.characters[cid].name,
+        carrying=f", who is carrying: {carried}" if carried and not _phoned(world, cid, pid) else "", speech=m.setting.speech,
         memories="\n".join(f"- {x}" for x in recalled(mine)) or "- You have not met them before.")
 
 
@@ -413,6 +413,16 @@ def worn(world: World, pid: str, most: int = 6) -> list[str]:
     return out[:most]
 
 
+def _phoned(world: World, cid: str, pid: str) -> bool:
+    line = phones.on_line(world, cid)
+    return bool(line) and line.id == pid
+
+
+def _where(world: World, cid: str, pid: str, scene) -> str:
+    """Where this person is speaking: on the telephone that is not where the player stands."""
+    return world.module.places[world.state.things[pid].at].name if _phoned(world, cid, pid) else scene.place
+
+
 def persona(world: World, cid: str, pid: str) -> str:
     """Everything a person is told before they speak."""
     if thoughts := sway.mind(world, pid):
@@ -426,6 +436,8 @@ def persona(world: World, cid: str, pid: str) -> str:
     if settled := actions.stands(world, pid):
         news_so_far += "\n\nHow things stand now. This overrides anything above that says otherwise:\n" + "\n".join(
             f"- {x}" for x in settled)
+    if _phoned(world, cid, pid):
+        news_so_far += phones.their_end(world, cid, pid)
     return _persona(world, cid, pid) + news_so_far + _right_now(world, pid) + needs.on_their_mind(world, cid, pid) + _meaning_to(world, cid, pid) + NOT_A_HELPER + (f"\n\nWhat has happened lately, which everyone here knows. It overrides "
                                         f"anything above that says otherwise: {news}" if news else "")
 
@@ -444,12 +456,12 @@ def _persona(world: World, cid: str, pid: str) -> str:
         character=f" {mine.character}" if mine.character else "",
         ties=mine.ties, directory=directory(world), deals=mine.deals, now=now_lines(world, pid), refers=_refers(world, cid, pid),
         background=mine.background or "Nothing remarkable; say little about where you came from.", want=mine.want or "to get by",
-        secret=_secret(world, pid, GUARDED, "nothing in particular"), place=scene.place,
+        secret=_secret(world, pid, GUARDED, "nothing in particular"), place=_where(world, cid, pid, scene),
         temperament=mine.temperament, voice=mine.voice,
         lines="\n".join(f'- "{l}"' for l in mine.samples) or "- (none)",
         regard=_regard(world, cid, pid), time=scene.time,
         knows="\n".join(f"- {k}" for k in beliefs) or "- Nothing much.",
-        speaker=world.state.characters[cid].name, carrying=f", who is carrying: {carried}" if carried else "",
+        speaker=world.state.characters[cid].name, carrying=f", who is carrying: {carried}" if carried and not _phoned(world, cid, pid) else "",
         memories="\n".join(f"- {x}" for x in recalled(mine)) or "- You have not met them before.")
 
 
@@ -525,7 +537,7 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
         turns[-1] = {"role": "user", "content": f"{turns[-1]['content']}\n\n[Note to you, not spoken aloud. This is "
                      f"settled, so make your reply show it in your own words and manner: {show}]"}
     try:
-        yield {"speaker": person.name}
+        yield {"speaker": f"{person.name} (on the telephone)" if _phoned(world, cid, pid) else person.name}
         async for chunk in model.stream(turns, system=system, max_tokens=600 if teller else 250):
             reply += chunk
             yield {"say": chunk}
@@ -535,8 +547,11 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
     if reply.strip():
         note = actions.speak(world, cid, pid, said, reply.strip())
         me = world.state.characters[cid].name
-        actions.overhear(world, cid, [(cid, f"{me} said to {person.name}", said),
-                                      (pid, f"{person.name} answered", reply)], but=(pid,), weighty=bool(show))
+        if _phoned(world, cid, pid):
+            phones.overheard(world, cid, pid, said, reply.strip())
+        else:
+            actions.overhear(world, cid, [(cid, f"{me} said to {person.name}", said),
+                                          (pid, f"{person.name} answered", reply)], but=(pid,), weighty=bool(show))
         if note:
             yield {"notice": note}
         if clue:

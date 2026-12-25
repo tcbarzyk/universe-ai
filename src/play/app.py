@@ -19,7 +19,7 @@ from orchestrator.config import Config
 from orchestrator.events import EventLog
 from orchestrator.meter import Metered
 from orchestrator.router import Router
-from rpg import actions, deeds
+from rpg import actions, deeds, phones
 from rpg.module import load_module
 from rpg.save import World
 from rpg.turn import play_turn
@@ -42,6 +42,14 @@ class TurnIn(BaseModel):
     character: str
     text: str = ""
     direct: dict | None = None
+
+
+def seen(w: World, character: str) -> dict:
+    """The room, and the telephone."""
+    line = phones.on_line(w, character)
+    return {**asdict(actions.observe(w, character)), "line": line.name if line else "",
+            "numbers": [w.state.things[p].name for p in phones.numbers(w, character)]
+            if phones.enabled(w.module) else []}
 
 
 def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = None) -> FastAPI:
@@ -139,7 +147,7 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
     async def scene(world: str, character: str):
         w = open_world(world)
         checked(w, character)
-        data = asdict(actions.observe(w, character))
+        data = seen(w, character)
         w.close()
         return data
 
@@ -226,7 +234,7 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
                         logging.getLogger("uvicorn.error").exception("turn failed in %s", world)
                         yield json.dumps({"notice": f"Something went wrong with that turn ({type(e).__name__})."}) + "\n"
                     keep_transcript(path(world), w.state.minute, text or body.direct, shown, mark)
-                    yield json.dumps({"scene": asdict(actions.observe(w, body.character)),
+                    yield json.dumps({"scene": seen(w, body.character),
                                       "journal": actions.leads(w, body.character),
                                       "sheet": actions.sheet(w, body.character),
                                       "standing": deeds.standing_text(w, body.character),

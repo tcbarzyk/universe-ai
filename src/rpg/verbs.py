@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, craft, deeds as wrongs, improv, needs, resolver, sway
+from . import actions, agency, craft, deeds as wrongs, improv, needs, resolver, sway, phones
 from . import tasks
 from .resolve import find, find_person, reach_for
 from .save import World
@@ -771,7 +771,16 @@ def _by_craft(plain):
     return handle
 
 
-HANDLERS = {"use_on": _use_on, "use": _use, "pay": _pay, "sell": _sell, "move": _move, "take": _by_craft(_take), "break": _by_craft(_break), **{v: _by_craft(_freeform) for v in ("put", "open", "pry", "light", "burn", "put_out", "knock_down", "join", "use_up", "climb")}, "give": _give, "hit": _hit, "drop": _drop, "examine": _examine, "wait": _wait, "search": _search, "trade": _trade, "change": _change, "treat": _treat, "flee": _flee, "follow": _follow, "yield": _yield, "plead": _plead, "look": _look, "talk": _talk, "attempt": _freeform, "other": _freeform}
+async def _call(t: Doing) -> None:
+    t.notices += phones.ring(t.world, t.cid, t.target)
+    t.stop = True
+
+
+async def _hang_up(t: Doing) -> None:
+    t.notices += phones.hang_up(t.world, t.cid)
+
+
+HANDLERS = {"call": _call, "hang_up": _hang_up, "use_on": _use_on, "use": _use, "pay": _pay, "sell": _sell, "move": _move, "take": _by_craft(_take), "break": _by_craft(_break), **{v: _by_craft(_freeform) for v in ("put", "open", "pry", "light", "burn", "put_out", "knock_down", "join", "use_up", "climb")}, "give": _give, "hit": _hit, "drop": _drop, "examine": _examine, "wait": _wait, "search": _search, "trade": _trade, "change": _change, "treat": _treat, "flee": _flee, "follow": _follow, "yield": _yield, "plead": _plead, "look": _look, "talk": _talk, "attempt": _freeform, "other": _freeform}
 
 
 DEED = """A player in a story types: "{text}"
@@ -885,7 +894,7 @@ async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, t
         needs.hear(world, cid, t.talk_to)
         if held := world.state.seized.get(cid):
             names = "|".join(re.escape(world.state.things[i].name.split()[-1]) for i in held["items"])
-            if held["by"] == t.talk_to and (RECLAIM.search(text) or re.search(rf"(?i)\b({names})\b.*\bback\b|"
+            if held["by"] == t.talk_to and not phones.apart(world, cid, t.talk_to) and (RECLAIM.search(text) or re.search(rf"(?i)\b({names})\b.*\bback\b|"
                                                                              rf"\bback\b.*\b({names})\b", text)):
                 t.notices.append(agency.reclaim(world, cid))
     return t

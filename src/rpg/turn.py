@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on
+from . import actions, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on, phones
 from . import tasks
 from .grounding import Checked
 from .resolve import _detailed, _names, find
@@ -36,7 +36,7 @@ Nothing happens or changes. Never suggest that something might be hidden, inside
 reaching another way would show more: if they ask for what is not in KNOWN, say plainly that they find nothing more."""
 
 VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "sell", "change", "give", "pay", "break", "hit", "use", "yield", "plead", "flee", "follow", "put", "open", "pry", "light", "burn", "put_out", "knock_down", "join",
-         "use_up", "climb", "use_on", "nothing", "other"]
+         "use_up", "climb", "use_on", "call", "hang_up", "nothing", "other"]
 
 SCHEMA = {
     "type": "object",
@@ -258,11 +258,14 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         """What the words ask for, read with the room the player is in now."""
         scene = actions.observe(world, cid)
         partner = world.state.characters[cid].talking_to or world.state.aimed.get(cid)
+        line = phones.on_line(world, cid)
         return await interpret(interpreter, scene, text, resolver.picture(world, cid),
+                               f"{line.name}, on the telephone" if line else
                                next((p.name for p in scene.people if p.id == partner), "nobody"),
                                world.module.rules, actions.deeds_here(world, cid),
                                _demander(world, cid), _further(world, scene)
-                               + (resolver.PROMPT if craft.active(world.module) else ""))
+                               + (resolver.PROMPT if craft.active(world.module) else "")
+                               + (phones.PROMPT if phones.enabled(world.module) else ""))
 
     async def reread() -> list[dict]:
         try:
@@ -315,7 +318,8 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         for note in actions.unmask(world, cid, str(step.get("target") or "")):
             yield {"notice": note}
     run = actions.attending(world, cid)
-    if run and text and any(step["action"] in ("talk", "other", "change", "attempt") for step in steps):
+    calling = phones.on_line(world, cid) and all(step["action"] == "talk" for step in steps)
+    if run and text and not calling and any(step["action"] in ("talk", "other", "change", "attempt") for step in steps):
         async for event in in_public(world, cid, steps, text, interpreter, speaker, teller):
             yield event
         return
@@ -352,7 +356,8 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     happened = (f"said: \"{text}\". " if text else "") + " ".join(facts)
     full = any(step["action"] == "look" for step in steps) or any(a.first_visit for a in arrivals)
     moving = bool(steps) and all(step["action"] in ("move", "follow") for step in steps)
-    if world.module.rules.scene_writer and (talk_to or facts) and not full and not moving:
+    phoned = talk_to and phones.apart(world, cid, talk_to)  # the scene writer only voices the room
+    if world.module.rules.scene_writer and (talk_to or facts) and not full and not moving and not phoned:
         touched = [(pid, act) for pid, act in wronged[:3]
                    if not any(x["who"] == pid and x["do"] == "arrest" and x["due"] <= world.state.minute
                               for x in world.state.plans)]

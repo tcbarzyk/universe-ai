@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from . import actions, deeds as wrongs, needs, use_on
+from . import actions, deeds as wrongs, needs, phones, use_on
 from .save import World
 
 # what anyone has about them: never a thing in its own right
@@ -56,7 +56,8 @@ BARE = re.compile(rf"(?i)\s*(?:(?:hey|oi|ok|okay|so|and|now)[, ]+)?([a-z']+(?: [
 def addressed(world: World, cid: str, text: str) -> str:
     """The name of someone here whom the words open by calling on ("Name, ..." or "say to Name: ...")."""
     opening = re.match(r"(?i)\s*(?:say to |tell )?([\w' ]{2,30}?)\s*[,:]", text)
-    people = actions.observe(world, cid).people
+    line = phones.on_line(world, cid)
+    people = actions.observe(world, cid).people + ([line] if line else [])
     who = opening and called(opening[1], people)
     if not who and (bare := BARE.match(text)):
         who = called(bare[1], people)

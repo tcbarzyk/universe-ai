@@ -11,7 +11,7 @@ import random
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, favours, needs, overrides
+from . import actions, agency, favours, needs, overrides, phones
 from . import tasks
 from .save import World
 from .record import TOLD
@@ -470,6 +470,8 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
                    f"(needs {BELIEVES}): {name} {'gives way' if total >= BELIEVES else 'stands firm'}."]
     if deed:
         plan, doing = favours.can(world, cid, pid, deed, what)
+        if deed in phones.BY_HAND and phones.apart(world, cid, pid):
+            plan, doing = None, "cannot do that from where you are"
         if not plan:  # nothing of the sort they could do: take it as ordinary talk
             if not claim and not act and not threat:  # a threat is felt whatever it asks
                 return [], (f"They ask something of you that will not happen: you {doing}. Say so in your own way, and "

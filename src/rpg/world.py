@@ -20,6 +20,9 @@ class Character(BaseModel):
     name: str
     place: str
     talking_to: str | None = None  # person id of the current conversation
+    numbers: list[str] = []  # people they can ring, beyond the listed ones
+    call: str = ""  # who is on the line, and where that person is speaking from
+    call_at: str = ""
     wound: int = 0  # index into the module's rules.wounds
     dead: bool = False
     treated_at: int = -10**9  # world minute of the last time wounds were tended
@@ -325,6 +328,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             state.doors.pop(cid, None)
         if state.characters[cid].place != d["to"]:
             state.placed.pop(cid, None)  # nobody takes the crate along
+            if not any("calls" in i.abilities and state.things[k].at == CARRIED + cid for k, i in module.items.items()):
+                state.characters[cid].call = ""  # the telephone stays behind
         state.characters[cid].place = d["to"]
         for who, with_ in state.company.items():
             if with_["with"] == cid and state.minute < with_["until"]:
@@ -340,6 +345,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.handled.append(d["item"])
         state.placed.pop(d["item"], None)
         state.things[d["item"]].at = CARRIED + cid
+        if spec := module.items.get(d["item"]):
+            state.characters[cid].numbers += [p for p in spec.numbers if p not in state.characters[cid].numbers]
     elif event.type == "paid":
         state.characters[cid].purse -= d["coins"]
     elif event.type == "sold":
@@ -372,6 +379,16 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.statements.append(Statement(kind="memory", text=d["text"], holder=d["person"],
                                           source=cid, status="true", minute=state.minute,
                                           note="weighty" if d.get("weighty") else ""))
+    elif event.type == "numbered":
+        state.characters[cid].numbers.append(d["person"])
+    elif event.type == "rang":
+        state.minute += d["minutes"]
+        if d["answered"]:
+            c = state.characters[cid]
+            c.call, c.call_at, c.talking_to = d["person"], state.things[d["person"]].at, d["person"]
+    elif event.type == "hung_up":
+        state.characters[cid].call = ""
+        state.characters[cid].talking_to = None
     elif event.type == "spoke":
         state.characters[cid].talking_to = d["person"]
         state.minute += d["minutes"]
@@ -384,6 +401,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.minute += d.get("minutes", 5)
     elif event.type == "learned":
         state.characters[cid].clues.append(d["clue"])
+        state.characters[cid].numbers += [p for p in module.clues[d["clue"]].numbers
+                                          if p not in state.characters[cid].numbers]
     elif event.type == "revealed":
         for iid in d["items"]:
             state.things[iid].hidden = None

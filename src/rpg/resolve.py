@@ -6,7 +6,7 @@ import re
 
 from orchestrator.llm import LLMClient
 
-from . import actions
+from . import actions, phones
 from .save import World
 
 FIND_SCHEMA = {
@@ -157,6 +157,11 @@ async def find_person(world: World, cid: str, target: str, judge: LLMClient) -> 
     scene = actions.observe(world, cid)
     people = scene.people
     vague = target.strip().lower() in ("", "them", "him", "her", "someone", "anyone")
+    if line := phones.on_line(world, cid):  # said into the telephone unless somebody in the room is named
+        try:
+            return line.id if vague else actions.match(target, [line], "person").id
+        except actions.ActionError:
+            pass
     if not people and (vague or not scene.crowd):
         raise actions.ActionError("There's nobody here to talk to.")
     partner = world.state.characters[cid].talking_to
