@@ -106,7 +106,7 @@ def _regard(world: World, cid: str, pid: str) -> str:
 def directory(world: World) -> str:
     m = world.module
     places = ", ".join(p.name for p in m.places.values())
-    people = "; ".join(f"{p.name} ({m.places[p.place].name})" for p in m.people.values() if p.place)
+    people = "; ".join(f"{p.name} ({actions.claimed(world, k).replace("your", "their") or m.places[p.place].name})" for k, p in m.people.items() if p.place)
     return f"Places: {places}. People: {people}."
 
 
@@ -440,7 +440,9 @@ def _phoned(world: World, cid: str, pid: str) -> bool:
 
 def _where(world: World, cid: str, pid: str, scene) -> str:
     """Where this person is speaking: on the telephone that is not where the player stands."""
-    return world.module.places[world.state.things[pid].at].name if _phoned(world, cid, pid) else scene.place
+    if not _phoned(world, cid, pid):
+        return scene.place
+    return actions.claimed(world, pid) or world.module.places[world.state.things[pid].at].name
 
 
 def persona(world: World, cid: str, pid: str) -> str:

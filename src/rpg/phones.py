@@ -55,7 +55,7 @@ def on_line(world: World, cid: str) -> actions.Thing | None:
     """Who is on the line, so long as neither end has left its telephone."""
     c = world.state.characters[cid]
     if not c.call or world.state.things[c.call].at != c.call_at or not reachable(world, c.call) \
-            or not has_telephone(world, cid):
+            or not has_telephone(world, cid) or world.state.things[c.call].at == c.place:  # face to face now
         return None
     person = world.state.things[c.call]
     return actions.Thing(c.call, person.name, person.description, tuple(person.aliases))
@@ -127,7 +127,9 @@ def their_end(world: World, cid: str, pid: str) -> str:
     at = world.state.things[pid].at
     with_them = [e.name for i, e in world.state.things.items() if e.kind == "person" and e.at == at and i != pid]
     speaker = world.state.characters[cid].name
-    return (f"\n\nYou are speaking on the telephone, at {world.module.places[at].name}. {speaker} is somewhere else: you "
+    poses = actions.claimed(world, pid)  # where they claim to be, whatever the truth
+    with_them = [] if poses else with_them
+    return (f"\n\nYou are speaking on the telephone, {poses or 'at ' + world.module.places[at].name}. {speaker} is somewhere else: you "
             f"cannot see them or anything where they are, they cannot see you, and nothing can be handed across. You know "
             f"of their surroundings only what they tell you. "
             + (f"In the room with you: {', '.join(with_them)}." if with_them else "You are alone."))
@@ -163,7 +165,7 @@ def _expected(world: World, cid: str) -> list[dict]:
     """Calls not yet made: those the town has timed, and word that an order placed by telephone is ready."""
     had, out = world.state.characters[cid].calls_had, []
     for key, c in world.module.calls.items():
-        if key not in had and actions.holds(world, c.when):
+        if key not in had and actions.holds(world, c.when) and c.unless not in world.state.characters[cid].clues:
             out.append({"key": key, "who": c.who, "place": c.at, "say": c.say, "message": c.message or c.say,
                         "due": (c.day - 1) * 24 * 60 + c.minute})
     for n, o in enumerate(world.state.orders):
@@ -208,11 +210,18 @@ def answer(world: World, cid: str) -> list[str]:
         raise actions.ActionError("Nothing is ringing.")
     if not _hears(world, cid, c.ringing["place"]):
         raise actions.ActionError("You cannot reach that telephone from here.")
-    who, said = c.ringing["who"], c.ringing["say"]
+    who, said, c_key = c.ringing["who"], c.ringing["say"], c.ringing["key"]
     out = hang_up(world, cid) if on_line(world, cid) else []
     world.commit(Event(type="answered", character=cid, data={"person": who, "minutes": 1}))
     actions.remember(world, cid, who, f'You rang {world.state.characters[cid].name} and said: "{said}"')
-    return out + [f"{world.state.things[who].name}, on the telephone: \u201c{said}\u201d"]
+    out.append(f"{world.state.things[who].name}, on the telephone: \u201c{said}\u201d")
+    call = world.module.calls.get(c_key)
+    return out + _on_record(world, cid, call.tells if call else [])
+
+
+def _on_record(world: World, cid: str, clues: list[str]) -> list[str]:
+    """What somebody claimed down the line can be held against them."""
+    return [actions.learn(world, cid, k) for k in dict.fromkeys(clues) if k not in world.state.characters[cid].clues]
 
 
 def waiting(world: World, cid: str) -> list[int]:
@@ -227,8 +236,10 @@ def play(world: World, cid: str) -> list[str]:
         raise actions.ActionError("There are no new messages here.")
     out = [f"{world.state.things[m['who']].name}, {clock_text(m['minute'])}: \u201c{m['text']}\u201d"
            for m in (world.state.messages[n] for n in heard)]
+    told = [clue for m in (world.state.messages[n] for n in heard) for call in world.module.calls.values()
+            if call.who == m["who"] and call.message == m["text"] for clue in call.message_tells]
     world.commit(Event(type="listened", character=cid, data={"messages": heard, "minutes": 1}))
-    return out
+    return out + _on_record(world, cid, told)
 
 
 def journal(world: World, cid: str) -> list[tuple[int, str, str]]:

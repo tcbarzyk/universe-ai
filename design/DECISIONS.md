@@ -335,3 +335,18 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Why:** "Of course a bakery should take orders for bread." Where the world plainly allows something, fill the gap
   rather than refuse.
 - **Not yet:** paying for an order; delivery.
+
+## D-047: Build the radio town
+- **Status:** accepted
+- **Date:** 2026-12-24
+- **Decision:** Build the town drafted in `NIGHT_SHIFT.md` as a module, and playtest it with agents until it can be
+  played through. The user accepts the story without having it in mind and plays it blind.
+- **Why:** It is the town the telephone, air and catching-out work was for.
+
+## D-048: A self-contained town opens with an introduction (accepted 2026-12-24)
+
+After starting Night Shift the user did not know who anyone was or what was going on. Standard for self-contained
+towns: nobody is dropped into the trouble cold. Each has a written lead-in (who is who, what is at stake, how it
+starts), a first scene played in front of the player, and a who's who in the journal of what their character already
+knows. A later open world, moving between towns and mysteries, may open each more lightly; not designed yet. A playable
+prologue was considered and left for now.

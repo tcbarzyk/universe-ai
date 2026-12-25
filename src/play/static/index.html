@@ -139,10 +139,13 @@ async function enter() {
   renderSheet(await api(`/api/worlds/${world}/sheet?character=${cid}`));
   renderScene(scene); renderJournal(await api(`/api/worlds/${world}/journal?character=${cid}`));
   localStorage.setItem('game', JSON.stringify({ world, cid }));  // a reload comes straight back here
-  for (const past of await api(`/api/worlds/${world}/history`)) replay(past);
+  const past = await api(`/api/worlds/${world}/history`);
+  if (!past.length) say(scene.intro);  // the lead-in, for a game not yet begun
+  past.forEach(replay);
   say('Your journal holds what matters. If it is not in there, it is just talk.', 'notice');
   say(scene.description);
-  if (scene.going_on) say(scene.going_on);
+  if (scene.opening && !past.length) say(scene.opening);
+  else if (scene.going_on) say(scene.going_on);
   const names = a => a.map(t => t.name).join(', ');
   if (scene.people.length) say('Here: ' + names(scene.people), 'notice');
   if (scene.items.length) say('You can see: ' + names(scene.items), 'notice');
@@ -236,8 +239,8 @@ $('#sheet').onclick = e => { const k = e.target.dataset?.improve; if (k) turn({ 
 const STATUS = {claim: 'unverified', true: 'confirmed', partly: 'partly true', disproved: 'disproved'};
 function renderJournal(leads) {
   $('#journal').hidden = !leads.length;
-  $('#journal').innerHTML = leads.length ? leads.map(l => `<div class="thing"><span><b>${esc(l.name)}</b>${l.kind === 'story' ? '' : ` <small>(${l.kind})</small>`}${l.go ? ` <button data-go="${esc(l.go)}">go there</button>` : ''}</span>${l.notes.map(n =>
-    `<em${l.kind === 'trouble' && n.note ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(n.text)}${l.kind === 'story' || l.kind === 'agreed' || l.kind === 'message' ? '' : ` <small>[${l.kind === 'trouble' ? (n.note || 'unsettled') : (STATUS[n.status] || esc(n.status)) + (n.note ? ': ' + esc(n.note) : '')}]</small>`}</em>`).join('')}</div>`).join('')
+  $('#journal').innerHTML = leads.length ? leads.map(l => `<div class="thing"><span><b>${esc(l.name)}</b>${l.kind === 'story' || l.kind === 'who' ? '' : ` <small>(${l.kind})</small>`}${l.go ? ` <button data-go="${esc(l.go)}">go there</button>` : ''}</span>${l.notes.map(n =>
+    `<em${l.kind === 'trouble' && n.note ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(n.text)}${['story', 'agreed', 'message', 'who'].includes(l.kind) ? '' : ` <small>[${l.kind === 'trouble' ? (n.note || 'unsettled') : (STATUS[n.status] || esc(n.status)) + (n.note ? ': ' + esc(n.note) : '')}]</small>`}</em>`).join('')}</div>`).join('')
     : '';
   $('#journal').querySelectorAll('button[data-go]').forEach(b => b.onclick = () => turn({ direct: { action: 'move', target: b.dataset.go } }, `Go: ${b.dataset.go}`));
 }
@@ -273,7 +276,7 @@ function renderScene(s) {
     + (s.studio ? `<div class="thing"><span>${s.live ? '<b>ON AIR</b>' : 'Microphone off'}</span><button data-a="${s.live ? 'off_air' : 'on_air'}" data-t="" data-l="Go" data-n="${s.live ? 'off air' : 'on air'}">${s.live ? 'Go off air' : 'Go on air'}</button></div>` : '')
     + (s.ringing ? `<div class="thing"><span><b>The telephone is ringing.</b></span><button data-a="answer" data-t="" data-l="Answer" data-n="it">Answer</button></div>` : '')
     + (s.messages ? `<div class="thing"><span>New messages: <b>${s.messages}</b></span><button data-a="messages" data-t="" data-l="Play" data-n="messages">Play</button></div>` : '')
-    + (s.line ? `<div class="thing"><span>On the line: <b>${esc(s.line)}</b></span><button data-a="hang_up" data-t="" data-l="Hang" data-n="up">Hang up</button></div>` : '')
+    + (s.line ? `<div class="thing"><span>On the line: <b>${esc(s.line)}</b></span><button data-a="talk" data-t="${esc(s.line)}" data-n="${esc(s.line)}">Talk</button><button data-a="hang_up" data-t="" data-l="Hang" data-n="up">Hang up</button></div>` : '')
     + (s.numbers || []).filter(n => n !== s.line).map(n => `<div class="thing"><span>Number: <b>${esc(n)}</b></span><button data-a="call" data-t="${esc(n)}" data-l="Ring" data-n="${esc(n)}">Ring</button></div>`).join('');
   list('#people', s.people, [['Talk', 'talk'], ['Look', 'examine']]);
   (s.busy || []).forEach(id => { const b = document.querySelector(`#people button[data-t="${id}"]`); if (b) b.insertAdjacentHTML('beforebegin', `<button data-a="wait" data-t="${esc(id)}" data-n="${esc(b.dataset.n)}" data-l="Wait for">Wait until free</button>`); });

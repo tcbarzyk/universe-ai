@@ -84,6 +84,7 @@ class Clue(_Strict):
     reveal: str = ""  # for a person with an account: added to it only while the gates above are open
     regard: int = -3  # the least this person must think of the player
     free: bool = False  # only when they are not busy
+    afar: bool = False  # only ever said down a telephone, by someone who cannot be seen
     truth: str = Field(default="true", pattern="^(legend|partly|true)$")
     supports: str = ""  # the conclusion it points towards
     points: list[str] = []  # where to go next: places, people or things, each named in `text`
@@ -199,6 +200,7 @@ class Happening(_Strict):
     stays: bool = False  # a gathering: people stay its whole time, however soon the watcher has heard it all
     call: str = ""  # what the player hears if they are elsewhere when it starts
     clue: str = ""  # learned by being there
+    closes: str = ""  # a stake: once it is decided there is nothing left to wait for, and the scene ends
     final: bool = False  # the story's ending is decided when it is over
     shifts: list[Shift] = []
     outcomes: list[Outcome] = []
@@ -250,6 +252,7 @@ class Need(_Strict):
     reward: list[str] = []
     sets: dict[str, str] = {}  # how the story stands once it is filled
     thanks: str = ""
+    tells: list[str] = []  # clues that filling it puts on record: what is owned up to in handing over
 
 
 class Ending(_Strict):
@@ -319,6 +322,10 @@ class Person(_Strict):
     refers: dict[str, str] = {}  # person id -> what they would send you to that person for
     listed: bool = False  # anyone can ring them
     listens: bool = False  # has the radio on
+    known_as: str = ""  # what the player already knows of them going in: their line in the journal's who's who
+    poses: str = ""  # where they let on to be, to anyone who cannot see them
+    poses_until: str = ""  # the clue that ends the pretence
+    poses_then: str = ""  # what they say of it afterwards; empty means they own where they are
 
     @field_validator("refers", mode="before")
     @classmethod
@@ -423,13 +430,17 @@ class Call(_Strict):
     minute: int  # time of day
     say: str  # what they open with
     message: str = ""  # what they leave if nobody answers
+    tells: list[str] = []  # clues that hearing them say it puts on record
+    message_tells: list[str] = []  # and the same for the message left instead
+    unless: str = ""  # a clue that shows the talk has been had already: then they do not ring about it
     when: dict[str, str] = {}
 
 
 class ModuleDef(_Strict):
     id: str
     name: str
-    intro: str
+    intro: str  # the written lead-in: who is who, what is at stake, and how it starts
+    opening: str = ""  # a happening played in front of the player as soon as they arrive
     start: str
     start_minute: int = 480
     setting: Setting = Setting()
@@ -630,7 +641,9 @@ class ModuleDef(_Strict):
                     if other not in seen:
                         seen.add(other)
                         frontier.append(other)
-        unreachable = set(self.places) - seen
+        # somewhere with a telephone and no way to it at all is elsewhere: it is only ever rung
+        remote = {k for k, p in self.places.items() if p.phone and not any(k in x.between for x in self.paths)}
+        unreachable = set(self.places) - seen - remote
         if unreachable:
             raise ValueError(f"places unreachable from start: {sorted(unreachable)}")
         return self

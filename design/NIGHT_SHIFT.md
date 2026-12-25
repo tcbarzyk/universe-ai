@@ -1,5 +1,7 @@
 # SPOILERS. Night Shift: the radio town (DRAFT, 2026-12-24, not accepted)
 
+Built as `packs/night_shift` (D-047). The pack is now the source; this draft is kept for the story behind it.
+
 Nothing here is built. It needs phones (`PHONES_BLACKMAIL.md`), being heard on air, and catching someone out in what
 they said.
 

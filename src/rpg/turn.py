@@ -144,8 +144,13 @@ def _further(world: World, scene: actions.Scene) -> str:
     """Known places that are not next door: without these the reader swaps one for a neighbour."""
     near = {e.id for e in scene.exits} | {world.state.characters[c].place for c in world.state.characters}
     names = [p.name for k, p in world.module.places.items() if p.known and k not in near]
-    return ("\nPlaces further off that can also be walked to, by name (moving to one has its name as target): "
-            + "; ".join(names)) if names else ""
+    out = ("\nPlaces further off that can also be walked to, by name (moving to one has its name as target): "
+           + "; ".join(names)) if names else ""
+    cs = world.state.characters.values()
+    been, here = {p for c in cs for p in c.visited}, {c.place for c in cs}
+    met = [f"{e.name} is in {world.module.places[e.at].name}" for e in world.state.things.values()
+           if e.kind == "person" and e.at in been and e.at not in here]
+    return out + (f"\nPeople met elsewhere (going to one of them is a move to their place): {'; '.join(met)}" if met else "")
 
 
 async def interpret(client: LLMClient, scene: actions.Scene, text: str, seen: str, partner: str = "nobody",
@@ -401,7 +406,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             actions.overhear(world, cid, [(pid, f"{world.state.things[pid].name} said", said)], but=(pid,))
     if talk_to:
         voice = teller if teller and npc.has_account(world, talk_to) else speaker
-        async for ev in npc.converse(world, cid, talk_to, text, voice, interpreter):
+        async for ev in npc.converse(world, cid, talk_to, done.words or text, voice, interpreter):
             happened += " " + ev.get("say", "")
             yield ev
         happened = f"spoke with {world.state.things[talk_to].name}. {happened}"
@@ -511,7 +516,10 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
     shown, facts, wronged = await _carry_out(world, cid, now, judge)
     for event in shown:
         yield event
-    answering = _spoken_to(world, cid, steps) or await npc.who_answers(world, cid, f'"{text}"', judge)
+    if any(step["action"] == "change" for step in steps):  # a thing done, not a remark for anyone to take up
+        answering = []
+    else:
+        answering = _spoken_to(world, cid, steps) or await npc.who_answers(world, cid, f'"{text}"', judge)
     if world.module.rules.scene_writer and (answering or wronged):
         run = world.state.running
         stage = actions.told_of(world, run["id"], world.module.happenings[run["id"]].stages[run["stage"]].text)

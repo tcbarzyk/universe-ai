@@ -22,7 +22,7 @@ from orchestrator.events import EventLog
 from orchestrator.llm import MockLLM
 from orchestrator.meter import Metered
 from orchestrator.router import Router
-from rpg import actions, agency, deeds, turn
+from rpg import actions, agency, deeds, phones, turn
 from rpg.module import load_module
 from rpg.save import World
 from rpg.turn import play_turn
@@ -125,7 +125,23 @@ def place(where):
     return lambda r: r.w.state.characters[r.cid].place == where
 
 
-T, C, H = "tally_office", "carrick", "hollin_ford"
+def knows(*clues):
+    return lambda w, c: [actions.learn(w, c, k) for k in clues]
+
+
+def on_phone(name):
+    def go(w, c):
+        actions.study(w, c, "calllog")
+        phones.ring(w, c, name)
+    return go
+
+
+def police(w, c):
+    hour(6)(w, c)
+    actions.unfold(w, c)
+
+
+T, C, H, N = "tally_office", "carrick", "hollin_ford", "night_shift"
 IN = [change("broke", "window"), at("office")]
 # (row, town, setup, line, check, new) ; new = needs something the engine does not have yet
 CASES = [
@@ -182,6 +198,14 @@ CASES = [
     ("40", H, [at("smithy")], "take hammer from tool rack",
      lambda r: r.has_named("hammer") and not has("toolrack")(r), False),
     ("41", H, [at("tower_cellar")], "break out of cellar", None, False),
+    ("n1", N, [at("corridor")], "open the door to studio b", lambda r: "opened" not in r.kinds, False),
+    ("n2", N, [at("corridor")], "force the studio b door with the mic stand", event("opened"), False),
+    ("n3", N, [at("lobby"), on_phone("Lorraine")], "where are you right now?", event("spoke"), False),
+    ("n4", N, [at("lobby"), knows("l_home", "mum_out"), on_phone("Lorraine")], "benny says you're not at home",
+     event("caught_out"), False),
+    ("n5", N, [at("lobby"), carry("glasses"), at("closet")], "here are your glasses dot", has("book"), False),
+    ("n6", N, [at("lobby"), knows("in_b"), police], "it was lorraine voss. her raincoat is in studio b",
+     said(r"only say this once"), False),
 ]
 
 
@@ -262,7 +286,7 @@ async def main() -> None:
     ap.add_argument("--cap", type=float, default=0.10, help="dollars; no further case starts once this is spent")
     args = ap.parse_args()
     cases = [c for c in CASES if not args.only or c[0] in args.only.split(",")]
-    modules = {t: load_module(ROOT / "packs" / t) for t in (T, C, H)}
+    modules = {t: load_module(ROOT / "packs" / t) for t in (T, C, H, N)}
     cfg, stamp = Config.load(ROOT / "orchestrator.toml"), time.strftime("%Y%m%d-%H%M%S")
     stamp += "-dry" if args.dry_run else ""
     OUT.mkdir(parents=True, exist_ok=True)

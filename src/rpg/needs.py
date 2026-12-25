@@ -101,6 +101,9 @@ def settle(world: World, cid: str, nid: str, how: str = "done", thanks: str = ""
     given = [i for i in need.reward if not world.state.things[i].at.startswith("character:")]
     world.commit(Event(type="fulfilled", character=cid, data={"need": nid, "how": how, "reward": given}))
     world.commit(Event(type="regarded", character=cid, data={"person": need.who, "delta": 2}))
+    for clue in need.tells:
+        if clue not in world.state.characters[cid].clues:
+            world.commit(Event(type="learned", character=cid, data={"clue": clue}))
     for stake, to in need.sets.items():
         world.commit(Event(type="changed", character=cid, data={"stake": stake, "to": to, "news": "", "gone": []}))
     ease(world, cid, need.who, BY_FAVOUR)

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, craft, deeds as wrongs, improv, needs, resolver, sway, phones, onair
+from . import overrides, actions, agency, craft, deeds as wrongs, improv, needs, resolver, sway, phones, onair
 from . import tasks
 from .resolve import find, find_person, reach_for
 from .save import World
@@ -56,6 +56,8 @@ class Doing:
     arrivals: list[actions.Exit] = field(default_factory=list)
     talk_to: str | None = None
     stop: bool = False  # nothing after this step happens
+    then_talk: bool = False  # something is to be said after this step
+    words: str = ""  # what is said, where that is only part of what was typed
     line: str = ""  # everything they typed, however many actions were read from it
     paid: list[str] = field(default_factory=list)  # names of what this turn's trades took and gave
 
@@ -363,7 +365,9 @@ async def _give(t: Doing) -> None:
     said, who, how = await wrongs.give(world, cid, target, to, judge)
     t.facts.append(said)
     took = next(k for k, words in wrongs.TAKEN.items() if words == how)
-    t.notices += needs.gift(world, cid, who, gave, took, lifted)
+    got = needs.gift(world, cid, who, gave, took, lifted)
+    t.notices += got
+    t.facts += got  # whoever tells of the handing over must not tell it some other way
     if world.state.demands.get(cid, {}).get("by") == who:
         if how == wrongs.TAKEN["wanted"] and not lifted:
             world.commit(actions.Event(type="settled", character=cid, data={}))
@@ -700,6 +704,11 @@ async def _talk(t: Doing) -> None:
         t.notices += then
         t.stop = True
         return
+    if not actions.observe(world, cid).people and not phones.on_line(world, cid) \
+            and (stirred := actions.behind_the_door(world, cid)):
+        t.notices.append(f"Nothing answers through the {stirred}, but someone moves on the other side of it.")
+        t.stop = True
+        return
     t.talk_to = await find_person(world, cid, target, judge)
     t.stop = True
     return
@@ -786,7 +795,9 @@ def _by_craft(plain):
 
 async def _call(t: Doing) -> None:
     t.notices += phones.ring(t.world, t.cid, t.target)
-    t.stop = True
+    t.stop = not t.then_talk  # words that came with the call are said once they answer
+    if t.then_talk and (start := overrides.WITH_THE_CALL.match(t.line)):
+        t.words = t.line[start.end():]  # the dialling is not part of what is said
 
 
 async def _hang_up(t: Doing) -> None:
@@ -794,14 +805,14 @@ async def _hang_up(t: Doing) -> None:
 
 
 async def _answer(t: Doing) -> None:
-    *notes, said = phones.answer(t.world, t.cid)
-    t.notices += notes
-    t.authored.append(said)
+    for line in phones.answer(t.world, t.cid):
+        (t.notices if line.startswith("Clue: ") or "\u201c" not in line else t.authored).append(line)
     t.stop = True
 
 
 async def _messages(t: Doing) -> None:
-    t.authored += phones.play(t.world, t.cid)
+    for line in phones.play(t.world, t.cid):
+        (t.notices if line.startswith("Clue: ") else t.authored).append(line)
 
 
 async def _on_air(t: Doing) -> None:
@@ -895,6 +906,7 @@ async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, t
     steps = list(steps)
     for i, step in enumerate(steps):
         t.step, t.verb, t.target = step, step["action"], str(step.get("target") or "")
+        t.then_talk = any(s["action"] == "talk" for s in steps[i + 1:])
         if t.verb in ("attempt", "other", "break") and (deed := await _as_deed(world, cid, t.text, judge)):
             t.verb, t.target = "change", deed
         if t.verb == "break" and _workable(world, cid, t.target):

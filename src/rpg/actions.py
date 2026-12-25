@@ -143,7 +143,7 @@ def map_view(world: World, cid: str) -> dict:
     pos = m.positions()
     nodes = [{"id": i, "name": m.places[i].name if i in seen else None, "x": pos[i][0], "y": pos[i][1],
               "state": "here" if i == c.place else "visited" if i in c.visited else "known" if i in seen else "unknown"}
-             for i in m.places if i in seen or i in near]
+             for i in m.places if (i in seen or i in near) and i in pos]  # a telephone-only place is nowhere
     shown = {n["id"] for n in nodes}
     return {"nodes": nodes, "edges": [list(p.between) for p in m.paths
                                        if p.between[0] in shown and p.between[1] in shown
@@ -164,15 +164,29 @@ def route(world: World, cid: str, goal: str) -> tuple[int, list[str]]:
     m, start = world.module, world.state.characters[cid].place
     seen = known_places(world, cid) | {start, goal, *m.exits(start)}
     best, queue = {start: (0, [])}, [(0, start, [])]
+    shut: list[str] = []  # doors that turned the search back
     while queue:
         cost, here, via = heapq.heappop(queue)
         if here == goal:
             return cost, via
         for nxt, minutes in m.exits(here).items():
+            if bars := _bolted(world, here, nxt):
+                shut += bars
+                continue
             if nxt in seen and not closed(world, cid, here, nxt) and (nxt not in best or cost + minutes < best[nxt][0]):
                 best[nxt] = (cost + minutes, via + ([here] if here != start else []))
                 heapq.heappush(queue, (cost + minutes, nxt, best[nxt][1]))
+    if shut:
+        raise ActionError(f"The way is shut: the {world.state.things[shut[0]].name} will not let you by.")
     raise ActionError("You don't know a way there.")
+
+
+def _bolted(world: World, a: str, b: str) -> list[str]:
+    """What stands shut between two places, so that no way can be taken through it."""
+    s = world.state
+    return [i for p in world.module.paths if set(p.between) == {a, b} and p.barred
+            and not any(x in s.opened or x in s.broken for x in p.barred)
+            and not any(s.shut.get(x) == "loose" for x in p.barred) for i in p.barred]
 
 
 def _wearing(world: World, person: Thing) -> Thing:
@@ -357,7 +371,17 @@ def join(world: World, name: str, traits: list[str] | None = None) -> str:
         raise ActionError(f"There is already a character called {name}.")
     cid = f"pc{len(world.state.characters) + 1}"
     world.commit(Event(type="character_joined", character=cid, data={"name": name, "traits": traits}))
+    if world.module.opening:  # it begins in front of them, before they have typed anything
+        unfold(world, cid)
     return cid
+
+
+def opening_words(world: World, cid: str) -> str:
+    """The first words of the opening scene, while it is still at its start."""
+    run = attending(world, cid)
+    if not run or run["id"] != world.module.opening or run["stage"]:
+        return ""
+    return told_of(world, run["id"], world.module.happenings[run["id"]].stages[0].text)
 
 
 DARK = -3  # to every roll made with nothing to see by
@@ -1028,6 +1052,10 @@ def stands(world: World, pid: str) -> list[str]:
                 for k in c.caught if world.module.clues[k].source == pid]
     from . import orders  # it builds on this
     out += orders.told(world, pid)
+    spec = person
+    if spec and spec.poses and pid in s.things:
+        out += [f"You are standing in {world.module.places[s.things[pid].at].name}, in front of {c.name}, who can see you: "
+                "you do not say you are anywhere else." for c in s.characters.values() if c.place == s.things[pid].at]
     here = s.things[pid].at
     for iid in s.opened:  # what stands open in front of them
         if iid in s.things and here and s.things[iid].at == here:
@@ -1294,7 +1322,7 @@ def waited_out(world: World, cid: str) -> list[str]:
 
 def unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
     """Move any scene's time, then the scene. Returns (notices, the stage to play now or None, the happening's id)."""
-    moved = reschedule(world, cid)
+    moved = found_out(world, cid) + reschedule(world, cid)
     notices, stage, hid = _unfold(world, cid)
     return moved + notices, stage, hid
 
@@ -1306,9 +1334,10 @@ def _unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
     if run := s.running:
         hid, h = run["id"], m.happenings[run["id"]]
         present, over = here == h.at, s.minute >= _span(world, hid, run["key"])[1]
+        over = over or bool(h.closes) and stake_state(world, h.closes) != m.stakes[h.closes].initial
         nxt = _stage_from(world, hid, run["stage"] + 1)
         # watched to its end it is over, unless it is a gathering, which keeps its seats until its time is up
-        if over and not (present and nxt is not None) or present and not h.stays and nxt is None and not run.get("away"):
+        if over and not (present and nxt is not None and not h.closes) or present and not h.stays and nxt is None and not run.get("away"):
             word = _finish(world, cid)
             then = _unfold(world, cid)  # whatever starts next is not kept waiting
             return (word + then[0], then[1], then[2]) if then[2] else (word, None, hid)
@@ -1438,11 +1467,56 @@ def mystery(world: World, cid: str) -> dict | None:
             "clues": word + [{"text": c.text, "truth": c.truth, "from": _source_name(world, c.source)} for c in reversed(found)]}
 
 
+def found_out(world: World, cid: str) -> list[str]:
+    """Somebody who claimed down the line to be elsewhere, and is stood in front of you, has been caught at it."""
+    m, s, out = world.module, world.state, []
+    c = s.characters[cid]
+    for pid, spec in m.people.items():
+        if not spec.poses_until or pid not in s.things or s.things[pid].at != c.place:
+            continue
+        told = [k for k in c.clues if m.clues[k].source == pid and m.clues[k].afar and k not in c.caught]
+        if told:
+            name = s.things[pid].name
+            for k in told:
+                world.commit(Event(type="caught_out", character=cid, data={"person": pid, "lie": k}))
+            out.append(f"{name} told you they were somewhere else, and here they are.")
+            if spec.poses_until not in c.clues:
+                out.append(learn(world, cid, spec.poses_until))
+    return out
+
+
+def behind_the_door(world: World, cid: str) -> str:
+    """The name of a shut way out of here with somebody on the far side of it, within earshot."""
+    here, m, s = world.state.characters[cid].place, world.module, world.state
+    for path in m.paths:
+        if here not in path.between or not path.barred:
+            continue
+        far = path.between[1] if path.between[0] == here else path.between[0]
+        shut = [i for i in path.barred if i not in s.opened and i not in s.broken]
+        if shut and any(t.kind == "person" and t.at == far and i not in s.gone for i, t in s.things.items()):
+            return s.things[shut[0]].name
+    return ""
+
+
+def claimed(world: World, pid: str, cid: str = "") -> str:
+    """Where someone lets on to be. Empty once the pretence is over, or for anyone standing with them."""
+    spec, s = world.module.people.get(pid), world.state
+    if not spec or not spec.poses or cid and s.things[pid].at == s.characters[cid].place:
+        return ""
+    if any(spec.poses_until in c.clues for c in s.characters.values()):
+        return spec.poses_then  # shown up: they own where they are, or will not say
+    return spec.poses
+
+
 def _open(world: World, cid: str, source: str) -> list[str]:
     """Clue ids from this source that are not yet known and whose earlier clues are."""
     known = world.state.characters[cid].clues
     return [k for k, c in world.module.clues.items()
             if c.source == source and k not in known and not c.catches and all(n in known for n in c.needs)
+            # a story already shown up is not told again
+            and not any(o.catches == k and i in known for i, o in world.module.clues.items())
+            and not (c.afar and source in world.state.things
+                     and world.state.things[source].at == world.state.characters[cid].place)
             and (not c.needs_any or any(n in known for n in c.needs_any))]
 
 
@@ -1641,6 +1715,11 @@ def leads(world: World, cid: str) -> list[dict]:
         leads["story"] = {"id": "story", "name": "How things stand", "kind": "story", "go": "", "seen": set(),
                           "notes": [{"id": f"story:{i}", "text": text, "from": "", "when": "", "status": "true",
                                      "note": ""} for i, text in enumerate(stands)][::-1]}
+    for pid, p in m.people.items():
+        if p.known_as:
+            leads[f"who:{pid}"] = {"id": pid, "name": p.name, "kind": "who", "go": "", "seen": set(),
+                                   "notes": [{"id": f"who:{pid}", "text": p.known_as, "from": "", "when": "",
+                                              "status": "true", "note": ""}]}
     out = []
     for lead in leads.values():
         lead.pop("seen")
@@ -1649,7 +1728,7 @@ def leads(world: World, cid: str) -> list[dict]:
             lead["go"] = place
         lead["notes"].reverse()  # newest first
         out.append(lead)
-    rank = {"story": 0, "agreed": 1}
+    rank = {"story": 0, "agreed": 1, "who": 3}  # who people are comes after what has happened
     return sorted(sorted(out, key=lambda l: l["notes"][0]["id"], reverse=True), key=lambda l: rank.get(l["kind"], 2))
 
 

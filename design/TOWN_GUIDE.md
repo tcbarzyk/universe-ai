@@ -233,3 +233,23 @@ Module-level `[[aftermath]]` lines say what became of each person, by `when`, `b
 - Write more than one thing that breaks each lie that matters: the user is wary of there being one right key.
 - `studio = true` on a place, `listens` on people, `recording` on a thing.
 - Orders and errands need nothing written (D-046).
+
+## People on the telephone
+
+- Someone who lies about where they are has `poses` (where they claim to be) and `poses_until` (the clue that ends it).
+- A claim that only makes sense unseen ("I'm at home") is a clue marked `afar`.
+- A timed call says what it puts on record (`tells`, `message_tells`), so the claim can be challenged, and names the
+  clue that means the talk has been had already (`unless`), so nobody rings about it twice.
+- A place that is only ever rung has a telephone and no paths.
+- Handing over that amounts to owning up says so: the need's `tells` records the admission.
+- Every object a description mentions is an item or an alias of one, down to the sack on a cart.
+- A last scene that waits for an answer names its stake in `closes`, so the ending follows the answer at once.
+
+## The opening
+
+- `intro` is a lead-in of a few short paragraphs: the player's job, each person they would already know and one thing
+  about them, a tension they have seen for themselves, and the moment it goes wrong. No answers in it.
+- `opening` names a happening at the start minute: the people concerned come to the player, show who they are to each
+  other, and end by giving the player something to do first.
+- `known_as` on a person is their line in the journal's who's who.
+- The people who would know the player are told so in `knows`, or they ask who you are.

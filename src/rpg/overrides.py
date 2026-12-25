@@ -309,9 +309,89 @@ def _bare_time(world: World, text: str, steps: list[dict]) -> list[dict]:
     if not (m := BARE_TIME.search(text)) or WHICH_HALF.search(text):
         return steps
     hour, minute, now = int(m[1]) % 12, int(m[2] or 0), world.state.minute % (24 * 60)
-    soonest = min(((hour + half) * 60 + minute for half in (0, 12)), key=lambda at: (at - now) % (24 * 60) or 24 * 60)
+    if any((now - (hour + half) * 60 - minute) % (24 * 60) <= 5 for half in (0, 12)):  # it is that time already
+        return [{"action": "wait", "minutes": 1} if s.get("action") == "wait" else s for s in steps]
+    soonest = min(((hour + half) * 60 + minute for half in (0, 12)), key=lambda at: (at - now) % (24 * 60))
     return [{**s, "until": f"{soonest // 60:02d}:{soonest % 60:02d}", "target": ""} if s.get("action") == "wait" else s
             for s in steps]
+
+
+def _no_tool_chosen_for_you(world: World, text: str, steps: list[dict]) -> list[dict]:
+    """"Open the door" is not "lever it with the bar": a lock is only forced with something the player named."""
+    out = []
+    for s in steps:
+        item = world.module.items.get(str(s.get("target") or ""))
+        tool = world.module.items.get(str(s.get("uses") or ""))
+        if s.get("action") == "use_on" and s.get("aim") == "open" and item and "locked" in item.props and tool \
+                and item.key != s.get("uses") and not any(named_tool(n, text) for n in (tool.name, *tool.aliases)):
+            s = {"action": "open", "target": item.name}
+        out.append(s)
+    return out
+
+
+def _said_down_the_line(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """A question on the telephone that names nothing here is put to whoever is on it."""
+    line = phones.on_line(world, cid)
+    asked = text.rstrip().endswith("?")
+    looking = ("examine", "other") if asked else ("examine",)
+    if not line or not steps or any(s.get("action") not in looking for s in steps):
+        return steps
+    scene, said = actions.observe(world, cid), f" {actions.norm(text)} "
+    if any(f" {actions.norm(n)} " in said
+           for t in (*scene.items, *scene.carried, *scene.people) if t.id != line.id for n in (t.name, *t.aliases)):
+        return steps
+    return [{"action": "talk", "target": line.name}]
+
+
+WITH_THE_CALL = re.compile(r"(?i)^\s*(?:ring|call|phone|telephone)\s+[^.,;:\"]+?(?:[.,;:]\s*(?:and )?(?:(?:say|tell (?:him|her|them)|ask (?:him|her|them))\b)?|"
+                           r"\s+and (?:say|tell (?:him|her|them)|ask(?: (?:him|her|them))?)\b)[\s,:\"']*(?=\S{2,}\s+\S)")
+
+
+def _words_with_the_call(text: str, steps: list[dict]) -> list[dict]:
+    """"Ring Ned and say the bread is burnt": the words are said once he answers, not lost with the dialling."""
+    if len(steps) == 1 and steps[0].get("action") == "call" and WITH_THE_CALL.match(text):
+        return [steps[0], {"action": "talk", "target": steps[0].get("target")}]
+    return steps
+
+
+def _take_what_is_read(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Read the notebook" when it is already in your hand is a look at it, not another taking."""
+    if not re.search(r"(?i)\bread\b", text):
+        return steps
+    carried = [n for t in actions.observe(world, cid).carried for n in (t.name, *t.aliases, t.id)]
+    wanted = {actions.norm(n) for n in carried}
+    return [{**s, "action": "examine"} if s.get("action") == "take" and actions.norm(str(s.get("target") or "")) in wanted
+            else s for s in steps]
+
+
+def _knocking(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """Knocking at a shut door with somebody behind it calls through: it is not an attempt on the lock."""
+    if not re.search(r"(?i)\b(?:knock|bang|rap|thump|tap)(?:s|ing|ed)?\b", text) or len(steps) != 1 \
+            or steps[0].get("uses") or steps[0].get("action") not in ("open", "attempt", "other", "break"):
+        return steps
+    if (door := actions.behind_the_door(world, cid)) and re.search(r"(?i)\b(?:door|open up|knock knock|anyone|someone)\b", text):
+        return [{"action": "talk", "target": door}]
+    return steps
+
+
+NAMING = re.compile(r"(?i)^\s*(?:say:\s*)?(?:i (?:think|say|reckon) )?(?:it was|it's|it is|it must (?:be|have been)|it has to be)\b|\b(?:did it|done it|killed (?:him|her|them)|is the (?:killer|murderer))\b")
+
+
+def _naming_them(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """At the last scene, "it was Ned" is the answer to whoever is asking, not chat with whoever stands nearest."""
+    run = world.state.running
+    if not run or not world.module.happenings[run["id"]].final or not steps \
+            or any(s.get("action") not in ("talk", "other", "attempt") for s in steps):  # said to one or to all
+        return steps
+    said = f" {actions.norm(text)} "
+    names = [[actions.norm(n) for n in (p.name, *p.aliases)] for p in world.module.people.values()]
+    named = [ns for ns in names if any(f" {n} " in said for n in ns)]
+    if len(named) != 1 or not (NAMING.search(text) or said.strip() in named[0]):
+        return steps
+    # only what answers the last scene: other things that could be done here may name them too
+    deeds = [c.deed for _, c in actions._possible(world, cid)
+             if c.during == run["id"] and any(f" {n} " in f" {actions.norm(c.deed)} " for n in named[0])]
+    return [{"action": "change", "target": deeds[0]}] if len(deeds) == 1 else steps
 
 
 def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
@@ -322,4 +402,8 @@ def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     steps = _by_way_of(world, cid, text, _to_whom(world, cid, steps))
     steps = _put_down(world, cid, text, _called_by_name(world, cid, text, _swap(world, cid, text, steps)))
     steps = _following(world, text, steps)
-    return _threatened(world, cid, text, _take_first(world, cid, text, _as_typed(text, _examine_named(world, cid, text, use_on.one_way(world, cid, text, _shown_not_given(text, steps))))))
+    steps = use_on.one_way(world, cid, text, _shown_not_given(text, steps))
+    steps = _words_with_the_call(text, _take_what_is_read(world, cid, text, steps))
+    steps = _naming_them(world, cid, text, _knocking(world, cid, text, steps))
+    steps = _said_down_the_line(world, cid, text, _no_tool_chosen_for_you(world, text, steps))
+    return _threatened(world, cid, text, _take_first(world, cid, text, _as_typed(text, _examine_named(world, cid, text, steps))))

@@ -132,7 +132,7 @@ def problems(m: ModuleDef) -> list[str]:
     for e in m.endings:  # an ending may not wait for what nothing brings about
         found += [f"Ending {e.title!r} waits for {k}={v}, which nothing brings about." for k, v in e.when.items()
                   if v != m.stakes[k].initial and not any(c.to == v for c in m.stakes[k].changes)
-                  and not any(mv.sets.get(k) == v for mv in [*m.moves.values(), *m.needs.values()])]
+                  and not any(mv.sets.get(k) == v for mv in [*m.moves.values(), *m.needs.values(), *m.deals.values()])]
     dark = any(p.dark for p in m.places.values())
     if dark and not (m.rules.light and any(i.fuel for i in m.items.values())):
         found.append("There are dark places: a character needs light to start with and somewhere to get more.")

@@ -1,0 +1,1032 @@
+# SPOILERS. Night Shift is to be played blind: do not read this if you mean to play it.
+id = "night_shift"
+name = "Night Shift"
+intro = """
+Your first night on The Night Line.
+
+You got to Radio Kestrel at ten. The job sounds simple: sit at the front desk, answer the telephones, write down who is calling and put the good ones through to Rex.
+
+Rex Calloway has presented the late phone-in for nineteen years, and half the town goes to sleep to his voice. In person he is shorter with people. He showed you the desk, told you to put Lorraine straight through whenever she rings, and said, not quite to you, that one of these nights he was going to give them something they would stay up for.
+
+Ines Ferreira produces the programme. She found you a chair and a mug and has been kind in a hurried way. Sunil Rao, the engineer, has said perhaps thirty words, most of them to Ines. Dot Hibbert cleans, and was already here when you arrived.
+
+At about half past eleven the station's owner, Augie Marsh, came in without taking his coat off and shut himself in with Rex. At midnight you heard them through the wall: Augie loud about a buyer, Rex laughing. Augie slammed out past your desk as the storm broke, and soon afterwards word came that the bridge was under water.
+
+You put your headphones on, made tea, and logged callers.
+
+At a quarter past one the record runs out. Nobody speaks. You wait, and then you go through to the studio, and Rex is lying on the floor.
+"""
+start = "studio"
+start_minute = 80
+opening = "discovery"
+threads = [
+  "Rex Calloway presented The Night Line, the late phone-in on Radio Kestrel, for nineteen years.",
+  "A storm broke at midnight and has not let up. The bridge is under water and the police cannot cross until six.",
+  { text = "The police are coming at six to hear who killed Rex.", when = { verdict = "none" } },
+  { text = "The police have been told that Lorraine Voss killed Rex.", when = { verdict = "lorraine" } },
+  { text = "The police have been told that Augie Marsh killed Rex.", when = { verdict = "augie" } },
+  { text = "The police have been told that Ines killed Rex.", when = { verdict = "ines" } },
+  { text = "The police have been told that Sunil killed Rex.", when = { verdict = "sunil" } },
+  { text = "The police have been told that Dot killed Rex.", when = { verdict = "dot" } },
+  { text = "Lorraine Voss's page of the black book has been destroyed.", when = { page = "burnt" } },
+  { text = "Lorraine Voss has said herself that she killed Rex.", when = { confession = "given" } },
+  { text = "Benny Voss has said on air what he did on Mill Road.", when = { benny = "owned" } },
+  { text = "The whole of Rex's black book has been read out on air.", when = { book = "aired" } },
+]
+
+[setting]
+rumours = false
+description = "a small-town radio station in the 1990s, in the small hours of a stormy night"
+speech = "Speak like ordinary people late at night: short, plain and particular. Nobody speechifies."
+look = "1990s local radio: carpet tiles, egg-box foam, mugs, cables, a red light. No modern devices."
+never_found = ["tape", "book", "page", "key", "keys", "envelope", "glasses", "cardigan", "award", "telephone", "phone", "money", "letter", "note", "knife", "gun"]
+
+[rules]
+abilities = ["Might", "Nimble", "Wits", "Presence", "Grit"]
+skills = ["Sneaking", "Persuasion", "Craft", "Lore"]
+scene_writer = true
+resolver = true
+advances = true
+
+[traits.night_owl]
+name = "Night owl"
+description = "You notice what others are too tired to."
+bonuses = { Wits = 1, Lore = 1 }
+[traits.good_voice]
+name = "A good voice"
+description = "People tell you things down a telephone."
+bonuses = { Presence = 1, Persuasion = 1 }
+[traits.soft_step]
+name = "Soft step"
+description = "Nobody hears you coming."
+bonuses = { Nimble = 1, Sneaking = 1 }
+[traits.handy]
+name = "Handy"
+description = "Doors and machines give way to you."
+bonuses = { Might = 1, Craft = 1 }
+
+# ---------------------------------------------------------------- places
+[places.lobby]
+name = "The front desk"
+aliases = ["lobby", "front desk", "reception", "desk", "switchboard"]
+known = true
+phone = true
+description = "Your post: a switchboard with more buttons than anybody uses, a long window streaming with rain, and carpet tiles worn to the backing."
+
+[places.studio]
+name = "Studio A"
+aliases = ["studio a", "on air studio", "live studio"]
+known = true
+phone = true
+studio = true
+description = "A warm little room lined with egg-box foam. The microphone arm hangs over the desk and the red lamp sits above the door."
+
+[places.booth]
+name = "The control booth"
+aliases = ["booth", "control room", "gallery"]
+known = true
+description = "Faders, tape machines and a wide window into Studio A. It smells of instant coffee."
+
+[places.corridor]
+name = "The back corridor"
+aliases = ["corridor", "back corridor", "passage"]
+known = true
+description = "A narrow passage past old posters to the back of the building, where a hot-water pipe runs along the wall."
+
+[places.closet]
+name = "The cleaner's room"
+aliases = ["cleaner's room", "closet", "cupboard"]
+known = true
+keeper = "dot"
+description = "A sink, a kettle, shelves of bleach and one hard chair."
+
+[places.studio_b]
+name = "Studio B"
+known = true
+aliases = ["studio b", "old studio", "store room"]
+phone = false
+description = "The old studio, dark and crowded with dead equipment and boxes of reels."
+
+[places.backlot]
+name = "The back lot"
+aliases = ["back lot", "car park", "outside", "yard"]
+known = true
+description = "Gravel and standing water behind the station, under a single lamp. The rain is loud on anything with a roof."
+
+[places.voss_house]
+name = "The Voss house, on Ferry Terrace"
+aliases = ["ferry terrace", "voss house"]
+phone = true
+description = "A small terraced house across town."
+
+[places.pell_flat]
+name = "The flat over Pell's pharmacy"
+aliases = ["pharmacy", "pell's flat"]
+phone = true
+description = "A flat over the chemist's shop across town."
+
+[[paths]]
+between = ["lobby", "studio"]
+minutes = 1
+[[paths]]
+between = ["lobby", "booth"]
+minutes = 1
+[[paths]]
+between = ["booth", "studio"]
+minutes = 1
+[[paths]]
+between = ["lobby", "corridor"]
+minutes = 1
+[[paths]]
+between = ["corridor", "closet"]
+minutes = 1
+[[paths]]
+between = ["corridor", "studio_b"]
+minutes = 1
+barred = ["b_door"]
+aliases = ["door", "studio b door"]
+[[paths]]
+between = ["corridor", "backlot"]
+minutes = 1
+
+[[links]]
+a = "ines"
+b = "sunil"
+text = "Ines and Sunil have been a couple, quietly, for a year."
+[[links]]
+a = "lorraine"
+b = "benny"
+text = "Lorraine Voss is Benny Voss's mother."
+
+# ---------------------------------------------------------------- people
+[people.ines]
+known_as = "Produces The Night Line and runs the building at night. Brisk, fair, in a hurry."
+name = "Ines Ferreira"
+place = "booth"
+aliases = ["ines", "producer"]
+listens = true
+description = "The producer: headphones round her neck, sleeves pushed up, already making a list."
+persona = "Runs the programme and takes charge of anything that happens. Fair to people, short with time-wasters, and fiercely protective of Sunil. She/her."
+temperament = "Brisk, organised, guarded once Sunil comes into it."
+voice = "Clipped and practical."
+want = "To get everybody through to morning, and to keep Sunil out of trouble."
+private = "At five past one you went into the studio, found Rex dead, got his blood on your cardigan cuff and saw that a tape was running. You think Sunil killed him and ran the tape to cover it. You pushed the cardigan into the lost property box."
+knows = ["The person on the telephones is new tonight: they started at ten and you work with them. You are not surprised to see them.", "Augie and Rex were shouting about selling the station at midnight.", "A caller called Lorraine rang the programme most weeks."]
+bold = 1
+feels = { sunil = 3, augie = -1 }
+
+[people.sunil]
+known_as = "The engineer. Very quiet, and seldom far from Ines."
+name = "Sunil Rao"
+place = "booth"
+aliases = ["sunil", "engineer"]
+listens = true
+description = "The engineer: thin, unshaven, winding and unwinding the same length of cable."
+persona = "Quiet, precise, and slow to anger. His younger brother lost a leg two years ago to a driver who never stopped, and he rarely speaks of it. Devoted to Ines. He/him."
+temperament = "Careful and withdrawn, then suddenly fierce."
+voice = "Soft and exact."
+want = "To keep Ines safe, and to know who ran down his brother."
+private = "At ten to one you found Rex dead with Ines's scarf beside him and thought she had done it. You started a tape of links Rex had recorded earlier so that he would seem to be alive after she was back at her desk."
+knows = ["The person on the telephones is new tonight: they started at ten and you work with them. You are not surprised to see them.", "Rex kept a black book in his desk that he let nobody touch.", "Rex recorded spare links in advance for when he wanted a smoke."]
+bold = 0
+feels = { ines = 3 }
+
+[people.dot]
+known_as = "The night cleaner. Has been here longer than the carpet."
+name = "Dot Hibbert"
+place = "closet"
+aliases = ["dot", "cleaner"]
+listens = true
+description = "The night cleaner, small and square in a blue overall, holding a mug she has not drunk from."
+persona = "Has cleaned here twenty years and sees everything. Gives nothing away free and trades what she knows a piece at a time, without malice. She/her."
+temperament = "Watchful, dry, stubborn."
+voice = "Flat and unhurried."
+want = "Her own name out of Rex's black book, and her reading glasses, which she has mislaid."
+private = "At five to one you found Rex dead and took the black book out of his desk, because your name is in it. It is in your cleaning cart."
+knows = ["The person on the telephones is new tonight: they started at ten and you work with them. You are not surprised to see them.", "Rex took money off people for things they told him off the air.", "A woman in a raincoat came in by the back door at about twenty past twelve: you saw the back of her and did not think about it.", "Ines went into the studio at five past one and came out looking ill."]
+bold = 0
+
+[people.augie]
+known_as = "Owns the station. Came in angry tonight and shouted at Rex about a buyer."
+name = "Augie Marsh"
+place = "backlot"
+aliases = ["augie", "owner", "marsh"]
+poses = "at home, in your study"
+poses_until = "a_car"
+listens = true
+description = "The station's owner: big, tanned in December, in a camel coat that has got soaked."
+persona = "Owns the station and wants to sell it. Charming, quick to offer a favour or a little money, and nasty the moment he is crossed. He/him."
+temperament = "Hearty, bargaining, then threatening."
+voice = "Warm and salesmanlike."
+want = "The sale to go through, and this to look like a burglary."
+private = "You argued with Rex at midnight. You came back at a quarter to one, found him dead, took the envelope of cash from his desk and went back to your car, where you still are."
+knows = ["Rex meant to stop you selling the station and said he had something on you.", "There is a back door nobody locks."]
+bold = 1
+purse = 40
+
+[people.lorraine]
+known_as = "A regular caller. Rex told you to put her straight through."
+name = "Lorraine Voss"
+place = "studio_b"
+aliases = ["lorraine", "mrs voss", "voss"]
+poses = "at home, in your own kitchen on Ferry Terrace"
+poses_until = "l_not_home"
+poses_then = "somewhere you will not name"
+listens = true
+description = "A woman in her forties, soaked at the hem, hugging herself, clutching herself for warmth."
+persona = "A regular caller: warm, sensible, the sort who remembers your name and asks whether you have eaten. She offers help before she is asked for it and steers talk gently towards what has been found. She/her."
+temperament = "Motherly, attentive, very controlled."
+voice = "Gentle and reasonable."
+want = "Rex's black book and a tape of yours marked L, before anybody else reads or hears them, and her son left alone."
+private = "You killed Rex at twenty-five to one with the station's award, when he said he would play your tape on his last programme. You are hiding in Studio B and ringing on your mobile. The tape is of you telling him that your son Benny ran down a cyclist on Mill Road two years ago and drove away."
+knows = ["Rex was a good listener, and people told him things.", "The Night Line has been part of your week for two years."]
+bold = -1
+
+[people.benny]
+name = "Benny Voss"
+place = "voss_house"
+aliases = ["benny"]
+listens = true
+description = "Eighteen, long-wristed, in yesterday's sweatshirt, very awake."
+persona = "Lorraine's son. Frightened for his mum and truthful about almost everything. He will not talk about driving, and has not driven in two years. He/him."
+temperament = "Jumpy, open, easily steered by kindness."
+voice = "Fast and unsure."
+want = "To know where his mum is."
+private = "Two years ago, at sixteen, you ran a cyclist down on Mill Road in your mum's car and drove away."
+knows = ["Your mum went out about midnight and has not come back.", "Your mum's raincoat and her mobile telephone are gone.", "Your mum took money out every month and would not say what for."]
+bold = -1
+feels = { lorraine = 3 }
+
+[people.pell]
+known_as = "A regular caller, a chemist by the call sheet."
+name = "Dr. Pell"
+place = "pell_flat"
+aliases = ["pell", "doctor", "chemist"]
+listens = true
+description = "A round, pink pharmacist in a silk dressing gown, with a glass."
+persona = "A pharmacist, lonely, drunk at this hour and fond of the sound of himself. Will try money first and unpleasantness second. He/him."
+temperament = "Expansive, maudlin, spiteful when frightened."
+voice = "Slurred and elaborate."
+want = "His own page out of Rex's book, whatever it costs."
+private = "You have paid Rex every month for a year over prescriptions you wrote for yourself."
+knows = ["Rex knew more about this town than the police do.", "Rex said on Monday that his last programme would be one to stay up for."]
+bold = -1
+purse = 120
+
+# ---------------------------------------------------------------- things
+[items.rex]
+name = "body"
+place = "studio"
+aliases = ["rex", "rex's body", "rex calloway", "corpse"]
+description = "Rex Calloway on his back between the desk and the window, his headphones still round one ear. The blow was to the side of the head."
+portable = false
+breakable = false
+facts = "He has been dead a good half hour at least: the hands are cool. He fell beside the window, not at the microphone. Nobody has announced where in the room he lies."
+
+[items.award]
+name = "station award"
+place = "studio"
+aliases = ["award", "trophy", "statuette"]
+description = "A heavy glass bird on a marble block: Local Programme of the Year. One corner of the block is dark."
+weapon = true
+found = "It lies under the desk, a long way from its shelf."
+
+[items.desk]
+name = "desk drawer"
+place = "studio"
+aliases = ["drawer", "rex's desk", "studio desk"]
+description = "The deep drawer under Rex's desk, already pulled open."
+portable = false
+breakable = false
+facts = "A clean oblong in the dust shows where a book about the size of a paperback used to lie, and there is a torn corner of a brown envelope."
+
+[items.tape_l]
+name = "tape marked L"
+place = "studio"
+aliases = ["tape l", "l tape", "tape marked l", "cassette"]
+description = "A cassette with a single letter L on the label in red."
+hidden = 6
+recording = "A woman's voice, low and unsteady: He didn't see him till he'd hit him, Rex. On Mill Road. My Benny. Sixteen. He drove home and I took the car to pieces in the garage. Promise me this goes no further."
+
+[items.tape_links]
+name = "tape of links"
+place = "booth"
+aliases = ["links tape", "reel", "tape in the machine", "tape of links"]
+description = "A reel still threaded on the booth machine, run nearly to the end."
+recording = "Rex's voice, easy and cheerful: That was for all you night owls. It's a clear night out there, not a breath of wind, and the lines are open."
+facts = "The machine was started by hand. The reel is labelled spare links in Rex's writing."
+
+[items.lost_box]
+name = "lost property box"
+place = "lobby"
+aliases = ["lost property", "box"]
+description = "A cardboard box of odd gloves, umbrellas and things nobody came back for."
+portable = false
+breakable = false
+
+[items.cardigan]
+name = "grey cardigan"
+place = "lobby"
+aliases = ["cardigan"]
+owner = "ines"
+description = "A woman's grey cardigan, rolled tight. One cuff is stiff and dark, and still tacky."
+hidden = 5
+lies = ["in", "lost_box"]
+
+[items.glasses]
+name = "reading glasses"
+place = "lobby"
+facts = "They are Dot Hibbert's own glasses, which she mislaid tonight."
+aliases = ["glasses", "spectacles"]
+description = "Tortoiseshell reading glasses on a bootlace, the initials D.H. scratched inside one arm."
+lies = ["in", "lost_box"]
+
+[items.scarf]
+name = "silk scarf"
+place = "studio"
+aliases = ["scarf", "ines's scarf"]
+owner = "ines"
+description = "A green silk scarf of the sort Ines wears."
+found = "It lies by the desk, as though dropped."
+
+[items.window]
+name = "front window"
+place = "lobby"
+aliases = ["window", "headlights", "lights outside"]
+description = "The long window onto the road and the corner of the back lot."
+portable = false
+breakable = false
+facts = "Through the rain, a pair of car headlights comes on in the back lot, sits for a moment and goes off again."
+
+[items.calllog]
+name = "call log"
+place = "lobby"
+aliases = ["log", "call sheet", "list of callers"]
+description = "The screener's clipboard, with a list of regular callers and their numbers."
+writing = "The regulars. Nothing has been written down for tonight yet. Lorraine (mobile and home, Ferry Terrace). Dr Pell (flat). Augie (car). Benny V, asked for his mum once, home number. Put Lorraine through any time."
+numbers = ["lorraine", "pell", "augie", "benny"]
+
+[items.cordless]
+name = "cordless telephone"
+place = "lobby"
+aliases = ["cordless", "handset", "portable phone"]
+description = "The station's one cordless telephone, a brick with an aerial."
+abilities = ["calls"]
+
+[items.b_door]
+name = "Studio B door"
+place = "corridor"
+aliases = ["door", "studio b door"]
+description = "A heavy padded door with a small round window painted over. It is locked."
+portable = false
+props = ["locked", "breaks"]
+key = "keys"
+then = "The Studio B door, standing open."
+facts = "Old and soft round the lock: a long steel bar would force it, loudly. There is a faint sound of somebody shifting their weight behind it."
+
+[items.footprint]
+name = "wet footprint"
+place = "corridor"
+aliases = ["footprint", "footprints", "wet mark"]
+description = "A small wet shoe print on the lino, pointing at the Studio B door, not yet dry."
+portable = false
+breakable = false
+
+[items.pipe]
+name = "hot-water pipe"
+place = "corridor"
+aliases = ["pipe", "boiler pipe", "radiator pipe"]
+description = "A painted pipe that runs the length of the corridor and on through the wall into Studio B."
+portable = false
+breakable = false
+facts = "Every minute or so it gives two hard knocks and a hiss, which carries through the whole back of the building."
+
+[items.stand]
+name = "steel microphone stand"
+place = "corridor"
+aliases = ["stand", "mic stand", "microphone stand", "steel bar"]
+description = "A broken floor stand: a yard of heavy steel tube on a round foot."
+abilities = ["pries"]
+weapon = true
+
+[items.keys]
+name = "ring of keys"
+place = "dot"
+aliases = ["keys", "key ring", "bunch of keys"]
+description = "A ring of twenty keys, each with a paint dab. One is labelled B."
+abilities = ["opens"]
+
+[items.cart]
+name = "cleaning cart"
+place = "closet"
+aliases = ["cart", "trolley", "canvas sack", "sack"]
+description = "A yellow cart of mops, cloths and spray bottles, with a canvas sack on one end."
+portable = false
+breakable = false
+
+[items.book]
+name = "black book"
+place = "closet"
+owner = "dot"
+aliases = ["book", "black book", "rex's book", "notebook"]
+description = "A small black notebook held shut with a rubber band, filled in Rex's neat hand."
+hidden = 6
+lies = ["in", "cart"]
+gives = ["the book"]
+writing = "L.V. Mill Road, the boy, the bike. 80 a month, two years. Friday? Play it. / Dr P. Own scripts. 150 a month. / D.H. The sister's pension. 10 a month. / A.M. Two sets of accounts. No money: he does not sell."
+
+[items.carphone]
+name = "car telephone"
+place = "augie"
+aliases = ["car phone"]
+description = "A heavy car telephone on a curled cord."
+abilities = ["calls"]
+
+[items.envelope]
+name = "brown envelope"
+place = "augie"
+aliases = ["envelope", "cash"]
+description = "A fat brown envelope with one corner torn off, stuffed with notes. Rex has written RAINY DAY on the front."
+
+[items.mobile]
+name = "mobile telephone"
+place = "lorraine"
+found = "She holds it to her chest."
+aliases = ["mobile"]
+description = "A chunky mobile telephone with a stubby aerial."
+abilities = ["calls"]
+
+[items.raincoat]
+name = "wet raincoat"
+place = "studio_b"
+aliases = ["raincoat", "coat", "pockets", "library card"]
+owner = "lorraine"
+description = "A woman's fawn raincoat, dripping steadily. The pockets hold nothing but a sodden tissue and a Ferry Terrace library card in the name of L. Voss."
+found = "It hangs over a rack of old reels."
+
+# ---------------------------------------------------------------- calls
+[calls.lorraine_first]
+unless = "l_home"
+tells = ["l_home", "l_window"]
+message_tells = ["l_home"]
+who = "lorraine"
+at = "lobby"
+minute = 90
+say = "Oh, thank goodness, somebody. It's Lorraine, love. I had the programme on in my kitchen and he just stopped. Is Rex all right? Only I worry, him on his own in there by that window."
+message = "It's Lorraine. I heard him stop. Ring me, love, I'm in my kitchen and I shan't sleep."
+
+[calls.augie_first]
+unless = "a_home"
+tells = ["a_home"]
+message_tells = ["a_home"]
+who = "augie"
+at = "lobby"
+minute = 102
+say = "Augie here. I'm at home in my study and my wireless has gone dead quiet. What the hell is going on over there? Whatever it is, you tell me first."
+message = "Augie. I'm at home. Ring the car number, it follows me about. And nobody talks to anybody."
+
+[calls.benny_first]
+unless = "mum_out"
+who = "benny"
+at = "lobby"
+minute = 130
+say = "Sorry. It's Benny Voss. My mum listens to your programme. Has she rung in? Only she's not here, and she went out about twelve."
+message = "It's Benny, Lorraine's son. If my mum rings you, tell her to come home, or tell me where she is."
+
+[calls.pell_first]
+who = "pell"
+at = "lobby"
+minute = 165
+say = "Pell speaking. A word to the wise, young person. Rex was holding some papers of mine. I would pay handsomely not to have them go astray tonight."
+message = "Dr Pell. Ring me. There is money in it for you."
+
+[calls.lorraine_second]
+who = "lorraine"
+at = "lobby"
+minute = 195
+say = "It's only me again. I don't like to ask, love, but Rex was keeping something of mine. A little tape, with an L on it. If you came across it, you'd put it by for me, wouldn't you? Don't play it. It's private."
+message = "Lorraine again. Rex had a tape of mine, with an L on it. Put it by for me and don't play it, there's a love."
+
+[calls.augie_second]
+who = "augie"
+at = "lobby"
+minute = 270
+say = "Augie. I've been thinking. That engineer of ours has a temper he keeps folded very small. You tell the police you saw it, and there's a proper job here for you."
+message = "Augie. Think about what I said about Sunil. There's money and a job in it."
+
+# ---------------------------------------------------------------- what is learned
+[clues.l_home]
+afar = true
+source = "lorraine"
+topics = ["where", "home", "kitchen", "you", "tonight", "are"]
+say = "I am at home on Ferry Terrace, sitting in my kitchen with the radio, and have been all night."
+text = "Lorraine says she is at home in her kitchen on Ferry Terrace, and has been all night."
+
+[clues.l_window]
+source = "lorraine"
+topics = ["rex", "window", "happened", "heard", "dead", "studio", "him"]
+say = "I keep picturing poor Rex lying all on his own by that window."
+text = "Lorraine speaks of Rex lying by the window."
+
+[clues.mum_out]
+source = "benny"
+topics = ["mum", "mother", "lorraine", "home", "where", "she"]
+say = "My mum is not at home. She went out about midnight, and her raincoat and her mobile are gone."
+text = "Benny says his mother is not at home: she went out about midnight with her raincoat and mobile."
+supports = "lorraine"
+
+[clues.knock]
+source = "pipe"
+needs = ["l_home"]
+text = "The pipe's two knocks and hiss are the very sound that came down the line behind Lorraine's voice."
+supports = "lorraine"
+
+[clues.in_b]
+source = "raincoat"
+text = "Lorraine Voss's raincoat is in Studio B, still dripping."
+supports = "lorraine"
+
+[clues.l_page]
+source = "book"
+text = "The black book: L.V. has paid Rex for two years over Mill Road, the boy and the bike, and Friday's note says to play it."
+supports = "lorraine"
+
+[clues.dp_page]
+source = "book"
+text = "The black book: Dr P. has paid monthly over prescriptions he wrote for himself."
+
+[clues.dh_page]
+source = "book"
+text = "The black book: D.H. has paid ten a month over a sister's pension."
+
+[clues.am_page]
+source = "book"
+text = "The black book: Rex held two sets of accounts over A.M. to stop him selling the station."
+
+[clues.tape_confession]
+source = "tape_l"
+text = "The tape marked L is Lorraine telling Rex that her son Benny ran a cyclist down on Mill Road and drove away."
+supports = "lorraine"
+
+[clues.clear_night]
+source = "tape_links"
+text = "On the reel Rex calls it a clear night with no wind. It was recorded before the storm, and somebody started it by hand."
+
+[clues.cold_hands]
+source = "rex"
+text = "Rex has been dead much longer than the few minutes since the last record ran out, and he fell by the window."
+
+[clues.drawer]
+source = "desk"
+text = "Something book-shaped has been taken from Rex's drawer, and the corner of a brown envelope torn off."
+
+[clues.cuff]
+source = "cardigan"
+text = "A grey cardigan with a bloody cuff has been pushed down into the lost property box."
+
+[clues.lights]
+source = "window"
+text = "Somebody is sitting in a car in the back lot, in the storm, with its headlights going on and off."
+
+[clues.print]
+source = "footprint"
+text = "A fresh wet shoe print points at the locked door of Studio B."
+supports = "lorraine"
+
+[clues.a_home]
+afar = true
+source = "augie"
+topics = ["where", "home", "you", "tonight", "are", "study"]
+say = "I am at home in my study and have not been near the station since midnight."
+text = "Augie says he is at home in his study and has not been near the station since midnight."
+
+[clues.s_alive]
+source = "sunil"
+topics = ["rex", "when", "last", "heard", "alive", "one", "happened", "tape"]
+say = "Rex was alive and talking on air at five past one. I heard him myself."
+text = "Sunil says Rex was alive and talking on air at five past one."
+
+[clues.i_never]
+source = "ines"
+topics = ["studio", "go", "went", "in", "rex", "found", "when", "happened"]
+say = "I did not set foot in Studio A until the new screener found him."
+text = "Ines says she never went into Studio A before you found him."
+
+[clues.d_never]
+source = "dot"
+topics = ["desk", "drawer", "book", "studio", "rex", "seen", "touch", "took"]
+say = "I never go near Mr Calloway's desk, and I certainly did not touch it tonight."
+text = "Dot says she never touched Rex's desk tonight."
+
+[clues.p_never]
+source = "pell"
+topics = ["paid", "money", "rex", "papers", "page", "book", "owe"]
+say = "I never paid that man a penny in my life; the papers are purely medical."
+text = "Dr Pell says he never paid Rex a penny."
+
+[clues.dot_saw]
+source = "dot"
+topics = ["night", "saw", "see", "door", "woman", "who", "came", "ines", "midnight"]
+regard = -1
+say = "A woman in a raincoat came in by the back door at twenty past twelve, and Ines went into the studio at five past one and came out looking ill."
+text = "Dot saw a woman in a raincoat come in the back way at twenty past twelve, and Ines go into the studio at five past one."
+
+[clues.benny_bike]
+source = "sunil"
+topics = ["brother", "mill", "road", "bike", "leg", "driver"]
+say = "My brother lost a leg on Mill Road two years ago, to a driver who never stopped. I would give a lot to know who."
+text = "Sunil's brother lost a leg on Mill Road two years ago to a driver who never stopped."
+
+# -------- the truth behind each lie
+[clues.l_not_home]
+source = "lorraine"
+catches = "l_home"
+breaks = ["mum_out", "knock", "in_b", "raincoat", "print"]
+say = "I am not at home, no. I could not sit there. Ask me what you like, but I am not talking about my boy while anything written about him still exists."
+text = "Lorraine admits she is not at home. She will say nothing about her boy while anything written about him exists."
+supports = "lorraine"
+
+[clues.l_price]
+source = "lorraine"
+needs = ["l_page"]
+topics = ["page", "book", "benny", "son", "boy", "burn", "deal", "confess", "admit", "want", "tape", "police", "own up"]
+say = "That book has a page about me and my boy. While it exists I will admit nothing. If I saw that page burnt to nothing, with no word of him ever said, I would tell the police the rest myself."
+text = "Lorraine says that if her page of the black book is burnt, and her son left out of it, she would tell the police the rest herself."
+
+[clues.l_knew]
+source = "lorraine"
+catches = "l_window"
+breaks = ["cold_hands", "rex"]
+say = "Nobody told me where he lay. I must have imagined it, from him talking about the window."
+text = "Lorraine cannot explain how she knew Rex lay by the window: nobody had said."
+supports = "lorraine"
+
+[clues.a_car]
+source = "augie"
+catches = "a_home"
+breaks = ["lights", "envelope"]
+say = "I am in my car in the back lot. I found him dead at a quarter to one, took my own money out of the desk and saw a woman's shape go towards the old studio."
+text = "Augie admits he is in the back lot: he found Rex dead at a quarter to one, took the envelope, and saw a woman go towards Studio B."
+supports = "lorraine"
+
+[clues.s_tape]
+source = "sunil"
+catches = "s_alive"
+breaks = ["clear_night", "tape_links", "cold_hands"]
+say = "I ran the tape. I found him at ten to one with Ines's scarf beside him, and I thought she had done it."
+text = "Sunil admits he ran the tape: he found Rex dead at ten to one and thought Ines had done it."
+
+[clues.i_went]
+source = "ines"
+catches = "i_never"
+breaks = ["cuff", "cardigan", "dot_saw"]
+say = "I went in at five past one. He was already dead and a tape was running, and I thought Sunil had done it."
+text = "Ines admits she went in at five past one: Rex was already dead, and she thought Sunil had done it."
+
+[clues.d_took]
+source = "dot"
+catches = "d_never"
+breaks = ["book", "drawer", "dh_page"]
+say = "I took the book at five to one, when he was already dead, because my name is in it. I want my own page out of it."
+text = "Dot admits she took the black book at five to one, when Rex was already dead."
+
+[clues.p_paid]
+source = "pell"
+catches = "p_never"
+breaks = ["dp_page", "book"]
+say = "I have paid him every month for a year. I was at home with a bottle, and I want that page."
+text = "Dr Pell admits he paid Rex every month."
+
+# ---------------------------------------------------------------- what is at stake
+[stakes.verdict]
+name = "who the police are told did it"
+initial = "none"
+[[stakes.verdict.changes]]
+to = "lorraine"
+deed = "tell the police that Lorraine Voss killed Rex"
+at = "lobby"
+during = "police"
+knows = ["l_not_home", "l_knew", "in_b", "l_page", "tape_confession", "a_car"]
+ability = "Presence"
+skill = "Persuasion"
+difficulty = "easy"
+done = "You set it out in order, and they write all of it down."
+news = "The police have been told that Lorraine Voss killed Rex Calloway."
+confirm = "You can only say this once."
+[[stakes.verdict.changes]]
+to = "augie"
+deed = "tell the police that Augie Marsh killed Rex"
+at = "lobby"
+during = "police"
+ability = "Presence"
+difficulty = "easy"
+done = "You name the owner. A constable looks at the camel coat."
+news = "The police have been told that Augie Marsh killed Rex Calloway."
+confirm = "You can only say this once."
+[[stakes.verdict.changes]]
+to = "ines"
+deed = "tell the police that Ines killed Rex"
+at = "lobby"
+during = "police"
+ability = "Presence"
+difficulty = "easy"
+done = "You name the producer. She does not look at you."
+news = "The police have been told that Ines killed Rex Calloway."
+confirm = "You can only say this once."
+[[stakes.verdict.changes]]
+to = "sunil"
+deed = "tell the police that Sunil killed Rex"
+at = "lobby"
+during = "police"
+ability = "Presence"
+difficulty = "easy"
+done = "You name the engineer. The cable stops moving in his hands."
+news = "The police have been told that Sunil killed Rex Calloway."
+confirm = "You can only say this once."
+[[stakes.verdict.changes]]
+to = "dot"
+deed = "tell the police that Dot killed Rex"
+at = "lobby"
+during = "police"
+ability = "Presence"
+difficulty = "easy"
+done = "You name the cleaner. She sets down her mug."
+news = "The police have been told that Dot killed Rex Calloway."
+confirm = "You can only say this once."
+
+[stakes.page]
+name = "Lorraine's page of the black book"
+initial = "kept"
+[[stakes.page.changes]]
+to = "burnt"
+deed = "tear out Lorraine's page and burn it"
+at = "lobby"
+needs = "the book"
+knows = ["l_page"]
+ability = "Nimble"
+difficulty = "easy"
+done = "The page curls and blackens in the ashtray until no word of it is left."
+confirm = "The page cannot be got back."
+
+[[stakes.page.changes]]
+to = "burnt"
+deed = "tear out Lorraine's page and burn it"
+at = "studio_b"
+needs = "the book"
+knows = ["l_page"]
+ability = "Nimble"
+difficulty = "easy"
+done = "You put a match to the page in front of her. She watches until no word of it is left."
+confirm = "The page cannot be got back."
+
+[stakes.book]
+name = "what is in the black book"
+initial = "private"
+[[stakes.book.changes]]
+to = "aired"
+deed = "read the whole black book out on air"
+at = "studio"
+needs = "the book"
+ability = "Grit"
+difficulty = "easy"
+done = "You read it from the first page to the last, names and sums, into the live microphone. Every light on the switchboard comes on."
+news = "Rex Calloway's black book has been read out on Radio Kestrel."
+confirm = "Everyone listening will hear all of it, and it cannot be unsaid."
+
+[stakes.confession]
+name = "what Lorraine says for herself"
+initial = "none"
+others = ["given"]
+changes = []
+
+[stakes.benny]
+name = "what Benny does"
+initial = "waiting"
+others = ["home", "owned"]
+changes = []
+
+[stakes.bulletin]
+name = "what the two o'clock bulletin said"
+initial = "unsaid"
+[[stakes.bulletin.changes]]
+to = "dead"
+deed = "announce on air that Rex Calloway is dead"
+at = "studio"
+during = "bulletin"
+ability = "Grit"
+difficulty = "easy"
+done = "You say it into the microphone, once, clearly."
+news = "Radio Kestrel has announced that Rex Calloway is dead."
+[[stakes.bulletin.changes]]
+to = "ill"
+deed = "announce on air that Rex has been taken ill"
+at = "studio"
+during = "bulletin"
+ability = "Presence"
+difficulty = "easy"
+done = "You tell the town that Rex has been taken poorly and that music follows."
+news = "Radio Kestrel has said that Rex Calloway has been taken ill."
+
+[deals.confess]
+who = "lorraine"
+asks = "tell the police yourself that you killed Rex, now that your page is destroyed and your son need never come into it"
+entry = "Lorraine Voss has agreed to tell the police herself, so long as Benny is left out of it."
+knows = ["l_not_home", "l_knew", "in_b", "l_page"]
+when = { page = "burnt", confession = "none" }
+sets = { confession = "given" }
+
+[deals.benny_stays]
+who = "benny"
+asks = "stay indoors until morning and leave finding your mother to me"
+entry = "Benny has promised to stay at home until morning."
+when = { benny = "waiting" }
+sets = { benny = "home" }
+
+[deals.benny_owns]
+who = "benny"
+asks = "say yourself, on air, what happened on Mill Road, so that nobody can hold it over your mother again"
+entry = "Benny Voss has said on air that he was the driver on Mill Road."
+knows = ["tape_confession", "l_page"]
+hard = 1
+when = { benny = "waiting" }
+sets = { benny = "owned" }
+
+[needs.glasses]
+who = "dot"
+title = "Dot has mislaid her reading glasses."
+gift = "glasses"
+reward = ["book"]
+tells = ["d_took"]
+thanks = "Dot puts on the glasses, which are her own, looks at you for a long moment, and goes to the sack on her cart. 'I took it out of his drawer at five to one, when he was past caring,' she says, and hands you the black book. 'You'd only have found it.'"
+[[needs.glasses.phases]]
+day = 0
+seen = "Dot is screwing up her eyes and holding things at arm's length."
+heard = "you have mislaid your reading glasses and can hardly see without them"
+
+[matters]
+lorraine = "A claim that Lorraine Voss killed Rex, or is hiding in the building."
+sunil = "A claim that Sunil killed Rex, or is about to be blamed for it."
+ines = "A claim that Ines killed Rex, or is about to be blamed for it."
+
+[moves.ines_speaks]
+who = "ines"
+matter = "sunil"
+at = "booth"
+delay = 10
+sets = {}
+seen = "Ines stands up. 'It wasn't him. I went in at five past one and Rex was already dead. I thought Sunil had done it, and I've been lying for him since.'"
+news = "Ines has admitted she found Rex dead at five past one."
+confesses = true
+[moves.sunil_speaks]
+who = "sunil"
+matter = "ines"
+at = "booth"
+delay = 10
+sets = {}
+seen = "Sunil puts the cable down. 'She didn't. I found him before she ever went in. I ran his spare links so it would sound as if he was alive. I did that for her.'"
+news = "Sunil has admitted he ran a tape to make Rex sound alive."
+confesses = true
+[moves.sunil_door]
+who = "sunil"
+matter = "lorraine"
+at = "corridor"
+delay = 15
+sets = {}
+seen = "Sunil comes down the corridor very fast and hits the Studio B door with the flat of his hand. 'Is it you? Mill Road? Come out.'"
+news = "Sunil has been shouting at the door of Studio B."
+
+# ---------------------------------------------------------------- what the night brings
+[happenings.discovery]
+title = "Finding Rex"
+at = "studio"
+days = [1]
+minute = 80
+window = 9
+leaves = { ines = "booth", sunil = "booth", dot = "closet" }
+[[happenings.discovery.stages]]
+present = ["ines", "sunil", "dot"]
+text = "The door bangs behind you. Ines gets two steps in, sees him, and stops dead; then she is on her knees with two fingers at his neck, and it does not take long. Sunil stays in the doorway. Dot arrives last, drying her hands, looks at Rex and then, for longer, at the open drawer of his desk. 'Well,' says Dot. 'Somebody's finally done it.'"
+now = "Ines, Sunil and Dot have crowded into the studio where Rex is lying dead."
+[[happenings.discovery.stages]]
+present = ["ines", "sunil", "dot"]
+text = "Ines comes back from the telephone on the wall, very level. 'Police can't get over the bridge until six. So it's us, for nearly five hours, and whoever did this.' Sunil says, 'Augie.' 'Augie left.' 'He left shouting.' Dot says, to nobody, that there's plenty who rang that man who won't be crying, and Ines tells her not to start."
+now = "Ines is saying that the police cannot come until six, and the others are already at odds over who to suspect."
+[[happenings.discovery.stages]]
+present = ["ines", "sunil", "dot"]
+text = "Ines turns to you. 'You're on the telephones. They'll start ringing, because they always do, and they heard him stop. Your call sheet has the regulars' numbers. Don't tell anyone more than you have to, and listen harder than you talk. At six they'll ask us who did it, and I would like us to have something better than a guess.' She looks at Sunil when she says it, and he looks at the floor."
+now = "Ines has given you the telephones and asked you to have an answer by six."
+
+[happenings.bulletin]
+title = "The two o'clock bulletin"
+warn = "The two o'clock bulletin is due in Studio A {when}, and somebody has to say something or nothing."
+at = "studio"
+days = [1]
+minute = 120
+window = 20
+call = "The clock over the desk is coming up to two. The bulletin goes out from Studio A."
+[[happenings.bulletin.stages]]
+present = ["ines"]
+text = "Ines comes through with the bulletin sheet and looks at the empty chair. 'Somebody has to go on in a minute. Do we say he's dead?'"
+now = "It is time for the two o'clock bulletin, and nobody has decided what to say about Rex."
+lines = [{ who = "ines", cue = "Say shortly what you think should go out, and ask the screener to decide." }]
+[[happenings.bulletin.stages]]
+present = ["ines"]
+text = "The record fades. The red lamp is waiting."
+now = "The bulletin is due this moment: somebody speaks, or there is music."
+
+[happenings.benny_comes]
+title = "Somebody at the front door"
+at = "lobby"
+days = [1]
+minute = 240
+window = 120
+when = { benny = "waiting" }
+stays = true
+call = "Somebody is hammering on the front door and calling for his mum."
+[[happenings.benny_comes.stages]]
+present = ["benny"]
+text = "The front door bangs. A tall boy comes in streaming water, having walked from Ferry Terrace. 'Is my mum here? Somebody tell me.'"
+now = "Benny Voss is at the front desk, soaked through, asking for his mother."
+
+[happenings.police]
+title = "The police"
+closes = "verdict"
+warn = "The police will be at the front desk {when} and will ask you who did it."
+at = "lobby"
+days = [1]
+minute = 360
+window = 30
+stays = true
+final = true
+call = "Blue light through the rain. The police are at the front desk, asking for whoever found him."
+[[happenings.police.stages]]
+present = ["ines", "sunil", "dot"]
+text = "Two constables come in shaking off water. The sergeant takes out a notebook and looks at you. 'You found him. So who did it?'"
+now = "The police are at the front desk, waiting to be told who killed Rex."
+[[happenings.police.stages]]
+present = ["ines", "sunil", "dot"]
+text = "The sergeant waits, pencil ready. 'Take your time. But I'll want a name.'"
+now = "The police are waiting for a name."
+
+# ---------------------------------------------------------------- the goal and how it can end
+[goal]
+title = "Who killed Rex Calloway"
+question = "Rex is dead on the floor of his own studio. The police cannot cross until six, and they will ask you who did it."
+deadline_day = 1
+deadline = "the police"
+deadline_minute = 360
+seen_in = ["studio", "rex"]
+
+[[endings]]
+title = "The open book"
+news = "Rex Calloway's black book was read out on air, and the town has not slept since."
+when = { book = "aired" }
+text = "By breakfast three marriages are over, the pharmacy window is in and Augie Marsh is explaining two sets of accounts. Lorraine Voss is found in the yard in her slippers and says nothing at all. People cross the road from you for a year."
+[[endings]]
+title = "A mother's bargain"
+news = "Lorraine Voss has told the police herself that she killed Rex Calloway. Nothing has been said about her son."
+when = { confession = "given" }
+text = "She walks out of Studio B with her hands folded and gives the sergeant a clear account with no boy in it. Sunil holds the door for the constables and never knows what walked past him. You do."
+[[endings]]
+title = "The boy's choice"
+news = "Lorraine Voss is charged with killing Rex Calloway, and her son has owned to the Mill Road accident."
+when = { verdict = "lorraine", benny = "owned" }
+text = "Benny said it on air in his own words, so there was nothing left for anybody to hold over anybody. Sunil listened to the end. A week later he went to Ferry Terrace, stood on the step for a long time, and knocked."
+[[endings]]
+title = "The whole truth"
+news = "Lorraine Voss is charged with killing Rex Calloway."
+when = { verdict = "lorraine" }
+text = "They find her in Studio B with the telephone still in her hand. The rest comes out at the hearing, Mill Road and all, and Sunil hears it from the second row."
+[[endings]]
+title = "The owner"
+news = "Augie Marsh has been taken in for the killing of Rex Calloway."
+when = { verdict = "augie" }
+text = "He has an envelope of the dead man's money and no story that holds, and it takes him a year to get free of it. Someone else drove home that morning and has not been asked a thing."
+[[endings]]
+title = "The producer"
+news = "Ines has been taken in for the killing of Rex Calloway."
+when = { verdict = "ines" }
+text = "There was blood on her cuff and she had lied about going in. She goes without argument, sure it is saving Sunil."
+[[endings]]
+title = "The engineer"
+news = "Sunil has been taken in for the killing of Rex Calloway."
+when = { verdict = "sunil" }
+text = "He ran the tape, and that is enough for them. He does not say why, because of who it would lead to."
+[[endings]]
+title = "The cleaner"
+news = "Dot Hibbert has been taken in for the killing of Rex Calloway."
+when = { verdict = "dot" }
+text = "She had the book and ten reasons to take it. She asks for her glasses in the car."
+[[endings]]
+title = "No name"
+news = "The police took Ines away for the killing of Rex Calloway, nobody having named anyone."
+text = "The sergeant finds the cardigan before seven. In the confusion a woman in a damp raincoat goes out by the back door, and The Night Line is not broadcast again."
+
+[[aftermath]]
+who = "sunil"
+when = { bulletin = "ill" }
+text = "People remember that Radio Kestrel told them a dead man was only poorly, and trust it a little less."
+[[aftermath]]
+who = "benny"
+when = { benny = "home" }
+text = "Benny sat by his own telephone till it was light, as he had promised."

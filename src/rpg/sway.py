@@ -152,42 +152,58 @@ async def _asks_for(judge: LLMClient, listener: str, said: str, asks: str) -> bo
         return True
 
 
-HELD_OVER = """In a story, these things are really so:
-{truth}
-
-The player said this to {listener}:
+THREAT = """A player in a story said this to {listener}:
 {said}
+
+What the player has found out for themselves:
+{found}
 
 "threat": is the player telling {listener} to do something, pay something or keep quiet, or else the player will tell or \
 report something? Asking {listener}'s advice, or merely saying who the player will talk to, is not that.
 "what": the thing they say they would tell or report, as one plain sentence about the people concerned, by name, \
-never "you" or "the player" ("you" in their line means {listener}). "" if the line does not say what it is.
+never "you" or "the player" ("you" in their line means {listener}; the player is {player}). Use only what the line \
+says and what is listed above: add nothing. "" if the line does not say what it is.
 "answer": true if what they demand is to be told something.
 "theirs": true if it would shame, cost or trouble {listener}, or somebody of theirs, for that to get out.
-"so": do the things above bear "what" out ("supports"), rule it out ("contradicts"), or not say ("unknown")? A vague hint that names no particular deed or fact is "unknown".
 
-Reply as JSON: threat, answer and theirs are true or false, what is a sentence, so is one of supports, contradicts, unknown."""
-HELD_SCHEMA = {"type": "object", "properties": {"threat": {"type": "boolean"}, "what": {"type": "string"},
-               "so": {"type": "string", "enum": list(FITS)}, "answer": {"type": "boolean"},
-               "theirs": {"type": "boolean"}}, "required": ["threat", "what", "so", "answer", "theirs"]}
+Reply as JSON: threat, answer and theirs are true or false, what is a sentence."""
+THREAT_SCHEMA = {"type": "object", "properties": {"threat": {"type": "boolean"}, "what": {"type": "string"},
+                 "answer": {"type": "boolean"}, "theirs": {"type": "boolean"}},
+                 "required": ["threat", "what", "answer", "theirs"]}
+HELD_OVER = """In a story, these things are really so:
+{truth}
+
+Somebody says: {what}
+
+Do the things above bear that out ("supports"), rule it out ("contradicts"), or not say ("unknown")? A vague hint that \
+names no particular deed or fact is "unknown".
+
+Reply as JSON: so is one of supports, contradicts, unknown."""
+HELD_SCHEMA = {"type": "object", "properties": {"so": {"type": "string", "enum": list(FITS)}}, "required": ["so"]}
 
 
-async def _held_over(world: World, judge: LLMClient, listener: str, said: str, got: dict) -> dict:
-    """A threat to tell is looked at once more: is it one, and is the thing so, whoever happens to know it?"""
-    truth = [f"{world.state.things[p].name}: {world.state.things[p].private}" for p in _people(world)
-             if world.state.things[p].private]
-    truth += [c.text for c in world.module.clues.values()]
+async def _held_over(world: World, cid: str, judge: LLMClient, listener: str, said: str, got: dict) -> dict:
+    """A threat to tell is looked at once more: is it one, and is the thing so, whoever happens to know it? What it
+    says is worded by a reader that is not told the truth, since the player is shown those words."""
+    player = world.state.characters[cid].name
     try:
-        resp = await judge.complete(HELD_OVER.format(truth="\n".join(truth), listener=listener, said=said),
-                                    schema=HELD_SCHEMA, max_tokens=120)
-        if resp.parsed.get("threat") is False:
+        resp = await judge.complete(THREAT.format(listener=listener, said=said, player=player,
+                                                  found="\n".join(_found(world, cid)) or "nothing"),
+                                    schema=THREAT_SCHEMA, max_tokens=120)
+        read = resp.parsed
+        if read.get("threat") is False:
             return {**got, "threat": False, "tell": ""}
-        what = str(resp.parsed.get("what") or "").strip()
-        price = "answer" if resp.parsed.get("answer") and got.get("price") != "money" else got.get("price")
-        so = resp.parsed.get("so") or got.get("fits")
-        if not what:  # nothing was named: it can only be a bluff
+        what = re.sub(r"(?i)\bthe player\b", player, str(read.get("what") or "").strip())
+        price = "answer" if read.get("answer") and got.get("price") != "money" else got.get("price")
+        if what:
+            truth = [f"{world.state.things[p].name}: {world.state.things[p].private}" for p in _people(world)
+                     if world.state.things[p].private] + [c.text for c in world.module.clues.values()]
+            judged = await judge.complete(HELD_OVER.format(truth="\n".join(truth), what=what), schema=HELD_SCHEMA,
+                                          max_tokens=40)
+            so = judged.parsed.get("so") or got.get("fits")
+        else:  # nothing was named: it can only be a bluff
             what, so = f"something {listener} has done", "unknown"
-        return {**got, "claim": what, "price": price, "fits": so, "theirs": resp.parsed.get("theirs") is not False}
+        return {**got, "claim": what, "price": price, "fits": so, "theirs": read.get("theirs") is not False}
     except Exception:
         return got
 
@@ -307,7 +323,7 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
         if not (isinstance(got, dict) and got.get("trying") is True):
             return None
         if got.get("threat") and str(got.get("tell") or "").strip():
-            got = await _held_over(world, judge, person.name, said, got)
+            got = await _held_over(world, cid, judge, person.name, said, got)
         deals = _open_deals(world, pid)
         if got.get("deal") not in deals or not await _asks_for(judge, person.name, said, deals[got["deal"]].asks):
             got = {**got, "deal": ""}

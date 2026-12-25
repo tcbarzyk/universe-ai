@@ -48,6 +48,7 @@ def seen(w: World, character: str) -> dict:
     """The room, and the telephone."""
     line = phones.on_line(w, character)
     return {**asdict(actions.observe(w, character)), "line": line.name if line else "",
+            "intro": w.module.intro, "opening": actions.opening_words(w, character),
             "ringing": bool(w.state.characters[character].ringing),
             "studio": w.module.places[w.state.characters[character].place].studio, "live": onair.live(w, character), "messages": len(phones.waiting(w, character)),
             "numbers": [w.state.things[p].name for p in phones.numbers(w, character)]
