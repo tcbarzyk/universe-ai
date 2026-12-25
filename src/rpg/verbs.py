@@ -572,7 +572,7 @@ async def _change(t: Doing) -> None:
     t.authored.append(happened)  # said in the author's words: a narrator must not decide what was changed
     outcome = "It worked." if not got or got["tier"] in actions.rules.TIERS[2:] else "It came to nothing."
     deed = f"{name} tried to {target}. {outcome}"
-    if actions.witness(world, cid, deed):
+    if actions.witness(world, cid, deed, tell=True):
         t.deeds.append(deed)
 
 async def _treat(t: Doing) -> None:
@@ -741,7 +741,7 @@ async def _weird(t: Doing) -> None:
     name = t.name
     t.facts.append(f"You try this: {target or 'something'}. Nothing in the world changes.")
     deed = f"{name} did this: {target or 'something odd'}."
-    if actions.witness(world, cid, deed):
+    if actions.witness(world, cid, deed, tell=True):
         t.deeds.append(deed)
 
 

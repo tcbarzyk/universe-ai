@@ -27,6 +27,17 @@ AGAIN = 240  # minutes after you slip away before they come again
 SERVED = 8 * 60  # the hour a night in the lockup ends
 
 
+def reachable(world: World, a: str, b: str) -> bool:
+    """Is there any way on foot from one to the other?"""
+    seen, queue = {a}, [a]
+    while queue:
+        for nxt in world.module.exits(queue.pop()):
+            if nxt not in seen:
+                seen.add(nxt)
+                queue.append(nxt)
+    return b in seen
+
+
 def travel(world: World, a: str, b: str) -> int:
     best, queue = {a: 0}, [(0, a)]
     while queue:

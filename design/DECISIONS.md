@@ -310,3 +310,15 @@ New entries are appended by the Control Room when you click Accept on a proposal
     shown they know, and things that have changed (who has arrived, what has been destroyed). A threat never does it.
     This is for any town.
 - **Why:** An upset caller should be able to end the call, and talking someone round should work as well as breaking in.
+
+## D-051: Word gets about, and people say who they had it from
+- **Status:** accepted
+- **Date:** 2026-12-25
+- **Decision:**
+  - What the player is seen doing, and what the player says about somebody, is worth repeating. Whoever was there has it
+    first hand; standing with someone who was not, they pass it on, no more than twice over.
+  - Whoever has it second hand brings it up when the player next speaks to them, and says who told them.
+  - Whoever is being talked about comes looking for the player.
+  - Code decides who hears what from whom. Models only supply the words.
+  - This is the last new kind of behaviour for characters for now.
+- **Why:** The player should notice that people talk to each other, without the rules becoming tangled.

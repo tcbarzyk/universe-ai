@@ -12,7 +12,7 @@ import random
 from orchestrator.llm import LLMClient
 
 from . import actions, agency, favours, needs, overrides, phones
-from . import tasks
+from . import tasks, word
 from .save import World
 from .record import TOLD
 from .world import Event
@@ -791,6 +791,7 @@ def mind(world: World, pid: str) -> str:
     planned += [agency.intention(world, p) for p in s.plans if p["who"] == pid and p["do"] in agency.AGAINST_YOU]
     planned += [tasks.describe(p) for p in s.plans if p["who"] == pid and p["do"] == "task"]
     lines += [f"You mean to {plan}." for plan in planned]
+    lines += word.heard(world, pid)
     for key, value in sorted(s.regard.items()):
         who, other = key.split("|", 1)
         if who == pid and other in world.module.people and value:

@@ -77,22 +77,22 @@ class Statement(BaseModel):
     reply: str = ""  # ...and what the person answered
 
 
-class LooseEnd(BaseModel):
-    """Something set in motion that will be worked out once, when it falls due and someone is looking."""
+class Word(BaseModel):
+    """Something worth repeating about what a player did or said, and who has it (see word.py)."""
 
     id: str
-    person: str  # who holds it
-    text: str  # what they now know
-    source: str  # the character who told them
-    due: int  # world minute
-    resolved: bool = False
+    by: str  # the character it is about the doings of
+    text: str
+    claim: str = ""  # the words put to someone, if it was something said
+    about: list[str] = []  # people it concerns
+    heard: dict[str, dict] = {}  # person -> {"from": "" if first hand, "minute", "hops", "raised"}
 
 
 class WorldState(BaseModel):
     minute: int  # one forward clock per world
     things: dict[str, Entity] = {}  # every person and object, by id
     statements: list[Statement] = []  # all knowledge and memory
-    loose_ends: list[LooseEnd] = []
+    words: list[Word] = []
     rolls: list[dict] = []  # every dice roll, in order
     regard: dict[str, int] = {}  # "person|character" -> -3 (hostile) .. 3 (devoted); changed only by events
     characters: dict[str, Character] = {}  # one world, many characters
@@ -453,16 +453,6 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.characters[cid].wound = d["to"]
         if d.get("treated"):
             state.characters[cid].treated_at = state.minute
-    elif event.type == "disclosed":
-        state.loose_ends.append(LooseEnd(id=f"le{len(state.loose_ends) + 1}", person=d["person"], text=d["text"],
-                                         source=cid, due=state.minute + d["delay"]))
-    elif event.type == "gossiped":
-        end = next(e for e in state.loose_ends if e.id == d["end"])
-        end.resolved = True
-        if d["to"]:
-            state.statements.append(Statement(
-                kind="belief", holder=d["to"], about=[end.person], source=end.person, status="claim",
-                minute=state.minute, text=d["text"]))
     elif event.type == "claimed":
         state.statements.append(Statement(kind="claim", text=d["text"], holder=cid, about=[d["person"]],
                                           source=d["person"], status="claim", minute=state.minute,
@@ -705,6 +695,16 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         held = state.beliefs.setdefault(d["person"], [])
         held[:] = [b for b in held if b["text"] != d["text"]]
         held.append({k: d.get(k, 0) for k in ("text", "held", "about", "from", "backing", "matter", "harms")})
+        _claim_heard(state, module, event)
+    elif event.type == "word_out":
+        _word(state, cid, d["text"], d.get("about", []), d["holders"])
+    elif event.type == "passed":
+        word = next(w for w in state.words if w.id == d["id"])
+        word.heard[d["to"]] = {"from": d["from"], "minute": state.minute, "hops": word.heard[d["from"]]["hops"] + 1}
+    elif event.type == "raised":
+        next(w for w in state.words if w.id == d["id"]).heard[d["who"]]["raised"] = True
+    elif event.type == "sought":
+        _send(state, d["who"], d["at"], d["until"])
     elif event.type == "felt":  # how someone feels about a character or another person
         key = f"{d['person']}|{d['toward']}"
         state.regard[key] = max(-3, min(3, state.regard.get(key, 0) + d["delta"]))
@@ -871,6 +871,36 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.news = f"{state.news} {ending.news}".strip()
     else:
         raise ValueError(f"unknown event type {event.type!r}")
+
+
+def _word(state: WorldState, by: str, text: str, about: list, holders: list, claim: str = "") -> None:
+    word = next((w for w in state.words if (w.by, w.text) == (by, text)), None)
+    if not word:
+        word = Word(id=f"w{len(state.words) + 1}", by=by, text=text, claim=claim, about=[a for a in about if a])
+        state.words.append(word)
+    for pid in holders:
+        word.heard.setdefault(pid, {"from": "", "minute": state.minute, "hops": 0})
+
+
+def _claim_heard(state: WorldState, module: ModuleDef, event: Event) -> None:
+    """What the player says about somebody is worth repeating, by whoever hears it. When one of them takes it to
+    someone else, that one has it from them."""
+    d = event.data  # the record names who said it, not which character that is
+    cid = event.character or next((k for k, c in state.characters.items() if c.name == d["from"]), "")
+    player = state.characters.get(cid)
+    if player and d["from"] == player.name:
+        if not d.get("about"):
+            return
+        holders = [d["person"]]
+        if state.things[d["person"]].at == player.place:  # said in a room, not down a line
+            holders += [p for p in module.people if p not in state.gone and state.things[p].at == player.place]
+        claim = d["text"].rstrip(". ")
+        _word(state, cid, f'{player.name} is telling people, "{claim}."', [d["about"]], holders, d["text"])
+        return
+    teller = next((p for p in module.people if state.things[p].name == d["from"]), "")
+    for word in state.words:
+        if teller in word.heard and word.claim == d["text"] and d["person"] not in word.heard:
+            word.heard[d["person"]] = {"from": teller, "minute": state.minute, "hops": word.heard[teller]["hops"] + 1}
 
 
 def clock_text(minute: int) -> str:

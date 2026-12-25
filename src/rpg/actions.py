@@ -990,13 +990,15 @@ def overhear(world: World, cid: str, parts: list[tuple[str, str, str]], but: tup
                 **({"weighty": True} if weighty else {})}))
 
 
-def witness(world: World, cid: str, deed: str, regard: int = 0) -> list[str]:
-    """Everyone present remembers what they saw, and may think better or worse of the doer."""
+def witness(world: World, cid: str, deed: str, regard: int = 0, tell: bool = False) -> list[str]:
+    """Everyone present remembers what they saw, and may think better or worse of the doer. `tell`: worth repeating."""
     seen_by = [p.id for p in observe(world, cid).people]
     for pid in seen_by:
         remember(world, cid, pid, f"You saw it: {deed}")
         if regard:
             world.commit(Event(type="regarded", character=cid, data={"person": pid, "delta": regard}))
+    if tell and seen_by:
+        world.commit(Event(type="word_out", character=cid, data={"text": deed, "holders": seen_by}))
     return seen_by
 
 

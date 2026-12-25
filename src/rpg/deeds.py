@@ -113,6 +113,9 @@ def offence(world: World, cid: str, kind: str, what: str, victim: str = "",
         rouse(world, cid)
     seen_by = sorted(awake_here(world, cid), key=lambda p: p != victim)  # whoever it was done to speaks first
     reactions = []
+    if seen_by:
+        world.commit(Event(type="word_out", character=cid, data={
+            "text": f"{name} {what}.", "holders": seen_by, "about": [victim] if victim in world.module.people else []}))
     for pid in seen_by:
         friend = s.regard_of(pid, cid) >= 2 and kind != "violence" and pid != victim
         actions.remember(world, cid, pid, f"You saw it: {name} {what}.")

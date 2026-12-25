@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 from orchestrator.llm import LLMClient
 
 from . import actions, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on, phones, onair
-from . import tasks
+from . import tasks, word
 from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
@@ -725,6 +725,10 @@ async def deeds_of_others(world: World, cid: str, speaker: LLMClient,
     for note in tasks.run(world, cid):
         yield {"notice": note}
     sway.act_due(world)
+    for note in word.travel(world, cid):
+        yield {"notice": note}
+    async for event in word.seek(world, cid, speaker, teller):
+        yield event
     async for event in meetings(world, cid, speaker, teller, answered, judge):
         yield event
 
@@ -758,7 +762,7 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     happened, minute, running = len(world.history()), world.state.minute, world.state.running
     demand = world.state.demands.get(cid)
     answered = False  # a turn that did anything at all, not one that was only refused
-    heard, light = [], world.state.characters[cid].light
+    heard, light, spoke = [], world.state.characters[cid].light, set()
     said, said_or_tried = "", False
     warned, asked_before = world.state.confirm.get(cid), world.state.asking.get(cid)
     burning = list(world.state.fires)  # what was alight before this turn gets on with burning after it
@@ -767,7 +771,9 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
         answered = answered or "t" in event or "say" in event
         said_or_tried = True
         heard.append(event.get("say", ""))
+        spoke.add(event.get("speaker", ""))
         yield event
+    word.said(world, cid, spoke, said)
     if burning and said_or_tried:
         turns = max(1, min((world.state.minute - minute) // 5, fire.OUT))
         seen = (world.state.characters[cid].place, CARRIED + cid)  # burning here, or in your own hands

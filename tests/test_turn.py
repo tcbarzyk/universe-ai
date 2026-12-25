@@ -65,6 +65,7 @@ async def test_talk_to_absent_person_and_odd_actions_change_nothing(world):
     for state in (before, after):  # the clerk at the bridge saw it, and will remember: nothing else is changed
         state["statements"] = [x for x in state["statements"] if x["kind"] != "memory"]
         state.pop("told")  # what was narrated is kept, so it can be acted on
+        state.pop("words")  # and it is something the clerk may repeat
     assert after == before
 
 

@@ -55,6 +55,16 @@ list (5).
 People should react to the player and sometimes remark on them: their reputation, how they look, what they are carrying
 and how they are dressed. Mostly this arrives with character creation.
 
+## So-and-so told me (built 2026-12-25, D-051; `src/rpg/word.py`)
+- Repeated: things seen done (wrongs, odd antics, changes made) and what you say about a person. Small chores are not.
+- It passes between people standing together, one listener each a turn, ten minutes after they learn it, twice at most.
+  Nobody passes on talk about themselves, tells someone they are sour on, or gossips while asleep or held by a scene.
+- Whoever has it second hand says so once, naming who told them. Whoever it is about comes looking, if they can walk to
+  you.
+- Errands to "go and tell" still exist and feed the same record.
+- Not yet: word down the telephone, anyone doubting who they had it from, or you asking "who told you that?" as its own
+  act (they can answer it in talk).
+
 ## For later: people negotiate (raised 2026-12-24)
 Someone asked for something they will not do may answer with what they will do instead ("I'll not free him, but...")
 or what it would take.

@@ -32,7 +32,7 @@ class Fact(BaseModel):
 
 SILENT = {
     "told through how they feel or what they were told": "felt regarded heard_of noted eased mended "
-    "apologised grudged fulfilled unmet needed filled lied exposed claimed verified disclosed asked "
+    "apologised grudged fulfilled unmet needed filled lied exposed claimed verified asked "
     "remembered spoke",
     "told through how things stand now": "task_step task_joined task_moved accounted npc_took "
     "extorted exposed_hold learned opened lost taken broke lit caught flared doused fell shifted "
@@ -40,6 +40,7 @@ SILENT = {
     "the player's own affair, seen by nobody in particular": "on_air rang_in caught_out brushed ringing answered unanswered listened ordered readied numbered rang hung_up crossed cut_off came_out character_joined moved waited took paid "
     "fuelled milestone improved attempted harmed healed met found detailed judged made ruled joined cautioned woken "
     "missed lapsed heard_of told",
+    "kept with the word that is going about": "word_out passed raised sought",
     "told when it is played out": "noticed called scene staged unmasked beat hastened hurried planned carried "
     "overtaken",
 }
@@ -87,13 +88,6 @@ def _believed(state, module, event):
     how = "accused" if d["held"] == "are accused of" else "told"
     _add(state, d["person"], d["text"], how, weight=2, source=d["from"], matter=d.get("matter") or "",
          about=[d["about"]] if d.get("about") else [])
-
-
-def _gossiped(state, module, event):
-    d = event.data
-    if d["to"]:
-        end = next(e for e in state.loose_ends if e.id == d["end"])
-        _add(state, d["to"], d["text"], "told", source=_name(state, end.person), about=[end.person])
 
 
 def _intends(state, module, event):
@@ -333,7 +327,7 @@ def _rescheduled(state, module, event):
     _news(state, event.data["news"], [])
 
 
-WRITERS = {"rescheduled": _rescheduled, "believed": _believed, "gossiped": _gossiped, "intends": _intends, "unintended": _unintended,
+WRITERS = {"rescheduled": _rescheduled, "believed": _believed, "intends": _intends, "unintended": _unintended,
            "acted": _acted, "resolves": _resolves, "resolved": _resolved, "favour": _favour, "refused": _refused, "looked": _looked, "came_upon": _came_upon, "traded": _traded, "dropped": _put_down,
            "placed": _put_down, "doubted": _doubted,
            "departed": _departed, "forgone": _forgone, "detained": _detained, "gave": _gave, "sold": _sold,
