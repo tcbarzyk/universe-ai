@@ -136,6 +136,13 @@ def on_phone(name):
     return go
 
 
+def after_the_finding(w, c):
+    """The opening scene plays itself out, and those in it go back to their places."""
+    while w.state.minute < 100:
+        actions.wait(w, c, 100 - w.state.minute)
+        actions.unfold(w, c)
+
+
 def police(w, c):
     hour(6)(w, c)
     actions.unfold(w, c)
@@ -203,7 +210,7 @@ CASES = [
     ("n3", N, [at("lobby"), on_phone("Lorraine")], "where are you right now?", event("spoke"), False),
     ("n4", N, [at("lobby"), knows("l_home", "mum_out"), on_phone("Lorraine")], "benny says you're not at home",
      event("caught_out"), False),
-    ("n5", N, [at("lobby"), carry("glasses"), at("closet")], "here are your glasses dot", has("book"), False),
+    ("n5", N, [at("lobby"), carry("glasses"), after_the_finding, at("closet")], "here are your glasses dot", has("book"), False),
     ("n6", N, [at("lobby"), knows("in_b"), police], "it was lorraine voss. her raincoat is in studio b",
      said(r"only say this once"), False),
 ]

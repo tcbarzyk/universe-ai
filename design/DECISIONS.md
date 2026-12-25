@@ -350,3 +350,17 @@ towns: nobody is dropped into the trouble cold. Each has a written lead-in (who 
 starts), a first scene played in front of the player, and a who's who in the journal of what their character already
 knows. A later open world, moving between towns and mysteries, may open each more lightly; not designed yet. A playable
 prologue was considered and left for now.
+
+## D-049: What the user's first game of Night Shift showed
+- **Status:** accepted
+- **Date:** 2026-12-25
+- **Decision:**
+  - A line that names nobody is said to the room, and whoever it concerns answers.
+  - A last scene that wants an answer also offers the answers as buttons, so a choice never depends on how it is read.
+  - What people claim about themselves goes in the journal and they stand by it. A character may claim something nobody
+    wrote (a grey cardigan), provided it then becomes part of the story and can be held against them.
+  - A death or other great event must land on people: what it was to each of them, the danger to all, and what it makes
+    them do.
+  - A hint a character drops must be something they can be asked about. No cryptic set lines.
+- **Why:** The user accused the right person and the game did not take it, people seemed not to care that a man was
+  dead, and some lines read as recited. Catching people out "felt good, like when it actually worked".

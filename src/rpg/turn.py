@@ -222,6 +222,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     if checker is not None:  # every spoken line is checked against what the speaker knows
         speaker = Checked(speaker, checker)
         teller = Checked(teller, checker) if teller else None
+    if world.module.rules.ends and world.state.ending is not None:
+        yield {"notice": "This story is over. Undo to try it another way, or begin a new game."}
+        return
     if world.state.characters[cid].dead:
         yield {"notice": f"{world.state.characters[cid].name} is dead. Begin again with a new character."}
         return
@@ -340,6 +343,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         actions.wait(world, cid, 1)  # waiting on people who are having it out is listening to them
         yield {"t": "You listen."}
         return
+    room = None
+    if direct is None and (heard := await _said_to_all(world, cid, steps, text, interpreter)):
+        steps, room = [{"action": "talk", "target": world.state.things[heard[0]].name}], tuple(heard[1:])
     done = await perform(world, cid, steps, interpreter, text if len(steps) == 1 else "", text,
                          reread if direct is None else None)
     facts, notices, deeds, talk_to, arrivals, authored, wronged = (
@@ -367,7 +373,8 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         touched = [(pid, act) for pid, act in wronged[:3]
                    if not any(x["who"] == pid and x["do"] == "arrest" and x["due"] <= world.state.minute
                               for x in world.state.plans)]
-        async for ev in writer.scene(world, cid, text, facts, touched, talk_to, speaker, interpreter, teller):
+        async for ev in writer.scene(world, cid, text, facts, touched, talk_to, speaker, interpreter, teller,
+                                     room=room if talk_to else None):
             yield ev
         for note in await check.check_claims(world, cid, happened, interpreter, heard_before,
                                              {talk_to} if talk_to else frozenset()):
@@ -472,6 +479,21 @@ async def aloud(world: World, cid: str, pid: str, cue: str, speaker: LLMClient,
         actions.overhear(world, cid, [(pid, f"{name} said", reply)], but=(pid,), weighty=weighty)
 
 
+async def _said_to_all(world: World, cid: str, steps: list[dict], text: str, judge: LLMClient) -> list[str] | None:
+    """A line that calls on nobody is heard by the room: who answers it. None when it is not such a line."""
+    scene = actions.observe(world, cid)
+    if (not world.module.rules.scene_writer or len(scene.people) < 2 or scene.crowd or phones.on_line(world, cid)
+            or not text or any(step["action"] != "talk" for step in steps)):
+        return None
+    said = f" {actions.norm(text)} "
+    if any(f" {actions.norm(n)} " in said for p in scene.people
+           for n in (p.name, *p.name.split(), *world.state.things[p.id].aliases)):
+        return None
+    partner = world.state.characters[cid].talking_to
+    before = next((f" (just before, they were speaking with {p.name})" for p in scene.people if p.id == partner), "")
+    return await npc.who_answers(world, cid, f'"{text}"{before}', judge)
+
+
 async def _carry_out(world: World, cid: str, steps: list[dict], judge: LLMClient) -> tuple[list, list, list]:
     """Do what was done at a scene. Returns what to show, what happened (to be narrated) and whom it wronged."""
     if not steps:
@@ -530,6 +552,9 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
         if facts:
             yield {"t": " ".join(facts)}
         actions.overhear(world, cid, [(cid, f"{name} said or did, for all to see", text)])
+        if text and not (answering or facts or shown) and all(step["action"] in ("talk", "other") for step in steps):
+            for note in onair.announce(world, cid, text) if onair.live(world, cid) else ["Nobody answers."]:
+                yield {"notice": note}
         for pid in answering:
             offered = actions.clues_on_offer(world, cid, pid) if npc.has_account(world, pid) else []
             before, show = len(world.state.scene_log), ""
@@ -785,12 +810,15 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
         yield line
     spent = (world.state.running or {}).get("turns", 0) >= SCENE_TURNS  # events do not wait for ever
     away = world.state.running and not actions.attending(world, cid)  # then it goes by the clock
-    if len(world.history()) > happened and (not lingering or spent or away):  # otherwise waiting or leaving moves a scene on
+    settled = actions.scene_settled(world)  # the answer a scene was waiting for has been given: it ends now
+    if len(world.history()) > happened and (not lingering or spent or away or settled):  # otherwise waiting or leaving moves a scene on
         async for event in scene_turn(world, cid, kwargs["speaker"], kwargs.get("teller")):
             yield event
-    async for event in deeds_of_others(world, cid, kwargs["speaker"], kwargs.get("teller"), answered, happened,
+    finished = world.module.rules.ends and any(world.module.happenings[k.split("@")[0]].final for k in world.state.over)
+    if not finished:  # once the last scene is done nobody else goes about their business
+        async for event in deeds_of_others(world, cid, kwargs["speaker"], kwargs.get("teller"), answered, happened,
                                            kwargs.get("interpreter")):
-        yield event
+            yield event
     for line in needs.come_about(world, cid):
         yield {"notice": line}
     for line in needs.notice(world, cid):

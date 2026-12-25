@@ -33,7 +33,7 @@ Then open <http://127.0.0.1:8095> in your browser. Pick a town, type your name a
 "The Wedding at Otter's Weir" is a good first one. Your game saves itself; to go back to it, choose it from the list
 on the start page. To stop the game, press `Ctrl+C` in the terminal.
 
-"Night Shift" is a night in a small radio station, built around telephones, lies and who you believe. The police arrive at 06:00; `wait until 6` if you are ready for them sooner. Do not open its files before you have played it.
+"Night Shift" is a night in a small radio station, built around telephones, lies and who you believe. The police arrive at 06:00; `wait until 6` if you are ready for them sooner. In this town a line that names nobody is heard by the whole room, what people say about themselves is noted in the journal, and when the police ask, the answers appear as buttons. Do not open its files before you have played it.
 
 ## Playing
 

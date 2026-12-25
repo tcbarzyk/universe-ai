@@ -594,10 +594,12 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
                 yield {"notice": said_so}
             for k in await conveyed(world, offered, reply, judge):
                 yield {"notice": actions.learn(world, cid, k)}
-            claims = await extract_claims(world, pid, said, reply, judge)
-            keep = world.module.setting.rumours and not clue  # a clue is already noted, in exact words
-            for text in (claims if keep else []):
-                actions.claim(world, cid, pid, text)
+            if world.module.rules.records_claims:
+                for note in await on_record(world, cid, pid, said, reply, judge):
+                    yield {"notice": note}
+            elif world.module.setting.rumours and not clue:  # a clue is already noted, in exact words
+                for text in await extract_claims(world, pid, said, reply, judge):
+                    actions.claim(world, cid, pid, text)
 
 
 CLAIMS_SCHEMA = {"type": "object",
@@ -627,6 +629,53 @@ async def extract_claims(world: World, pid: str, said: str, reply: str, judge: L
         return [c for c in found if isinstance(c, str)][:actions.MAX_CLAIMS_PER_REPLY]
     except Exception:
         return []
+
+
+OWN_WORDS = """{name} said this aloud: {reply}
+It was in answer to: {said}
+
+Fill in two things, each only if {name} states it outright in those words, and otherwise "":
+where: the place {name} says they themselves are or were (a place, such as a room or a building; a state of mind, the \
+weather or somebody else's whereabouts is not one).
+thing: an object {name} says they own or have with them, such as clothing, a key, a paper or a tool, even if they \\
+own several.
+Reply as JSON: {{"where": "", "thing": ""}}. Give a few words each, taken from what they said."""
+OWN_SCHEMA = {"type": "object", "properties": {"where": {"type": "string"}, "thing": {"type": "string"}},
+              "required": ["where", "thing"]}
+NOTED = {"where": "says they were", "thing": "says they have"}
+SMALL = {"the", "and", "own", "with", "from", "that", "this", "not", "here", "there", "says", "they", "were", "have", "home"}
+
+
+def _key_words(text: str) -> set[str]:
+    return {w for w in actions.norm(text).split() if len(w) > 2 and w not in SMALL}
+
+
+async def on_record(world: World, cid: str, pid: str, said: str, reply: str, judge: LLMClient) -> list[str]:
+    """Where somebody says they were, or what they say is theirs: noted so that they can be held to it.
+
+    Only those two, since a list of everything said is no use to anybody."""
+    if pid not in world.module.people or len(reply.split()) < 4:
+        return []
+    try:
+        resp = await judge.complete(OWN_WORDS.format(name=world.state.things[pid].name, reply=reply, said=said or "nothing"),
+                                    schema=OWN_SCHEMA, max_tokens=80)
+        found = resp.parsed if isinstance(resp.parsed, dict) else {}
+    except Exception:
+        return []
+    name = world.state.things[pid].name
+    known = [c.text for c in world.state.held(cid, "claim") if c.source == pid]
+    known += [c.text for c in world.module.clues.values() if c.source == pid]  # those are noted as clues
+    out = []
+    if world.module.people[pid].poses or any(k.startswith(f"{name} {NOTED['where']}") for k in known):
+        found = {**found, "where": ""}  # a pretence is the story's own to note, and one account of a night is enough
+    for slot, lead in NOTED.items():
+        value = str(found.get(slot) or "").strip(" .\"'")
+        words = _key_words(value)
+        if not value or len(value) > 80 or any(2 * len(words & _key_words(k)) >= max(len(words), 1) for k in known):
+            continue
+        if actions.claim(world, cid, pid, f"{name} {lead}: {value}."):
+            out.append(f"Journal: {name} {lead}: {value}.")
+    return out
 
 
 async def react(world: World, cid: str, pid: str, deed: str, model: LLMClient) -> AsyncIterator[dict]:

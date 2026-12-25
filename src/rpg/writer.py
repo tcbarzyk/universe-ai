@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, deeds, npc, sway, catching, onair
+from . import actions, deeds, grounding, npc, sway, catching, onair
 from . import tasks, telling
 from .save import World
 
@@ -100,9 +100,10 @@ def _cue(world: World, cid: str, pid: str, act: str) -> str:
     return deeds.REACTION.get(act, "saw what was done and says what they make of it")
 
 
-def _taking_part(world: World, scene, wronged: list[tuple[str, str]], addressed: str) -> set[str]:
+def _taking_part(world: World, scene, wronged: list[tuple[str, str]], addressed: str,
+                 also: tuple[str, ...] = ()) -> set[str]:
     """Who the writer is given: whoever it concerns, and only sometimes someone else, so that not everyone chimes in."""
-    concerned = {addressed, *(pid for pid, act in wronged if act != "ignore")} - {"", None}  # nobody is spoken to in most moments
+    concerned = {addressed, *also, *(pid for pid, act in wronged if act != "ignore")} - {"", None}  # nobody is spoken to in most moments
     others = [p.id for p in scene.people if p.id not in concerned]
     turn = world.state.minute // 2
     if others and (not concerned or (len(concerned) == 1 and turn % 2)):
@@ -199,10 +200,10 @@ def _this_turn(world: World, cid: str) -> list:
 
 
 def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tuple[str, str]],
-          addressed: str, musts: list[str]) -> str:
+          addressed: str, musts: list[str], room: tuple[str, ...] | None = None) -> str:
     """Everything the writer is told about this moment."""
     scene = actions.observe(world, cid)
-    chosen = _taking_part(world, scene, wronged, addressed)
+    chosen = _taking_part(world, scene, wronged, addressed, room or ())
     new = " ".join(f for f in facts if f.startswith(("You take", "You pick")) or f.endswith(  # not so before this moment
         ("is alight.", "burns.", "breaks.", "comes open.")))
     described = lambda things: "\n".join(  # noqa: E731
@@ -230,8 +231,11 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         f"PEOPLE HERE:\n{people or 'nobody'}",
         "MUST APPEAR:\n" + "\n".join(must) if must else "",
         f"THE PLAYER (\"you\"; people call them {world.state.characters[cid].name}) typed: {text}",
-        f"They say or do it to {world.state.things[addressed].name}, and it is {world.state.things[addressed].name} "
-        "who answers." if addressed else "",
+        ("They say it to everyone here. " + world.state.things[addressed].name + " answers"
+         + "".join(f", and {world.state.things[p].name} may too" for p in room) + "." if room is not None else
+         f"They say or do it to {world.state.things[addressed].name}, and it is {world.state.things[addressed].name} "
+         "who answers.") if addressed else "",
+        unknown(world, cid, text),
         "WHAT HAPPENED: " + (" ".join(facts) or "Only what was said."),
         "CHANGED HANDS IN THIS VERY MOMENT (it was otherwise until now, so tell it happening): " + "; ".join(moved) + "."
         if moved else "NOTHING CHANGES HANDS in this moment. Whatever is offered or held out stays where CARRIED and "
@@ -239,9 +243,16 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
     ) if part)
 
 
+def unknown(world: World, cid: str, text: str) -> str:
+    """A line about any name the player has used that belongs to nobody, so that nobody plays along."""
+    names = grounding.strangers(world, cid, text)
+    return (f"The player names {' and '.join(names)}. There is nobody and nothing of that name here: whoever answers "
+            "says they do not know it, and nobody goes along with it.") if names else ""
+
+
 async def scene(world: World, cid: str, text: str, facts: list[str], wronged: list[tuple[str, str]],
                 addressed: str, writer: LLMClient, judge: LLMClient | None, teller: LLMClient | None = None,
-                in_scene: bool = False) -> AsyncIterator[dict]:
+                in_scene: bool = False, room: tuple[str, ...] | None = None) -> AsyncIterator[dict]:
     """Stream the moment, then let those present remember it."""
     if not addressed and not actions.observe(world, cid).people:  # alone: just say what happened
         yield {"t": " ".join(facts)}
@@ -250,7 +261,9 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         writer = teller
     musts, clue, offered, pressed, faced = [], None, [], False, None
     if addressed:
-        if judge is not None and (faced := await catching.put(world, cid, addressed, text, judge)):
+        if unknown(world, cid, text):
+            pass  # nothing said about someone who does not exist is weighed
+        elif judge is not None and (faced := await catching.put(world, cid, addressed, text, judge)):
             notices, show = faced
             pressed = True
             for note in notices:
@@ -271,9 +284,10 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         if not npc.has_account(world, addressed) and not faced:
             if clue := await npc.asked_about(world, cid, addressed, text, judge):
                 c = world.module.clues[clue]
-                musts.append(f"says this, in their own words, adding nothing to it: {c.say or c.text}")
+                musts.append("gets this across in their own words, as part of what they are saying; they know what they "
+                             f"mean by it and can say so if asked: {c.say or c.text}")
     system = SYSTEM.format(setting=world.module.setting.description, speech=world.module.setting.speech)
-    prompt = brief(world, cid, text, facts, wronged, addressed, musts)
+    prompt = brief(world, cid, text, facts, wronged, addressed, musts, room)
     if in_scene and (so_far := world.state.scene_log[-SO_FAR:]):
         prompt += "\n\nSAID AND DONE SO FAR, which everyone here saw and heard:\n" + "\n".join(f"- {x[:KEPT]}" for x in so_far)
     told, waiting = "", ""
@@ -323,6 +337,10 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         for i, line in said.items():
             if i != addressed:
                 actions.record(world, f'{names[i]} said: "{line}"')
+    if judge is not None and world.module.rules.records_claims:
+        for i, line in said.items():
+            for note in await npc.on_record(world, cid, i, text, line, judge):
+                yield {"notice": note}
     if not addressed:
         return
     if world.state.things[addressed].at != world.state.characters[cid].place:

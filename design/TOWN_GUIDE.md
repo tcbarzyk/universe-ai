@@ -253,3 +253,16 @@ Module-level `[[aftermath]]` lines say what became of each person, by `when`, `b
   other, and end by giving the player something to do first.
 - `known_as` on a person is their line in the journal's who's who.
 - The people who would know the player are told so in `knows`, or they ask who you are.
+
+## When something terrible has happened (D-049)
+
+- Say what it was to each person (`shaken`): grief, guilt, relief they must hide, or being out of their depth, and what
+  it makes them do with their hands and where they stand. A dry person stays dry, but it shows as how they are coping.
+- Say what is on everyone (`[[weighs]]`): the danger, the being shut in, the late hour. These can start at a time.
+- Write the first reactions in the opening as shock. Whatever tone they set carries on all night.
+
+## Hints and claims (D-049)
+
+- A line a character says as a hint is one they can be asked about: put what they mean by it in what they know.
+- `records_claims` notes what people say of themselves; they are then held to it. `ends` stops play once the ending
+  has been told, for a town that is one story.

@@ -327,7 +327,8 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
         deals = _open_deals(world, pid)
         if got.get("deal") not in deals or not await _asks_for(judge, person.name, said, deals[got["deal"]].asks):
             got = {**got, "deal": ""}
-        if not any(got.get(k) for k in ("about", "matter", "threat", "blames", "harms", "deal")) and got.get("act") not in (*ACTS, *favours.ACTS):
+        if not (any(got.get(k) for k in ("matter", "threat", "blames", "deal")) or _find(world, str(got.get("about") or ""))) \
+                and got.get("act") not in (*ACTS, *favours.ACTS):  # nobody living is meant, so nobody can be turned
             return None  # "I found it": nothing hangs on it, so nothing is rolled
         sends = got.get("act") in (*ACTS, "go")
         if (sends or "?" in said and got.get("act") not in (None, "none")) and not got.get("threat") \
@@ -493,6 +494,8 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
                 return [], (f"They ask something of you that will not happen: you {doing}. Say so in your own way, and "
                             "do not show yourself doing it or setting off.")
             deed = ""
+            if threat and not act:  # frightened perhaps, but there is nothing for them to give way over
+                notices = [n.replace("gives way", "is frightened, but cannot do what you ask") for n in notices]
     if deed:
         need = BELIEVES + favours.COST[deed]
         agreed = bool(plan) and (total >= need if settled is None else settled)
@@ -516,6 +519,8 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
             return notices, "You are accused of this and you will not own to it. Deny it or dodge, as your temper has you."
         more, show = own_up(world, cid, pid, *owns)
         return notices + more, show
+    if accused and not threat:  # nobody is told they "believe" they did it: their reply is the answer
+        notices = []
     feels: list[tuple[str, int]] = []
     if threat:
         feels.append((cid, -1 if total >= BELIEVES else -2))

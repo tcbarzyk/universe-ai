@@ -1041,10 +1041,31 @@ def common_talk(world: World) -> list[str]:
             if isinstance(t, str) or holds(world, t.when)]
 
 
+def _caught_at(world: World, pid: str) -> int:
+    """When they were last caught out: what they had said before then is no longer theirs to keep up."""
+    caught = (e for e in reversed(world.history()) if e.type == "caught_out" and e.data["person"] == pid)
+    last = next(caught, None)
+    if not last:
+        return -1
+    seen = [s.minute for c in world.state.characters for s in world.state.held(c, "claim") if s.source == pid]
+    return last.data.get("minute", max(seen, default=-1))
+
+
 def stands(world: World, pid: str) -> list[str]:
     """What is so for this person because of what has happened. It overrides what was written beforehand."""
     person, s = world.module.people.get(pid), world.state
-    out = [k.text for k in (person.knows if person else []) if not isinstance(k, str) and holds(world, k.when)]
+    out = [w.text for w in world.module.weighs if s.minute >= w.from_minute and holds(world, w.when) and (not w.who or pid in w.who)]
+    out += [person.shaken.strip()] if person and person.shaken and s.ending is None else []
+    out += [k.text for k in (person.knows if person else []) if not isinstance(k, str) and holds(world, k.when)]
+    if world.module.rules.records_claims:
+        dropped = _caught_at(world, pid)
+        for key, c in s.characters.items():
+            out += [f"You have said this to {c.name} yourself, and you stand by it: {x.text}"
+                    for x in s.held(key, "claim")[-12:] if x.source == pid and x.status == "claim" and x.minute > dropped]
+    for tie in world.module.links:  # someone close to them, in the same room
+        other = tie.b if tie.a == pid else tie.a if tie.b == pid else ""
+        if other in s.things and pid in s.things and s.things[pid].at and s.things[other].at == s.things[pid].at:
+            out.append(f"{s.things[other].name} is here with you now, face to face: nothing stands between you.")
     for c in s.characters.values():  # what they have admitted or told stays told
         out += [f"You have already told {c.name} this, and you do not deny it or forget it: {x.say or x.text}"
                 for k, x in world.module.clues.items() if x.source == pid and k in c.clues and k not in c.caught]
@@ -1496,6 +1517,21 @@ def behind_the_door(world: World, cid: str) -> str:
         if shut and any(t.kind == "person" and t.at == far and i not in s.gone for i, t in s.things.items()):
             return s.things[shut[0]].name
     return ""
+
+
+def scene_settled(world: World) -> bool:
+    """Has what the running scene was waiting for happened?"""
+    run = world.state.running
+    stake = world.module.happenings[run["id"]].closes if run else ""
+    return bool(stake) and stake_state(world, stake) != world.module.stakes[stake].initial
+
+
+def answers(world: World, cid: str) -> list[str]:
+    """What can be given in answer at a last scene: the deeds that belong to it."""
+    run = attending(world, cid)
+    if not run or not world.module.happenings[run["id"]].final:
+        return []
+    return [c.deed for _, c in _possible(world, cid) if c.during == run["id"]]
 
 
 def claimed(world: World, pid: str, cid: str = "") -> str:

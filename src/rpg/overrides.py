@@ -389,14 +389,28 @@ def _naming_them(world: World, cid: str, text: str, steps: list[dict]) -> list[d
     if len(named) != 1 or not (NAMING.search(text) or said.strip() in named[0]):
         return steps
     # only what answers the last scene: other things that could be done here may name them too
-    deeds = [c.deed for _, c in actions._possible(world, cid)
-             if c.during == run["id"] and any(f" {n} " in f" {actions.norm(c.deed)} " for n in named[0])]
+    deeds = [d for d in actions.answers(world, cid) if any(f" {n} " in f" {actions.norm(d)} " for n in named[0])]
     return [{"action": "change", "target": deeds[0]}] if len(deeds) == 1 else steps
+
+
+def _own_words_on_air(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """Words naming someone, said into a microphone, go out as said and not as a set announcement that leaves them out."""
+    if not world.module.places[world.state.characters[cid].place].studio or not re.match(r"(?i)\s*(?:say|tell|announce)\b", text):
+        return steps
+    said = f" {actions.norm(text)} "
+    names = [actions.norm(n) for p in world.module.people.values() for n in (p.name, *p.name.split(), *p.aliases)]
+    named = [n for n in names if f" {n} " in said]
+    out = []
+    for step in steps:
+        if step.get("action") == "change" and named and not any(f" {n} " in f" {actions.norm(str(step.get('target')))} " for n in named):
+            step = {"action": "talk", "target": "listeners"}
+        out.append(step)
+    return out
 
 
 def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """The reader's steps, as the game will carry them out."""
-    steps = _bare_time(world, text, steps)
+    steps = _own_words_on_air(world, cid, text, _bare_time(world, text, steps))
     steps = _said_aloud(world, cid, text, _no_unasked_fire(steps, text))
     steps = _only_blows_that_were_typed(steps, text, actions.observe(world, cid).people)
     steps = _by_way_of(world, cid, text, _to_whom(world, cid, steps))

@@ -34,6 +34,15 @@ threads = [
   { text = "The whole of Rex's black book has been read out on air.", when = { book = "aired" } },
 ]
 
+# ---------------------------------------------------------------- what is on everyone
+[[weighs]]
+who = ["ines", "sunil", "dot", "augie", "lorraine"]
+text = "A man you know has been killed tonight and is lying in Studio A. Whoever did it may still be in this building, the bridge is under water and nobody can help until six. You are frightened, and it shows in what you do: you do not want to be left alone, you watch who goes where, your hands look for something to hold, and you start at noises. No small talk and no easy jokes."
+[[weighs]]
+who = ["ines", "sunil", "dot", "augie", "lorraine"]
+from_minute = 210
+text = "It is the middle of the night and nerves are going: you are quicker to tears or temper, less careful, and readier to suspect the person beside you."
+
 [setting]
 rumours = false
 description = "a small-town radio station in the 1990s, in the small hours of a stormy night"
@@ -45,6 +54,8 @@ never_found = ["tape", "book", "page", "key", "keys", "envelope", "glasses", "ca
 abilities = ["Might", "Nimble", "Wits", "Presence", "Grit"]
 skills = ["Sneaking", "Persuasion", "Craft", "Lore"]
 scene_writer = true
+records_claims = true
+ends = true
 resolver = true
 advances = true
 
@@ -160,6 +171,7 @@ text = "Lorraine Voss is Benny Voss's mother."
 
 # ---------------------------------------------------------------- people
 [people.ines]
+shaken = "You have produced his programme for nine years. You argued with him daily and would not have known what to do without him. You are holding on by giving orders; your voice catches when you say his name, and you cannot make yourself look towards Studio A."
 known_as = "Produces The Night Line and runs the building at night. Brisk, fair, in a hurry."
 name = "Ines Ferreira"
 place = "booth"
@@ -176,6 +188,7 @@ bold = 1
 feels = { sunil = 3, augie = -1 }
 
 [people.sunil]
+shaken = "You saw a man you worked beside lying dead, and you have lied about it since. You say very little, keep winding the same cable, keep Ines in sight and put yourself between her and the door."
 known_as = "The engineer. Very quiet, and seldom far from Ines."
 name = "Sunil Rao"
 place = "booth"
@@ -192,6 +205,7 @@ bold = 0
 feels = { ines = 3 }
 
 [people.dot]
+shaken = "Twenty years of emptying his ashtrays. You did not much like him and you keep finding you have made him a cup of tea. You are dry because that is how you manage, but your hands are not steady and you will not sit with your back to a door."
 known_as = "The night cleaner. Has been here longer than the carpet."
 name = "Dot Hibbert"
 place = "closet"
@@ -207,6 +221,7 @@ knows = ["The person on the telephones is new tonight: they started at ten and y
 bold = 0
 
 [people.augie]
+shaken = "You have known him since before the station. Finding him shook you badly and taking the money shames you. You talk too fast, too heartily, and keep asking whether the doors are locked."
 known_as = "Owns the station. Came in angry tonight and shouted at Rex about a buyer."
 name = "Augie Marsh"
 place = "backlot"
@@ -225,6 +240,7 @@ bold = 1
 purse = 40
 
 [people.lorraine]
+shaken = "For two years he was the voice you told things to, and you killed him tonight. You are close to coming apart and hold it down by being kind and practical; now and then you speak of him as if he were still alive, and stop."
 known_as = "A regular caller. Rex told you to put her straight through."
 name = "Lorraine Voss"
 place = "studio_b"
@@ -239,10 +255,11 @@ temperament = "Motherly, attentive, very controlled."
 voice = "Gentle and reasonable."
 want = "Rex's black book and a tape of yours marked L, before anybody else reads or hears them, and her son left alone."
 private = "You killed Rex at twenty-five to one with the station's award, when he said he would play your tape on his last programme. You are hiding in Studio B and ringing on your mobile. The tape is of you telling him that your son Benny ran down a cyclist on Mill Road two years ago and drove away."
-knows = ["Rex was a good listener, and people told him things.", "The Night Line has been part of your week for two years."]
+knows = ["Rex wrote what people told him in a small black book that he kept in his desk. There is a page in it about you and your boy.", "You do not have the book and do not know who has it now.", "Rex was a good listener, and people told him things.", "The Night Line has been part of your week for two years."]
 bold = -1
 
 [people.benny]
+shaken = "You know of no death unless somebody tells you. You are frightened for your mum, and hearing that someone is dead where she might be makes it far worse."
 name = "Benny Voss"
 place = "voss_house"
 aliases = ["benny"]
@@ -258,6 +275,7 @@ bold = -1
 feels = { lorraine = 3 }
 
 [people.pell]
+shaken = "You know of no death unless somebody tells you: you only heard the programme stop. If you are told, the news frightens you more than it grieves you, then grieves you more than you expected. You drink, get maudlin and ask who else knows."
 known_as = "A regular caller, a chemist by the call sheet."
 name = "Dr. Pell"
 place = "pell_flat"
@@ -642,8 +660,8 @@ text = "Sunil's brother lost a leg on Mill Road two years ago to a driver who ne
 source = "lorraine"
 catches = "l_home"
 breaks = ["mum_out", "knock", "in_b", "raincoat", "print"]
-say = "I am not at home, no. I could not sit there. Ask me what you like, but I am not talking about my boy while anything written about him still exists."
-text = "Lorraine admits she is not at home. She will say nothing about her boy while anything written about him exists."
+say = "No, I'm not at home. I couldn't sit there. But I won't talk about my boy while Rex's black book is still about, because Rex wrote us down in it."
+text = "Lorraine admits she is not at home. She says Rex wrote about her and her boy in a black book, and she will not speak of him while it exists."
 supports = "lorraine"
 
 [clues.l_price]
@@ -905,11 +923,11 @@ window = 9
 leaves = { ines = "booth", sunil = "booth", dot = "closet" }
 [[happenings.discovery.stages]]
 present = ["ines", "sunil", "dot"]
-text = "The door bangs behind you. Ines gets two steps in, sees him, and stops dead; then she is on her knees with two fingers at his neck, and it does not take long. Sunil stays in the doorway. Dot arrives last, drying her hands, looks at Rex and then, for longer, at the open drawer of his desk. 'Well,' says Dot. 'Somebody's finally done it.'"
+text = "The door bangs behind you. Ines gets two steps in, sees him, and stops dead; then she is on her knees with two fingers at his neck, and it does not take long. Sunil stays in the doorway. Dot arrives last, drying her hands. The mug slips out of them and nobody picks it up. Dot looks at Rex and then, for longer, at the open drawer of his desk. 'Oh, you stupid man,' says Dot, very quietly. 'What did you do.'"
 now = "Ines, Sunil and Dot have crowded into the studio where Rex is lying dead."
 [[happenings.discovery.stages]]
 present = ["ines", "sunil", "dot"]
-text = "Ines comes back from the telephone on the wall, very level. 'Police can't get over the bridge until six. So it's us, for nearly five hours, and whoever did this.' Sunil says, 'Augie.' 'Augie left.' 'He left shouting.' Dot says, to nobody, that there's plenty who rang that man who won't be crying, and Ines tells her not to start."
+text = "Ines comes back from the telephone on the wall and has to try twice to say it. 'Police can't get over the bridge until six. So it's us. Nearly five hours, and whoever did this.' Nobody moves towards the door. Sunil says, 'Augie.' 'Augie left.' 'Did anyone watch him go?' Dot drags a chair round so its back is to the wall. 'There's plenty rang that man who won't be crying,' says Dot, and Ines, who is, tells her not to start."
 now = "Ines is saying that the police cannot come until six, and the others are already at odds over who to suspect."
 [[happenings.discovery.stages]]
 present = ["ines", "sunil", "dot"]

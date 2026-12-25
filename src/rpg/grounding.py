@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import re
+
 from orchestrator.llm import LLMClient
+
+from . import actions
+from .save import World
 
 CHECK_SCHEMA = {"type": "object", "properties": {"ok": {"type": "boolean"}, "problem": {"type": "string"},
                                                  "line": {"type": "string"}},
@@ -59,3 +64,20 @@ class Checked:
         except Exception:  # an unchecked line is better than a silent person
             pass
         return said
+
+
+COMMON = {"i", "im", "ive", "ill", "id", "god", "christ", "jesus", "oh", "ok", "okay", "mr", "mrs", "miss", "dr", "monday",
+          "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "am", "pm"}
+
+
+def strangers(world: World, cid: str, text: str) -> list[str]:
+    """Names in the player's words that belong to nobody and nothing in this story."""
+    said = re.sub(r"(?i)^\s*(?:say(?: to [^:]{1,40})?:)\s*", "", text)
+    known = set(re.findall(r"[a-z]+", world.module.model_dump_json().lower().replace("'", "")))
+    known |= COMMON | set(actions.norm(world.state.characters[cid].name).split())
+    out = []
+    for run in re.finditer(r"(?<![.!?:\n\"] )(?<=[a-z,;] )([A-Z][a-z']+(?: [A-Z][a-z']+)*)", said):
+        words = [w.lower().replace("'", "").removesuffix("s") for w in run[1].split()]
+        if any(w and w not in known and w + "s" not in known for w in words):
+            out.append(run[1])
+    return out

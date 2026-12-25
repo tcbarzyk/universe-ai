@@ -549,6 +549,9 @@ async def _change(t: Doing) -> None:
     try:
         got, happened = actions.change(world, cid, target)
     except actions.Unargued:  # only a claim so far: whoever hears it makes of it what they will
+        if actions.answers(world, cid):  # an answer that does not count must say that it does not
+            t.notices.append("You have nothing that shows that, so it is not taken down as your answer.")
+            return
         if actions.observe(world, cid).people:
             listener = actions.person_here(world, cid, str(t.step.get("to") or ""))
             t.target = listener.name if listener else actions.observe(world, cid).people[0].name

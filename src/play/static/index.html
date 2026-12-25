@@ -74,6 +74,7 @@
     <button id="menu" type="button" style="float:right">Menu</button><b id="place"></b><div class="none" id="time"></div><div class="none" id="usage"></div>
     <svg id="map" aria-label="Map"></svg>
     <h2>Ways on</h2><div id="exits"></div>
+    <div id="answers"></div>
     <h2>People here</h2><div id="people"></div><div class="none" id="crowd"></div><div id="offers"></div>
     <h2>Things here</h2><div id="items"></div>
     <h2>Carried</h2><div id="carried"></div>
@@ -272,6 +273,7 @@ function renderScene(s) {
   renderMap(s.map);
   $('#place').textContent = s.place + (s.line ? ' · on the telephone to ' + s.line : ''); $('#time').textContent = s.time;
   list('#exits', s.exits, [['Go', 'move']]);
+  $('#answers').innerHTML = (s.answers || []).length ? '<h2>Your answer</h2>' + s.answers.map(d => `<div class="thing"><button data-a="change" data-t="${esc(d)}" data-l="Answer" data-n="${esc(d)}">${esc(d[0].toUpperCase() + d.slice(1))}</button></div>`).join('') : '';
   $('#offers').innerHTML = (s.offers || []).map(o => `<div class="thing"><span>${esc(o.person)} will give <b>${esc(o.item)}</b> for ${esc(o.price)}</span><button data-a="trade" data-t="${esc(o.item)}" data-l="Trade" data-n="${esc(o.item)}">Accept</button></div>`).join('')
     + (s.studio ? `<div class="thing"><span>${s.live ? '<b>ON AIR</b>' : 'Microphone off'}</span><button data-a="${s.live ? 'off_air' : 'on_air'}" data-t="" data-l="Go" data-n="${s.live ? 'off air' : 'on air'}">${s.live ? 'Go off air' : 'Go on air'}</button></div>` : '')
     + (s.ringing ? `<div class="thing"><span><b>The telephone is ringing.</b></span><button data-a="answer" data-t="" data-l="Answer" data-n="it">Answer</button></div>` : '')

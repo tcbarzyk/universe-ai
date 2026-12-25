@@ -294,6 +294,15 @@ class Known(_Strict):
     when: dict[str, str]  # stake id -> state
 
 
+class Weight(_Strict):
+    """Something that sits on everybody, from a given time and while the story stands a certain way."""
+
+    text: str
+    from_minute: int = 0
+    when: dict[str, str] = {}
+    who: list[str] = []  # who it is on; empty means everyone
+
+
 class Person(_Strict):
     name: str
     place: str
@@ -322,6 +331,7 @@ class Person(_Strict):
     refers: dict[str, str] = {}  # person id -> what they would send you to that person for
     listed: bool = False  # anyone can ring them
     listens: bool = False  # has the radio on
+    shaken: str = ""  # how what has happened has taken them, and what it makes them do
     known_as: str = ""  # what the player already knows of them going in: their line in the journal's who's who
     poses: str = ""  # where they let on to be, to anyone who cannot see them
     poses_until: str = ""  # the clue that ends the pretence
@@ -394,6 +404,8 @@ class Rules(_Strict):
     resolver: bool = False  # physical acts are read against the whole scene (rpg/resolver.py)
     scene_writer: bool = False  # one writer tells each moment, everyone present reacting together
     rest_minutes: int = 480  # rest this long to recover one level; also the wait between tending attempts
+    records_claims: bool = False  # what people say about themselves goes in the journal, and they stand by it
+    ends: bool = False  # the story is over once its ending is told: nothing more is played
 
 
 class Trait(_Strict):
@@ -448,6 +460,7 @@ class ModuleDef(_Strict):
     traits: dict[str, Trait] = {}
     links: list[Link] = []
     threads: list[str | Known] = []  # troubles everyone has heard of; new people are tied to them
+    weighs: list[Weight] = []  # what is on everyone's mind, such as a death or a danger
     places: dict[str, Place]
     paths: list[PathDef]
     people: dict[str, Person] = {}
