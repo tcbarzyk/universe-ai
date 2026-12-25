@@ -185,7 +185,7 @@ async def test_the_sacks_are_evidence_in_plain_view_and_open_a_way_to_press_the_
     for place in ("tower", "tower_cellar"):
         actions.move(world, cid, place)
     events, _ = await turn(world, cid, step("examine", "grain sacks"), text="look at the grain sacks")
-    assert world.state.characters[cid].clues == ["sacks"]
+    assert "sacks" in world.state.characters[cid].clues
     assert actions.clue_named(world, actions.clues_on_offer(world, cid, "aldous"), said) == "pressed"
     assert "scratched tallies" in [t.name for t in actions.observe(world, cid).items] or actions.move(world, cid, "tower")
     actions.move(world, cid, "tower_top")

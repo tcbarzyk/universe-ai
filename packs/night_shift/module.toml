@@ -335,7 +335,17 @@ portable = false
 breakable = false
 facts = "A clean oblong in the dust shows where a book about the size of a paperback used to lie, and there is a torn corner of a brown envelope."
 
+[items.taperack]
+name = "tape rack"
+place = "studio"
+aliases = ["rack", "tape rack", "cassette rack", "rack of tapes"]
+description = "A wire rack of cassettes under the desk, where the callers' tapes are filed by hand-written labels."
+portable = false
+
 [items.tape_l]
+lies = ["in", "taperack"]
+tucked = true
+spot_known_to = ["ines", "sunil"]
 name = "tape marked L"
 place = "studio"
 aliases = ["tape l", "l tape", "tape marked l", "cassette"]
@@ -361,6 +371,7 @@ breakable = false
 
 [items.cardigan]
 name = "grey cardigan"
+known_to = ["sunil", "dot"]
 place = "lobby"
 aliases = ["cardigan"]
 owner = "ines"
@@ -377,6 +388,7 @@ description = "Tortoiseshell reading glasses on a bootlace, the initials D.H. sc
 lies = ["in", "lost_box"]
 
 [items.scarf]
+known_to = ["sunil", "dot"]
 name = "silk scarf"
 place = "studio"
 aliases = ["scarf", "ines's scarf"]
@@ -460,6 +472,7 @@ portable = false
 breakable = false
 
 [items.book]
+known_to = []
 name = "black book"
 place = "closet"
 owner = "dot"
@@ -492,6 +505,7 @@ description = "A chunky mobile telephone with a stubby aerial."
 abilities = ["calls"]
 
 [items.raincoat]
+known_to = ["benny"]
 name = "wet raincoat"
 place = "studio_b"
 aliases = ["raincoat", "coat", "pockets", "library card"]
@@ -972,6 +986,7 @@ text = "Ines comes back from the telephone on the wall and has to try twice to s
 now = "Ines is saying that the police cannot come until six, and the others are already at odds over who to suspect."
 [[happenings.discovery.stages]]
 present = ["ines", "sunil", "dot"]
+asks = "ines"
 text = "Ines turns to you. 'You're on the telephones. They'll start ringing, because they always do, and they heard him stop. Your call sheet has the regulars' numbers. Don't tell anyone more than you have to, and listen harder than you talk. At six they'll ask us who did it, and I would like us to have something better than a guess.' She looks at Sunil when she says it, and he looks at the floor."
 now = "Ines has given you the telephones and asked you to have an answer by six."
 

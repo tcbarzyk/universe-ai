@@ -348,3 +348,22 @@ New entries are appended by the Control Room when you click Accept on a proposal
   - They may see to a need themselves, and then the player gets nothing for it.
   - No model invents an aim or an act. The player can get there first.
 - **Why:** People should not only run to a clock or wait on the player.
+
+## D-054: Looking
+- **Status:** accepted
+- **Date:** 2026-12-25
+- **Decision:**
+  - There is what you see without trying: walking in, or asking where you are.
+  - Any deliberate look round a room, or for something not in plain view, is a real search: ten minutes and a roll.
+  - A look at a thing in plain view searches it if something is in it, and otherwise costs nothing.
+  - A town may tuck something away so that only looking in or at what holds it will find it.
+  - No description may say there is nothing left to find. Only a search knows that.
+- **Why:** A player who looks is nearly always searching, and a plain description then misleads them.
+
+## D-055: Everything is somewhere
+- **Status:** accepted
+- **Date:** 2026-12-25
+- **Decision:**
+  - Every hidden thing is recorded as in, on, under or behind something real. A town that leaves one nowhere fails its check.
+  - Whoever knows where a thing was put is told so from that record. It may since have moved.
+- **Why:** Where things are matters, and anything left unsaid gets made up.

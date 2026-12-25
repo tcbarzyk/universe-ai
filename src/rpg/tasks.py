@@ -240,7 +240,8 @@ async def _errand(world: World, cid: str, pid: str, reply: str, judge: LLMClient
         return []
     steps = await read(world, cid, pid, reply, judge, promise=True)
     # telling you what they are even now telling you is no errand
-    steps = [x for x in steps if not (x["do"] == "say" and _who(world, cid, x.get("to")) == cid)]
+    here, at = world.state.things[pid].at, lambda who: world.state.things[who].at if who in world.state.things else None
+    steps = [x for x in steps if not (x["do"] == "say" and ((to := _who(world, cid, x.get("to"))) == cid or at(to) == here))]
     if not steps:
         return []
     done, words = check(world, cid, pid, steps)

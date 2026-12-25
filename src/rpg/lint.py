@@ -47,6 +47,10 @@ def stale(m: ModuleDef) -> list[str]:
         if not item.shut and "locked" not in item.props and (word := CLOSED.search(f"{item.description} {item.facts}")):
             found.append(f"Item {k!r} is closed only in words ({word[0]!r}): set shut to loose or sealed.")
     for k, item in m.items.items():
+        if item.hidden is not None and not (item.lies or item.within or any(k in o.inside for o in m.items.values())):
+            found.append(f"Item {k!r} is hidden nowhere in particular: say what it lies in, on, under or behind.")
+        if item.tucked and (item.hidden is None or not (item.lies or item.within)):
+            found.append(f"Item {k!r} is tucked away but not hidden in anything: give it hidden, and lies or within.")
         if item.lies and (item.lies[1] == k or item.lies[1] not in m.items or m.items[item.lies[1]].place != item.place):
             found.append(f"Item {k!r} lies {item.lies[0]} {item.lies[1]!r}, which is not another item in the same place.")
         if item.place in m.places:  # where it is relative to another thing must be data, or nothing can act on it

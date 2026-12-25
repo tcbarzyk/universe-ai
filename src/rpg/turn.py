@@ -17,7 +17,7 @@ from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
 from .world import CARRIED
-from .verbs import perform, roll_line
+from .verbs import WHERE_AM_I, perform, roll_line
 
 MAX_STEPS = 4
 SCENE_TURNS = 2  # how often the player can speak or act before a scene moves on anyway
@@ -33,7 +33,9 @@ Do not introduce any new person, creature or object that could be picked up or t
 Never say where the thing is, what it rests on or what holds it: things get moved. \
 The player has not moved or touched anything: describe only what can be perceived from where they stand (no touching, entering or wading). \
 Nothing happens or changes. Never suggest that something might be hidden, inside or underneath, or that looking or \
-reaching another way would show more: if they ask for what is not in KNOWN, say plainly that they find nothing more."""
+reaching another way would show more. Never say or suggest that there is nothing more to find, or that they have seen \
+all there is: only a proper search can know that. If they ask for what is not in KNOWN, describe what can be seen and \
+leave it at that."""
 
 VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "sell", "change", "give", "pay", "break", "hit", "use", "yield", "plead", "flee", "follow", "put", "open", "pry", "light", "burn", "put_out", "knock_down", "join",
          "use_up", "climb", "use_on", "call", "hang_up", "answer", "messages", "on_air", "off_air", "play", "nothing", "other"]
@@ -336,8 +338,10 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
 
     if len(steps) == 1:
         step = steps[0]
-        if step["action"] == "look" and str(step.get("target") or "").strip():
-            step = {**step, "action": "examine"}
+        if step["action"] in ("look", "examine") and str(step.get("target") or "").strip():
+            whole = actions.is_here(world, cid, str(step["target"]))  # "look at the room" is a look round it
+            step = {**step, "action": "look", "target": ""} if whole else {**step, "action": "examine"}
+            steps = [step]
         if step["action"] == "examine":
             said = ""
             async for ev in close_up(world, cid, str(step.get("target") or ""), text, narrator, interpreter):
@@ -360,6 +364,10 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     if run and all(step["action"] == "look" or step["action"] == "wait" and not step.get("until")
                    and actions.still_to_come(world) for step in steps):
         if any(step["action"] == "look" for step in steps):  # the everyday description of the place would be wrong now
+            if not WHERE_AM_I.search(text):
+                got, notes, _ = actions.look_round(world, cid)
+                for note in [roll_line(got), *notes]:
+                    yield {"notice": note}
             yield {"t": actions.going_on(world, cid)}
             return
         actions.wait(world, cid, 5)  # waiting mid-scene just lets it go on
@@ -789,11 +797,24 @@ def _lamp(world: World, cid: str, before: int) -> list[str]:
     return notes
 
 
+GOING = ("hurries away", "goes off", "sets off", "has left")
+
+
+def _came_and_went(world: World, cid: str, before: set, shown: set, told: list[str]) -> list[str]:
+    """Who is no longer here, or newly is, and has not been spoken of already."""
+    after = set(world.state.people_at(world.state.characters[cid].place))
+    names = {pid: world.state.things[pid].name for pid in (before | shown) - after}
+    out = [f"{name} has left." for pid, name in sorted(names.items())
+           if not any(name in line and any(g in line for g in GOING) for line in told)]
+    return out + [f"{world.state.things[pid].name} arrives." for pid in sorted(after - before)
+                  if world.state.things[pid].origin == "authored"]  # those called out of the crowd are not arrivals
+
+
 async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     """One turn, followed by a line for anyone who came or went while you stayed where you were."""
     place = world.state.characters[cid].place
     before = set(world.state.people_at(place))
-    stood = actions.whereabouts(world)
+    stood, left = actions.whereabouts(world), []
     happened, minute, running = len(world.history()), world.state.minute, world.state.running
     demand = world.state.demands.get(cid)
     answered = False  # a turn that did anything at all, not one that was only refused
@@ -802,12 +823,15 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     warned, asked_before = world.state.confirm.get(cid), world.state.asking.get(cid)
     burning = list(world.state.fires)  # what was alight before this turn gets on with burning after it
     async for event in _play_turn(world, cid, **kwargs):
+        left += [event["notice"]] if "notice" in event else []
         said += event.get("t") or event.get("say") or ""
         answered = answered or "t" in event or "say" in event
         said_or_tried = True
         heard.append(event.get("say", ""))
         spoke.add(event.get("speaker", ""))
         yield event
+    arrived_at = world.state.characters[cid].place
+    found_there = set(world.state.people_at(arrived_at))  # who the reply itself could show
     word.said(world, cid, spoke, said)
     if burning and said_or_tried:
         turns = max(1, min((world.state.minute - minute) // 5, fire.OUT))
@@ -833,23 +857,15 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
             yield {"notice": f"{world.state.things[demand['by']].name} will not ask again."}
     if line := await agency.disarm(world, cid, kwargs["interpreter"]):
         yield {"notice": line}
-    for note in actions.sounds(world, cid, stood):
-        yield {"notice": note}
     lingering = []  # set when a turn was spent on the scene itself
     still = running and (world.state.running or {}).get("key") == running["key"]  # not ended during the turn
     if still and world.state.characters[cid].place == place:
         lingering = [e for e in world.history()[happened:] if e.type != "waited"]
         lingering = lingering or ([True] if world.state.minute == minute else [])
-    if world.state.characters[cid].place == place:
-        after = set(world.state.people_at(place))
-        for gone in sorted(before - after):
-            yield {"notice": f"{world.state.things[gone].name} has left."}
-        for came in sorted(after - before):
-            if world.state.things[came].origin == "authored":  # newcomers you called out of the crowd are not arrivals
-                yield {"notice": f"{world.state.things[came].name} arrives."}
     if answered and agency.under_way(world) and (short := minute + agency.BEAT - world.state.minute) > 0:
         world.commit(actions.Event(type="waited", character=cid, data={"minutes": short}))
     for line in _departures(world, cid):
+        left.append(line["notice"])
         yield line
     spent = (world.state.running or {}).get("turns", 0) >= SCENE_TURNS  # events do not wait for ever
     away = world.state.running and not actions.attending(world, cid)  # then it goes by the clock
@@ -867,7 +883,13 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     for line in needs.notice(world, cid):
         yield {"notice": line}
     for line in _departures(world, cid):  # anyone who has just arrived and been sent on again
+        left.append(line["notice"])
         yield line
+    for note in actions.sounds(world, cid, stood):
+        yield {"notice": note}
+    if world.state.characters[cid].place == arrived_at:
+        for note in _came_and_went(world, cid, before if arrived_at == place else found_there, found_there, left):
+            yield {"notice": note}
     if said:  # kept, so that what was spoken of can be acted on
         place = world.state.characters[cid].place
         world.commit(actions.Event(type="told", character=cid, data={"place": place, "text": said[:1500]}))
@@ -879,7 +901,7 @@ def back_again(world: World, cid: str, arrivals: list[actions.Exit]) -> str:
     """The short line for returning somewhere familiar. The side panel still lists everything."""
     s = actions.observe(world, cid)
     via = [v for a in arrivals for v in a.via]
-    text = f"You head back to {s.place}{' via ' + ', '.join(via) if via else ''} ({sum(a.minutes for a in arrivals)} minutes)."
+    text = f"You head back to {s.place}{' via ' + ', '.join(via) if via else ''} ({actions.minutes(sum(a.minutes for a in arrivals))})."
     if s.people:
         names = ", ".join(p.name for p in s.people)
         text += f" {names} {'is' if len(s.people) == 1 else 'are'} here."
@@ -919,7 +941,10 @@ async def close_up(world: World, cid: str, target: str, asked: str,
     try:
         try:
             thing = actions.examine(world, cid, target)
-        except actions.NotHere:
+        except actions.NotHere:  # looking for something not in plain view is a search
+            got, notes, _ = actions.look_round(world, cid)
+            for note in [roll_line(got), *notes]:
+                yield {"notice": note}
             found = await find(world, cid, target, judge)
             if found is None:
                 raise

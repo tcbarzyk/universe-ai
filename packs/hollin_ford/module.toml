@@ -695,7 +695,15 @@ place = "tower"
 description = "A cold ring of ash and a few gnawed bones. Someone has slept here."
 portable = false
 
+[items.stones]
+name = "rubble heap"
+place = "tower"
+aliases = ["rubble", "heap", "masonry"]
+description = "Blocks of masonry come down from the wall, heaped against its foot."
+portable = false
+
 [items.snarewire]
+lies = ["beside", "ashes"]
 name = "snare wire"
 place = "tower"
 description = "A thin brass wire, twisted into a tight coil, its ends secured with splintered wooden pegs, the metal dull and pitted from rain and time."
@@ -703,10 +711,11 @@ found = "It lies in a corner."
 hidden = 7
 
 [items.blanket]
+lies = ["behind", "stones"]
 name = "blanket roll"
 place = "tower"
 description = "A grey wool blanket, rolled tight and tied with cord."
-found = "It is tucked behind fallen stones."
+found = "It is tucked behind the rubble."
 hidden = 7
 
 [items.beacon]
@@ -732,6 +741,7 @@ description = "Stacks of coarse grain fill the cellar, packed in rough sacking, 
 portable = false
 
 [items.markedsack]
+lies = ["in", "grainsacks"]
 owner = "aldous"
 breakable = true
 portion = "a torn scrap of stencilled sacking"

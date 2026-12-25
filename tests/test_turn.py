@@ -114,7 +114,7 @@ async def test_close_up_is_focused_remembered_and_fed_back(world):
 async def test_the_place_itself_can_be_examined(world):
     cid = actions.join(world, "Ada")
     await run(world, cid, MockLLM().script(intent(("examine", "toll house"))), MockLLM(), text="the toll house?")
-    assert world.state.details("bridge") == ["[mock reply]"]
+    assert [r["what"] for r in world.state.rolls] == ["search carefully"]  # looking at a place is searching it
 
 
 def found(name="forked branch", plausible=True) -> str:
@@ -352,4 +352,4 @@ async def test_examining_as_one_of_several_actions(tmp_path):
     cid = actions.join(w, "Ada")
     done = await perform(w, cid, [{"action": "examine", "target": "toll notice"}, {"action": "look"}],
                          MockLLM(default=json.dumps({})))
-    assert any("toll" in f.lower() for f in done.facts) and not done.notices
+    assert any("toll" in f.lower() for f in done.facts) and not any("here" in n for n in done.notices)

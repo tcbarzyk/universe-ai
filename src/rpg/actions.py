@@ -123,6 +123,10 @@ def known_places(world: World, cid: str) -> set[str]:
             | set(world.state.heard_of.get(cid, [])))
 
 
+def minutes(n: int) -> str:
+    return "1 minute" if n == 1 else f"{n} minutes"
+
+
 def whereabouts(world: World) -> dict[str, str]:
     return {i: e.at for i, e in world.state.things.items() if e.kind == "person"}
 
@@ -372,7 +376,9 @@ def refusal(world: World, cid: str, error: ActionError) -> str:
         try:  # somebody or something real, just not where you are
             name = match(error.query, known, "thing").name
             if not any(name == t.name for t in (*observe(world, cid).items, *observe(world, cid).people)):
-                return f"{name if name[0].isupper() else 'The ' + name} isn't here."
+                proper = name[0].isupper()
+                verb = "aren't" if not proper and re.search(r"[^s]s$", name) else "isn't"
+                return f"{name if proper else 'The ' + name} {verb} here."
         except ActionError:
             pass
     return str(error)
@@ -692,18 +698,38 @@ def rummage(world: World, cid: str, holder: str) -> tuple[str, list[str]]:
     return line, [f.id for f in found]
 
 
+SEARCH = 10  # minutes a proper look takes
+WHOLE_ROOM = {"", "room", "the room", "this room", "area", "the area", "around", "place", "the place", "here"}
+
+
+def is_here(world: World, cid: str, what: str) -> bool:
+    """Is it the room as a whole that is named, and no one thing in it?"""
+    s = observe(world, cid)
+    names = (s.place_id, s.place, *world.module.places[s.place_id].aliases)
+    return norm(what).removeprefix("the ") in {*WHOLE_ROOM, *(norm(n).removeprefix("the ") for n in names)}
+
+
+def look_round(world: World, cid: str, skill: str = "", holder: str = "") -> tuple[dict, list[str], str]:
+    """Any deliberate look is a search (D-054). Returns (the roll, what it taught, what to tell the writer)."""
+    got, found = search(world, cid, skill, holder=holder)
+    notes = [n for f in found for n in study(world, cid, f.id)]
+    nothing = ("You have not found it yet, though you have not turned over everything: it is worth another look."
+               if overlooked(world, cid) else "You find nothing you had not already seen.")
+    return got, notes, "You search carefully. " + (f"You find: {', '.join(f.name for f in found)}." if found else nothing)
+
+
 def search(world: World, cid: str, skill: str = "", holder: str = "") -> tuple[dict, list[Thing]]:
     """Look carefully for what is hidden here. One roll; everything whose number it reaches is noticed."""
     r = world.module.rules
     skill = skill.strip().title()
     skill = skill if skill in r.skills else ""
     ability = "Wits" if "Wits" in r.abilities else r.abilities[0]
-    result = _roll(world, cid, "search carefully", ability, skill, "routine", 15)
+    result = _roll(world, cid, "search carefully", ability, skill, "routine", SEARCH)
     here = world.state.characters[cid].place
     within = lying_in(world, cid, holder) if holder else None
     found = [i for i, e in world.state.things.items()
              if e.kind == "item" and e.at == here and e.hidden is not None and e.hidden <= result["total"]
-             and (within is None or i in within)]
+             and (i in within if within is not None else not (i in world.module.items and world.module.items[i].tucked))]
     if found:
         world.commit(Event(type="revealed", character=cid, data={"items": found, "minutes": 0}))
     return result, [Thing(i, world.state.things[i].name, world.state.things[i].description) for i in found]
@@ -1556,6 +1582,9 @@ def found_out(world: World, cid: str) -> list[str]:
                 world.commit(Event(type="caught_out", character=cid, data={"person": pid, "lie": k}))
             out.append(f"{name} told you they were somewhere else, and here they are.")
             if spec.poses_until not in c.clues:
+                if said := m.clues[spec.poses_until].say:
+                    out.append(f"{name}: \u201c{said}\u201d")
+                    remember(world, cid, pid, f"{c.name} found you here, and you said: {said}")
                 out.append(learn(world, cid, spec.poses_until))
     return out
 
@@ -1667,7 +1696,8 @@ def exhausted(world: World, cid: str, item: str) -> str:
     sources = [k for k, c in world.module.clues.items() if c.source == item]
     if not sources or set(sources) - set(world.state.characters[cid].clues):
         return ""
-    return f"There is nothing more to learn from the {world.state.things[item].name}."
+    name = world.state.things[item].name
+    return f"There is nothing more to learn from {name if item in world.module.people else 'the ' + name}."
 
 
 def study(world: World, cid: str, item: str) -> list[str]:

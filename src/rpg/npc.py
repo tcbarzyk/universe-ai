@@ -382,6 +382,46 @@ def _hurt(world: World, pid: str) -> str:
             "as if nothing had happened.")
 
 
+def whose(world: World, pid: str) -> str:
+    """What is theirs, and what is not, among the things they can see: nobody claims a thing for want of being told."""
+    s = world.state
+    here = s.things[pid].at
+    with_them = {here, *(i for i, e in s.things.items() if e.kind == "person" and e.at == here),
+                 *(CARRIED + cid for cid, c in s.characters.items() if c.place == here)}
+    mine, theirs, unknown = [], [], []
+    for i, e in s.things.items():
+        spec = world.module.items.get(i)
+        if not spec or spec.owner not in s.things or e.hidden is not None or e.at not in with_them:
+            continue
+        if spec.owner == pid:
+            mine.append(e.name)
+        elif pid in (world.module.people if spec.known_to is None else spec.known_to):
+            theirs.append(f"the {e.name} is {s.things[spec.owner].name}'s")
+        else:
+            unknown.append(e.name)
+    out = f" Yours, or in your keeping: {', '.join(mine)}." if mine else ""
+    out += f" Whose things are whose (not yours): {'; '.join(theirs)}." if theirs else ""
+    if unknown:
+        out += f" Not yours, and you do not know whose: {', '.join(unknown)}."
+    return out
+
+
+def known_spots(world: World, pid: str) -> str:
+    """Where things were put, for those who know: told from the facts, so that nobody has to make a place up."""
+    out = []
+    for spec in world.module.items.values():
+        if pid in spec.spot_known_to and spec.lies:
+            how, holder = spec.lies
+            out.append(f"the {spec.name} was {how} the {world.module.items[holder].name} in {world.module.places[spec.place].name}")
+    return f" Last you knew, {'; '.join(out)}." if out else ""
+
+
+def left_word(world: World, cid: str, pid: str) -> str:
+    """Messages they have left for this player, so that they do not deny them."""
+    said = [m["text"] for m in world.state.messages if m["who"] == pid and m["to"] == cid][-2:]
+    return "".join(f' You left {world.state.characters[cid].name} this message: "{x}"' for x in said)
+
+
 def _right_now(world: World, pid: str) -> str:
     """Who is beside them, and whether someone has just hurt them: things nobody would fail to notice."""
     s = world.state
@@ -394,11 +434,7 @@ def _right_now(world: World, pid: str) -> str:
     mine = [e.name for e in s.things.values() if e.kind == "item" and e.at == pid and e.hidden is None]
     if mine:
         out += f" You have with you: {', '.join(mine)}."
-    theirs = [f"the {e.name} is {s.things[spec.owner].name}'s" for i, e in s.things.items()
-              if (spec := world.module.items.get(i)) and spec.owner in s.things and spec.owner != pid and e.hidden is None
-              and (e.at == here or e.at.startswith(CARRIED))]
-    if theirs:
-        out += f" Whose things are whose: {'; '.join(theirs)}."
+    out += whose(world, pid)
     return out + (f" {hurt}" if (hurt := _hurt(world, pid)) else "")
 
 
@@ -463,7 +499,7 @@ def persona(world: World, cid: str, pid: str) -> str:
     if _phoned(world, cid, pid):
         news_so_far += phones.their_end(world, cid, pid)
     news_so_far += _since(world, cid, pid)
-    return _persona(world, cid, pid) + news_so_far + _right_now(world, pid) + needs.on_their_mind(world, cid, pid) + _meaning_to(world, cid, pid) + NOT_A_HELPER + (f"\n\nWhat has happened lately, which everyone here knows. It overrides "
+    return _persona(world, cid, pid) + news_so_far + _right_now(world, pid) + left_word(world, cid, pid) + known_spots(world, pid) + needs.on_their_mind(world, cid, pid) + _meaning_to(world, cid, pid) + NOT_A_HELPER + (f"\n\nWhat has happened lately, which everyone here knows. It overrides "
                                         f"anything above that says otherwise: {news}" if news else "")
 
 

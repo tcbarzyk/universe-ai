@@ -131,12 +131,12 @@ async def test_fire_takes_turns_spreads_only_to_what_touches_it_and_replays(worl
     await turn(world, cid, judge, "do it, burn the woodpile with the tinder box")
     assert world.state.fires == {"woodpile": 0} and "woodpile" not in world.state.burnt
     idle = MockLLM(default=json.dumps({"actions": [{"action": "look"}], "kind": "other", "changes": [], "why": ""}))
-    await turn(world, cid, idle, "look around")
+    await turn(world, cid, idle, "where am I")  # passes five minutes; a real look takes ten
     assert "burning fiercely" in actions.examine(world, cid, "fire").description and "rope" not in world.state.fires
-    await turn(world, cid, idle, "look around")
+    await turn(world, cid, idle, "where am I")
     assert "rope" in world.state.fires and "jug" not in world.state.fires and "iron" not in world.state.fires
     for _ in range(4):
-        await turn(world, cid, idle, "look around")
+        await turn(world, cid, idle, "where am I")
     assert {"woodpile", "rope"} <= set(world.state.burnt) and not world.state.fires
     again = World.load(tmp_path / "w.world")
     assert again.state.burnt == world.state.burnt and not again.state.fires

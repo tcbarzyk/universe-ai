@@ -156,6 +156,14 @@ arrivals are written as before.
 - Write the pack in plain words. An unexplained trade word reaches the player unexplained.
 - Known fault: asked for something that does not exist, people often make up who has it.
 
+## Looking (D-054)
+
+A deliberate look searches the room, so `hidden` things turn up to anyone who looks. For something that should take
+knowing where to look, add `tucked = true`: only looking in or at what holds it will find it.
+
+Every hidden thing needs `lies` (or `within`, or a place in another thing's `inside`). If somebody knows where it was put,
+list them in `spot_known_to`; never write the spot into what they know as prose.
+
 ## Wants (D-053)
 
 One `[wants.<id>]` for each thing somebody is after, with `who`. It may have either part or both.

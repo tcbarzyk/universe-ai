@@ -50,12 +50,18 @@ async def put(world: World, cid: str, pid: str, said: str, judge: LLMClient) -> 
     clues, c = world.module.clues, world.state.characters[cid]
     found = {k: clues[k].text for k in c.clues if k not in lies}
     found |= {i: f"the {t.name}, in their hand" for i, t in world.state.things.items() if t.at == CARRIED + cid}
-    try:
+    async def ask(listed: dict) -> tuple[str, set[str]]:
         got = (await judge.complete(PROMPT.format(
             name=world.state.things[pid].name, said=said[:400],
             claims="\n".join(f"{k}: {clues[k].text}" for k in lies),
-            found="\n".join(f"{k}: {v}" for k, v in found.items()) or "(nothing)"), schema=SCHEMA, max_tokens=80)).parsed
-        lie, points = str(got.get("disputes") or ""), {str(p) for p in got.get("points") or []}
+            found="\n".join(f"{k}: {v}" for k, v in listed.items()) or "(nothing)"), schema=SCHEMA, max_tokens=80)).parsed
+        return str(got.get("disputes") or ""), {str(p) for p in got.get("points") or []}
+
+    try:
+        lie, points = await ask(found)
+        # shown what they hold, it reads a challenge into any mention of it: with no proof in play, ask without
+        if lie in lies and not any(points & set(clues[k].breaks) & set(found) for k in lies[lie]):
+            lie = (await ask({}))[0]
     except Exception:
         return None
     if lie not in lies:

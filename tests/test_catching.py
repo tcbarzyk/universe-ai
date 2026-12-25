@@ -16,7 +16,8 @@ def town(tmp_path):
 
 
 def put(w, c, disputes="stayed_in", points=(), said="that's not true"):
-    judge = MockLLM().script(json.dumps({"disputes": disputes, "points": list(points)}))
+    reply = json.dumps({"disputes": disputes, "points": list(points)})
+    judge = MockLLM().script(reply, reply)  # asked twice when nothing they give proves it
     return asyncio.run(catching.put(w, c, "lusk", said, judge))
 
 
@@ -52,3 +53,11 @@ def test_talk_that_challenges_nothing_is_left_alone(town):
     w, c = town
     actions.learn(w, c, "stayed_in")
     assert put(w, c, disputes="", said="nice television") is None
+
+
+def test_a_challenge_seen_only_in_what_they_hold_is_not_one(town):
+    w, c = town
+    actions.learn(w, c, "stayed_in")
+    judge = MockLLM().script(json.dumps({"disputes": "stayed_in", "points": []}), json.dumps({"disputes": "", "points": []}))
+    assert asyncio.run(catching.put(w, c, "lusk", "you left a message", judge)) is None
+    assert w.state.regard_of("lusk", c) == 0

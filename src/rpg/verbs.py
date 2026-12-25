@@ -230,7 +230,7 @@ async def _move(t: Doing) -> None:
         t.facts.append(f"You never reach {dest.name}.")
         t.stop = True
         return
-    t.facts.append(f"You walk to {dest.name} ({dest.minutes} minutes)"
+    t.facts.append(f"You walk to {dest.name} ({actions.minutes(dest.minutes)})"
                  + (f", going by way of {', '.join(dest.via)}." if dest.via else "."))
     if dest.door:
         t.facts.append("You are stopped on the doorstep and do not go in.")
@@ -413,7 +413,8 @@ async def _examine(t: Doing) -> None:
     target = t.target
     try:
         seen = actions.examine(world, cid, target)
-    except actions.NotHere:  # something the description mentions but nobody listed
+    except actions.NotHere:  # something the description mentions but nobody listed: looking for it is a search
+        _looked(t)
         found = await find(world, cid, target, t.judge)
         if not found:
             raise
@@ -490,7 +491,7 @@ async def _wait(t: Doing) -> None:
         ending = ""
     t.notices += actions.waited_out(world, cid)  # before saying who is here: some may just have gone home
     scene = actions.observe(world, cid)
-    here = ", ".join(p.name for p in scene.people) or "nobody you know"
+    here = ", ".join(p.name for p in scene.people) or "nobody"
     span = " and ".join(f"{n} {unit}{'s' * (n != 1)}" for n, unit in ((minutes // 60, "hour"), (minutes % 60, "minute")) if n)
     t.facts.append(f"You wait {span}. It is now {scene.time}. Here now: {here}. {ending}".strip())
     if actions.rest(world, cid, minutes):
@@ -509,13 +510,14 @@ async def _search(t: Doing) -> None:
     # going through one of the town's own things turns up what is in it, not whatever else is hidden about the place
     holder = next((x.id for x in [*actions.observe(world, cid).items, *actions.observe(world, cid).carried]
                    if x.id in world.module.items and named in map(actions.norm, (x.name, *x.aliases))), "")
-    got, found = actions.search(world, cid, str(t.step.get("skill") or ""), holder=holder)
-    t.notices.append(roll_line(got))
-    for f in found:
-        t.notices += actions.study(world, cid, f.id)
-    nothing = ("You have not found it yet, though you have not turned over everything: it is worth another look."
-               if actions.overlooked(world, cid) else "You find nothing you had not already seen.")
-    t.facts.append("You search carefully. " + (f"You find: {', '.join(f.name for f in found)}." if found else nothing))
+    _looked(t, str(t.step.get("skill") or ""), holder)
+
+
+def _looked(t: Doing, skill: str = "", holder: str = "") -> None:
+    got, notes, fact = actions.look_round(t.world, t.cid, skill, holder)
+    t.notices += [roll_line(got), *notes]
+    t.facts.append(fact)
+
 
 async def _trade(t: Doing) -> None:
     if _done(t):
@@ -691,8 +693,14 @@ async def _plead(t: Doing) -> None:
                 t.notices.append(f"{who_name} takes the {thing.name}.")
     t.wronged.append((who, "relent" if won else "refuse"))
 
+WHERE_AM_I = re.compile(r"(?i)\bwhere(?:'s| is| am i| are we)\b")
+
+
 async def _look(t: Doing) -> None:
     t.facts.append("You look around.")
+    # asking where you are is not looking for anything, and nobody searches with someone come to take them
+    if not WHERE_AM_I.search(t.line) and not t.world.state.demands.get(t.cid):
+        _looked(t)
 
 async def _talk(t: Doing) -> None:
     world = t.world
@@ -818,6 +826,10 @@ async def _messages(t: Doing) -> None:
         (t.notices if line.startswith("Clue: ") else t.authored).append(line)
 
 
+async def _whole(t: Doing) -> None:
+    raise actions.ActionError("You can't part with a piece of that: it is one thing here. Nothing has changed hands.")
+
+
 async def _on_air(t: Doing) -> None:
     t.notices += onair.switch(t.world, t.cid, True)
 
@@ -832,7 +844,7 @@ async def _play(t: Doing) -> None:
     t.notices += then
 
 
-HANDLERS = {"on_air": _on_air, "off_air": _off_air, "play": _play, "answer": _answer, "messages": _messages, "call": _call, "hang_up": _hang_up, "use_on": _use_on, "use": _use, "pay": _pay, "sell": _sell, "move": _move, "take": _by_craft(_take), "break": _by_craft(_break), **{v: _by_craft(_freeform) for v in ("put", "open", "pry", "light", "burn", "put_out", "knock_down", "join", "use_up", "climb")}, "give": _give, "hit": _hit, "drop": _drop, "examine": _examine, "wait": _wait, "search": _search, "trade": _trade, "change": _change, "treat": _treat, "flee": _flee, "follow": _follow, "yield": _yield, "plead": _plead, "look": _look, "talk": _talk, "attempt": _freeform, "other": _freeform}
+HANDLERS = {"whole": _whole, "on_air": _on_air, "off_air": _off_air, "play": _play, "answer": _answer, "messages": _messages, "call": _call, "hang_up": _hang_up, "use_on": _use_on, "use": _use, "pay": _pay, "sell": _sell, "move": _move, "take": _by_craft(_take), "break": _by_craft(_break), **{v: _by_craft(_freeform) for v in ("put", "open", "pry", "light", "burn", "put_out", "knock_down", "join", "use_up", "climb")}, "give": _give, "hit": _hit, "drop": _drop, "examine": _examine, "wait": _wait, "search": _search, "trade": _trade, "change": _change, "treat": _treat, "flee": _flee, "follow": _follow, "yield": _yield, "plead": _plead, "look": _look, "talk": _talk, "attempt": _freeform, "other": _freeform}
 
 
 DEED = """A player in a story types: "{text}"

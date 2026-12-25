@@ -362,7 +362,15 @@ description = "Rough stone stacked floor to roof and daubed with a red cross. Ne
 portable = false
 breakable = false
 
+[items.props]
+name = "pit props"
+place = "seam"
+aliases = ["props", "timbers", "prop timbers"]
+description = "Old timbers, black with age, wedged between floor and roof."
+portable = false
+
 [items.hat]
+lies = ["behind", "props"]
 name = "pony's straw hat"
 place = "seam"
 description = "A straw hat with two ear-holes and a ribbon, somewhat eaten."
@@ -396,6 +404,7 @@ portable = false
 breakable = false
 
 [items.nugget]
+lies = ["in", "rockfall"]
 name = "lump of bright ore"
 place = "gallery"
 description = "A heavy lump that shines white where it is broken: silver in it, and plenty."
@@ -404,6 +413,7 @@ hidden = 8
 milestone = true
 
 [items.horncup]
+lies = ["behind", "pillar"]
 name = "carved horn cup"
 place = "gallery"
 description = "A drinking horn carved all round with little men holding hammers, older than anyone's grandfather. One of them is thumbing his nose."
@@ -412,13 +422,22 @@ hidden = 9
 milestone = true
 
 [items.oildrum]
+lies = ["behind", "brace"]
 name = "cache of oil"
 place = "deep"
 description = "A small cask of lamp oil, with a greasy cup."
 found = "It is tucked behind a prop."
 fuel = 60
 
+[items.vein]
+name = "silver vein"
+place = "deep"
+aliases = ["vein", "seam", "ore vein"]
+description = "A seam of ore as thick as an arm, glittering where the lamp finds it."
+portable = false
+
 [items.lace]
+lies = ["in", "vein"]
 name = "silver lace"
 place = "deep"
 description = "A fist-sized tangle of native silver, fine as a bird's nest. It is the loveliest thing you have ever seen come out of the ground."
@@ -426,13 +445,29 @@ value = 30
 hidden = 8
 milestone = true
 
+[items.brace]
+name = "leaning prop"
+place = "deep"
+aliases = ["prop", "leaning prop"]
+description = "A single prop, split along its length and leaning, still taking some of the weight."
+portable = false
+
 [items.aledtag]
+lies = ["under", "brace"]
 name = "brass tag marked PRICE"
 place = "deep"
 description = "A miner's brass tag on a snapped bootlace, stamped PRICE."
 hidden = 7
 
+[items.crack]
+name = "high crack"
+place = "deep"
+aliases = ["crack", "split in the rock"]
+description = "A narrow split in the rock wall, well above head height."
+portable = false
+
 [items.planbook]
+lies = ["in", "crack"]
 name = "captain's plan book"
 place = "deep"
 aliases = ["plan book", "book", "plans"]

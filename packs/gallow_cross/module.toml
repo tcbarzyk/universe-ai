@@ -452,7 +452,15 @@ place = "gyles"
 aliases = ["bell"]
 description = "A little brass bell on a chewed red ribbon."
 
+[items.cobbles]
+name = "loose cobbles"
+place = "square"
+aliases = ["cobbles", "cobblestones"]
+description = "A patch of cobbles by the crossing, gapped and uneven, packed with old straw."
+portable = false
+
 [items.thimble]
+lies = ["in", "cobbles"]
 name = "lost silver thimble"
 place = "square"
 aliases = ["thimble"]

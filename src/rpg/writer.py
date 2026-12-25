@@ -70,6 +70,7 @@ def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] =
     player = world.state.characters[cid].name
     out.append(f"Towards {player}: {actions.regard_label(world.state.regard_of(pid, cid))}.")
     out += [x for x in (mine.trouble, mine.hurt, mine.meaning.strip()) if x]
+    out.append((npc.whose(world, pid) + npc.left_word(world, cid, pid) + npc.known_spots(world, pid)).strip())
     memories = npc.recalled(mine)
     if not addressed:  # the latest couple, and the last weighty thing they heard
         memories = [m[:KEPT] for m in dict.fromkeys([*mine.weighty[-1:], *mine.memories[-2:]])]

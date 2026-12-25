@@ -145,6 +145,7 @@ class Stage(_Strict):
     now: str = ""  # what is going on by then, for anyone who arrives or looks round
     when: dict[str, str] = {}  # stake states it needs; a stage that does not fit is skipped
     present: list[str] = []  # people brought here, whatever their schedules say
+    asks: str = ""  # who turns to the player: what is next said to nobody by name is said to them
     lines: list[Line] = []
 
 
@@ -375,8 +376,11 @@ class Item(_Strict):
     description: str
     portable: bool = True
     hidden: int | None = None  # unseen until a search roll reaches this number
+    tucked: bool = False  # found only by looking in or at what holds it: a search of the whole room misses it
+    spot_known_to: list[str] = []  # who knows where it was put
     gives: list[str] = []  # what carrying it lets you do, as named by Change.needs
     owner: str = ""  # person whose it is; taking or breaking it wrongs them
+    known_to: list[str] | None = None  # who else would know it for theirs; unset means anyone in the town
     breakable: bool | None = None  # None: judged once, when someone tries
     portion: str = ""  # what a takeable part of it is called
     weapon: bool = False  # taken off you if you are locked up
@@ -578,6 +582,8 @@ class ModuleDef(_Strict):
         if unknown := {m for x in closing for m in x.settles} - set(self.matters):
             raise ValueError(f"settles unknown matters {sorted(unknown)}")
         named = [("law", self.law)] + [(f"item {k!r} owner", i.owner) for k, i in self.items.items()]
+        named += [(f"item {k!r} known_to", p) for k, i in self.items.items() for p in i.known_to or []]
+        named += [(f"item {k!r} spot_known_to", p) for k, i in self.items.items() for p in i.spot_known_to]
         named += [(f"place {k!r} keeper", p.keeper) for k, p in self.places.items()]
         for pid, person in self.people.items():
             if unknown := [w for w in person.wants if w not in self.items]:

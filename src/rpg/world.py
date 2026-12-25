@@ -681,6 +681,9 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         if not state.running:
             state.scene_log = []
         state.running = {"id": d["id"], "key": d["key"], "stage": d["stage"], **({"away": True} if d.get("away") else {})}
+        stage = module.happenings[d["id"]].stages[d["stage"]]
+        if stage.asks and not d.get("away") and event.character in state.characters:
+            state.characters[event.character].talking_to = stage.asks
         if not d.get("away") and d["key"] not in state.heard:
             state.heard.append(d["key"])
     elif event.type == "rescheduled":
@@ -893,7 +896,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.gone += ending.gone
         state.news = f"{state.news} {ending.news}".strip()
     else:
-        raise ValueError(f"unknown event type {event.type!r}")
+        if event.type not in ("disclosed", "gossiped"):  # written by older saves; nothing to do now
+            raise ValueError(f"unknown event type {event.type!r}")
 
 
 def _word(state: WorldState, by: str, text: str, about: list, holders: list, claim: str = "") -> None:

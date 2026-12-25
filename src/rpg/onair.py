@@ -93,6 +93,7 @@ def _rings_in(world: World, cid: str, pid: str) -> list[str]:
 
 def announce(world: World, cid: str, words: str) -> list[str]:
     name = world.state.characters[cid].name
+    words = re.sub(r"(?is)^.*?\b(?:say|tell|announce)\b[^:\"\u201c]{0,40}:\s*(?=\S)", "", words)
     words = re.sub(r"(?i)^\s*(?:(?:i )?go on[ -]air and )?(?:say|tell|announce)(?:\s+to)?(?:\s+(?:the\s+)?(?:listeners|everyone|town|radio))?\s*[,:]?\s*", "", words)
     out = heard(world, cid, [(cid, f"{name} said on air", words)])
     actions.overhear(world, cid, [(cid, f"{name} said on air", words)])

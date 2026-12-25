@@ -408,8 +408,24 @@ def _own_words_on_air(world: World, cid: str, text: str, steps: list[dict]) -> l
     return out
 
 
+PART = r"(?:page|leaf|sheet|corner|half|strip)"
+PARTED = re.compile(rf"(?i)\b(?:tear|rip|cut|snap|pull)(?:s|ing)?\b[^.?!]*\b{PART}\b|"
+                    rf"\b(?:give|hand|pass)(?:s|ing)?\b(?:\s+\w+){{0,2}}?\s+(?:the|that|a|her|his|their|my)\s+(?:\w+\s+)?{PART}\b")
+HANDLING = {"give", "break", "pry", "open", "use_on"}
+
+
+def _whole_things(world: World, text: str, steps: list[dict]) -> list[dict]:
+    """A page or half of something is not a thing of its own: better to say so than to hand over the whole."""
+    if not PARTED.search(text) or not any(s["action"] == "give" for s in steps) \
+            or any(spec.portion and spec.portion.lower() in text.lower() for spec in world.module.items.values()):
+        return steps
+    target = next(str(s.get("target") or "") for s in steps if s["action"] == "give")
+    return [{"action": "whole", "target": target}, *(s for s in steps if s["action"] not in HANDLING)]
+
+
 def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """The reader's steps, as the game will carry them out."""
+    steps = _whole_things(world, text, steps)
     steps = _own_words_on_air(world, cid, text, _bare_time(world, text, steps))
     steps = _said_aloud(world, cid, text, _no_unasked_fire(steps, text))
     steps = _only_blows_that_were_typed(steps, text, actions.observe(world, cid).people)
