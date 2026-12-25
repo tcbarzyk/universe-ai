@@ -1024,6 +1024,8 @@ def stands(world: World, pid: str) -> list[str]:
     for c in s.characters.values():  # what they have admitted or told stays told
         out += [f"You have already told {c.name} this, and you do not deny it or forget it: {x.say or x.text}"
                 for k, x in world.module.clues.items() if x.source == pid and k in c.clues]
+    from . import orders  # it builds on this
+    out += orders.told(world, pid)
     here = s.things[pid].at
     for iid in s.opened:  # what stands open in front of them
         if iid in s.things and here and s.things[iid].at == here:
@@ -1611,7 +1613,11 @@ def leads(world: World, cid: str) -> list[dict]:
         leads[f"deal:{key}"] = {"id": deal.who, "name": s.things[deal.who].name, "kind": "agreed", "go": "", "seen": set(),
                                 "notes": [{"id": f"deal:{key}", "text": deal.entry, "from": "", "when": "",
                                            "status": "true", "note": ""}]}
-    from . import blackmail  # it builds on what is here
+    from . import blackmail, orders  # they build on what is here
+    for n, (pid, text) in enumerate(orders.journal(world, cid)):
+        leads[f"order:{n}"] = {"id": pid, "name": s.things[pid].name, "kind": "agreed", "go": "", "seen": set(),
+                               "notes": [{"id": f"order:{n}", "text": text, "from": "", "when": "", "status": "true",
+                                          "note": ""}]}
     for pid, hold in s.holds.items():
         if hold["by"] == cid:
             leads[f"hold:{pid}"] = {"id": pid, "name": s.things[pid].name, "kind": "hold", "go": "", "seen": set(),

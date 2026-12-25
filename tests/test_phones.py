@@ -61,3 +61,13 @@ def test_replaying_gives_the_same_call(town, tmp_path):
     phones.ring(w, c, "lusk")
     again = World.load(tmp_path / "s.world")
     assert again.state.characters[c].call == "lusk" and "lusk" in again.state.characters[c].numbers
+
+
+def test_somebody_spoken_to_hours_ago_is_told_how_long_it_has_been(town):
+    w, c = town
+    actions.move(w, c, "yard")
+    actions.speak(w, c, "col", "Is it ready?", "Ten more minutes.")
+    assert "ago" not in npc.persona(w, c, "col")
+    actions.wait(w, c, 120)
+    assert "2 hours ago" in npc.persona(w, c, "col")
+    assert any(m.startswith("(2 hours ago)") for m in npc.sheet(w, c, "col").memories)  # what the scene writer reads

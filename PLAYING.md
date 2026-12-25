@@ -66,3 +66,7 @@ out. You can click most of it instead of typing.
 
 ## Telephones
 In a town that has them: `ring Dora` needs a telephone where you are and their number (read a card, be told, or they are listed). Whoever answers cannot see you, so nothing can be handed across. `hang up`, or walk away from the telephone, to end it. `packs/switchboard` is a small place for trying calls.
+
+## Ordering things
+Ask someone for something ordinary that goes with who they are ("a loaf for the morning"). If they agree, it is noted in
+your journal and will be there to take when the time comes. Nothing is charged yet.

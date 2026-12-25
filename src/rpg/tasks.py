@@ -11,7 +11,7 @@ import re
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, craft, needs
+from . import actions, agency, craft, needs, orders
 from .save import World
 from .world import CARRIED, Event
 
@@ -226,8 +226,15 @@ def describe(p: dict) -> str:
     return p["doing"]
 
 
-async def promised(world: World, cid: str, pid: str, reply: str, judge: LLMClient) -> list[str]:
-    """Somebody has said unasked that they will do something. If it can be done, they are now bound to."""
+async def promised(world: World, cid: str, pid: str, reply: str, judge: LLMClient, asked: str = "") -> list[str]:
+    """Somebody has said unasked that they will do something. If it can be done, they are now bound to; and if it is
+    something new they are to make for you, it is written down."""
+    if errand := await _errand(world, cid, pid, reply, judge):
+        return errand
+    return await orders.take(world, cid, pid, asked, reply, judge)
+
+
+async def _errand(world: World, cid: str, pid: str, reply: str, judge: LLMClient) -> list[str]:
     reply = unconditional(reply)
     if not PROMISE.search(reply) or any(p["who"] == pid for p in world.state.plans) or pid in world.state.company:
         return []
@@ -259,7 +266,7 @@ def _target(world: World, cid: str, pid: str, step: dict) -> str:
 
 def run(world: World, cid: str) -> list[str]:
     """Take each errand as far as the clock allows. Returns what the player sees or is told of it."""
-    seen: list[str] = []
+    seen: list[str] = orders.ripen(world, cid)
     for pid, why in list(world.state.owed.items()):
         if world.state.things[pid].at == world.state.characters[cid].place:
             seen.append(f"{world.state.things[pid].name} could not do as they said: {why}.")

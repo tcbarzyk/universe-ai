@@ -325,3 +325,13 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Watch:** The user is concerned that catching people out, limited to written lies, is rigid. Accepted to try; judge
   it in play and loosen it if it feels like finding the one right key.
 - **Alternatives:** Let the model judge any contradiction.
+
+## D-046: Gaps are filled in: ordinary things can be ordered
+- **Status:** accepted
+- **Date:** 2026-12-24
+- **Decision:** When somebody agrees to make or set aside an ordinary thing that goes with who they are, the game writes
+  it down with a time, it exists when the time comes, and they are told which of those is so. Towns do not list what can
+  be had. Not money, keys or anything else a town keeps for itself, and not a second one of a thing that matters.
+- **Why:** "Of course a bakery should take orders for bread." Where the world plainly allows something, fill the gap
+  rather than refuse.
+- **Not yet:** paying for an order; delivery.

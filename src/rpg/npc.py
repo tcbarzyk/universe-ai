@@ -19,6 +19,7 @@ from .world import CARRIED
 
 TURNS = 2  # recent exchanges fed back as dialogue turns. More makes the model imitate and copy its own replies (6: half copied one, tested)
 WEIGHTY = 4  # such memories are kept however old they are
+SINCE = 30  # minutes after which somebody is reminded that time has passed
 MEMORY_WINDOW = 14  # most recent memories put in the prompt (older ones are not yet summarised)
 SILENT = "SILENT"
 ACCOUNT_TURNS = 6  # people with an account run on a stronger model, which can hold a longer thread without copying itself
@@ -76,6 +77,25 @@ def ties(world: World, pid: str) -> str:
 
 def recent_exchanges(world: World, cid: str, pid: str, turns: int = TURNS):
     return [s for s in world.state.held(pid, "memory") if s.source == cid and s.reply][-turns:]
+
+
+def _ago(minutes: int) -> str:
+    return f"{minutes} minutes" if minutes < 90 else f"{round(minutes / 60)} hours"
+
+
+def _dated(world: World, memory) -> str:
+    """A memory with its age: without it "ten more minutes" is said again hours later."""
+    gone = world.state.minute - memory.minute
+    return memory.text if gone < SINCE else f"({_ago(gone)} ago) {memory.text}"
+
+
+def _since(world: World, cid: str, pid: str) -> str:
+    """The same for the talk that goes in as turns of dialogue, which carry no times."""
+    last = recent_exchanges(world, cid, pid, 1)
+    if not last or (gone := world.state.minute - last[-1].minute) < SINCE:
+        return ""
+    return (f"\n\nYou last spoke with {world.state.characters[cid].name} {_ago(gone)} ago. Anything you said then "
+            f"would happen in a while has had that long: it is no longer \"nearly\" or \"in a few minutes\".")
 
 
 def _regard(world: World, cid: str, pid: str) -> str:
@@ -217,8 +237,8 @@ def sheet(world: World, cid: str, pid: str, skip: set[int] = frozenset(), fresh:
     thing, spec = world.state.things[pid], world.module.people.get(pid)
     told, held_back = actions.secrets_open(world, cid, pid)
     kept = [s for s in world.state.held(pid, "memory") if id(s) not in skip and s.text not in fresh]
-    remembered = [s.text for s in kept]
-    weighty = [s.text for s in kept if s.note == "weighty"]
+    remembered = [_dated(world, s) for s in kept]
+    weighty = [_dated(world, s) for s in kept if s.note == "weighty"]
     return Sheet(
         character=spec.persona.strip() if spec else "", temperament=thing.temperament or "ordinary",
         voice=thing.voice or "plainly", samples=list(thing.lines), want=_still_wants(world, pid), background=thing.background,
@@ -438,6 +458,7 @@ def persona(world: World, cid: str, pid: str) -> str:
             f"- {x}" for x in settled)
     if _phoned(world, cid, pid):
         news_so_far += phones.their_end(world, cid, pid)
+    news_so_far += _since(world, cid, pid)
     return _persona(world, cid, pid) + news_so_far + _right_now(world, pid) + needs.on_their_mind(world, cid, pid) + _meaning_to(world, cid, pid) + NOT_A_HELPER + (f"\n\nWhat has happened lately, which everyone here knows. It overrides "
                                         f"anything above that says otherwise: {news}" if news else "")
 
@@ -558,7 +579,7 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
             yield {"notice": actions.learn(world, cid, clue)}
         if judge is not None:
             from . import tasks  # it builds on what imports this
-            for said_so in await tasks.promised(world, cid, pid, reply, judge):
+            for said_so in await tasks.promised(world, cid, pid, reply, judge, said):
                 yield {"notice": said_so}
             for k in await conveyed(world, offered, reply, judge):
                 yield {"notice": actions.learn(world, cid, k)}

@@ -35,7 +35,7 @@ name = "Kettering's bakery"
 aliases = ["bakery"]
 known = true
 phone = true
-description = "Warm, closed for the night, smelling of yeast."
+description = "Warm, floury and smelling of yeast."
 
 [places.flat]
 name = "Lusk's flat"

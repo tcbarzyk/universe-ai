@@ -152,6 +152,7 @@ class WorldState(BaseModel):
     locked_by: dict[str, str] = {}
     made: list[str] = []  # moves already made
     beliefs: dict[str, list] = {}  # person -> [{"text", "held", "about", "from"}]: what has been put to them
+    orders: list[dict] = []  # ordinary things people have undertaken to supply (D-046)
     owed: dict[str, str] = {}  # person -> why they could not do what they said, until they have told you
     errands: dict[str, list] = {}  # person -> [place, until]: where acting on it has taken them
 
@@ -457,6 +458,13 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "detailed":
         state.statements.append(Statement(kind="detail", text=d["text"], holder="world", about=[d["thing"]],
                                           status="true", minute=state.minute))
+    elif event.type == "ordered":
+        state.orders.append({**d, "by": cid, "item": ""})
+    elif event.type == "readied":
+        order = state.orders[d["order"]]
+        order["item"] = d["item"]
+        state.things[d["item"]] = Entity(kind="item", name=order["name"], at=order["place"], origin="improvised",
+                                         description=f"{order['name'].capitalize()}, put by for {state.characters[cid].name}.")
     elif event.type == "agreed":
         state.deals.append(d["deal"])
     elif event.type == "changed":

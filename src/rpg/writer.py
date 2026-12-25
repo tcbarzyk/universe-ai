@@ -308,7 +308,7 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
                      but=(addressed,) if addressed else (), weighty=pressed)
     if judge is not None:  # whoever says they will, will
         for i, line in said.items():
-            for note in await tasks.promised(world, cid, i, line, judge):
+            for note in await tasks.promised(world, cid, i, line, judge, text if i == addressed else ""):
                 yield {"notice": note}
     if in_scene:
         for i, line in said.items():
