@@ -236,11 +236,26 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
          f"They say or do it to {world.state.things[addressed].name}, and it is {world.state.things[addressed].name} "
          "who answers.") if addressed else "",
         unknown(world, cid, text),
+        named(world, cid, addressed, text),
         "WHAT HAPPENED: " + (" ".join(facts) or "Only what was said."),
         "CHANGED HANDS IN THIS VERY MOMENT (it was otherwise until now, so tell it happening): " + "; ".join(moved) + "."
         if moved else "NOTHING CHANGES HANDS in this moment. Whatever is offered or held out stays where CARRIED and "
         "THINGS HERE have it: nobody takes, drinks, eats or pockets anything.",
     ) if part)
+
+
+def named(world: World, cid: str, addressed: str, text: str) -> str:
+    """Who the people named are, so that nothing untrue said of them is taken up as though it were news."""
+    words = f" {actions.norm(text)} "
+    out = []
+    for pid, spec in world.module.people.items():
+        person = world.state.things[pid]
+        parts = [n for n in actions.norm(person.name).split() if len(n) > 2 and n not in ("old", "the", "mrs")]
+        if pid != addressed and any(f" {n} " in words or f" {n}s " in words for n in parts):
+            out.append(f"{person.name}: {spec.known_as or person.description}")
+    return ("Who is named, as everyone concerned knows them: " + " ".join(out) + " If what the player says of any of "
+            "them does not fit this or anything else known, whoever answers says so and does not build on it: no one "
+            "invents details to go with it.") if out else ""
 
 
 def unknown(world: World, cid: str, text: str) -> str:

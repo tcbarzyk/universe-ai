@@ -44,9 +44,9 @@ def test_what_somebody_says_of_themselves_is_kept_and_stood_by(town):
     w, c = town
     judge = MockLLM().script(*[json.dumps({"where": "", "thing": "a grey cardigan"})] * 2)
     args = (w, c, "ines", "Do you own one?", "Yes, I own a grey one.", judge)
-    assert asyncio.run(npc.on_record(*args)) == ["Journal: Ines Ferreira says they have: a grey cardigan."]
+    assert asyncio.run(npc.on_record(*args)) == ["Journal: Ines Ferreira says they have the grey cardigan."]
     assert asyncio.run(npc.on_record(*args)) == []  # once is enough
-    assert "a grey cardigan" in " ".join(actions.stands(w, "ines"))
+    assert "they have the grey cardigan" in " ".join(actions.stands(w, "ines"))
 
 
 def test_a_name_nobody_has_is_noticed(town):

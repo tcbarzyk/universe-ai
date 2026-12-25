@@ -315,6 +315,7 @@ async def line(world: World, cid: str, pid: str, happening: str, cue: str, clien
     prompt = (f"[Not spoken to you by anyone. This is happening now, in front of everyone: {happening}\n"
               f"Said and done so far, which you have all seen and heard:\n{so_far}\n\n{cue} "
               "If something just said or done concerns you, answer it. Do not repeat yourself. "
+              f"You are {world.state.things[pid].name}: never call yourself by name or answer yourself. "
               "Say only the words you speak aloud, one or two sentences, without your name in front, no actions in asterisks.]")
     async for chunk in client.stream([{"role": "user", "content": prompt}], system=persona(world, cid, pid),
                                      max_tokens=700):  # room for a thinking model to think and still finish
@@ -560,16 +561,24 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
     if angry:
         show = f"{show} You have had enough and are putting the telephone down: say one short thing and stop.".strip()
     system = persona(world, cid, pid)
+    from . import writer  # it builds on this
+    if facts := " ".join(x for x in (writer.unknown(world, cid, said), writer.named(world, cid, pid, said)) if x):
+        turns[-1] = {"role": "user", "content": f"{turns[-1]['content']}\n\n[Note to you, not spoken aloud: {facts}]"}
+    if pid in actions.through_door(world, cid):
+        turns[-1] = {"role": "user", "content": f"{turns[-1]['content']}\n\n[Note to you, not spoken aloud: this comes "
+                     f"to you through the shut {actions.through_door(world, cid)[pid]}. You cannot see who is there.]"}
     if clue:  # placed beside the question: further up, in the persona, it gets skipped
         c = world.module.clues[clue]
-        turns[-1] = {"role": "user", "content": f"{said}\n\n[Note to you, not spoken aloud: answer them, and your answer MUST "
+        turns[-1] = {"role": "user", "content": f"{turns[-1]['content']}\n\n[Note to you, not spoken aloud: answer them, and your answer MUST "
                      "include the following, in your own words and manner, adding nothing to it. You do know it, whatever "
                      f"else you have been told: {c.say or c.text}]"}
     if show:  # the outcome is settled: the reply has to match it
         turns[-1] = {"role": "user", "content": f"{turns[-1]['content']}\n\n[Note to you, not spoken aloud. This is "
                      f"settled, so make your reply show it in your own words and manner: {show}]"}
     try:
-        yield {"speaker": f"{person.name} (on the telephone)" if _phoned(world, cid, pid) else person.name}
+        where = " (on the telephone)" if _phoned(world, cid, pid) else \
+            " (through the door)" if pid in actions.through_door(world, cid) else ""
+        yield {"speaker": person.name + where}
         async for chunk in model.stream(turns, system=system, max_tokens=600 if teller else 250):
             reply += chunk
             yield {"say": chunk}
@@ -650,7 +659,25 @@ Reply as JSON: {{"where": "", "thing": ""}}. Give a few words each, taken from w
 OWN_SCHEMA = {"type": "object", "properties": {"where": {"type": "string"}, "thing": {"type": "string"}},
               "required": ["where", "thing"]}
 NOTED = {"where": "says they were", "thing": "says they have"}
+AT_HOME = {"home", "house", "flat", "kitchen", "bedroom"}
 SMALL = {"the", "and", "own", "with", "from", "that", "this", "not", "here", "there", "says", "they", "were", "have", "home"}
+
+
+def _real(world: World, slot: str, value: str) -> str:
+    """What they named, as the story knows it, or "" for anything that is not a place or a thing in it."""
+    said = set(actions.norm(value).split()) - {"the", "a", "an", "my", "own", "in", "at", "on", "back", "room"}
+    if slot == "where":
+        if said & AT_HOME:
+            return "at home"
+        for place in world.module.places.values():
+            if any(said & (set(actions.norm(n).split()) - {"the", "room", "back"}) for n in (place.name, *place.aliases)):
+                name = place.name[0].lower() + place.name[1:] if place.name.startswith("The ") else place.name
+                return f"at {name}"
+        return ""
+    for spec in world.module.items.values():
+        if any((words := set(actions.norm(n).split()) - {"the", "a"}) and words <= said for n in (spec.name, *spec.aliases)):
+            return f"the {spec.name}"
+    return ""
 
 
 def _key_words(text: str) -> set[str]:
@@ -677,11 +704,11 @@ async def on_record(world: World, cid: str, pid: str, said: str, reply: str, jud
         found = {**found, "where": ""}  # a pretence is the story's own to note, and one account of a night is enough
     for slot, lead in NOTED.items():
         value = str(found.get(slot) or "").strip(" .\"'")
-        words = _key_words(value)
-        if not value or len(value) > 80 or any(2 * len(words & _key_words(k)) >= max(len(words), 1) for k in known):
+        value = _real(world, slot, value) if value and len(value) <= 80 else ""
+        if not value or f"{name} {lead} {value}." in known:
             continue
-        if actions.claim(world, cid, pid, f"{name} {lead}: {value}."):
-            out.append(f"Journal: {name} {lead}: {value}.")
+        if actions.claim(world, cid, pid, f"{name} {lead} {value}."):
+            out.append(f"Journal: {name} {lead} {value}.")
     return out
 
 

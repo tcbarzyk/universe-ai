@@ -28,7 +28,7 @@ The player has found out, or is carrying:
 The player now says to {name}: "{said}"
 
 Is the player saying that one of those claims is not true, challenging it, or putting to {name} something that goes \
-against it? Asking about the matter, or asking them to repeat it, is not.
+against it? Asking about the matter, or asking them to repeat it, is not. An accusation or a question about some other matter disputes none of the claims, even if it names the same people.
 Reply as JSON: disputes = the id of the claim challenged, or "" for none; points = ids of the found things that the \
 player's words mention or plainly refer to in making the challenge (empty if they give nothing)."""
 

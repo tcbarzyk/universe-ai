@@ -412,6 +412,10 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
             state = "open" if target.id in world.state.opened else "broken"
             raise actions.ActionError(f"The {target.name} is {state} already.")
         closed = world.state.shut.get(target.id) if how in ("opens", "pries") else ""
+        if (how == "opens" and tool_name.lower() in ("", "hands", "your hands", "my hands", "hand") and not closed and spec and "locked" not in spec.props
+                and (spec.facts or any(c.source == target.id for c in world.module.clues.values()))):
+            # nothing shuts it: opening it is looking into it
+            return [x for x in (f"The {target.name} is open already.", spec.facts) if x] + actions.study(world, cid, target.id)
         if closed == "loose":
             world.commit(Event(type="opened", character=cid, data={"item": target.id}))
             return [f"The {target.name} comes open."]

@@ -260,6 +260,8 @@ def answer(world: World, cid: str) -> list[str]:
     who, said, c_key = c.ringing["who"], c.ringing["say"], c.ringing["key"]
     out = hang_up(world, cid) if on_line(world, cid) else []
     world.commit(Event(type="answered", character=cid, data={"person": who, "minutes": 1}))
+    if who not in numbers(world, cid):  # having rung you, they can be rung back
+        world.commit(Event(type="numbered", character=cid, data={"person": who}))
     actions.remember(world, cid, who, f'You rang {world.state.characters[cid].name} and said: "{said}"')
     out.append(f"{world.state.things[who].name}, on the telephone: \u201c{said}\u201d")
     call = world.module.calls.get(c_key)

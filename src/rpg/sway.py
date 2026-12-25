@@ -113,7 +113,7 @@ fits: does the claim square with what {listener} knows: supports, contradicts, o
 suits: would accepting it help what {listener} wants or hides, hurt it, or neither.
 same_as: the number of an item already put to them, if the claim is that same one again, else "".
 corrects: true if they are taking back or putting right who or what they meant a moment ago.
-proof: the numbers of the things the player has found out that back the claim up ([] if none do).
+proof: the numbers of the things the player has found out that back the claim up ([] if none do). Only one that itself shows the claim: something about the same people is not proof. That the player says someone told them, or that they saw it, is not proof either.
 matter: the name of the matter above that the claim asserts, else "".
 blames: if they say that someone else, not the player, did something, that person's name, else "".
 deal: if the latest line asks {listener} to agree to, promise or sign up to one of the things listed above, its name, \

@@ -164,6 +164,25 @@ async def interpret(client: LLMClient, scene: actions.Scene, text: str, seen: st
     return [a for a in found if isinstance(a, dict) and a.get("action") in VERBS][:MAX_STEPS]
 
 
+KNOCK = re.compile(r"(?i)^\s*(?:i )?(?:knock|bang|tap)\b.*?\b(?:say|call|shout|ask)\w*\s*[:,]?\s+(.+)$")
+
+
+def _at_the_door(world: World, cid: str, text: str) -> tuple[str, str] | None:
+    """Words for someone shut away within earshot, when the player has worked out who it is and names them."""
+    if not (near := actions.through_door(world, cid)):
+        return None
+    knocked = KNOCK.match(text)
+    words = knocked[1] if knocked else text
+    opening = text if knocked else text.split(",")[0].split(":")[0]
+    if not knocked and opening == text:
+        return None
+    for pid in near:
+        name = world.state.things[pid].name
+        if any(re.search(rf"(?i)\b{re.escape(part)}\b", opening) for part in name.split() if len(part) > 2):
+            return pid, words
+    return None
+
+
 def _absent(world: World, cid: str, text: str) -> str:
     """The name of someone the words call on who is not here, so that nobody else answers for them."""
     opening = re.match(r"(?i)\s*(?:say to |tell |ask )?([\w' ]{2,30}?)\s*[,:]", text)
@@ -245,6 +264,12 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             text = f"{verb} the {direct['target']}" + (f" with the {direct['uses']}" if direct.get("uses") else "")
     if direct is None and world.module.rules.resolver and re.match(r"(?i)\s*do it(?: anyway)?\W*$", text):
         yield {"notice": "Do what? Say it again."}
+        return
+    if direct is None and (behind := _at_the_door(world, cid, text)):
+        pid, words = behind
+        voice = teller if teller and npc.has_account(world, pid) else speaker
+        async for event in npc.converse(world, cid, pid, words, voice, interpreter):
+            yield event
         return
     if direct is None and (gone := _absent(world, cid, text)):
         yield {"notice": f"{gone} isn't here."}
@@ -444,14 +469,18 @@ async def scene_turn(world: World, cid: str, speaker: LLMClient,
             yield {"t": "\n\n" + line}
         return
     now = world.module.happenings[hid].stages[stage]
-    said_of = actions.told_of(world, hid, now.text)
-    yield {"t": "\n\n" + said_of}
-    actions.record(world, said_of)
+    h = world.module.happenings[hid]
+    if not now.present or any(world.state.things[actions.cast(world.state, h, p)].at == h.at for p in now.present):
+        said_of = actions.told_of(world, hid, now.text)
+        yield {"t": "\n\n" + said_of}
+        actions.record(world, said_of)
     for note in notices:
         if note.startswith("Clue:"):
             yield {"notice": note}
     for said in now.lines:
         who = actions.cast(world.state, world.module.happenings[hid], said.who)
+        if world.state.things[who].at != world.module.happenings[hid].at:
+            continue  # gone off about something else: nobody speaks from where they are not
         async for event in aloud(world, cid, who, actions.told_of(world, hid, said.cue), speaker, teller):
             yield event
     if stage == 0:
@@ -612,7 +641,7 @@ def _beats(world: World, meeting: dict) -> list[tuple[str, str]]:
         opening += f' This is how it was put to you: "{meeting["words"]}"'
     if meeting.get("threatened"):
         opening += f" You are only here because {meeting['threatened']} threatened you, and you may let it show."
-    return [(a, opening), (b, f"{first} has just said this to you. {answer}"),
+    return [(a, opening), (b, f"{first} has just said this to you, {other}. {answer} Do not call yourself by name."),
             (a, f"You have heard {other} out. Have the last word on it and say what you will do now, promising "
                 "nothing you have not already made up your mind to.")]
 
@@ -622,6 +651,10 @@ async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient
     """Whoever walks in on people who have got together hears it: the opening, then next turn how it ends."""
     here = world.state.characters[cid].place
     for meeting in list(world.state.meetings):
+        if (key := meeting.get("move")) and not meeting["beat"] and meeting["until"] <= world.state.minute:
+            world.commit(actions.Event(type="beat", data={"meeting": meeting["id"], "beat": 3}))
+            if (news := world.module.moves[key].news) and meeting["at"] != here:
+                yield {"notice": f"Word reaches you: {news}"}
         if meeting["at"] != here or meeting["until"] <= world.state.minute or meeting["beat"] >= 3 or (meeting["beat"] and not answered):
             continue
         if "move" in meeting:
@@ -718,7 +751,8 @@ async def deeds_of_others(world: World, cid: str, speaker: LLMClient,
     for key, happened in sway.moves_due(world):
         if happened:
             move = world.module.moves[key]
-            if move.at != here and move.news:  # some things are done quietly
+            waiting = any(m.get("move") == key for m in world.state.meetings)  # still to be heard being done
+            if move.at != here and move.news and not waiting:  # some things are done quietly
                 yield {"notice": f"Word reaches you: {move.news}"}
     for note in sway.noticing(world, cid, since):
         yield {"notice": note}

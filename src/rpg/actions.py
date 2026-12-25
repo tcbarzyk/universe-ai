@@ -1521,6 +1521,22 @@ def behind_the_door(world: World, cid: str) -> str:
     return ""
 
 
+def through_door(world: World, cid: str) -> dict[str, str]:
+    """Who is within earshot on the far side of something shut, and what is shut."""
+    here, m, s = world.state.characters[cid].place, world.module, world.state
+    out = {}
+    for path in m.paths:
+        if here in path.between and path.barred:
+            far = path.between[1] if path.between[0] == here else path.between[0]
+            if shut := [i for i in path.barred if i not in s.opened and i not in s.broken]:
+                out |= {i: s.things[shut[0]].name for i, t in s.things.items()
+                        if t.kind == "person" and t.at == far and i not in s.gone}
+    for pid, spec in m.people.items():
+        if confined(world, pid) and s.things[spec.lies[1]].at == here:
+            out[pid] = s.things[spec.lies[1]].name
+    return out
+
+
 def scene_settled(world: World) -> bool:
     """Has what the running scene was waiting for happened?"""
     run = world.state.running
@@ -1643,7 +1659,8 @@ def speak(world: World, cid: str, person: str, said: str, reply: str) -> str:
     """Record an exchange with someone who is here, or on the line."""
     from . import phones  # it builds on this
     line = phones.on_line(world, cid)
-    if world.state.things[person].at != world.state.characters[cid].place and not (line and line.id == person):
+    if (world.state.things[person].at != world.state.characters[cid].place and not (line and line.id == person)
+            and person not in through_door(world, cid)):
         raise ActionError("They aren't here.")
     now = world.state.minute
     block_ = current_block(world, person)

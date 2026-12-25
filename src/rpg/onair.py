@@ -27,6 +27,9 @@ SWITCH = re.compile(r"(?i)^\s*(?:i )?(?:(?:go|switch (?:us )?to|turn (?:it )?)\s
                     r"|(?:switch|turn|flick)\s+the\s+(?:mic|microphone|on[ -]air (?:light|switch))\s+(on|off))\s*[.!]*\s*$")
 
 
+AND_SAY = re.compile(r"(?i)^\s*(?:i )?go on[ -]air and (?:say|tell|announce)\b")
+
+
 def enabled(module: ModuleDef) -> bool:
     return any(p.studio for p in module.places.values())
 
@@ -36,6 +39,8 @@ def live(world: World, cid: str) -> bool:
 
 
 def plain(world: World, cid: str, text: str) -> list[dict]:
+    if enabled(world.module) and AND_SAY.match(text):
+        return [{"action": "on_air"}, {"action": "talk", "target": "listeners"}]
     if not enabled(world.module) or not (m := SWITCH.match(text)):
         return []
     return [{"action": f"{next(g for g in m.groups() if g).lower()}_air"}]
@@ -44,7 +49,8 @@ def plain(world: World, cid: str, text: str) -> list[dict]:
 def switch(world: World, cid: str, on: bool) -> list[str]:
     here = world.state.characters[cid].place
     if not world.module.places[here].studio:
-        raise actions.ActionError("There is no microphone here.")
+        studios = " or ".join(p.name for p in world.module.places.values() if p.studio)
+        raise actions.ActionError(f"There is no microphone here. The live one is in {studios}.")
     if live(world, cid) == on:
         return ["You are already on air." if on else "You are not on air."]
     world.commit(Event(type="on_air", character=cid, data={"place": here if on else ""}))
@@ -87,7 +93,7 @@ def _rings_in(world: World, cid: str, pid: str) -> list[str]:
 
 def announce(world: World, cid: str, words: str) -> list[str]:
     name = world.state.characters[cid].name
-    words = re.sub(r"(?i)^\s*(?:say|tell|announce)(?:\s+to)?(?:\s+(?:the\s+)?(?:listeners|everyone|town|radio))?\s*[,:]?\s*", "", words)
+    words = re.sub(r"(?i)^\s*(?:(?:i )?go on[ -]air and )?(?:say|tell|announce)(?:\s+to)?(?:\s+(?:the\s+)?(?:listeners|everyone|town|radio))?\s*[,:]?\s*", "", words)
     out = heard(world, cid, [(cid, f"{name} said on air", words)])
     actions.overhear(world, cid, [(cid, f"{name} said on air", words)])
     return [f"Out it goes: \u201c{words.strip()}\u201d", *out]

@@ -306,7 +306,7 @@ New entries are appended by the Control Room when you click Accept on a proposal
   - People put the telephone down on whoever insults, threatens or keeps accusing them, sooner if they are nervous. A
     model only sorts the line; the game decides. They will not pick up for a while, and ring back if they still want
     something.
-  - Someone shut in can be talked into opening up over the telephone (speaking through the door itself is not built), given real reasons: what the player has
+  - Someone shut in can be talked into opening up over the telephone (or through the door, by naming them), given real reasons: what the player has
     shown they know, and things that have changed (who has arrived, what has been destroyed). A threat never does it.
     This is for any town.
 - **Why:** An upset caller should be able to end the call, and talking someone round should work as well as breaking in.
