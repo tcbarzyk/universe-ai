@@ -31,9 +31,9 @@ if nobody acts on it.
 (does the seizing). `lockup`: where the seized are shut. A town with these needs no written arrest scene.
 
 ## Agreed, not checkable yet
-- Old-school adventure: mysteries, legends, lore, funny or perilous set pieces (D-020 to D-025).
+- Old-school adventure: mysteries, legends, lore, funny or perilous set pieces (D-021 to D-025).
 - People keep schedules, loosely rather than fixed (D-026).
-- A mystery leaves one thing unexplained (chosen for Hollin Ford, D-027; not yet agreed as a rule for every town).
+- A mystery leaves one thing unexplained (chosen for Hollin Ford; not yet agreed as a rule for every town).
 
 ## Practice so far (not agreed as rules)
 - Order of writing: the legend everyone tells, the truth behind it, how it is repeating now, a deadline, endings.

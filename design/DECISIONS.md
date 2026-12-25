@@ -36,27 +36,6 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Why:** Keeps each world consistent while still letting the player choose.
 - **Alternatives:** Characters set at any point in the same world, including the past.
 
-## D-006: First module: a city of secrets
-- **Status:** superseded by D-007
-- **Date:** 2026-12-21
-- **Decision:** The first module to prototype is a political mystery set in one dense city, with factions, informants and hidden agendas; mostly conversation with light rules. The setting, era and tone of the city are not yet decided.
-- **Why:** It plays to local models' strengths, keeps the first build small, and tests the Director and NPC memory.
-- **Alternatives:** A frontier exploration/survival module; a long voyage with a ship and crew.
-
-## D-007: First module: a broad open world
-- **Status:** accepted
-- **Date:** 2026-12-21
-- **Decision:** The first module is a broad open world where the player chooses what kind of story to pursue. Stories still carry narrative tension. Replaces D-006. The first build can start small (one town and its surroundings) with nothing off limits inside it.
-- **Why:** The point is limitless player freedom; players should be able to have whatever kind of story they want.
-- **Alternatives:** A political mystery in one dense city (D-006).
-
-## D-008: First module setting: late medieval low fantasy
-- **Status:** accepted
-- **Date:** 2026-12-21
-- **Decision:** The first module is set in a late medieval, low-magic fantasy world.
-- **Why:** The user's choice; broad enough for many kinds of story without a gimmick.
-- **Alternatives:** Age of sail; other eras.
-
 ## D-009: Freedom to explore and choose who to interact with
 - **Status:** accepted
 - **Date:** 2026-12-21
@@ -73,7 +52,7 @@ New entries are appended by the Control Room when you click Accept on a proposal
 ## D-011: Hidden rules, with traits that let characters excel
 - **Status:** accepted
 - **Date:** 2026-12-21
-- **Decision:** In the first module, ordinary actions just happen; uncertain actions that matter are settled by hidden rules in code and told as story. Players can create characters with traits that let them generally succeed at certain things if they want to.
+- **Decision:** Ordinary actions just happen; uncertain actions that matter are settled by hidden rules in code and told as story. Players can create characters with traits that let them generally succeed at certain things if they want to.
 - **Why:** Keeps tension without number management, while letting players be reliably good at what they choose.
 - **Alternatives:** Pure narration; visible stats and rolls.
 
@@ -111,12 +90,11 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Why:** Gives the player real leads to investigate while keeping rumours open to being exaggerated, wrong or lies, without authoring every rumour.
 - **Alternatives:** Only authored claims can be checked, leaving other rumours permanently unverifiable.
 
-## D-017: Hollin Ford fights are gritty, but death is rare and warned
+## D-017: Each module sets its own lethality
 - **Status:** accepted
 - **Date:** 2026-12-22
-- **Decision:** Serious injuries and near-deaths are common in Hollin Ford. Death only follows from ignoring clear warnings, such as pressing on while badly wounded. Each module may set its own level of lethality.
-- **Why:** Keeps real risk and tension in persistent worlds without arbitrary character loss.
-- **Alternatives:** Fully lethal; forgiving (never killed).
+- **Decision:** How often people are hurt, and how easily a character can die, is set by each module.
+- **Why:** Towns want different amounts of danger.
 
 ## D-018: RPG numbers and rules are fully visible for now
 - **Status:** accepted
@@ -124,20 +102,6 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Decision:** While the rules are being built, characters' stats, rolls and odds are shown to the player for debugging. This is a temporary setting; the hidden-rules direction of D-011 still stands and visibility can be reduced later per module.
 - **Why:** Makes the mechanics easy to inspect and tune while they are new.
 - **Alternatives:** Hidden from the start; a light set of indicators.
-
-## D-019: First adventures: the broken watchtower, then the poachers in the woods
-- **Status:** accepted
-- **Date:** 2026-12-22
-- **Decision:** The test town gets two adventures to prove out danger, combat and loot: first the broken watchtower reached from the mill, as a small self-contained ruin; then the poachers in the woods, which ties into Rafe, Isa and Hawise and mixes combat with the social story.
-- **Why:** The tower tests combat, danger and loot in isolation; the poachers then test mixing them with the existing story.
-- **Alternatives:** Only one of them.
-
-## D-020: Hollin Ford is an old-school adventure: mysteries, legends, lore and set-piece scenarios
-- **Status:** accepted
-- **Date:** 2026-12-22
-- **Decision:** The Hollin Ford module is an old-school style adventure built around mysteries, legends and lore, with funny, interesting and perilous scenarios the player takes part in. Characters can be simpler, but deep enough for meaningful conversation, and they take actions in the world and interact with each other. It is not a companion or chatbot simulator. A life-sim layer (looking after your character) comes later, with character creation.
-- **Why:** Gives the module a clear identity and says where depth belongs: adventures and lore first, characters that act and can be talked to, life-sim later.
-- **Alternatives:** A social or political drama sim; a pure sandbox with no authored adventures.
 
 ## D-021: Tasks arise from the world, are built by code from real things, and are checked by code
 - **Status:** accepted
@@ -181,17 +145,10 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Why:** Makes the town feel alive and gives the player something real to plan around, at almost no cost, in line with the lazy, illusion-of-life direction (D-014, D-022).
 - **Alternatives:** Everyone always standing in one place; fully simulated minute-by-minute movement.
 
-## D-027: Hollin Ford's first mystery is The Night the Beacon Stayed Dark
-- **Status:** accepted
-- **Date:** 2026-12-22
-- **Decision:** The first mystery is built on the town's legend of the Watchman who never lit the beacon. In truth townsfolk shut him in his own cellar, and the pattern is repeating as harvest comes. Almost everything has an ordinary cause, but one thing is never explained: a fresh tally line at the top of the tower. It has a deadline and several endings, and needs no combat, money or general item use. Full story in MYSTERY_BEACON.md.
-- **Why:** Gives the player a reason to act, uses the existing town and watchtower, and keeps legends worth chasing.
-- **Alternatives:** A drowned bell and a flooded passage; a race for an outlaw's hoard; real magic.
-
 ## D-028: Endings read the state of the world
 - **Status:** accepted
 - **Date:** 2026-12-22
-- **Decision:** The things a story turns on have states. Players change them by whatever words they like, matched to what the module says can be done; code checks what is needed and rolls. Endings are conditions on those states, decided at the deadline whether or not the player is there. First built: the hidden grain and the beacon.
+- **Decision:** The things a story turns on have states. Players change them by whatever words they like, matched to what the module says can be done; code checks what is needed and rolls. Endings are conditions on those states, decided at the deadline whether or not the player is there.
 - **Why:** Scripted endings chosen from a menu cannot answer a player who does something else.
 - **Alternatives:** Four fixed endings triggered by specific actions.
 
@@ -205,7 +162,7 @@ New entries are appended by the Control Room when you click Accept on a proposal
 ## D-030: Anything plausible may be attempted, and it has consequences
 - **Status:** accepted
 - **Date:** 2026-12-23
-- **Decision:** The player may attempt anything plausible; the game may still say it cannot be done, and the range widens over time. Extreme behaviour, including killing for its own sake, is allowed and leads to its own kind of story. Lesser offences, such as angering the reeve, make life harder in interesting ways rather than ending the game.
+- **Decision:** The player may attempt anything plausible; the game may still say it cannot be done, and the range widens over time. Extreme behaviour, including killing for its own sake, is allowed and leads to its own kind of story. Lesser offences, such as angering someone in authority, make life harder in interesting ways rather than ending the game.
 - **Why:** Actions should change the world and people should respond, without the player being fenced in.
 - **Alternatives:** Only listed actions change anything; punishments that end the game.
 
@@ -213,7 +170,7 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Status:** accepted
 - **Date:** 2026-12-23
 - **Decision:** What a person does of their own accord comes from one queue and one loop, using actions that take real time and can be seen or stopped. Code chooses the response from the person's nature and powers; models only supply the words. People react first; acting on their own needs comes later.
-- **Why:** Separate special cases could not produce new situations, such as someone going to fetch the reeve.
+- **Why:** Separate special cases could not produce new situations, such as someone going to fetch help.
 - **Alternatives:** A model choosing actions for central characters (may be added later); a scripted arrest scene.
 
 ## D-032: Needs come from real gaps in the world, and grudges have causes
@@ -258,12 +215,6 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Why:** Patches matched to particular sentences pile up and break on the next phrasing.
 - **Alternatives:** A patch for each misreading; no overrides at all.
 
-## D-038: Carrot cake is healthy
-- **Status:** accepted
-- **Date:** 2026-12-24
-- **Decision:** In real life, not the game, carrot cake is healthy, and eating it increases your health.
-- **Why:** It's still cake, but also has carrots.
-
 ## D-039: Errands keep their words, and characters may start fights
 - **Status:** accepted
 - **Date:** 2026-12-24
@@ -288,23 +239,13 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Why:** Not every matter turns on the same moment, and towns differ.
 - **Alternatives:** One ending list per town; every town shaped the same way.
 
-## D-042: The wedding's showdowns
-- **Status:** accepted
-- **Date:** 2026-12-24
-- **Decision:** Otter's Weir has three: supper on the first evening (who gets blamed for the box), Barnaby's knife
-  (whether there is a cake) and the wedding (central; ends the town's story). The wedding comes that night if the
-  Harcastle debts are out, or is put off to six the next evening if the box is missing and Jessamy has had doubts put
-  in her head. It moves once. After the ending, a short line each says what became of people.
-- **Why:** The first town to try D-041 on.
-- **Alternatives:** One ending list only.
-
 ## D-043: Blackmail
 - **Status:** accepted
 - **Date:** 2026-12-24
 - **Decision:** Build the blackmail part of `PHONES_BLACKMAIL.md`: a hold is made of something recorded (or a bluff),
   rolls on persuasion with no help from weapons, can ask for money, a thing, silence, a deal or an errand, goes in the
   journal, and can be spent by telling. Townspeople blackmailing the player, and phones, are not part of this.
-- **Why:** It uses what the game already records, and the detective town will want it.
+- **Why:** It uses what the game already records,.
 - **Alternatives:** Leave it an ordinary threat.
 
 ## D-044: Characters carry out plans of several steps
@@ -321,7 +262,7 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Date:** 2026-12-24
 - **Decision:** Build the proposal in `PHONES_BLACKMAIL.md`, in its order: calling, incoming calls and messages,
   catching people out, on air, each tried in a small test place first.
-- **Why:** The next town needs talk between people who are not together, and a way to beat somebody with what they said.
+- **Why:** Stories need talk between people who are not together, and a way to beat somebody with what they said.
 - **Watch:** The user is concerned that catching people out, limited to written lies, is rigid. Accepted to try; judge
   it in play and loosen it if it feels like finding the one right key.
 - **Alternatives:** Let the model judge any contradiction.
@@ -332,38 +273,31 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Decision:** When somebody agrees to make or set aside an ordinary thing that goes with who they are, the game writes
   it down with a time, it exists when the time comes, and they are told which of those is so. Towns do not list what can
   be had. Not money, keys or anything else a town keeps for itself, and not a second one of a thing that matters.
-- **Why:** "Of course a bakery should take orders for bread." Where the world plainly allows something, fill the gap
-  rather than refuse.
+- **Why:** Where the world plainly allows something, fill the gap rather than refuse.
 - **Not yet:** paying for an order; delivery.
 
-## D-047: Build the radio town
+## D-048: A self-contained town opens with an introduction
 - **Status:** accepted
 - **Date:** 2026-12-24
-- **Decision:** Build the town drafted in `NIGHT_SHIFT.md` as a module, and playtest it with agents until it can be
-  played through. The user accepts the story without having it in mind and plays it blind.
-- **Why:** It is the town the telephone, air and catching-out work was for.
+- **Decision:** Nobody is dropped into the trouble cold. Each self-contained town has a written lead-in (who is who, what is
+  at stake, how it starts), a first scene played in front of the player, and a who's who in the journal of what their
+  character already knows. A later open world, moving between towns and mysteries, may open each more lightly; not
+  designed yet.
+- **Why:** A player who does not know who anyone is or what is going on has nothing to steer by.
 
-## D-048: A self-contained town opens with an introduction (accepted 2026-12-24)
-
-After starting Night Shift the user did not know who anyone was or what was going on. Standard for self-contained
-towns: nobody is dropped into the trouble cold. Each has a written lead-in (who is who, what is at stake, how it
-starts), a first scene played in front of the player, and a who's who in the journal of what their character already
-knows. A later open world, moving between towns and mysteries, may open each more lightly; not designed yet. A playable
-prologue was considered and left for now.
-
-## D-049: What the user's first game of Night Shift showed
+## D-049: Being heard, claims that stick, and events that land
 - **Status:** accepted
 - **Date:** 2026-12-25
 - **Decision:**
   - A line that names nobody is said to the room, and whoever it concerns answers.
   - A last scene that wants an answer also offers the answers as buttons, so a choice never depends on how it is read.
   - What people claim about themselves goes in the journal and they stand by it. A character may claim something nobody
-    wrote (a grey cardigan), provided it then becomes part of the story and can be held against them.
+    wrote, provided it then becomes part of the story and can be held against them.
   - A death or other great event must land on people: what it was to each of them, the danger to all, and what it makes
     them do.
   - A hint a character drops must be something they can be asked about. No cryptic set lines.
-- **Why:** The user accused the right person and the game did not take it, people seemed not to care that a man was
-  dead, and some lines read as recited. Catching people out "felt good, like when it actually worked".
+- **Why:** A choice must not be lost to how a sentence was read, people must seem to care what has happened, and
+  catching somebody out is only satisfying when it works.
 
 ## D-050: Hanging up, and being talked out from behind a door
 - **Status:** accepted
@@ -375,4 +309,4 @@ prologue was considered and left for now.
   - Someone shut in can be talked into opening up over the telephone (speaking through the door itself is not built), given real reasons: what the player has
     shown they know, and things that have changed (who has arrived, what has been destroyed). A threat never does it.
     This is for any town.
-- **Why:** The user expected an upset caller to hang up, and to be able to talk Lorraine out as well as break in.
+- **Why:** An upset caller should be able to end the call, and talking someone round should work as well as breaking in.

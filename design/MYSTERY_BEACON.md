@@ -1,4 +1,4 @@
-# The Night the Beacon Stayed Dark (D-027)
+# The Night the Beacon Stayed Dark
 
 **Spoilers.** The player learns this only through clues.
 

@@ -6,7 +6,7 @@ it: items marked **proposed** or **flagged** are not decided.
 ## What we are building
 
 A text RPG engine with data-only town modules. The first, Hollin Ford, is an old-school adventure with mysteries, lore,
-funny and perilous set pieces, and simple characters who act on their own account (D-020). It should feel open: anything
+funny and perilous set pieces, and simple characters who act on their own account. It should feel open: anything
 plausible may be attempted, and it has consequences (D-030).
 
 Two concerns have shaped most choices:
@@ -136,8 +136,7 @@ Direction for the player, NPCs' own lives, money and progression, pacing, long-t
   that way, but a quest log would be a change.
 - **Undo:** D-005 gives each world one forward timeline, with forking. Undo could be built as a fork from just before
   the action, or D-005 would need revisiting.
-- **Combat** is still parked, and how it would work is open. D-017 already says Hollin Ford fights are gritty, with
-  death rare and warned, which leans towards rare and frightening.
+- **Combat** is still parked, and how it would work is open. D-017 leaves lethality to each module.
 - **Killing:** D-032 says nothing is unforgivable until killing exists, so combat would reopen that.
 
 ## Models and cost

@@ -9,8 +9,8 @@ happens unless you push, and there is no reason to be here. The content (a toll,
 The next work is about making it an adventure, not about making the engine more reliable.
 
 ## Accepted
-- Focus: old-school adventure with mysteries, legends, lore and funny/perilous set pieces (D-020).
-- Characters are simple but can be talked with meaningfully, take actions and interact with each other (D-020).
+- Focus: old-school adventure with mysteries, legends, lore and funny/perilous set pieces.
+- Characters are simple but can be talked with meaningfully, take actions and interact with each other.
 - Needs arise from world state; tasks are built by code from real things and checked by code; the model only voices
   them; ignoring a need has consequences but never makes the player the only one who can meet it (D-021).
 - Illusion of a living world, not a full simulation (D-022). Change is visible, matters and never confuses.

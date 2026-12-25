@@ -1,7 +1,7 @@
 # RPG rules (DRAFT, not a decision)
 
-Covers D-011 (hidden rules; traits), D-012 (character creation), D-017 (gritty, rare warned death), D-018 (numbers
-visible for now), D-019 (tower, then poachers). Each module may change any of the numbers below.
+Covers D-011 (hidden rules; traits), D-012 (character creation), D-017 (lethality set per module), D-018 (numbers
+visible for now). Each module may change any of the numbers below.
 
 ## Character
 - **Abilities** (1 to 5): Might, Nimble, Wits, Presence, Grit.
