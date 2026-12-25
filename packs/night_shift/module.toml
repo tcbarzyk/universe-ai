@@ -289,7 +289,7 @@ bold = -1
 feels = { lorraine = 3 }
 
 [people.pell]
-rings_back = "Pell. I was hasty. There is still the matter of my page, and I am still willing to be generous."
+rings_back = "Pell. I was hasty. There is still the matter of my page in Rex's black book, and I am still willing to be generous."
 shaken = "You know of no death unless somebody tells you: you only heard the programme stop. If you are told, the news frightens you more than it grieves you, then grieves you more than you expected. You drink, get maudlin and ask who else knows."
 known_as = "A regular caller, a chemist by the call sheet."
 name = "Dr. Pell"
@@ -304,7 +304,7 @@ temperament = "Expansive, maudlin, spiteful when frightened."
 voice = "Slurred and elaborate."
 want = "His own page out of Rex's book, whatever it costs."
 private = "You have paid Rex every month for a year over prescriptions you wrote for yourself."
-knows = ["Rex knew more about this town than the police do.", "Rex said on Monday that his last programme would be one to stay up for."]
+knows = ["Rex wrote down who paid him to stay quiet, and why, in a small black book. There is a page in it about you.", "Rex knew more about this town than the police do.", "Rex said on Monday that his last programme would be one to stay up for."]
 bold = -1
 purse = 120
 
@@ -546,8 +546,8 @@ message = "It's Benny, Lorraine's son. If my mum rings you, tell her to come hom
 who = "pell"
 at = "lobby"
 minute = 165
-say = "Pell speaking. A word to the wise, young person. Rex was holding some papers of mine. I would pay handsomely not to have them go astray tonight."
-message = "Dr Pell. Ring me. There is money in it for you."
+say = "Pell speaking. A word to the wise, young person. Rex kept a black book, and there is a page in it about me. I would pay handsomely not to have it go astray tonight."
+message = "Dr Pell. Ring me. It is about Rex's black book, and there is money in it for you."
 
 [calls.lorraine_second]
 who = "lorraine"
@@ -594,6 +594,10 @@ supports = "lorraine"
 source = "raincoat"
 text = "Lorraine Voss's raincoat is in Studio B, still dripping."
 supports = "lorraine"
+
+[clues.book_is]
+source = "book"
+text = "The black book is Rex's record of people paying him to keep their secrets: each set of initials is one person, then the secret, then what they paid a month."
 
 [clues.l_page]
 source = "book"

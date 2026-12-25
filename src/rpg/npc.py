@@ -362,7 +362,7 @@ async def conveyed(world: World, offered: list[str], reply: str, judge: LLMClien
 
 
 # Chat models hand the turn back with a question by habit. Tested: 10 of 24 replies ended in one without this, 3 with it.
-NOT_A_HELPER = ("\n\nYou are a person with your own day to get on with, not a helper. Say your piece and stop. Do not end "
+NOT_A_HELPER = ("\n\nIf they ask what you meant by something you mentioned, say in plain words what the thing is; you may still refuse to say what is in it or why it matters to you. \n\nYou are a person with your own day to get on with, not a helper. Say your piece and stop. Do not end "
                 "by asking them something back or inviting them to say more; ask a question only when you cannot answer "
                 "or act without knowing, which is rare. A statement, an opinion, a refusal or saying nothing about the "
                 "rest are all good ways to finish. Do not name a price, offer work or set terms for anything unless what "

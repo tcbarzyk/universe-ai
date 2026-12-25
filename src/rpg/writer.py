@@ -53,6 +53,8 @@ there is none to be had, in their own way.
 - No new keys, documents, doors, money, injuries or secrets, and nothing that solves a mystery.
 People do not remark on every small thing the player does: picking something up usually passes without comment. \
 Say where things are and what state they are in only as they are listed here.
+Anyone asked what they meant by something they mentioned says in plain words what the thing is, though they may still \
+refuse to say what is in it or why it matters to them.
 Free to invent: opinions, jokes, grumbles, gossip about each other, tall tales, moods, and small harmless things that \
 happen around what the player did."""
 

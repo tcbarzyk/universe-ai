@@ -156,6 +156,11 @@ arrivals are written as before.
 - Write the pack in plain words. An unexplained trade word reaches the player unexplained.
 - Known fault: asked for something that does not exist, people often make up who has it.
 
+## Saying what things are
+
+Name a thing in full the first time anyone mentions it, to someone who has not seen it: "my page in Rex's black book",
+not "my page". A clue found on an object says what the object is, then what it shows.
+
 ## Looking (D-054)
 
 A deliberate look searches the room, so `hidden` things turn up to anyone who looks. For something that should take
