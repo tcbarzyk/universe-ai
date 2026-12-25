@@ -70,3 +70,9 @@ In a town that has them: `ring Dora` needs a telephone where you are and their n
 ## Ordering things
 Ask someone for something ordinary that goes with who they are ("a loaf for the morning"). If they agree, it is noted in
 your journal and will be there to take when the time comes. Nothing is charged yet.
+
+## Calls coming in, catching people out, and being on air
+- A telephone that rings can be answered (`pick up the phone`). Left to ring, it may leave a message: `play the messages`.
+- People say things that are not so. Put it to them with whatever disproves it ("Dora says you were in the bakery").
+- In a studio, `go on air`: listeners hear and remember, and may ring in if they hear their name. `play the tape` says a
+  recording aloud. `go off air` ends it.

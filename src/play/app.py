@@ -19,7 +19,7 @@ from orchestrator.config import Config
 from orchestrator.events import EventLog
 from orchestrator.meter import Metered
 from orchestrator.router import Router
-from rpg import actions, deeds, phones
+from rpg import actions, deeds, onair, phones
 from rpg.module import load_module
 from rpg.save import World
 from rpg.turn import play_turn
@@ -48,6 +48,8 @@ def seen(w: World, character: str) -> dict:
     """The room, and the telephone."""
     line = phones.on_line(w, character)
     return {**asdict(actions.observe(w, character)), "line": line.name if line else "",
+            "ringing": bool(w.state.characters[character].ringing),
+            "studio": w.module.places[w.state.characters[character].place].studio, "live": onair.live(w, character), "messages": len(phones.waiting(w, character)),
             "numbers": [w.state.things[p].name for p in phones.numbers(w, character)]
             if phones.enabled(w.module) else []}
 

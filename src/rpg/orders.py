@@ -20,8 +20,8 @@ SOONEST, LATEST = 5, 2 * 24 * 60
 
 SCHEMA = {"type": "object", "properties": {
     "agreed": {"type": "boolean"}, "thing": {"type": "string"}, "clock": {"type": "string"},
-    "tomorrow": {"type": "boolean"}, "minutes": {"type": "integer"}},
-    "required": ["agreed", "thing", "clock", "tomorrow", "minutes"]}
+    "tomorrow": {"type": "boolean"}, "minutes": {"type": "integer"}, "will_ring": {"type": "boolean"}},
+    "required": ["agreed", "thing", "clock", "tomorrow", "minutes", "will_ring"]}
 
 PROMPT = """{name}: {description}
 {name} was asked: "{asked}"
@@ -30,11 +30,13 @@ It is now {now}.
 
 Did {name} agree to make, prepare or set aside a NEW ordinary object for the person asking, of a kind {name} would \
 plausibly supply? Passing on a message, fetching a thing or person that already exists, giving information, a refusal, \
-a "maybe" and an answer that waits on a condition are all agreed = false.
+a "maybe" and an answer that waits on a condition are all agreed = false. Turning down what was asked but offering it \
+later, or a different one, IS agreed = true: record what {name} says they will have, at the time {name} gives.
 If true: thing = what they will have, as a short plain noun phrase ("a loaf of bread"); and when it will be ready, as \
 either minutes from now (minutes), or a 24-hour time (clock, "HH:MM") with tomorrow = true if that is the next day. \
 If no time was said, give what such a thing would ordinarily take.
-Reply as JSON: agreed, thing, clock, tomorrow, minutes."""
+will_ring = false only if {name} says they will not ring or let them know.
+Reply as JSON: agreed, thing, clock, tomorrow, minutes, will_ring."""
 
 
 def _words(name: str) -> str:
@@ -81,7 +83,11 @@ async def take(world: World, cid: str, pid: str, asked: str, reply: str, judge: 
     home = world.state.things[pid].at
     if home not in world.module.places:
         return []
-    world.commit(Event(type="ordered", character=cid, data={"who": pid, "name": name, "due": due, "place": home}))
+    from . import phones  # it builds on what imports this
+    line = phones.on_line(world, cid)
+    phoned = bool(line) and line.id == pid and got.get("will_ring", True) is not False  # ordered by telephone: they will ring when it is ready
+    world.commit(Event(type="ordered", character=cid, data={"who": pid, "name": name, "due": due, "place": home, "phoned": phoned,
+                                                        "from": world.state.characters[cid].place}))
     return [f"{person.name} will have your {name} ready at {world.module.places[home].name} from {clock_text(due)}."]
 
 

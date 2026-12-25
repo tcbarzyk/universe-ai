@@ -11,7 +11,7 @@ import re
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, craft, needs, orders
+from . import phones, actions, agency, craft, needs, orders
 from .save import World
 from .world import CARRIED, Event
 
@@ -261,12 +261,20 @@ def _target(world: World, cid: str, pid: str, step: dict) -> str:
             return s.characters[cid].place
         return at if at in world.module.places else s.things[pid].at
     to = step["to"]
+    if step["do"] == "say" and to in s.characters and _by_telephone(world, to, pid):
+        return s.things[pid].at  # no need to walk over
     return s.characters[to].place if to in s.characters else s.things[to].at
+
+
+def _by_telephone(world: World, cid: str, pid: str) -> bool:
+    return (world.state.things[pid].at != world.state.characters[cid].place and phones.reachable(world, pid)
+            and phones.has_telephone(world, cid))
 
 
 def run(world: World, cid: str) -> list[str]:
     """Take each errand as far as the clock allows. Returns what the player sees or is told of it."""
     seen: list[str] = orders.ripen(world, cid)
+    seen += phones.due(world, cid)
     for pid, why in list(world.state.owed.items()):
         if world.state.things[pid].at == world.state.characters[cid].place:
             seen.append(f"{world.state.things[pid].name} could not do as they said: {why}.")
@@ -372,6 +380,11 @@ def _perform(world: World, cid: str, p: dict, step: dict) -> tuple[str, list[str
         notes = needs.gift(world, cid, to, step["thing"], "wanted", False)
         return "", ([f"{name} gives the {thing.name} to {whom}.", *notes] if here else [])
     if do == "say":
+        if to == cid and _by_telephone(world, cid, pid):
+            said = f"It's {name}. {step['what']}"
+            actions.remember(world, cid, pid, f"You rang {whom} to say: {step['what']}")
+            return "", phones.rings(world, cid, {"key": f"errand{s.minute}{pid}", "who": pid, "say": said,
+                                                 "message": said, "place": s.characters[cid].place, "due": s.minute})
         if to == cid:
             actions.remember(world, cid, pid, f"You told {whom}: {step['what']}")
             return "", [f"{name} comes to tell you: {step['what']}"]

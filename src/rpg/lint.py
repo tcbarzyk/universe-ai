@@ -111,7 +111,8 @@ def problems(m: ModuleDef) -> list[str]:
 
     known: set[str] = set()
     while more := {k for k, c in m.clues.items() if k not in known and set(c.needs) <= known
-                   and (not c.needs_any or known & set(c.needs_any))}:
+                   and (not c.needs_any or known & set(c.needs_any))
+                   and (not c.catches or c.catches in known and any(b in known or b in m.items for b in c.breaks))}:
         known |= more
     found += [f"Clue {k!r} can never be found: what it needs cannot be found first." for k in m.clues if k not in known]
 

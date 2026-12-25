@@ -299,8 +299,24 @@ def _shown_not_given(text: str, steps: list[dict]) -> list[dict]:
     return kept
 
 
+BARE_TIME = re.compile(r"(?i)\b(?:until|till|til)\s+(1[0-2]|0?[1-9])(?:[:.]([0-5]\d))?(?![\d:.])"
+                       r"(?!\s*(?:a\.?m|p\.?m|days?|hours?|minutes?|mins?)\b)")
+WHICH_HALF = re.compile(r"(?i)\b(morning|afternoon|evening|tonight|night|tomorrow|next day)\b")
+
+
+def _bare_time(world: World, text: str, steps: list[dict]) -> list[dict]:
+    """"Until 8:15" names neither morning nor evening: it is whichever comes first."""
+    if not (m := BARE_TIME.search(text)) or WHICH_HALF.search(text):
+        return steps
+    hour, minute, now = int(m[1]) % 12, int(m[2] or 0), world.state.minute % (24 * 60)
+    soonest = min(((hour + half) * 60 + minute for half in (0, 12)), key=lambda at: (at - now) % (24 * 60) or 24 * 60)
+    return [{**s, "until": f"{soonest // 60:02d}:{soonest % 60:02d}", "target": ""} if s.get("action") == "wait" else s
+            for s in steps]
+
+
 def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """The reader's steps, as the game will carry them out."""
+    steps = _bare_time(world, text, steps)
     steps = _said_aloud(world, cid, text, _no_unasked_fire(steps, text))
     steps = _only_blows_that_were_typed(steps, text, actions.observe(world, cid).people)
     steps = _by_way_of(world, cid, text, _to_whom(world, cid, steps))

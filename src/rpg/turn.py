@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on, phones
+from . import actions, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on, phones, onair
 from . import tasks
 from .grounding import Checked
 from .resolve import _detailed, _names, find
@@ -36,7 +36,7 @@ Nothing happens or changes. Never suggest that something might be hidden, inside
 reaching another way would show more: if they ask for what is not in KNOWN, say plainly that they find nothing more."""
 
 VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "sell", "change", "give", "pay", "break", "hit", "use", "yield", "plead", "flee", "follow", "put", "open", "pry", "light", "burn", "put_out", "knock_down", "join",
-         "use_up", "climb", "use_on", "call", "hang_up", "nothing", "other"]
+         "use_up", "climb", "use_on", "call", "hang_up", "answer", "messages", "on_air", "off_air", "play", "nothing", "other"]
 
 SCHEMA = {
     "type": "object",
@@ -265,7 +265,8 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
                                world.module.rules, actions.deeds_here(world, cid),
                                _demander(world, cid), _further(world, scene)
                                + (resolver.PROMPT if craft.active(world.module) else "")
-                               + (phones.PROMPT if phones.enabled(world.module) else ""))
+                               + (phones.PROMPT if phones.enabled(world.module) else "")
+                               + (onair.PROMPT if onair.enabled(world.module) else ""))
 
     async def reread() -> list[dict]:
         try:
@@ -276,7 +277,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
 
     if direct is not None:
         steps = [direct] if direct.get("action") in VERBS else []
-    elif steps := use_on.plain(world, cid, text):
+    elif steps := phones.plain(world, cid, text) or onair.plain(world, cid, text) or use_on.plain(world, cid, text):
         pass
     else:
         try:

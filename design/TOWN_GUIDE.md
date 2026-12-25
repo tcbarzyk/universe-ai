@@ -225,3 +225,11 @@ Module-level `[[aftermath]]` lines say what became of each person, by `when`, `b
   creative and fairly expansive, so that it stress tests the engine.
 - Never tell the user a town's solution before they have played it. After they have, give them the whole of it so they
   can say what they liked and did not.
+
+## Telephones, lies and being on air (D-045); `packs/switchboard` shows each
+- `phone = true` on a place, `listed` or a `numbers` list to make somebody ringable. `[calls.x]` rings the player.
+- A lie is a clue the person states when asked. The truth behind it is a clue with `catches` (the lie) and `breaks`
+  (clues or things, any one of which disproves it). Give the liar the truth in `private`, never in `knows`.
+- Write more than one thing that breaks each lie that matters: the user is wary of there being one right key.
+- `studio = true` on a place, `listens` on people, `recording` on a thing.
+- Orders and errands need nothing written (D-046).

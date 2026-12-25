@@ -237,7 +237,7 @@ const STATUS = {claim: 'unverified', true: 'confirmed', partly: 'partly true', d
 function renderJournal(leads) {
   $('#journal').hidden = !leads.length;
   $('#journal').innerHTML = leads.length ? leads.map(l => `<div class="thing"><span><b>${esc(l.name)}</b>${l.kind === 'story' ? '' : ` <small>(${l.kind})</small>`}${l.go ? ` <button data-go="${esc(l.go)}">go there</button>` : ''}</span>${l.notes.map(n =>
-    `<em${l.kind === 'trouble' && n.note ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(n.text)}${l.kind === 'story' || l.kind === 'agreed' ? '' : ` <small>[${l.kind === 'trouble' ? (n.note || 'unsettled') : (STATUS[n.status] || esc(n.status)) + (n.note ? ': ' + esc(n.note) : '')}]</small>`}</em>`).join('')}</div>`).join('')
+    `<em${l.kind === 'trouble' && n.note ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(n.text)}${l.kind === 'story' || l.kind === 'agreed' || l.kind === 'message' ? '' : ` <small>[${l.kind === 'trouble' ? (n.note || 'unsettled') : (STATUS[n.status] || esc(n.status)) + (n.note ? ': ' + esc(n.note) : '')}]</small>`}</em>`).join('')}</div>`).join('')
     : '';
   $('#journal').querySelectorAll('button[data-go]').forEach(b => b.onclick = () => turn({ direct: { action: 'move', target: b.dataset.go } }, `Go: ${b.dataset.go}`));
 }
@@ -270,6 +270,9 @@ function renderScene(s) {
   $('#place').textContent = s.place + (s.line ? ' · on the telephone to ' + s.line : ''); $('#time').textContent = s.time;
   list('#exits', s.exits, [['Go', 'move']]);
   $('#offers').innerHTML = (s.offers || []).map(o => `<div class="thing"><span>${esc(o.person)} will give <b>${esc(o.item)}</b> for ${esc(o.price)}</span><button data-a="trade" data-t="${esc(o.item)}" data-l="Trade" data-n="${esc(o.item)}">Accept</button></div>`).join('')
+    + (s.studio ? `<div class="thing"><span>${s.live ? '<b>ON AIR</b>' : 'Microphone off'}</span><button data-a="${s.live ? 'off_air' : 'on_air'}" data-t="" data-l="Go" data-n="${s.live ? 'off air' : 'on air'}">${s.live ? 'Go off air' : 'Go on air'}</button></div>` : '')
+    + (s.ringing ? `<div class="thing"><span><b>The telephone is ringing.</b></span><button data-a="answer" data-t="" data-l="Answer" data-n="it">Answer</button></div>` : '')
+    + (s.messages ? `<div class="thing"><span>New messages: <b>${s.messages}</b></span><button data-a="messages" data-t="" data-l="Play" data-n="messages">Play</button></div>` : '')
     + (s.line ? `<div class="thing"><span>On the line: <b>${esc(s.line)}</b></span><button data-a="hang_up" data-t="" data-l="Hang" data-n="up">Hang up</button></div>` : '')
     + (s.numbers || []).filter(n => n !== s.line).map(n => `<div class="thing"><span>Number: <b>${esc(n)}</b></span><button data-a="call" data-t="${esc(n)}" data-l="Ring" data-n="${esc(n)}">Ring</button></div>`).join('');
   list('#people', s.people, [['Talk', 'talk'], ['Look', 'examine']]);

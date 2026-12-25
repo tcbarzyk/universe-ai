@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, deeds, npc, sway
+from . import actions, deeds, npc, sway, catching, onair
 from . import tasks, telling
 from .save import World
 
@@ -248,9 +248,15 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         return
     if teller and addressed and ASKING.search(text):  # questions about people and the past get the better model
         writer = teller
-    musts, clue, offered, pressed = [], None, [], False
+    musts, clue, offered, pressed, faced = [], None, [], False, None
     if addressed:
-        if judge is not None and (tried := await sway.read(world, cid, addressed, text, judge)):
+        if judge is not None and (faced := await catching.put(world, cid, addressed, text, judge)):
+            notices, show = faced
+            pressed = True
+            for note in notices:
+                yield {"notice": note}
+            musts.append(f"shows this outcome: {show}")
+        elif judge is not None and (tried := await sway.read(world, cid, addressed, text, judge)):
             notices, show = sway.sway(world, cid, addressed, tried)
             pressed = True
             for note in notices:
@@ -262,7 +268,7 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
             if show:
                 musts.append(f"shows this outcome: {show}")
         offered = actions.clues_on_offer(world, cid, addressed)
-        if not npc.has_account(world, addressed):
+        if not npc.has_account(world, addressed) and not faced:
             if clue := await npc.asked_about(world, cid, addressed, text, judge):
                 c = world.module.clues[clue]
                 musts.append(f"says this, in their own words, adding nothing to it: {c.say or c.text}")
@@ -306,6 +312,9 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
     actions.overhear(world, cid, [(cid, f"{me} said or did{to}", text),
                                   *((i, f"{names[i]} said", line) for i, line in said.items())],
                      but=(addressed,) if addressed else (), weighty=pressed)
+    for note in onair.heard(world, cid, [(cid, f"{me} said on air", text),
+                                         *((i, f"{names[i]} said on air", line) for i, line in said.items())]):
+        yield {"notice": note}
     if judge is not None:  # whoever says they will, will
         for i, line in said.items():
             for note in await tasks.promised(world, cid, i, line, judge, text if i == addressed else ""):

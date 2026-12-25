@@ -21,6 +21,10 @@ class Character(BaseModel):
     place: str
     talking_to: str | None = None  # person id of the current conversation
     numbers: list[str] = []  # people they can ring, beyond the listed ones
+    caught: list[str] = []  # lies they have caught people in
+    brushed: dict[str, int] = {}  # lie -> when it can be raised again
+    ringing: dict = {}  # the call coming in to them
+    calls_had: list[str] = []  # calls that have already been made to them
     call: str = ""  # who is on the line, and where that person is speaking from
     call_at: str = ""
     wound: int = 0  # index into the module's rules.wounds
@@ -152,6 +156,9 @@ class WorldState(BaseModel):
     locked_by: dict[str, str] = {}
     made: list[str] = []  # moves already made
     beliefs: dict[str, list] = {}  # person -> [{"text", "held", "about", "from"}]: what has been put to them
+    on_air: str = ""  # the studio whose microphone is live
+    rang_in: dict[str, int] = {}  # listener -> when they might ring in again
+    messages: list[dict] = []  # left for a player on a telephone
     orders: list[dict] = []  # ordinary things people have undertaken to supply (D-046)
     owed: dict[str, str] = {}  # person -> why they could not do what they said, until they have told you
     errands: dict[str, list] = {}  # person -> [place, until]: where acting on it has taken them
@@ -387,6 +394,34 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         if d["answered"]:
             c = state.characters[cid]
             c.call, c.call_at, c.talking_to = d["person"], state.things[d["person"]].at, d["person"]
+    elif event.type == "ringing":
+        state.characters[cid].ringing = dict(d)
+        state.characters[cid].calls_had.append(d["key"])
+    elif event.type == "answered":
+        c = state.characters[cid]
+        c.call, c.call_at, c.talking_to = c.ringing["who"], state.things[c.ringing["who"]].at, c.ringing["who"]
+        c.ringing = {}
+        state.minute += d["minutes"]
+    elif event.type == "unanswered":
+        c = state.characters[cid]
+        if d["key"] not in c.calls_had:
+            c.calls_had.append(d["key"])
+        if d["message"]:
+            state.messages.append({"to": cid, "who": d["who"], "place": d["place"], "text": d["message"],
+                                   "minute": d["at"], "heard": False})
+        c.ringing = {}
+    elif event.type == "listened":
+        for n in d["messages"]:
+            state.messages[n]["heard"] = True
+        state.minute += d["minutes"]
+    elif event.type == "caught_out":
+        state.characters[cid].caught.append(d["lie"])
+    elif event.type == "brushed":
+        state.characters[cid].brushed[d["lie"]] = d["until"]
+    elif event.type == "on_air":
+        state.on_air = d["place"]
+    elif event.type == "rang_in":
+        state.rang_in[d["person"]] = d["until"]
     elif event.type == "hung_up":
         state.characters[cid].call = ""
         state.characters[cid].talking_to = None

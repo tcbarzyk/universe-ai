@@ -24,6 +24,14 @@ known = true
 phone = true
 description = "A counter, a kettle and a wall of pigeonholes. A beige telephone sits by the till."
 
+[places.studio]
+name = "The radio hut"
+aliases = ["studio", "hut", "radio hut"]
+known = true
+phone = true
+studio = true
+description = "A shed of egg cartons and foam, with a microphone, a player and a telephone."
+
 [places.yard]
 name = "The yard"
 aliases = ["yard"]
@@ -45,6 +53,9 @@ phone = true
 description = "A small front room with the television on and the sound off."
 
 [[paths]]
+between = ["office", "studio"]
+minutes = 1
+[[paths]]
 between = ["office", "yard"]
 minutes = 1
 [[paths]]
@@ -56,6 +67,7 @@ minutes = 5
 
 [people.dora]
 name = "Dora Kettering"
+listens = true
 place = "bakery"
 listed = true
 aliases = ["dora", "baker"]
@@ -68,6 +80,7 @@ knows = ["Mr. Lusk came in this afternoon asking when the parcel office shuts.",
 
 [people.lusk]
 name = "Mr. Lusk"
+listens = true
 place = "flat"
 aliases = ["lusk"]
 description = "A thin man in a cardigan."
@@ -80,6 +93,7 @@ knows = ["You are waiting for a parcel tied with red string."]
 
 [people.col]
 name = "Col"
+listens = true
 place = "yard"
 aliases = ["col", "driver"]
 description = "The van driver, sheltering under the eaves with a flask."
@@ -102,3 +116,38 @@ name = "parcel"
 place = "office"
 aliases = ["parcel", "package"]
 description = "A shoebox-sized parcel tied with red string."
+
+# somebody rings you: be at the office to take it, or find it on the machine
+[calls.parcel]
+who = "lusk"
+at = "office"
+minute = 1100
+say = "Mr. Lusk here. Has my parcel come? The one with the red string."
+message = "Mr. Lusk. I expected a parcel today. Ring me the moment it comes, and please don't open it."
+
+# a lie to catch: ask Lusk where he has been, ask Dora about him, then put it to him
+[clues.stayed_in]
+source = "lusk"
+topics = ["out", "left", "today", "afternoon", "been", "where", "bakery"]
+say = "You have not set foot outside this flat all day."
+text = "Mr. Lusk says he has not left his flat all day."
+
+[clues.seen]
+source = "dora"
+topics = ["lusk", "afternoon", "seen", "came", "today"]
+say = "Mr. Lusk came into the bakery this afternoon, asking when the parcel office shuts."
+text = "Dora says Mr. Lusk was in the bakery this afternoon, asking when the parcel office shuts."
+
+[clues.went_out]
+source = "lusk"
+catches = "stayed_in"
+breaks = ["seen"]
+say = "You did go out. You wanted to know who would be handling your parcel, and you are frightened somebody will open it."
+text = "Mr. Lusk admits he went out this afternoon: he is frightened somebody will open the parcel."
+
+[items.tape]
+name = "cassette tape"
+place = "studio"
+aliases = ["tape", "cassette"]
+description = "A cassette with a label that says TUESDAY."
+recording = "This is Kettering's bakery, leaving a message: Mr. Lusk, you left your gloves on my counter this afternoon."

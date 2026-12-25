@@ -28,6 +28,7 @@ class Place(_Strict):
     x: float | None = None  # where it sits on the player's map (any units); all or none of the places need them
     y: float | None = None
     phone: bool = False  # there is a telephone here
+    studio: bool = False  # there is a microphone that goes out on air
 
 
 class Hazard(_Strict):
@@ -89,6 +90,8 @@ class Clue(_Strict):
     admits: bool = False  # learning it from them is them owning up to what they did
     over: str = ""  # an item: once it has been moved from where the module put it, this is no longer so
     numbers: list[str] = []  # people whose numbers it gives you
+    catches: str = ""  # a lie (another clue of theirs) that this is the truth behind: got only by catching them out
+    breaks: list[str] = []  # clues or things, any one of which disproves that lie
 
 
 class Change(_Strict):
@@ -315,6 +318,7 @@ class Person(_Strict):
     feels: dict[str, int] = {}  # other person -> -3 .. 3, how they start out feeling about them
     refers: dict[str, str] = {}  # person id -> what they would send you to that person for
     listed: bool = False  # anyone can ring them
+    listens: bool = False  # has the radio on
 
     @field_validator("refers", mode="before")
     @classmethod
@@ -362,6 +366,7 @@ class Item(_Strict):
     # person -> matter: whoever misses it and finds it in that person's room is convinced of the matter
     astray: dict[str, str] = {}
     numbers: list[str] = []  # people whose numbers are on it
+    recording: str = ""  # what it says when played
 
 
 class Rules(_Strict):
@@ -410,6 +415,17 @@ class Setting(_Strict):
     never_found: list[str] = []  # words for things that must be authored, never improvised
 
 
+class Call(_Strict):
+    """A telephone call somebody makes to the player, at a set time (D-045)."""
+    who: str
+    at: str  # the place whose telephone rings
+    day: int = 1
+    minute: int  # time of day
+    say: str  # what they open with
+    message: str = ""  # what they leave if nobody answers
+    when: dict[str, str] = {}
+
+
 class ModuleDef(_Strict):
     id: str
     name: str
@@ -437,6 +453,7 @@ class ModuleDef(_Strict):
     moves: dict[str, Move] = {}
     needs: dict[str, Need] = {}
     deals: dict[str, Deal] = {}
+    calls: dict[str, Call] = {}
 
     @model_validator(mode="after")
     def _stakes_make_sense(self) -> "ModuleDef":
@@ -541,6 +558,12 @@ class ModuleDef(_Strict):
             for key, spec in group.items():
                 if unknown := [p for p in spec.numbers if p not in self.people]:
                     raise ValueError(f"{kind} {key!r} gives numbers for unknown people {unknown}")
+        for key, call in self.calls.items():
+            if call.who not in self.people:
+                raise ValueError(f"call {key!r} is from unknown person {call.who!r}")
+            need(call.at, f"call {key!r}")
+            if not self.places[call.at].phone:
+                raise ValueError(f"call {key!r} rings at {call.at!r}, which has no telephone")
         need(self.start, "start")
         for p in self.paths:
             for end in p.between:
@@ -562,10 +585,15 @@ class ModuleDef(_Strict):
         for kid, c in self.clues.items():
             if c.source not in self.people and c.source not in self.items and c.source not in self.happenings:
                 raise ValueError(f"clue {kid!r} comes from unknown {c.source!r}")
-            if c.source in self.people and not c.topics and not self.people[c.source].account:
+            if c.source in self.people and not c.catches and not c.topics and not self.people[c.source].account:
                 raise ValueError(f"clue {kid!r} comes from a person and needs topics")
             if unknown := [n for n in c.needs + c.needs_any if n not in self.clues]:
                 raise ValueError(f"clue {kid!r} needs unknown clues {unknown}")
+            if c.catches and (c.catches not in self.clues or self.clues[c.catches].source != c.source or not c.breaks
+                              or c.source not in self.people):
+                raise ValueError(f"clue {kid!r} must catch a lie told by the same person, and say what breaks it")
+            if unknown := [b for b in c.breaks if b not in self.clues and b not in self.items]:
+                raise ValueError(f"clue {kid!r} is broken by unknown {unknown}")
         for iid, item in self.items.items():
             if item.place not in self.people:  # held by a person, or lying somewhere
                 need(item.place, f"item {iid!r}")

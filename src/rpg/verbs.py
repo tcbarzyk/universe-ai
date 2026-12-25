@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, craft, deeds as wrongs, improv, needs, resolver, sway, phones
+from . import actions, agency, craft, deeds as wrongs, improv, needs, resolver, sway, phones, onair
 from . import tasks
 from .resolve import find, find_person, reach_for
 from .save import World
@@ -78,6 +78,8 @@ def pass_time(world: World, cid: str, minutes: int, named: bool = False) -> tupl
     while waited < minutes:
         here = world.state.characters[cid].place
         when, seen = agency.next_due(world, here)
+        if (ring := phones.next_due(world, cid)) is not None and (when is None or ring < when):
+            when, seen = ring, False
         step = minutes - waited if when is None else min(minutes - waited, when - world.state.minute)
         got = actions.wait(world, cid, step)
         waited += got
@@ -92,6 +94,9 @@ def pass_time(world: World, cid: str, minutes: int, named: bool = False) -> tupl
             notices += tasks.run(world, cid)
             sway.act_due(world)
             agency.run_against_you(world)
+            if world.state.characters[cid].ringing:
+                notices.append("You stop waiting.")
+                break
             if agency.release(world, cid):
                 notices.append("The hatch is opened. You are free to go.")
                 break
@@ -687,6 +692,14 @@ async def _talk(t: Doing) -> None:
     cid = t.cid
     judge = t.judge
     target = t.target
+    # alone in a live studio there is nobody else it could be said to
+    if onair.live(world, cid) and not phones.on_line(world, cid) \
+            and (not actions.observe(world, cid).people or actions.norm(target) in onair.LISTENERS - {""}):
+        went, *then = onair.announce(world, cid, t.text or t.line)
+        t.authored.append(went)
+        t.notices += then
+        t.stop = True
+        return
     t.talk_to = await find_person(world, cid, target, judge)
     t.stop = True
     return
@@ -780,7 +793,32 @@ async def _hang_up(t: Doing) -> None:
     t.notices += phones.hang_up(t.world, t.cid)
 
 
-HANDLERS = {"call": _call, "hang_up": _hang_up, "use_on": _use_on, "use": _use, "pay": _pay, "sell": _sell, "move": _move, "take": _by_craft(_take), "break": _by_craft(_break), **{v: _by_craft(_freeform) for v in ("put", "open", "pry", "light", "burn", "put_out", "knock_down", "join", "use_up", "climb")}, "give": _give, "hit": _hit, "drop": _drop, "examine": _examine, "wait": _wait, "search": _search, "trade": _trade, "change": _change, "treat": _treat, "flee": _flee, "follow": _follow, "yield": _yield, "plead": _plead, "look": _look, "talk": _talk, "attempt": _freeform, "other": _freeform}
+async def _answer(t: Doing) -> None:
+    *notes, said = phones.answer(t.world, t.cid)
+    t.notices += notes
+    t.authored.append(said)
+    t.stop = True
+
+
+async def _messages(t: Doing) -> None:
+    t.authored += phones.play(t.world, t.cid)
+
+
+async def _on_air(t: Doing) -> None:
+    t.notices += onair.switch(t.world, t.cid, True)
+
+
+async def _off_air(t: Doing) -> None:
+    t.notices += onair.switch(t.world, t.cid, False)
+
+
+async def _play(t: Doing) -> None:
+    words, *then = onair.play(t.world, t.cid, t.target)
+    t.authored.append(words)
+    t.notices += then
+
+
+HANDLERS = {"on_air": _on_air, "off_air": _off_air, "play": _play, "answer": _answer, "messages": _messages, "call": _call, "hang_up": _hang_up, "use_on": _use_on, "use": _use, "pay": _pay, "sell": _sell, "move": _move, "take": _by_craft(_take), "break": _by_craft(_break), **{v: _by_craft(_freeform) for v in ("put", "open", "pry", "light", "burn", "put_out", "knock_down", "join", "use_up", "climb")}, "give": _give, "hit": _hit, "drop": _drop, "examine": _examine, "wait": _wait, "search": _search, "trade": _trade, "change": _change, "treat": _treat, "flee": _flee, "follow": _follow, "yield": _yield, "plead": _plead, "look": _look, "talk": _talk, "attempt": _freeform, "other": _freeform}
 
 
 DEED = """A player in a story types: "{text}"

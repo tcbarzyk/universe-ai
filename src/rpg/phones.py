@@ -10,12 +10,18 @@ import re
 from . import actions
 from .module import ModuleDef
 from .save import World
-from .world import CARRIED, Event
+from .world import CARRIED, Event, clock_text
+
+RINGS = 10  # minutes a telephone rings before whoever it is gives up
+ANSWER = re.compile(r"(?i)^\s*(?:i )?(?:answer|pick ?up|get)(?: (?:the |that )?(?:tele)?phone| it| that| the call)?\s*[.!]*\s*$")
+MESSAGES = re.compile(r"(?i)\b(?:play|listen to|check|hear)\b.{0,20}\b(?:messages?|answering machine|answerphone)\b")
 
 PROMPT = """
 There are telephones here. Two more actions:
 - call: ring somebody who is elsewhere on the telephone (target = who). Calling out to somebody in the room is talk.
 - hang_up: end a telephone call.
+- answer: pick up a telephone that is ringing.
+- messages: play back messages left on a telephone.
 When "Currently talking with" is somebody on the telephone, anything the player says aloud is talk to that person,
 statements and questions alike, even about a thing in front of the player ("it's here, what's in it?"). Only something
 plainly done by hand ("open it", "look at the card") is anything else."""
@@ -128,10 +134,104 @@ def their_end(world: World, cid: str, pid: str) -> str:
 
 
 def overheard(world: World, cid: str, pid: str, said: str, reply: str) -> None:
-    """Each end of the line hears its own half."""
+    """Each end of the line hears its own half. Into a live studio, everybody listening hears both."""
+    from . import onair  # it builds on what imports this
     name, them = world.state.characters[cid].name, world.state.things[pid].name
     actions.overhear(world, cid, [(cid, f"{name} said on the telephone to {them}", said)])
     at = world.state.things[pid].at
     for i, e in world.state.things.items():
         if e.kind == "person" and e.at == at and i != pid:
             actions.remember(world, cid, i, f'{them} said on the telephone to {name}: "{" ".join(reply.split())[:actions.HEARD_WORDS]}"')
+    return onair.heard(world, cid, [(cid, f"{name} said on air", said), (pid, f"{them} said on air, by telephone", reply)])
+
+
+def plain(world: World, cid: str, text: str) -> list[dict]:
+    """The two things said to a telephone that need no reading."""
+    if not enabled(world.module):
+        return []
+    if world.state.characters[cid].ringing and ANSWER.match(text):
+        return [{"action": "answer"}]
+    return [{"action": "messages"}] if MESSAGES.search(text) else []
+
+
+def _hears(world: World, cid: str, place: str) -> bool:
+    """Whether the player would hear the telephone in this place ring."""
+    return world.state.characters[cid].place == place or carries(world, CARRIED + cid)
+
+
+def _expected(world: World, cid: str) -> list[dict]:
+    """Calls not yet made: those the town has timed, and word that an order placed by telephone is ready."""
+    had, out = world.state.characters[cid].calls_had, []
+    for key, c in world.module.calls.items():
+        if key not in had and actions.holds(world, c.when):
+            out.append({"key": key, "who": c.who, "place": c.at, "say": c.say, "message": c.message or c.say,
+                        "due": (c.day - 1) * 24 * 60 + c.minute})
+    for n, o in enumerate(world.state.orders):
+        if o["by"] == cid and o.get("phoned") and f"order{n}" not in had and world.state.characters[cid].place != o["place"]:
+            said = f"It's {world.state.things[o['who']].name}. Your order's ready: {o['name']}."
+            out.append({"key": f"order{n}", "who": o["who"], "place": o["from"], "say": said, "message": said,
+                        "due": o["due"]})
+    return [x for x in out if x["who"] not in world.state.gone]
+
+
+def next_due(world: World, cid: str) -> int | None:
+    """When the telephone will next ring where the player would hear it, so that waiting stops there."""
+    now = world.state.minute
+    return min((x["due"] for x in _expected(world, cid) if x["due"] > now and _hears(world, cid, x["place"])), default=None)
+
+
+def rings(world: World, cid: str, call: dict) -> list[str]:
+    """Somebody rings the player now, or as good as: unheard, engaged or too late, it is a message."""
+    c, now = world.state.characters[cid], world.state.minute
+    if not c.ringing and not on_line(world, cid) and _hears(world, cid, call["place"]) and now < call["due"] + RINGS:
+        world.commit(Event(type="ringing", character=cid, data={**call, "until": call["due"] + RINGS}))
+        return ["The telephone is ringing."]
+    world.commit(Event(type="unanswered", character=cid, data={**call, "at": call["due"]}))
+    return []
+
+
+def due(world: World, cid: str) -> list[str]:
+    """Whatever the clock has brought to the telephone."""
+    out, c = [], world.state.characters[cid]
+    if c.ringing and (world.state.minute >= c.ringing["until"] or not _hears(world, cid, c.ringing["place"])):
+        world.commit(Event(type="unanswered", character=cid, data={**c.ringing, "at": c.ringing["due"]}))
+        out.append("The telephone stops ringing.")
+    for call in _expected(world, cid):
+        if call["due"] <= world.state.minute:
+            out += rings(world, cid, call)
+    return out
+
+
+def answer(world: World, cid: str) -> list[str]:
+    c = world.state.characters[cid]
+    if not c.ringing:
+        raise actions.ActionError("Nothing is ringing.")
+    if not _hears(world, cid, c.ringing["place"]):
+        raise actions.ActionError("You cannot reach that telephone from here.")
+    who, said = c.ringing["who"], c.ringing["say"]
+    out = hang_up(world, cid) if on_line(world, cid) else []
+    world.commit(Event(type="answered", character=cid, data={"person": who, "minutes": 1}))
+    actions.remember(world, cid, who, f'You rang {world.state.characters[cid].name} and said: "{said}"')
+    return out + [f"{world.state.things[who].name}, on the telephone: \u201c{said}\u201d"]
+
+
+def waiting(world: World, cid: str) -> list[int]:
+    """Messages not yet heard on a telephone within reach."""
+    return [n for n, m in enumerate(world.state.messages)
+            if m["to"] == cid and not m["heard"] and _hears(world, cid, m["place"])]
+
+
+def play(world: World, cid: str) -> list[str]:
+    heard = waiting(world, cid)
+    if not heard:
+        raise actions.ActionError("There are no new messages here.")
+    out = [f"{world.state.things[m['who']].name}, {clock_text(m['minute'])}: \u201c{m['text']}\u201d"
+           for m in (world.state.messages[n] for n in heard)]
+    world.commit(Event(type="listened", character=cid, data={"messages": heard, "minutes": 1}))
+    return out
+
+
+def journal(world: World, cid: str) -> list[tuple[int, str, str]]:
+    """(number, who, what they said) for every message that has been heard: it can be held against them."""
+    return [(n, m["who"], f"Message left {clock_text(m['minute'])}: \u201c{m['text']}\u201d")
+            for n, m in enumerate(world.state.messages) if m["to"] == cid and m["heard"]]

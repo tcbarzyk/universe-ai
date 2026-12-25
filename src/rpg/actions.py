@@ -1023,7 +1023,9 @@ def stands(world: World, pid: str) -> list[str]:
     out = [k.text for k in (person.knows if person else []) if not isinstance(k, str) and holds(world, k.when)]
     for c in s.characters.values():  # what they have admitted or told stays told
         out += [f"You have already told {c.name} this, and you do not deny it or forget it: {x.say or x.text}"
-                for k, x in world.module.clues.items() if x.source == pid and k in c.clues]
+                for k, x in world.module.clues.items() if x.source == pid and k in c.clues and k not in c.caught]
+        out += [f"{c.name} has caught you out. You no longer claim this: {world.module.clues[k].text}"
+                for k in c.caught if world.module.clues[k].source == pid]
     from . import orders  # it builds on this
     out += orders.told(world, pid)
     here = s.things[pid].at
@@ -1418,6 +1420,9 @@ def mystery(world: World, cid: str) -> dict | None:
     found = [clues[k] for k in s.characters[cid].clues]
     found = [c.model_copy(update={"truth": "over"}) if c.over and s.things[c.over].at != world.module.items[c.over].place
              else c for c in found]
+    broken = s.characters[cid].caught
+    found = [c.model_copy(update={"truth": "over"}) if k in broken else c
+             for k, c in zip(s.characters[cid].clues, found)]
     word = [{"text": s.news, "truth": "true", "from": "word in town"}] if s.news else []
     if s.ending is not None:
         return {"title": goal.title, "question": f"It is over: {world.module.endings[s.ending].title}.",
@@ -1437,7 +1442,7 @@ def _open(world: World, cid: str, source: str) -> list[str]:
     """Clue ids from this source that are not yet known and whose earlier clues are."""
     known = world.state.characters[cid].clues
     return [k for k, c in world.module.clues.items()
-            if c.source == source and k not in known and all(n in known for n in c.needs)
+            if c.source == source and k not in known and not c.catches and all(n in known for n in c.needs)
             and (not c.needs_any or any(n in known for n in c.needs_any))]
 
 
@@ -1613,7 +1618,11 @@ def leads(world: World, cid: str) -> list[dict]:
         leads[f"deal:{key}"] = {"id": deal.who, "name": s.things[deal.who].name, "kind": "agreed", "go": "", "seen": set(),
                                 "notes": [{"id": f"deal:{key}", "text": deal.entry, "from": "", "when": "",
                                            "status": "true", "note": ""}]}
-    from . import blackmail, orders  # they build on what is here
+    from . import blackmail, orders, phones  # they build on what is here
+    for n, pid, text in phones.journal(world, cid):
+        leads[f"message:{n}"] = {"id": pid, "name": s.things[pid].name, "kind": "message", "go": "", "seen": set(),
+                                 "notes": [{"id": f"message:{n}", "text": text, "from": "", "when": "", "status": "true",
+                                            "note": ""}]}
     for n, (pid, text) in enumerate(orders.journal(world, cid)):
         leads[f"order:{n}"] = {"id": pid, "name": s.things[pid].name, "kind": "agreed", "go": "", "seen": set(),
                                "notes": [{"id": f"order:{n}", "text": text, "from": "", "when": "", "status": "true",

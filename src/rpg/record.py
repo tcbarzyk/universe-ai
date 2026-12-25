@@ -37,7 +37,7 @@ SILENT = {
     "told through how things stand now": "task_step task_joined task_moved accounted npc_took "
     "extorted exposed_hold learned opened lost taken broke lit caught flared doused fell shifted "
     "mounted unseated struck gifted revealed pardoned charged released warned demanded confiscated reclaimed deferred settled",
-    "the player's own affair, seen by nobody in particular": "ordered readied numbered rang hung_up character_joined moved waited took paid "
+    "the player's own affair, seen by nobody in particular": "on_air rang_in caught_out brushed ringing answered unanswered listened ordered readied numbered rang hung_up character_joined moved waited took paid "
     "fuelled milestone improved attempted harmed healed met found detailed judged made ruled joined cautioned woken "
     "missed lapsed heard_of told",
     "told when it is played out": "noticed called scene staged unmasked beat hastened hurried planned carried "

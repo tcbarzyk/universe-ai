@@ -1,7 +1,7 @@
 # Draft plan: blackmail and phones
 
-Status: **blackmail is built (D-043, `src/rpg/blackmail.py`). Phones, on air and catching people out are accepted
-(D-045) and being built.**
+Status: **blackmail is built (D-043, `src/rpg/blackmail.py`). Phones, on air and catching people out are built (D-045),
+tried only in `packs/switchboard`.**
 
 Rules settled while building blackmail, open to change:
 - Money, things, errands and promises can be got from a person once, unless you hold something about a clearly different

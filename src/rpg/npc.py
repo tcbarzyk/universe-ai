@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, needs, phones, sway
+from . import actions, agency, catching, needs, onair, phones, sway
 from .save import World
 from .world import CARRIED
 
@@ -535,8 +535,13 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
         turns += [{"role": "user", "content": ex.said}, {"role": "assistant", "content": ex.reply}]
     turns.append({"role": "user", "content": said})
     reply = ""
-    tried = await sway.read(world, cid, pid, said, judge) if judge is not None else None
+    faced_with = await catching.put(world, cid, pid, said, judge) if judge is not None else None
+    tried = await sway.read(world, cid, pid, said, judge) if judge is not None and not faced_with else None
     show = ""
+    if faced_with:
+        notices, show = faced_with
+        for note in notices:
+            yield {"notice": note}
     if tried:
         notices, show = sway.sway(world, cid, pid, tried)
         for note in notices:
@@ -547,7 +552,7 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
     offered = actions.clues_on_offer(world, cid, pid) if teller else []
     from . import blackmail  # it builds on what this imports
     faced = bool(tried) and blackmail.is_one(tried) and world.state.holds.get(pid, {}).get("outcome") != "gave"
-    clue = None if teller or faced else await asked_about(world, cid, pid, said, judge)  # a threat seen off gets nothing
+    clue = None if teller or faced or faced_with else await asked_about(world, cid, pid, said, judge)  # a threat seen off gets nothing
     system = persona(world, cid, pid)
     if clue:  # placed beside the question: further up, in the persona, it gets skipped
         c = world.module.clues[clue]
@@ -569,8 +574,12 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
         note = actions.speak(world, cid, pid, said, reply.strip())
         me = world.state.characters[cid].name
         if _phoned(world, cid, pid):
-            phones.overheard(world, cid, pid, said, reply.strip())
+            for notice in phones.overheard(world, cid, pid, said, reply.strip()):
+                yield {"notice": notice}
         else:
+            for notice in onair.heard(world, cid, [(cid, f"{me} said on air to {person.name}", said),
+                                                   (pid, f"{person.name} said on air", reply)]):
+                yield {"notice": notice}
             actions.overhear(world, cid, [(cid, f"{me} said to {person.name}", said),
                                           (pid, f"{person.name} answered", reply)], but=(pid,), weighty=bool(show))
         if note:
