@@ -334,3 +334,17 @@ New entries are appended by the Control Room when you click Accept on a proposal
   - A note on how events have taken someone says how they feel, not what their body is doing.
   - Personality, past, knowledge and secrets are not re-sorted: the test did not show enough to justify it.
 - **Why:** An activity written into a description was repeated wherever the person was and whatever had happened.
+
+## D-053: What people want, and acting on it
+- **Status:** accepted
+- **Date:** 2026-12-25
+- **Decision:**
+  - A town writes one entry per thing somebody is after: what would settle it, how it shows, and what they may do
+    about it themselves.
+  - They are stirred only by a short list of things that have happened: believing something put to them, a thing moved,
+    someone arriving, how the story stands, or time passing.
+  - They may wait for a good moment (watched or unwatched), but not for ever.
+  - Which way they go and how long they take differ between games. A saved game replays the same.
+  - They may see to a need themselves, and then the player gets nothing for it.
+  - No model invents an aim or an act. The player can get there first.
+- **Why:** People should not only run to a clock or wait on the player.

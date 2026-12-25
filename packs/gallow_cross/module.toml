@@ -714,8 +714,9 @@ copies = "It is about to come out that the church plate on the altar was only pe
 doubt = "There is real doubt that Nye Fletcher is guilty: somebody else put the candlestick in his loft, or admits to it, or saw it done. Enough that hanging him at dawn may be murder."
 theft = "A claim that accuses a particular person of stealing the church silver or plate, and nothing else: the theft of any other thing is not this. A claim that Nye did not do it belongs under doubt, never here."
 
-[moves.odo_confesses]
+[wants.odo_confesses]
 who = "odo"
+[wants.odo_confesses.does]
 matter = "copies"
 at = "hall"
 delay = 45
@@ -725,8 +726,9 @@ seen = "Father Odo comes in without knocking, grey to the lips, and empties a cl
 news = "Father Odo has told the reeve that he sold the silver himself, for barley. Nothing was ever stolen."
 settles = ["theft", "copies", "doubt"]
 confesses = true
-[moves.reeve_doubts]
+[wants.reeve_doubts]
 who = "reeve"
+[wants.reeve_doubts.does]
 matter = "doubt"
 at = "gaol"
 delay = 30
@@ -735,35 +737,35 @@ sets = { nye = "respited" }
 seen = "Joan Harbin comes to the gate, looks at Nye for a long while, and says one week. 'Not for him,' she adds. 'For me.'"
 news = "The reeve has put off the hanging for a week."
 
-[needs.bell]
+[wants.bell]
 who = "tib"
 title = "Alderman the goose has lost his bell."
 gift = "bell"
 put = ["bell", "goose"]
 thanks = "Tib ties the bell on with enormous care. Alderman rings it at you, which is apparently an honour. Tib thinks, then brings out the old file Nye left behind. 'It's for opening things,' says Tib. 'He said not to tell.'"
 reward = ["file"]
-[[needs.bell.phases]]
+[[wants.bell.phases]]
 day = 0
 seen = "The goose keeps shaking its neck and looking round, as if it expected to hear something."
 heard = "Alderman has lost his bell and doesn't feel like himself"
 
-[needs.pie]
+[wants.pie]
 who = "bram"
 title = "Bram has not had his dinner."
 gift = "pie"
 thanks = "Bram eats the pie in four bites with his eyes shut, then looks almost ashamed. 'Best thing that has happened all week,' he says. 'And if you find this stool empty at ten tonight, you never saw me at the Wet Week.'"
-[[needs.pie.phases]]
+[[wants.pie.phases]]
 day = 0
 seen = "Bram's stomach makes a noise like a cart on a bridge."
 heard = "nobody has brought the gaoler his dinner"
 
-[needs.thimble]
+[wants.thimble]
 who = "nye"
 title = "Nye has lost the thimble that was his mother's."
 gift = "thimble"
 thanks = "Nye holds the thimble on the end of his little finger for some time. Then he works a bent ring off another and pushes it through the bars. 'Sell it,' he says. 'Buy something that opens something.'"
 reward = ["ring"]
-[[needs.thimble.phases]]
+[[wants.thimble.phases]]
 day = 0
 seen = "Nye keeps feeling in a pocket with a hole in it."
 heard = "you have lost your mother's thimble, somewhere in the square, and you would like to have it on you at dawn"

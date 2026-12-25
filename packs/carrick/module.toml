@@ -574,8 +574,9 @@ failed = "Your knuckles will not do it. You stand with your hand raised and the 
 working = "Someone is secretly mining the sealed lower level at night."
 robbed = "The Long Fall happened because the gallery pillars were cut for their ore on the steward's orders."
 
-[moves.hettie_watch]
+[wants.hettie_watch]
 who = "hettie"
+[wants.hettie_watch.does]
 matter = "working"
 at = "wheel"
 delay = 90
@@ -584,24 +585,24 @@ sets = { night = "shown" }
 seen = "Hettie marches up with half her regulars and a coal shovel, closes the water gate herself, and waits with folded arms until Cobb Harker comes splashing out of the alders with a sack. 'Evening,' she says."
 news = "Hettie stopped the pump and caught Cobb Harker coming out of the old drain with a sack of silver ore."
 
-[needs.hat]
+[wants.hat]
 who = "pip"
 title = "Bishop the pony wants his hat."
 gift = "hat"
 thanks = "Pip puts the hat on the pony. Bishop considers it, eats a corner, and for the first time in living memory looks content. 'He says you can go down any time,' says Pip, and gives you the candle stub from his own pocket."
 reward = ["stub"]
-[[needs.hat.phases]]
+[[wants.hat.phases]]
 day = 0
 seen = "The pony is refusing to move and glaring at the shaft."
 heard = "Bishop has lost his hat and nothing is right"
 
-[needs.tag]
+[wants.tag]
 who = "bron"
 title = "Bron Price has nothing of Aled's to bury."
 gift = "aledtag"
 thanks = "Bron holds the tag a long time. Then she unties a knotted rag from her belt and presses her silver thimble into your hand. 'Sell it for oil,' she says. 'Go back down.'"
 reward = ["savings"]
-[[needs.tag.phases]]
+[[wants.tag.phases]]
 day = 0
 seen = "Bron stops at her washing to look at the black nails on the tag board."
 heard = "you have nothing of Aled's, not so much as his tag"

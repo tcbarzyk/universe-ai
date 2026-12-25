@@ -6,6 +6,7 @@ The module is stored inside the save, so editing a pack later can't corrupt old 
 from __future__ import annotations
 
 import json
+import secrets
 import sqlite3
 from pathlib import Path
 
@@ -24,15 +25,22 @@ FORMAT = "1"
 class World:
     def __init__(self, db: sqlite3.Connection, module: ModuleDef, state: WorldState):
         self.db, self.module, self.state = db, module, state
+        self.state.seed = self._seed()
+
+    def _seed(self) -> str:
+        """This game's dice. Kept with the save, so that replaying it gives the same game."""
+        row = self.db.execute("SELECT value FROM meta WHERE key = 'seed'").fetchone()
+        return row[0] if row else ""
 
     @classmethod
-    def create(cls, path: str | Path, module: ModuleDef) -> "World":
+    def create(cls, path: str | Path, module: ModuleDef, seed: str | None = None) -> "World":
         if str(path) != ":memory:" and Path(path).exists():
             raise FileExistsError(path)
         db = sqlite3.connect(path)
         db.executescript(SCHEMA)
         db.executemany("INSERT INTO meta VALUES (?,?)",
-                       [("format", FORMAT), ("module", module.model_dump_json())])
+                       [("format", FORMAT), ("module", module.model_dump_json()),
+                        ("seed", seed if seed is not None else secrets.token_hex(4))])
         db.commit()
         return cls(db, module, WorldState.initial(module))
 
@@ -66,6 +74,7 @@ class World:
         self.db.execute("DELETE FROM events WHERE id > ?", (mark,))
         self.db.commit()
         self.state = WorldState.initial(self.module)
+        self.state.seed = self._seed()
         for event in self.history():
             apply(self.state, self.module, event)
 

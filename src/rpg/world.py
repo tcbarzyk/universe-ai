@@ -163,6 +163,7 @@ class WorldState(BaseModel):
     messages: list[dict] = []  # left for a player on a telephone
     orders: list[dict] = []  # ordinary things people have undertaken to supply (D-046)
     owed: dict[str, str] = {}  # person -> why they could not do what they said, until they have told you
+    seed: str = ""  # this game's dice, for what people do of their own accord
     why: dict[str, list] = {}  # person -> [place, what took them there]; every move records one
     errands: dict[str, list] = {}  # person -> [place, until]: where acting on it has taken them
 
@@ -631,7 +632,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         if d["done"]:  # not if events overtook them
             for stake, to in move.sets.items():
                 state.stakes[stake] = [to, state.minute]
-            _send(state, move.who, move.at, d["until"], f"because you made up your mind to. {move.news}".strip())
+            _send(state, move.who, move.at, d["until"], f"to see to it yourself. {module.needs[move.meets_want].title}" if move.meets_want
+                  else f"because you made up your mind to. {move.news}".strip())
             _meet(state, {"id": event_key(move.who, state.minute), "move": d["move"], "who": move.who, "at": move.at})
             state.news = f"{state.news} {move.news}".strip()
         else:

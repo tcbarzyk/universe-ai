@@ -638,8 +638,9 @@ flame = "A claim that Jessamy and Fenwick are still sweethearts, or that Fenwick
 reeds = "A claim that the Reeds, Ulf or Jessamy, are cheating the Harcastles: took the box back themselves, or mean to back out."
 found = "A claim that Perpetua Vane took or hid the dowry box, or has been traced to it."
 
-[moves.jessamy_knows]
+[wants.jessamy_knows]
 who = "jessamy"
+[wants.jessamy_knows.does]
 matter = "broke"
 meets = "constance"
 at = "parlour"
@@ -649,8 +650,9 @@ sets = { debts = "known", savings = "kept" }
 seen = "Jessamy walks into the parlour without knocking and sets her tally stick on the settle. 'I know what you owe,' she tells Dame Constance. 'I'll marry him. The money stays in my name. Say yes or say no.' There is a very long pause, and Dame Constance says yes."
 news = "Jessamy knows the Harcastles are ruined and is marrying Lambert anyway, on her own terms."
 settles = ["broke", "cheat"]
-[moves.ulf_calls_off]
+[wants.ulf_calls_off]
 who = "ulf"
+[wants.ulf_calls_off.does]
 matter = "broke"
 meets = "constance"
 at = "parlour"
@@ -659,8 +661,9 @@ when = { wedding = "planned", debts = "hidden" }
 sets = { wedding = "off", debts = "known" }
 seen = "Ulf fills the parlour doorway. 'Twenty years of pennies,' he says softly, 'to pay your cards.' He takes Jessamy's hand. 'No.'"
 news = "Ulf Reed has called off the wedding over the Harcastle debts."
-[moves.ulf_cheated]
+[wants.ulf_cheated]
 who = "ulf"
+[wants.ulf_cheated.does]
 matter = "cheat"
 meets = "constance"
 at = "parlour"
@@ -669,8 +672,9 @@ when = { wedding = "planned", debts = "hidden" }
 sets = { wedding = "off" }
 seen = "Ulf comes in dripping and very calm. 'You had it all along,' he says to Dame Constance, and will not hear a word. The wedding is off."
 news = "Ulf Reed has called off the wedding: he says the Harcastles kept his box."
-[moves.jessamy_breaks]
+[wants.jessamy_breaks]
 who = "jessamy"
+[wants.jessamy_breaks.does]
 matter = "faithless"
 meets = "lambert"
 at = "stables"
@@ -679,8 +683,9 @@ when = { wedding = "planned" }
 sets = { wedding = "off" }
 seen = "Jessamy finds Lambert among the horses, says four short sentences, and leaves him holding the curry comb."
 news = "Jessamy Reed has broken it off with Lambert."
-[moves.lambert_breaks]
+[wants.lambert_breaks]
 who = "lambert"
+[wants.lambert_breaks.does]
 matter = "flame"
 meets = "jessamy"
 at = "cottage"
@@ -689,8 +694,9 @@ when = { wedding = "planned" }
 sets = { wedding = "off" }
 seen = "Lambert stands on the cottage step, very pink. 'If it's him you want,' he says to Jessamy, and cannot finish, and walks off."
 news = "Lambert Harcastle has broken it off with Jessamy."
-[moves.constance_throws_out]
+[wants.constance_throws_out]
 who = "constance"
+[wants.constance_throws_out.does]
 matter = "reeds"
 meets = "ulf"
 at = "boathouse"
@@ -699,8 +705,9 @@ when = { wedding = "planned" }
 sets = { wedding = "off" }
 seen = "Dame Constance arrives at the boathouse waving her stick. 'Eel thieves,' she announces. 'No grandson of mine!'"
 news = "Dame Constance has forbidden the wedding."
-[moves.perpetua_speaks]
+[wants.perpetua_speaks]
 who = "perpetua"
+[wants.perpetua_speaks.does]
 matter = "found"
 meets = "ulf"
 at = "boathouse"
@@ -794,47 +801,47 @@ who = "barnaby"
 when = { cake = "none" }
 text = "There was no cake. Barnaby has not forgiven anyone, and prices have gone up."
 
-[needs.veil]
+[wants.veil]
 who = "jessamy"
 title = "Jessamy's veil blew off into the pear tree."
 gift = "veil"
 thanks = "Jessamy shakes it out and checks it for tears before she checks you. 'Twenty years of pennies and it's a yard of linen I nearly cried over,' she says. 'I owe you an honest answer to one thing.'"
-[[needs.veil.phases]]
+[[wants.veil.phases]]
 day = 0
 seen = "Something white cracks like a sail high in the pear tree."
 heard = "your veil is stuck up in the pear tree on the green"
 
-[needs.knife]
+[wants.knife]
 who = "barnaby"
 title = "Barnaby's best knife has gone."
 gift = "knife"
 sets = { cake = "finished" }
 thanks = "Barnaby tests the edge on his thumb, nods, and looks at you properly for the first time. He sets a sugar mouse on the table. 'You didn't get that from me.'"
 reward = ["mouse"]
-[[needs.knife.phases]]
+[[wants.knife.phases]]
 day = 0
 seen = "Barnaby is cutting candied peel with a spoon, badly."
 heard = "somebody has walked off with your best knife"
 
-[needs.mouse]
+[wants.mouse]
 who = "wren"
 title = "Wren wants a sugar mouse."
 gift = "mouse"
 thanks = "Wren bites the head off, chews with her eyes shut, and pulls a loop of wool from round her neck. 'Gran's desk,' she says. 'You never had it off me.'"
 reward = ["deskkey"]
-[[needs.mouse.phases]]
+[[wants.mouse.phases]]
 day = 0
 seen = "Wren is eyeing the kitchen door with real hatred."
 heard = "Barnaby will not give you a sugar mouse, and you would tell almost anything for one"
 
-[needs.dowry]
+[wants.dowry]
 who = "ulf"
 title = "Ulf Reed wants his box back."
 gift = "dowrybox"
 sets = { dowry = "returned" }
 also = { jessamy = "Jessamy counts it fast, shuts the lid and lets out a long breath. 'Uncle Ulf will know of this before you are out of the door.' She means the box is home." }
 thanks = "Ulf counts it on the spot, every penny, moving his lips. Then he wraps both arms round you and the box together and weeps."
-[[needs.dowry.phases]]
+[[wants.dowry.phases]]
 day = 0
 seen = "Ulf keeps looking at his empty hands."
 heard = "twenty years of your family's savings have vanished"

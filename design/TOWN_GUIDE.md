@@ -156,6 +156,18 @@ arrivals are written as before.
 - Write the pack in plain words. An unexplained trade word reaches the player unexplained.
 - Known fault: asked for something that does not exist, people often make up who has it.
 
+## Wants (D-053)
+
+One `[wants.<id>]` for each thing somebody is after, with `who`. It may have either part or both.
+
+- What would settle it, as a need: `title`, `phases`, and one of `gift`, `stake`, `put` or `matters`.
+- `[wants.<id>.does]`: what they may do about it (`at`, `seen`, `news`). Use `[[wants.<id>.does]]` with an `id` on each
+  for more than one way; of those stirred at once, one is taken.
+- What stirs them: `matter` (put to them), or `stirs = ["missing:<item>", "arrives:<person or player>",
+  "after:<minutes>", "state"]`.
+- When: `delay`, `spread` (extra minutes, different each game), `moment = "unwatched"` or `"watched"`, `patience`.
+- `fills = true`: doing it settles their own need without the player.
+
 ## Looks, activity and place (D-052)
 
 - `description`: looks only. `rpg/lint.py` fails one that says what the person is doing.

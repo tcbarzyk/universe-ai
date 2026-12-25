@@ -11,7 +11,7 @@ import random
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, favours, needs, overrides, phones
+from . import actions, agency, favours, needs, overrides, phones, wants
 from . import tasks, word
 from .save import World
 from .record import TOLD
@@ -743,24 +743,30 @@ def own_up(world: World, cid: str, pid: str, kind: str, key: str) -> tuple[list[
 def stir(world: World, pid: str, matter: str) -> list[str]:
     """Being convinced of a matter, or accused of it, may set someone doing something about it."""
     s, notices = world.state, []
-    for key, move in world.module.moves.items():
-        if move.who == pid and move.matter == matter and key not in s.pending and key not in s.made \
-                and pid not in s.gone:
-            world.commit(Event(type="resolves", data={"move": key, "due": s.minute + move.delay, "now": _free(world, pid)}))
-            notices.append(f"{s.things[pid].name} looks like someone who means to do something about it.")
+    stirred = [k for k, move in world.module.moves.items() if move.who == pid and move.matter == matter]
+    for key in wants.pick(world, stirred):
+        wants.resolve(world, "", key)
+        notices.append(f"{s.things[pid].name} looks like someone who means to do something about it.")
     return notices
 
 
 def moves_due(world: World) -> list[tuple[str, bool]]:
     """Make the moves whose time has come. Returns (move id, whether it still could be done)."""
     out = []
+    wants.stir_world(world)
     for key, due in sorted(world.state.pending.items(), key=lambda x: (x[1], x[0])):
         s, move = world.state, world.module.moves[key]
         alone = move.meets and move.meets not in s.gone and s.things[move.meets].at != move.at
         if move.who in actions.seated(world) or s.ending is not None or s.minute < due or actions.confined(world, move.who) or alone:
             continue
-        done = move.who not in s.gone and actions.holds(world, move.when)
+        done = move.who not in s.gone and actions.holds(world, move.when) and not wants._overtaken(world, move)
+        if done and wants.not_yet(world, key, due):
+            continue
         world.commit(Event(type="resolved", data={"move": key, "done": done, "until": s.minute + STAY}))
+        if done and (nid := move.meets_want):  # they have seen to it themselves: nothing for the player
+            if gift := world.module.needs[nid].gift:
+                world.commit(Event(type="npc_took", data={"who": move.who, "item": gift}))
+            world.commit(Event(type="fulfilled", data={"need": nid, "how": "theirs", "reward": []}))
         if done and move.pardons:
             for character in list(s.characters):
                 world.commit(Event(type="pardoned", character=character, data={}))

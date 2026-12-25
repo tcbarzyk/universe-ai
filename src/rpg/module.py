@@ -212,21 +212,30 @@ class Happening(_Strict):
     leaves: dict[str, str] = {}  # person -> where they go when it is over, so nobody is left standing there
 
 
+TRIGGERS = ("missing:", "arrives:", "after:", "state")  # what may stir somebody, besides believing a matter
+
+
 class Move(_Strict):
-    """What someone does of their own accord once they are convinced of a matter, or are accused of it."""
+    """Something a person may do about what they want: once stirred, after a while, when the moment suits them."""
 
     who: str
-    matter: str
+    matter: str = ""  # stirred by being convinced or accused of this
     at: str  # where they go to do it
     meets: str = ""  # who it is done to: it waits until they are there
-    delay: int = Field(gt=0)  # minutes before they act
+    delay: int = Field(default=30, gt=0)  # minutes before they act
     when: dict[str, str] = {}  # only if this is still so by then
-    sets: dict[str, str]
+    sets: dict[str, str] = {}
     seen: str  # what a player who is there sees
-    news: str  # what everyone knows afterwards
+    news: str = ""  # what everyone knows afterwards; empty if it is done quietly
     pardons: bool = False  # whatever is being done about the player is dropped
     settles: list[str] = []  # matters its news closes (see Change.settles)
     confesses: bool = False  # doing it gives away what they were keeping to themselves
+    stirs: list[str] = []  # also stirred by: "missing:<item>", "arrives:<person or player>", "after:<minutes>", "state"
+    spread: int = Field(default=0, ge=0)  # up to this many minutes more, different from game to game
+    moment: Literal["", "unwatched", "watched"] = ""  # they wait for it, for `patience`, then act whatever
+    patience: int = Field(default=120, gt=0)
+    want: str = ""  # of the things stirred under one want at once, only one is done
+    meets_want: str = ""  # doing it fills this need without the player, who gets nothing for it
 
 
 class Phase(_Strict):
@@ -496,6 +505,30 @@ class ModuleDef(_Strict):
     deals: dict[str, Deal] = {}
     calls: dict[str, Call] = {}
 
+    @model_validator(mode="before")
+    @classmethod
+    def _split_wants(cls, raw):
+        """[wants.x] is what somebody is after: what would settle it (a need) and what they may do about it (`does`)."""
+        if not isinstance(raw, dict) or not raw.get("wants"):
+            return raw
+        raw = dict(raw)
+        needs, moves = dict(raw.get("needs", {})), dict(raw.get("moves", {}))
+        for wid, want in raw.pop("wants").items():
+            lack = {k: v for k, v in want.items() if k != "does"}
+            does = want.get("does") or []
+            does = [does] if isinstance(does, dict) else does
+            if set(lack) - {"who"}:
+                needs[wid] = lack
+            for n, act in enumerate(does, 1):
+                act = dict(act)
+                mid = act.pop("id", wid if len(does) == 1 else f"{wid}_{n}")
+                if act.pop("fills", False):
+                    act["meets_want"] = wid
+                if mid in moves:
+                    raise ValueError(f"want {wid!r}: {mid!r} is already something somebody may do")
+                moves[mid] = {"who": want.get("who"), "want": wid, **act}
+        return {**raw, "needs": needs, "moves": moves}
+
     @model_validator(mode="after")
     def _stakes_make_sense(self) -> "ModuleDef":
         states = {k: {s.initial, *(c.to for c in s.changes), *s.others} for k, s in self.stakes.items()}
@@ -526,7 +559,16 @@ class ModuleDef(_Strict):
                 if v not in states.get(stake, ()):
                     raise ValueError(f"deal {k!r} has {stake}={v}, which is not a state of it")
         for k, mv in self.moves.items():
-            if (mv.who not in self.people or mv.at not in self.places or mv.matter not in self.matters
+            for stir in mv.stirs:
+                kind, _, what = stir.partition(":")
+                if (f"{kind}:" not in TRIGGERS and stir != "state"
+                        or kind == "missing" and what not in self.items
+                        or kind == "arrives" and what != "player" and what not in self.people
+                        or kind == "after" and not what.isdigit() or stir == "state" and not mv.when):
+                    raise ValueError(f"move {k!r} is stirred by {stir!r}, which can never happen")
+            if mv.meets_want and mv.meets_want not in self.needs:
+                raise ValueError(f"move {k!r} fills an unknown need {mv.meets_want!r}")
+            if (mv.who not in self.people or mv.at not in self.places or mv.matter and mv.matter not in self.matters
                     or mv.meets and mv.meets not in self.people):
                 raise ValueError(f"move {k!r} names an unknown person, place or matter")
             for stake, v in mv.sets.items():

@@ -10,6 +10,9 @@ Two systems live in this repo:
 
 Terminology: a **module** is a game package (`packs/<name>/`); the engine's own parts are **components**.
 
+`rpg/wants.py` stirs people into acting on what they want (D-053). A pack's `[wants.x]` is split into a need and a move
+when it loads, so the rest of the engine sees only those two.
+
 ## Principles
 1. **Code owns the truth, the AI interprets and narrates.** Models never change world state directly.
 2. **Modules are data.** Nothing setting-specific goes in `src/rpg/`.

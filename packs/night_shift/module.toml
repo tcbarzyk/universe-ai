@@ -896,14 +896,25 @@ hard = 1
 when = { benny = "waiting" }
 sets = { benny = "owned" }
 
-[needs.glasses]
+[wants.glasses]
 who = "dot"
 title = "Dot has mislaid her reading glasses."
 gift = "glasses"
 reward = ["book"]
 tells = ["d_took"]
 thanks = "Dot puts on the glasses, which are her own, looks at you for a long moment, and goes to the sack on her cart. 'I took it out of his drawer at five to one, when he was past caring,' she says, and hands you the black book. 'You'd only have found it.'"
-[[needs.glasses.phases]]
+# left alone long enough, they go and find the glasses, and what they would have given for them stays with them
+[wants.glasses.does]
+id = "dot_finds"
+fills = true
+at = "lobby"
+stirs = ["after:60"]
+delay = 10
+spread = 40
+moment = "unwatched"
+patience = 90
+seen = "Dot comes through without looking at anyone, rummages in the lost property box and comes up with a pair of tortoiseshell glasses on a bootlace. They put them on, take a long look round, and keep whatever they were going to say to themselves."
+[[wants.glasses.phases]]
 day = 0
 seen = "Dot is screwing up her eyes and holding things at arm's length."
 heard = "you have mislaid your reading glasses and can hardly see without them"
@@ -913,8 +924,9 @@ lorraine = "A claim that Lorraine Voss killed Rex, or is hiding in the building.
 sunil = "A claim that Sunil killed Rex, or is about to be blamed for it."
 ines = "A claim that Ines killed Rex, or is about to be blamed for it."
 
-[moves.ines_speaks]
+[wants.ines_speaks]
 who = "ines"
+[wants.ines_speaks.does]
 matter = "sunil"
 at = "booth"
 delay = 10
@@ -922,8 +934,9 @@ sets = {}
 seen = "Ines stands up. 'It wasn't him. I went in at five past one and Rex was already dead. I thought Sunil had done it, and I've been lying for him since.'"
 news = "Ines has admitted she found Rex dead at five past one."
 confesses = true
-[moves.sunil_speaks]
+[wants.sunil_speaks]
 who = "sunil"
+[wants.sunil_speaks.does]
 matter = "ines"
 at = "booth"
 delay = 10
@@ -931,8 +944,9 @@ sets = {}
 seen = "Sunil puts the cable down. 'She didn't. I found him before she ever went in. I ran his spare links so it would sound as if he was alive. I did that for her.'"
 news = "Sunil has admitted he ran a tape to make Rex sound alive."
 confesses = true
-[moves.sunil_door]
+[wants.sunil_door]
 who = "sunil"
+[wants.sunil_door.does]
 matter = "lorraine"
 at = "corridor"
 delay = 15

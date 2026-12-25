@@ -1097,8 +1097,9 @@ rafe_home = "Rafe Tanner, Isa's brother, is coming home."
 reserve = "The reeve has been holding back toll money, and there is enough of it to pay the company."
 hoard = "There is grain hidden under the old watchtower, or the miller is hoarding grain."
 
-[moves.rooke_takes]
+[wants.rooke_takes]
 who = "rooke"
+[wants.rooke_takes.does]
 matter = "hoard"
 at = "tower_cellar"
 delay = 30
@@ -1107,8 +1108,9 @@ sets = { grain = "taken", company = "paid", smithdebt = "paid" }
 seen = "Boots on the ladder. Sergeant Rooke drops into the cellar with two of his men, looks about him once, and they begin carrying the sacks up."
 news = "Sergeant Rooke took his men to the old watchtower, found grain hidden under it, and has paid his company out of it."
 
-[moves.margery_seizes]
+[wants.margery_seizes]
 who = "margery"
+[wants.margery_seizes.does]
 matter = "hoard"
 at = "tower_cellar"
 delay = 90
@@ -1117,8 +1119,9 @@ sets = { grain = "taken", company = "paid" }
 seen = "Margery Cole comes down the ladder with a ledger under her arm, counts the sacks twice, and sends for carts."
 news = "The reeve seized grain found under the old watchtower and settled the soldiers' pay out of it."
 
-[moves.aldous_hides]
+[wants.aldous_hides]
 who = "aldous"
+[wants.aldous_hides.does]
 matter = "hoard"
 at = "tower_cellar"
 delay = 45
@@ -1133,8 +1136,9 @@ initial = "owed"
 others = ["paid"]
 changes = []
 
-[moves.rooke_pays]
+[wants.rooke_pays]
 who = "rooke"
+[wants.rooke_pays.does]
 matter = "debt"
 at = "smithy"
 delay = 20
@@ -1143,7 +1147,7 @@ sets = { smithdebt = "paid" }
 seen = "Sergeant Rooke comes up the lane, counts coins one at a time on to Osric's bench, and does not look pleased about it."
 news = "Sergeant Rooke has paid the smith what the company owed him."
 
-[needs.osric_pay]
+[wants.osric_pay]
 who = "osric"
 title = "Osric has not been paid for mending the company's pikes."
 stake = { smithdebt = "paid" }
@@ -1152,58 +1156,58 @@ deny = "rooke"
 reward = ["knife", "hatchet"]
 thanks = "Osric weighs the news, and the set of his shoulders eases."
 
-[[needs.osric_pay.phases]]
+[[wants.osric_pay.phases]]
 day = 0
 seen = "A stack of mended pikes stands by the smithy door, uncollected."
 heard = "the company has not paid you for mending its pikes; you have a knife and a hatchet put by for whoever gets you your money"
 
-[[needs.osric_pay.phases]]
+[[wants.osric_pay.phases]]
 day = 2
 seen = "The forge is burning low, banked hard to save charcoal."
 heard = "the company still has not paid and you can hardly afford charcoal; the knife and hatchet are still put by for whoever gets you your money"
 
-[[needs.osric_pay.phases]]
+[[wants.osric_pay.phases]]
 day = 4
 seen = "The forge is cold. Unmended blades lie where the soldiers dropped them."
 heard = "you have let the forge go out until you are paid; the knife and hatchet are still put by for whoever gets you your money"
 
-[needs.benet_herbs]
+[wants.benet_herbs]
 who = "benet"
 title = "Prior Benet has no herbs left for the fever."
 gift = "herbs"
 thanks = "Benet takes the herbs straight to the sickbeds."
 
-[[needs.benet_herbs.phases]]
+[[wants.benet_herbs.phases]]
 day = 0
 seen = "Two of the priory's sickbeds are taken, and the herb shelf is bare."
 heard = "your herbs for fever are all gone and you have sick to tend; the old woman in the woods dries such things"
 
-[[needs.benet_herbs.phases]]
+[[wants.benet_herbs.phases]]
 day = 2
 seen = "Every sickbed at the priory is full, and someone coughs without stopping."
 
-[[needs.benet_herbs.phases]]
+[[wants.benet_herbs.phases]]
 day = 4
 seen = "One of the priory's beds has been stripped bare, and a candle burns beside it."
 heard = "you lost one of your sick last night for want of herbs, and more are failing"
 
-[needs.isa_brother]
+[wants.isa_brother]
 who = "isa"
 title = "Isa has had no word of her brother Rafe."
 matters = { rafe_alive = true, rafe_home = false }
 deny = "hawise"
 thanks = "Isa shuts her eyes for a moment, and breathes out."
 
-[[needs.isa_brother.phases]]
+[[wants.isa_brother.phases]]
 day = 0
 seen = "Isa keeps glancing at the door of the Kettle whenever it opens."
 heard = "you have had no word of your brother Rafe since the cold came, and you lie awake over it"
 
-[[needs.isa_brother.phases]]
+[[wants.isa_brother.phases]]
 day = 3
 seen = "A second bowl is laid on the Kettle's end table, and left to go cold."
 
-[[needs.isa_brother.phases]]
+[[wants.isa_brother.phases]]
 day = 5
 seen = "Half the Kettle's shutters are still closed."
 heard = "you can barely keep the house going for thinking your brother is dead"
@@ -1282,8 +1286,9 @@ done = "You read the two counts, the clerk's and the reeve's, one after the othe
 failed = "Numbers do not carry across a market. A few people frown, and go back to their bargaining."
 news = "It has been read out in the square that the reeve wrote down only part of the toll and kept the rest. Folk say the reeve is finished."
 
-[moves.rooke_reserve]
+[wants.rooke_reserve]
 who = "rooke"
+[wants.rooke_reserve.does]
 matter = "reserve"
 at = "hall"
 delay = 30
@@ -1292,8 +1297,9 @@ sets = { company = "paid", smithdebt = "paid", toll = "spent" }
 seen = "Sergeant Rooke walks in without knocking, sets a hand on the iron-bound chest and waits. Margery looks at him for a long time, and then takes the keys from her belt."
 news = "Sergeant Rooke has had the company's pay out of the reeve's chest."
 
-[moves.margery_hush]
+[wants.margery_hush]
 who = "margery"
+[wants.margery_hush.does]
 matter = "reserve"
 at = "hall"
 delay = 1
@@ -1302,17 +1308,17 @@ pardons = true
 seen = "Margery shuts the ledger and lowers her voice. Whatever has been said against you, she will not be hearing it, so long as you are not heard talking about her books."
 news = ""
 
-[needs.ede_blame]
+[wants.ede_blame]
 who = "ede"
 title = "The toll clerk fears she will be blamed for the reeve's books."
 stake = { toll = "exposed" }
 thanks = "Ede lets out a long breath: nobody will say now that it was the clerk."
 
-[[needs.ede_blame.phases]]
+[[wants.ede_blame.phases]]
 day = 1
 seen = "Behind the shutter the toll clerk counts the same coins twice, and starts again."
 heard = "you are uneasy about the books, and afraid that when money goes missing it is the clerk who is blamed"
 
-[[needs.ede_blame.phases]]
+[[wants.ede_blame.phases]]
 day = 4
 seen = "The shutter is opened late, and the clerk has not slept."

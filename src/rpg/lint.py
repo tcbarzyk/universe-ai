@@ -136,6 +136,8 @@ def problems(m: ModuleDef) -> list[str]:
     found += [f"Nothing gives {c.needs!r}, which changing {k!r} needs." for k, s in m.stakes.items()
               for c in s.changes if c.needs and c.needs not in offered]
     reach = {k: {s.initial, *s.others, *(c.to for c in s.changes)} for k, s in m.stakes.items()}
+    found += [f"Nothing ever stirs {k!r}: give it a matter, something in stirs, or confesses."
+              for k, mv in m.moves.items() if not (mv.matter or mv.stirs or mv.confesses)]
     for mv in m.moves.values():
         for k, v in mv.sets.items():
             reach[k].add(v)

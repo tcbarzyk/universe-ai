@@ -1772,7 +1772,8 @@ def leads(world: World, cid: str) -> list[dict]:
         leads[f"need:{nid}"] = {"id": need.who, "name": s.things[need.who].name, "kind": "trouble", "go": "",
                                 "seen": set(), "notes": [{"id": nid, "text": need.title, "from": "", "when": "",
                                                           "status": "true" if done else "claim",
-                                                          "note": "settled" if done else ""}]}
+                                                          "note": ("they saw to it themselves" if s.needs_met.get(nid) == "theirs"
+                                                                   else "settled") if done else ""}]}
     for key in s.deals:
         deal = m.deals[key]
         leads[f"deal:{key}"] = {"id": deal.who, "name": s.things[deal.who].name, "kind": "agreed", "go": "", "seen": set(),
