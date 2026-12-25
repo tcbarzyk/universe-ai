@@ -123,6 +123,27 @@ def known_places(world: World, cid: str) -> set[str]:
             | set(world.state.heard_of.get(cid, [])))
 
 
+def whereabouts(world: World) -> dict[str, str]:
+    return {i: e.at for i, e in world.state.things.items() if e.kind == "person"}
+
+
+def sounds(world: World, cid: str, before: dict[str, str]) -> list[str]:
+    """Somebody coming or going next door is heard, not seen: which way, never who."""
+    here = world.state.characters[cid].place
+    beside = {p for path in world.module.paths if here in path.between for p in path.between if p != here}
+    known, heard = known_places(world, cid), {}
+    for pid, at in whereabouts(world).items():
+        was = before.get(pid, at)
+        if at == was or here in (at, was):  # seen to come or go, if at all
+            continue
+        place, way = (at, "moving about over towards") if at in beside else (was, "moving off from")
+        if place in beside:
+            name = world.module.places[place].name
+            name = name[0].lower() + name[1:] if name.startswith("The ") else name
+            heard[place] = f"You hear someone {way} {name}." if place in known else "You hear someone moving close by."
+    return list(dict.fromkeys(heard.values()))
+
+
 def _places_in(world: World, text: str) -> set[str]:
     said = f" {norm(text)} "
     return {i for i, p in world.module.places.items()

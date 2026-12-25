@@ -91,3 +91,18 @@ def test_not_if_the_player_got_there_first(tmp_path):
 def test_a_stir_that_cannot_happen_is_refused(tmp_path, stir):
     with pytest.raises(ValueError):
         town(tmp_path, {**ACT, "stirs": [stir]})
+
+
+def test_somebody_next_door_is_heard_and_not_named(tmp_path):
+    w, c = town(tmp_path, ACT)
+    w.state.characters[c].place = "studio"
+    stood = actions.whereabouts(w)
+    assert actions.sounds(w, c, stood) == []
+    w.state.things["pell"].at = "lobby"
+    assert actions.sounds(w, c, stood) == ["You hear someone moving about over towards the front desk."]
+    stood = actions.whereabouts(w)
+    w.state.things["pell"].at = "pell_flat"
+    assert actions.sounds(w, c, stood) == ["You hear someone moving off from the front desk."]
+    stood = actions.whereabouts(w)
+    w.state.things["pell"].at = "studio"  # in the same room they are seen, not heard
+    assert actions.sounds(w, c, stood) == []

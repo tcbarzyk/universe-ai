@@ -793,6 +793,7 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     """One turn, followed by a line for anyone who came or went while you stayed where you were."""
     place = world.state.characters[cid].place
     before = set(world.state.people_at(place))
+    stood = actions.whereabouts(world)
     happened, minute, running = len(world.history()), world.state.minute, world.state.running
     demand = world.state.demands.get(cid)
     answered = False  # a turn that did anything at all, not one that was only refused
@@ -832,6 +833,8 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
             yield {"notice": f"{world.state.things[demand['by']].name} will not ask again."}
     if line := await agency.disarm(world, cid, kwargs["interpreter"]):
         yield {"notice": line}
+    for note in actions.sounds(world, cid, stood):
+        yield {"notice": note}
     lingering = []  # set when a turn was spent on the scene itself
     still = running and (world.state.running or {}).get("key") == running["key"]  # not ended during the turn
     if still and world.state.characters[cid].place == place:
