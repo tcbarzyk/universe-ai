@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 from orchestrator.llm import LLMClient
 
 from . import actions, deeds, npc, sway
-from . import tasks
+from . import tasks, telling
 from .save import World
 
 KEPT = 300  # characters of any one memory or line that goes to an onlooker
@@ -188,6 +188,16 @@ def just_now(world: World, cid: str) -> tuple[list[str], set[str]]:
     return moved[::-1], fresh
 
 
+def _this_turn(world: World, cid: str) -> list:
+    """What the game has recorded since the last moment was told."""
+    new = []
+    for e in reversed(world.history()):
+        if e.type in ("told", "character_joined") and e.character == cid:
+            break
+        new.append(e)
+    return new
+
+
 def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tuple[str, str]],
           addressed: str, musts: list[str]) -> str:
     """Everything the writer is told about this moment."""
@@ -261,20 +271,26 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
     if in_scene and (so_far := world.state.scene_log[-SO_FAR:]):
         prompt += "\n\nSAID AND DONE SO FAR, which everyone here saw and heard:\n" + "\n".join(f"- {x[:KEPT]}" for x in so_far)
     told, waiting = "", ""
+    new = _this_turn(world, cid)
+
+    async def passed(paragraph: str) -> str:
+        """What of it may be shown."""
+        paragraph = unpriced(paragraph, world.module.rules.coin)
+        if not paragraph or BRIEFING.search(paragraph) or not present(world, cid, paragraph, addressed or ""):
+            return ""
+        paragraph = STAGED.sub("", paragraph).strip()
+        return await telling.true_only(world, cid, paragraph, new, judge) if judge is not None else paragraph
+
     try:
         async for chunk in writer.stream([{"role": "user", "content": prompt}], system=system, max_tokens=MAX_TOKENS):
             *done, waiting = (waiting + chunk).split("\n\n")
             for paragraph in done:
-                paragraph = unpriced(paragraph, world.module.rules.coin)
-                if paragraph and not BRIEFING.search(paragraph) and present(world, cid, paragraph, addressed or ""):
-                    paragraph = STAGED.sub("", paragraph)
-                    told += paragraph.strip() + "\n\n"
-                    yield {"t": paragraph.strip() + "\n\n"}
-        waiting = unpriced(waiting, world.module.rules.coin)
-        if waiting and not BRIEFING.search(waiting) and present(world, cid, waiting, addressed or ""):
-            waiting = STAGED.sub("", waiting)
-            told += waiting.strip()
-            yield {"t": waiting.strip()}
+                if shown := await passed(paragraph):
+                    told += shown + "\n\n"
+                    yield {"t": shown + "\n\n"}
+        if shown := await passed(waiting):
+            told += shown
+            yield {"t": shown}
     except Exception as e:  # what happened still happened
         yield {"t": " ".join(facts)}
         yield {"notice": f"({type(e).__name__})"}

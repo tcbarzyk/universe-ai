@@ -54,3 +54,8 @@ host found dead between songs, listeners still calling in.
 1. Is that the setting?
 2. Police with powers, or nobody who has to talk their way in?
 3. Should townspeople be able to blackmail you in the first version?
+
+## When phones are built
+The writer's telling is read back against the game (`src/rpg/telling.py`). A call or message counts there only if the
+game made one that turn, so whatever phones record must be added to that rule, and "he calls the police" must be either
+true or cut.
