@@ -298,7 +298,8 @@ def _observe(world: World, cid: str) -> Scene:
         if spec and spec.found and untouched and link == (list(spec.lies) if spec.lies else None):
             return f"{base} {spec.found}"
         if link and link[1] in s.things and (e.kind == "item" or s.things[link[1]].at == e.at):  # the position as it is now, told from the record of it
-            base += f" It is {link[0]} the {s.things[link[1]].name}."
+            name = s.things[link[1]].name
+            base += f" It is {link[0]} {'' if name.split()[0].lower() in ('your', 'the', 'my') else 'the '}{name}."
         return base
 
     def things(kind: str, at: str) -> list[Thing]:
@@ -783,8 +784,23 @@ def attempt(world: World, cid: str, what: str, ability: str, skill: str, difficu
     return result
 
 
+def _named_place(world: World, words: str) -> str:
+    """The one place in town whose name holds every one of these words, or "". Without this "the Ashbys' cellar" was
+    taken for the cellar next door, which goes by "cellar"."""
+    if words in world.module.places:
+        return ""  # already a place's own id
+    called = [i for i, p in world.module.places.items() if any(norm(words) == norm(a) for a in p.aliases)]
+    if called:
+        return called[0] if len(called) == 1 else ""
+    said = [w for w in norm(words).split() if w not in ("to", "the", "a", "an")]
+    found = [i for i, p in world.module.places.items()
+             if said and all(any(n.startswith(w) for n in norm(p.name).split()) for w in said)]
+    return found[0] if len(found) == 1 else ""
+
+
 def move(world: World, cid: str, where: str, slip: bool = False) -> Exit:
     """Go to a place next to you, or to any place you know of, by the quickest known way."""
+    where = _named_place(world, where) or where
     try:
         dest = match(where, observe(world, cid).exits, "way")
         via: list[str] = []
@@ -973,7 +989,9 @@ def look_at(world: World, cid: str, thing: Thing) -> tuple[str, list[str]]:
     if said := writing(world, tid):
         lines.append(said)
     if tid not in s.things or s.things[tid].kind != "item":
-        return "\n".join(lines), study(world, cid, tid) if tid in s.things else []
+        from . import phones  # it builds on this
+        # looking at somebody gets nothing they would have to be asked for (D-059)
+        return "\n".join(lines), phones.noted(world, cid, tid) if tid in s.things else []
     found = search(world, cid, holder=tid)
     notes = [n for f in found for n in study(world, cid, f.id)]
     notes += study(world, cid, tid)
@@ -1529,7 +1547,7 @@ def change(world: World, cid: str, deed: str) -> tuple[dict | None, str]:
         world.commit(Event(type="paid", character=cid, data={"coins": c.cost}))
         got = None
     else:
-        got = attempt(world, cid, c.deed, c.ability, c.skill, c.difficulty, c.danger)
+        got = attempt(world, cid, c.deed, c.ability, c.skill, c.difficulty, c.danger) if c.ability else None
     if got and got["tier"] not in rules.TIERS[2:]:
         return got, c.failed or "It does not work."
     world.commit(Event(type="changed", character=cid, data={"stake": stake, "to": c.to, "news": c.news, "gone": c.gone}))

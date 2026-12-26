@@ -30,3 +30,20 @@ async def test_no_time_and_no_model(tmp_path):
     out = [e async for e in play_turn(w, cid, text="check inventory", interpreter=model, narrator=model, speaker=model)]
     assert out[0] == {"open": "bag"} and out[1]["notice"].startswith("You are carrying")
     assert w.state.minute == before and len(w.history()) == events and not model.calls
+
+
+def test_looking_at_somebody_asks_them_nothing(tmp_path):
+    w = World.create(tmp_path / "s.world", load_module("packs/sallow"))
+    cid = actions.join(w, "Joe", [])
+    w.state.characters[cid].place = w.state.things["ashby"].at = "ashby_room"
+    person = next(p for p in actions.observe(w, cid).people if p.id == "ashby")
+    text, notes = actions.look_at(w, cid, person)
+    assert text and not notes and not w.state.characters[cid].clues
+
+
+@pytest.mark.parametrize("said", ["The Ashbys' cellar", "ashbys cellar", "ashby cellar"])
+def test_a_place_named_in_full_is_not_its_neighbour(tmp_path, said):
+    w = World.create(tmp_path / "s.world", load_module("packs/sallow"))
+    cid = actions.join(w, "Joe", [])
+    assert actions._named_place(w, said) == "ashby_cellar"
+    assert actions._named_place(w, "cellar") == ""  # two of them: what is next to you is meant

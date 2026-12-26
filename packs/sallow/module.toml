@@ -158,7 +158,7 @@ temperament = "Guarded, then suddenly open."
 voice = "Crisp and unsentimental."
 want = "To know what happened to her brother, having believed for fifty years that she already did."
 shaken = "You have spent fifty years angry at Daniel for leaving, and now you are told his bones are in Edith Marr's cellar. Nothing you thought fits. You are angry at Edith and do not yet know what else to be."
-private = "On the night of the chapel supper you found Daniel in your yard, quarrelled with him about his leaving you with your mother, and pushed him. He fell back by the pump and you ran without looking. You believe he got up, because postcards came from him afterwards. A small fear that you have never looked at is waking."
+private = "On the night of the chapel supper you found Daniel in your yard, quarrelled with him about his leaving you with your mother, and pushed him. He fell back by the pump and you ran without looking. You believe he got up, because postcards came from him afterwards. A small fear that you have never looked at is waking. When you took your blue cardigan off that night one button was gone. You do not know where or when it came off, and you have never had any other story about it."
 knows = [
   "You were eighteen. Your mother could not get out of bed, and Daniel was the one who earned.",
   "Daniel was twenty-four, worked on the farms round Sallow, and was quick to laugh and quick to argue.",
@@ -185,6 +185,7 @@ want = "To keep what Edith asked him to keep, and to see Iris is not hurt by it.
 private = "You did not see Daniel get on any bus. Edith asked you to say so. You do not know what happened, but you have guessed who she was protecting. You have been down to the village at night and took the supper photograph from the chapel."
 knows = [
   "You and Daniel and Edith went about together that summer.",
+  "Daniel did not come to the chapel supper.",
   "Daniel was twenty-four, a farm worker with a big laugh, who never walked when he could run.",
   "You bought this pub in 1948, with what the water company paid for your family's land. Your father died before the village was cleared.",
   "The ash stick by the back door is yours. You take it when you have any distance to walk.",
@@ -547,7 +548,7 @@ description = "A wide black and white photograph of long tables in the chapel, e
 writing = "Pencilled on the back: the supper, just before the hymn."
 hidden = 99
 lies = ["in", "drawer"]
-facts = "The chapel clock on the wall reads five to nine. Every chair is filled but one, at the Friths' end of the middle table, where a girl's handbag has been left."
+facts = "The chapel clock on the wall reads five to nine. Every chair is filled but one, at the Friths' end of the middle table, where a girl's handbag has been left. Daniel Frith is not at any of the tables."
 
 [items.boots]
 name = "pair of muddy boots"
@@ -811,14 +812,11 @@ name = "what Iris is told about her brother's death"
 initial = "none"
 [[stakes.verdict.changes]]
 to = "iris"
-deed = "tell Iris that Iris caused Daniel's death"
+deed = "tell Iris that she caused her brother's death"
 at = "pub"
 during = "reckoning"
 present = ["iris"]
 knows = ["pin_fits", "cards_hand", "photo_chair", "m_button", "i_yard"]
-ability = "Charisma"
-skill = "Persuasion"
-difficulty = "easy"
 done = "You tell her all of it, in order, and put each thing on the table as you come to it. She does not interrupt once."
 news = "Iris Frith has been told that she pushed her brother, and that he died of it."
 confirm = "Is that what you are telling Iris happened? You can only tell her once, and it cannot be taken back."
@@ -828,8 +826,6 @@ deed = "tell Iris that her brother fell by accident with nobody there"
 at = "pub"
 during = "reckoning"
 present = ["iris"]
-ability = "Charisma"
-difficulty = "easy"
 done = "You tell her he slipped on the step by the pump, alone, in the dusk."
 news = "Iris Frith has been told that her brother died in an accident."
 confirm = "Is that what you are telling Iris happened? You can only tell her once, and it cannot be taken back."
@@ -840,8 +836,6 @@ at = "pub"
 during = "reckoning"
 present = ["iris"]
 knows = ["a_bus", "a_truth"]
-ability = "Charisma"
-difficulty = "easy"
 done = "You name him. She goes very still."
 news = "Iris Frith has been told that Arthur Keel killed her brother."
 confirm = "Is that what you are telling Iris happened? You can only tell her once, and it cannot be taken back."
@@ -852,8 +846,6 @@ at = "pub"
 during = "reckoning"
 present = ["iris"]
 knows = ["m_quarrel", "hammer_square", "hammer_wide"]
-ability = "Charisma"
-difficulty = "easy"
 done = "You name the mason, who has been dead sixteen years and cannot answer."
 news = "Iris Frith has been told that Silas Ashby killed her brother."
 confirm = "Is that what you are telling Iris happened? You can only tell her once, and it cannot be taken back."
@@ -864,8 +856,6 @@ at = "pub"
 during = "reckoning"
 present = ["iris"]
 knows = ["wound", "quilted", "no_iron"]
-ability = "Charisma"
-difficulty = "easy"
 done = "You say your own grandmother's name."
 news = "Iris Frith has been told that Edith Marr killed her brother."
 confirm = "Is that what you are telling Iris happened? You can only tell her once, and it cannot be taken back."
@@ -898,7 +888,7 @@ heard = "your gran's wedding ring is somewhere in the Ashbys' house and you cann
 
 # ---------------------------------------------------------------- what happens
 [happenings.arrivals]
-title = "The others come down"
+title = "The talk in the cellar"
 at = "cellar"
 days = [1]
 minute = 540
@@ -979,7 +969,7 @@ now = "Iris is waiting for your answer."
 title = "How Daniel Frith died"
 question = "Daniel Frith's bones are in your grandmother's cellar. On the third evening, at six, Iris will be at The Water's Edge to ask you how they got there."
 deadline_day = 3
-deadline = "Iris and the rain"
+deadline = "the rain"
 deadline_minute = 1080
 seen_in = ["cellar", "bones"]
 

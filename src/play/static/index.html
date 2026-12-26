@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Play</title>
 <style>
-  :root { --paper:#111111; --ink:#dddddd; --soft:#8a8a8a; --line:#383838; --font:Menlo,Consolas,monospace; }
+  :root { --paper:#111111; --ink:#dddddd; --soft:#8a8a8a; --line:#383838; --font:Menlo,Consolas,monospace; color-scheme:dark; }
+  :root.light { --paper:#fafafa; --ink:#1a1a1a; --soft:#666666; --line:#cccccc; color-scheme:light; }
   * { box-sizing:border-box; margin:0; padding:0; } [hidden] { display:none !important; }
   html, body { height:100%; }
   body { background:var(--paper); color:var(--ink); font:14px/1.55 var(--font); }
@@ -37,16 +38,22 @@
   #now { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; align-items:center; }
   .prompt { display:flex; gap:10px; border-bottom:1px solid var(--ink); padding:6px 0; }
   .prompt input { flex:1; border:0; outline:0; padding:0; background:none; }
-  aside { border-left:1px solid var(--line); padding:18px 24px; overflow-y:auto; min-height:0; }
+  aside { border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+  #views { flex:1; min-height:0; overflow-y:auto; padding:18px 24px; }
+  /* what the pointer is on, always in the same place and out of the way of the menu */
+  #about { flex:none; height:7.5em; overflow-y:auto; margin:0 24px; padding:10px 0; border-top:1px solid transparent; color:var(--soft); }
+  #about:not(:empty) { border-top-color:var(--line); } #about b { display:block; color:var(--ink); }
   .views { display:flex; gap:18px; margin-bottom:16px; }
   .views.tabs { border-bottom:1px solid var(--line); padding-bottom:9px; }
   .views button { color:var(--soft); } .views button.on { color:var(--ink); text-decoration:underline; text-underline-offset:6px; }
   aside h2 { font-size:14px; margin:18px 0 4px; } aside h2:first-child { margin-top:0; }
   .name { display:inline; text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px; }
-  .rows .name { display:block; }
+  .rows .name { display:flex; align-items:center; gap:9px; text-decoration:none; }
+  .rows .name span { text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px; }
+  .icon { flex:none; width:13px; height:13px; fill:none; stroke:var(--soft); stroke-width:1.2; stroke-linejoin:round; }
   .entry { margin-bottom:8px; }
   .gone { text-decoration:line-through; opacity:.6; }
-  #map { width:100%; height:auto; max-height:45vh; display:block; }
+  #map { width:100%; height:auto; max-height:36vh; display:block; }
   #map g { cursor:pointer; } #map g.here { cursor:default; }
   #map text { font:11px var(--font); fill:var(--ink); text-anchor:middle; paint-order:stroke; stroke:var(--paper); stroke-width:4px; }
   #map line { stroke:var(--ink); stroke-width:1; } #map line.shut { stroke-dasharray:3 4; }
@@ -54,8 +61,7 @@
   #map .here circle { fill:var(--ink); } #map .here text { font-weight:700; }
   #map .unknown circle { stroke-dasharray:3 2; stroke:var(--soft); }
   #map path { fill:none; stroke:var(--line); stroke-width:.6; }
-  #menu { position:fixed; z-index:2; background:var(--paper); border:1px solid var(--ink); min-width:160px; max-width:320px; max-height:70vh; overflow-y:auto; }
-  #menu p { padding:6px 12px; color:var(--soft); border-bottom:1px solid var(--line); }
+  #menu { position:fixed; z-index:2; background:var(--paper); border:1px solid var(--ink); min-width:160px; max-height:70vh; overflow-y:auto; }
   #menu button { display:block; width:100%; padding:4px 12px; }
   #menu button:hover, #menu button:focus { background:var(--ink); color:var(--paper); }
   @media (max-width:760px) {
@@ -66,6 +72,7 @@
 </head>
 <body>
 <div id="start">
+  <button type="button" class="mode" style="justify-self:end">Light</button>
   <h1 id="title">Play</h1>
   <form id="fresh">
     <div class="row"><label for="qtown">Town</label><select id="qtown"></select></div>
@@ -89,7 +96,7 @@
 </div>
 
 <div id="game" hidden>
-  <div class="top"><b id="town-name"></b><span class="soft" id="time"></span><button id="undo" type="button" title="Take back your last turn">Undo</button><button id="leave" type="button">Menu</button></div>
+  <div class="top"><b id="town-name"></b><span class="soft" id="time"></span><button id="undo" type="button" title="Take back your last turn">Undo</button><button type="button" class="mode">Light</button><button id="leave" type="button">Menu</button></div>
   <div class="wrap">
     <main>
       <div id="log"></div>
@@ -99,11 +106,14 @@
       </div>
     </main>
     <aside>
+      <div id="views">
       <div class="views tabs"><button data-view="map" class="on">Map</button><button data-view="journal">Journal</button><button data-view="bag">Bag</button><button data-view="you">You</button></div>
       <div id="view-map"><svg id="map" aria-label="Map"></svg><div id="exits"></div><h2>Here</h2><div id="here"></div></div>
       <div id="view-journal" hidden></div>
       <div id="view-bag" hidden></div>
       <div id="view-you" hidden><div id="sheet"></div><p class="soft" id="usage"></p></div>
+      </div>
+      <div id="about"></div>
     </aside>
   </div>
   <div id="menu" hidden></div>
@@ -280,10 +290,26 @@ $('#leave').onclick = async () => {
 let scene = null, leads = [], sheet = null, journalTab = 'Clues', things = {};
 const NAMES = () => Object.values(things).filter(t => t.kind !== 'carried' && t.kind !== 'worn');
 
+/* dark unless you choose otherwise. A module gives its colours one way round; the other way swaps paper and ink */
+let worn = null;
+const mode = () => localStorage.getItem('mode') === 'light' ? 'light' : 'dark';
+const bright = hex => [1, 3, 5].reduce((n, i) => n + parseInt(hex.slice(i, i + 2), 16), 0);
 function theme(t) {
+  worn = t;
+  const root = document.documentElement;
+  root.classList.toggle('light', mode() === 'light');
+  let c = t || {};
+  if (c.paper && c.ink && (bright(c.paper) > bright(c.ink)) !== (mode() === 'light'))
+    c = { ...c, paper: c.ink, ink: c.paper, soft: `color-mix(in srgb, ${c.paper} 62%, ${c.ink})`, line: `color-mix(in srgb, ${c.paper} 26%, ${c.ink})` };
   for (const k of ['paper','ink','soft','line','font'])
-    t && t[k] ? document.documentElement.style.setProperty('--' + k, t[k]) : document.documentElement.style.removeProperty('--' + k);
+    c[k] ? root.style.setProperty('--' + k, c[k]) : root.style.removeProperty('--' + k);
+  document.querySelectorAll('.mode').forEach(b => b.textContent = mode() === 'light' ? 'Dark' : 'Light');
 }
+document.addEventListener('click', e => {
+  if (!e.target.closest('.mode')) return;
+  localStorage.setItem('mode', mode() === 'light' ? 'dark' : 'light');
+  theme(worn);
+});
 function say(text, cls = '') {
   const p = document.createElement('p'); p.className = cls; p.textContent = text;
   $('#log').appendChild(p); $('#log').scrollTop = 1e9; return p;
@@ -292,7 +318,7 @@ function say(text, cls = '') {
 function linkify(p) {
   if (p.classList.contains('you')) return;
   const byName = {};
-  for (const t of NAMES()) for (const n of [t.name, ...(t.kind === 'person' ? [t.name.split(' ')[0]] : [])])
+  for (const t of NAMES()) for (const n of [t.name, ...(t.kind === 'person' && !/^(mr|mrs|ms|miss|dr|old|young|the)\.? /i.test(t.name) ? [t.name.split(' ')[0]] : [])])
     if (n.length > 2) byName[n.toLowerCase()] = t.key;
   const names = Object.keys(byName).sort((a, b) => b.length - a.length);
   if (!names.length) return;
@@ -304,7 +330,11 @@ function linkify(p) {
     else p.appendChild(document.createTextNode(part));
   });
 }
-const nameButton = t => `<button type="button" class="name" data-key="${esc(t.key)}">${esc(t.name)}</button>`;
+/* a person or a thing, said at a glance */
+const icon = key => `<svg class="icon" viewBox="0 0 14 14" aria-hidden="true">${key.startsWith('person:')
+  ? '<circle cx="7" cy="4" r="2.6"/><path d="M2 13c0-3.2 2.2-5 5-5s5 1.8 5 5"/>'
+  : '<path d="M7 1.5l5 2.7v5.6l-5 2.7-5-2.7V4.2zM2 4.2l5 2.8 5-2.8M7 7v5.5"/>'}</svg>`;
+const nameButton = t => `<button type="button" class="name" data-key="${esc(t.key)}">${icon(t.key)}<span>${esc(t.name)}</span></button>`;
 
 function view(name) {
   for (const v of ['map','journal','bag','you']) $('#view-' + v).hidden = v !== name;
@@ -500,18 +530,23 @@ function choices(t) {
   const n = t.name, look = ['Look', () => act('examine', t.id, `look at ${n}`)];
   const type = line => () => { $('#text').value = line; $('#text').focus(); };
   if (t.kind === 'person') {
-    const first = n.split(' ')[0];
-    return [['Say something', type(`say to ${first}: `)], look, ['Give or show', type(`show ${first} the `)], ['Ask for help', type(`say to ${first}: will you `)],
-      ...((scene.busy || []).includes(t.id) ? [['Wait until free', () => act('wait', t.id, `wait for ${first}`)]] : [])];
+    return [look, ['Say something', type(`say to ${n}: `)], ['Give or show', type(`show ${n} the `)], ['Ask for help', type(`say to ${n}: will you `)],
+      ...((scene.busy || []).includes(t.id) ? [['Wait until free', () => act('wait', t.id, `wait for ${n}`)]] : [])];
   }
-  if (t.kind === 'item') return [look, ['Search', () => turn({ text: `search the ${n}` }, `search the ${n}`)], ['Take', () => act('take', t.id, `take the ${n}`)]];
+  if (t.kind === 'item') return [look, ['Take', () => act('take', t.id, `take the ${n}`)]];
   if (t.kind === 'worn') return [t.slot === 'Held' ? ['Put away', () => act('put away', n, `put away the ${n}`)] : ['Take off', () => act('take off', n, `take off the ${n}`)]];
   return [look, ['Use on', type(`use the ${n} on the `)], ['Drop', () => act('drop', t.id, `drop the ${n}`)], ['Wear', () => act('wear', t.id, `wear the ${n}`)],
     ['Hold', () => act('hold', t.id, `hold the ${n}`)], ['Sell', () => act('sell', t.id, `sell the ${n}`)]];
 }
-function popup(from, about, list) {
+function about(key) {
+  const t = key && things[key];
+  $('#about').innerHTML = t && t.description ? `<b>${esc(t.name)}</b>${esc(t.description)}` : '';
+}
+let chosen = '';  // whose menu is open: it stays described while the pointer is in the menu
+$('#game').addEventListener('mouseover', e => { if (!e.target.closest('#about, #menu')) about(e.target.closest('[data-key]')?.dataset.key || (!$('#menu').hidden && chosen)); });
+function popup(from, list) {
   const menu = $('#menu');
-  menu.innerHTML = (about ? `<p>${esc(about)}</p>` : '');
+  menu.innerHTML = '';
   for (const [label, run] of list) {
     const b = Object.assign(document.createElement('button'), { type:'button', textContent: label });
     b.onclick = e => { e.stopPropagation(); menu.hidden = true; if (!busy) run(); };
@@ -520,7 +555,8 @@ function popup(from, about, list) {
   menu.hidden = false;
   const r = from.getBoundingClientRect();
   menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
-  menu.style.top = Math.max(8, Math.min(r.bottom + 2, innerHeight - menu.offsetHeight - 8)) + 'px';
+  const floor = from.closest('aside') ? $('#about').getBoundingClientRect().top : innerHeight - 8;  // never over the description
+  menu.style.top = Math.max(8, r.bottom + 2 + menu.offsetHeight > floor ? r.top - menu.offsetHeight - 2 : r.bottom + 2) + 'px';
 }
 $('#game').addEventListener('click', e => {
   const t = e.target.closest('button, g');
@@ -530,13 +566,18 @@ $('#game').addEventListener('click', e => {
   if (d.view) return view(d.view);
   if (d.tab) { journalTab = d.tab; return renderJournal(leads); }
   if (busy) return;
-  if (d.go) { if (!t.classList.contains('here')) act('move', d.go, `go to ${d.name}`); return; }
+  if (d.go) { if (!t.classList.contains('here')) act('move', d.go, `go to ${d.name.replace(/^The /, 'the ')}`); return; }
   if (d.do) return act(d.do, d.what, d.shown);
-  if ('answers' in d) return popup(t, '', scene.answers.map(a => [a[0].toUpperCase() + a.slice(1), () => act('change', a, a)]));
-  if (d.key && things[d.key]) return popup(t, things[d.key].description || '', choices(things[d.key]));
+  if ('answers' in d) return popup(t, scene.answers.map(a => [a[0].toUpperCase() + a.slice(1), () => act('change', a, a)]));
+  if (d.key && things[d.key]) { chosen = d.key; about(d.key); return popup(t, choices(things[d.key])); }  // a tap has no hover
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#menu').hidden = true; view('map'); } });
 $('#log').addEventListener('scroll', () => { $('#menu').hidden = true; });
+/* the newest text stays in view, however it arrives: lines put in above the reply, names turned into buttons, and
+   the buttons over the typing line coming and going all change the height after the text is in */
+const newest = () => { $('#log').scrollTop = $('#log').scrollHeight; };
+new ResizeObserver(newest).observe($('#log'));
+new MutationObserver(newest).observe($('#log'), { childList: true, subtree: true, characterData: true });
 
 async function enter() {
   const s = await api(`/api/worlds/${world}/scene?character=${cid}`);
@@ -576,6 +617,7 @@ $('#form').onsubmit = e => {
   e.preventDefault(); const t = $('#text').value.trim(); if (!t || busy) return;
   $('#text').value = ''; turn({ text: t }, t);
 };
+theme(null);
 api('/api/packs').then(packs => {
   $('#town').innerHTML = packs.map(p => option(p.id, p.name)).join('');
   $('#town').value = (packs.find(p => p.default) || packs[0])?.id || '';

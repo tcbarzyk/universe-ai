@@ -93,7 +93,9 @@ would tell, and act is what they want {listener} to do, never the telling.
 chore: true if they ask {listener} to fetch, carry, deliver or open a thing, to bring someone, to take a message to \
 someone, or to do several things in turn. Coming along with the player, and telling the player something, are not chores.
 price: if they want money, "money"; if they want {listener} to keep quiet or report nothing, "silence"; else "".
-act: what they ask {listener} to do, if anything, even put as a question or with an offer attached (that is trying). A \
+act: what they ask {listener} to do, if anything, even put as a question or with an offer attached (that is trying). Only \
+{listener}'s own doing counts: the player offering to do something for {listener}, or asking whether {listener} wants \
+help, asks nothing of them: none. A \
 question {listener} can simply answer where they stand asks them to do nothing: none. Otherwise one of: \
 confront (go and have it out with someone), tell (take the news to someone else; "tell me what you saw" asks {listener} something and is not this), visit \
 (go to a person and do anything else with them: ask them something, insult them, make peace, check on them), shun (have nothing more to do with \

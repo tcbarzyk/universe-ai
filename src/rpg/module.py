@@ -105,9 +105,9 @@ class Change(_Strict):
     deed: str  # the act in plain words; a model matches what the player says to one of these
     at: str  # place
     needs: str = ""  # something carried must give this (see Item.gives)
-    ability: str
+    ability: str = ""  # "" means it is simply done: nothing is rolled
     skill: str = ""
-    difficulty: str
+    difficulty: str = ""
     danger: str = "none"
     done: str  # what the player sees on success
     failed: str = ""
@@ -603,7 +603,8 @@ class ModuleDef(_Strict):
             for c in s.changes:
                 if c.at not in self.places:
                     raise ValueError(f"stake {k!r} is changed at unknown place {c.at!r}")
-                if c.ability not in self.rules.abilities or c.difficulty not in self.rules.difficulties:
+                if (c.ability or c.difficulty) and (
+                        c.ability not in self.rules.abilities or c.difficulty not in self.rules.difficulties):
                     raise ValueError(f"stake {k!r} uses an unknown ability or difficulty")
         for k, h in self.happenings.items():
             people = {p for s in h.stages for p in [*s.present, *(l.who for l in s.lines)]}

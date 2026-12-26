@@ -447,6 +447,7 @@ Accepted.
 - Two panels: the story and the typing line on the left; one right panel that switches between Map, Journal, Bag, You.
 - Typing is the main way to play. Clicking a name or a place is a shortcut and shows in the story as a typed line.
 - Dark and monospace by default. A module may set its own colours, type and map background (`theme`), nothing else.
+- Every module has a dark and a light look, switched from the page. Dark unless the player chooses light.
 - Words on screen are plain and needed to play: no themed headings, taglines or ornaments.
 - The journal has Clues (filed by who or what each concerns), People, and To do. A clue is filed only under what its
   own text names, never under a conclusion.
