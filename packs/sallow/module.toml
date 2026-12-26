@@ -1,0 +1,978 @@
+# SPOILERS. Sallow is to be played blind: do not read this if you mean to play it. The story is in STORY.md.
+id = "sallow"
+name = "Sallow"
+about_player = "{name} is Edith Marr's grandchild, who has come because of Edith's will, and found the skeleton in her cellar this morning."
+intro = """
+Your grandmother, Edith Marr, died in the spring. Her will asked one thing of you: if Sallow reservoir ever drops far enough to show the village, go to her house.
+
+Sallow was a farming village. In September 1947 it was cleared and flooded to make the reservoir. That same week a young man called Daniel Frith disappeared. People said he had run off, and that your grandmother was the reason. She moved away and never spoke of it.
+
+This summer was the driest in fifty years, and the village has come back out of the water, roofless and thick with mud. You arrived this morning, left your bag on the bank, and climbed down into what was once her cellar. There is a skeleton in it. Beside it lies a wristwatch with a name on the back: Daniel Frith.
+
+Heavy rain is forecast for the third evening. After that the village goes back under, and whatever is down here goes with it.
+"""
+start = "cellar"
+start_minute = 540
+opening = "arrivals"
+threads = [
+  "Sallow was a village. It was cleared and flooded in September 1947 to make the reservoir, and this year's drought has uncovered it.",
+  "Daniel Frith disappeared the week the village was cleared. For fifty years people have said he walked away.",
+  "Heavy rain is due on the third evening, and the village will go back under water.",
+  "The county says nobody can come for the remains before Monday, which is after the rain.",
+  { text = "Iris Frith has been told that she pushed her brother, and that he died of it.", when = { verdict = "iris" } },
+  { text = "Iris Frith has been told that Arthur Keel killed her brother.", when = { verdict = "arthur" } },
+  { text = "Iris Frith has been told that Silas Ashby killed her brother.", when = { verdict = "silas" } },
+  { text = "Iris Frith has been told that Edith Marr killed her brother.", when = { verdict = "edith" } },
+  { text = "Iris Frith has been told that her brother died in an accident, with nobody there.", when = { verdict = "fall" } },
+  { text = "Arthur Keel has been told that you know it was him down in the village at night.", when = { digger = "named" } },
+]
+
+[setting]
+rumours = false
+description = "a drought summer in 1997, in the mud of a village drowned fifty years ago and in the houses on the hill above it"
+speech = "Speak like ordinary country people: plain, short and particular. Say what you mean in whole sentences. Nobody speaks in riddles or hints."
+look = "Cracked grey mud, stone walls without roofs, green weed drying to straw, the smell of a pond. 1997: no mobile telephones."
+never_found = ["button", "postcard", "postcards", "photograph", "photo", "key", "ticket", "tickets", "pin", "ledger", "letter", "ring", "hammer", "watch", "bones", "money"]
+
+[rules]
+scene_writer = true
+records_claims = true
+ends = true
+resolver = true
+
+# ---------------------------------------------------------------- places
+[places.cellar]
+name = "Edith's cellar"
+aliases = ["cellar", "edith's cellar", "her cellar", "edith's house"]
+known = true
+description = "A stone cellar with no house left over it. Grey mud covers the floor to the depth of a hand, and daylight comes down the broken steps."
+
+[places.lane]
+name = "The village lane"
+aliases = ["lane", "village lane", "village", "street"]
+known = true
+description = "Two lines of roofless stone houses with cracked mud between them. The crust holds in some places and not in others."
+
+[places.yard]
+name = "The Friths' yard"
+aliases = ["frith yard", "friths' yard", "yard", "frith house"]
+known = true
+description = "A walled yard behind what was the Frith family's house. The back door frame still stands."
+
+[places.chapel]
+name = "The chapel"
+aliases = ["chapel"]
+known = true
+description = "Four walls and a gable end. The benches are gone, and a small room opens off the far corner."
+
+[places.ashby_cellar]
+name = "The Ashbys' cellar"
+aliases = ["ashby cellar", "ashbys' cellar", "the other cellar", "ashby house"]
+known = true
+dark = false
+description = "The next cellar along from Edith's, lower and wetter, with stone shelves along one side."
+
+[places.bank]
+name = "The top of the bank"
+aliases = ["bank", "top of the bank", "shore", "top"]
+known = true
+description = "Where the grass stops and the old waterline begins. The whole village lies below."
+
+[places.hut]
+name = "The water company's hut"
+aliases = ["hut", "water company", "office"]
+known = true
+keeper = "colin"
+description = "A green metal cabin with a desk, a kettle and a map of the reservoir."
+
+[places.pub]
+name = "The Water's Edge"
+aliases = ["pub", "water's edge", "the water's edge", "arthur's pub"]
+known = true
+keeper = "arthur"
+description = "A low stone pub up the hill, with a long bar and a window that looks down on the reservoir."
+
+[places.iris_room]
+name = "Iris Frith's kitchen"
+aliases = ["iris's kitchen", "iris's house", "iris's cottage"]
+known = true
+keeper = "iris"
+description = "A small warm kitchen with a dresser, a table with two chairs and a clock that ticks loudly."
+
+[places.ashby_room]
+name = "Mrs Ashby's front room"
+aliases = ["mrs ashby's", "ashby's front room", "front room"]
+known = true
+keeper = "ashby"
+description = "A front room crowded with armchairs and framed photographs, with the gas fire on even in this heat."
+
+[[paths]]
+between = ["cellar", "lane"]
+minutes = 2
+[[paths]]
+between = ["cellar", "ashby_cellar"]
+minutes = 1
+barred = ["party_wall"]
+aliases = ["doorway", "bricked doorway", "wall"]
+[[paths]]
+between = ["lane", "yard"]
+minutes = 3
+[[paths]]
+between = ["lane", "chapel"]
+minutes = 4
+hazard = { text = "soft mud between the lane and the chapel that takes you to the knee", ability = "Dexterity", skill = "Survival", difficulty = "routine", danger = "low" }
+[[paths]]
+between = ["lane", "bank"]
+minutes = 8
+[[paths]]
+between = ["bank", "hut"]
+minutes = 2
+[[paths]]
+between = ["bank", "pub"]
+minutes = 8
+[[paths]]
+between = ["pub", "iris_room"]
+minutes = 5
+[[paths]]
+between = ["pub", "ashby_room"]
+minutes = 5
+
+[[links]]
+a = "arthur"
+b = "iris"
+text = "Arthur Keel and Iris Frith have known each other since they were children, and he has her to Sunday lunch at the pub."
+
+# ---------------------------------------------------------------- people
+[people.iris]
+name = "Iris Frith"
+place = "iris_room"
+aliases = ["iris", "miss frith"]
+known_as = "Daniel Frith's sister. Never left the hill above the village."
+description = "A tall, straight-backed woman of sixty-eight with cropped white hair."
+wears = { body = "grey blouse", over = "green cardigan", legs = "brown trousers", feet = "walking shoes" }
+doing = "holding your own elbows"
+post = "at home in your kitchen"
+persona = "Sharp, proud and direct. Nursed her mother alone for twenty years and has never forgiven her brother for leaving. Kinder than she sounds. Asks blunt questions and answers them the same way. She/her."
+temperament = "Guarded, then suddenly open."
+voice = "Crisp and unsentimental."
+want = "To know what happened to her brother, having believed for fifty years that she already did."
+shaken = "You have spent fifty years angry at Daniel for leaving, and now you are told his bones are in Edith Marr's cellar. Nothing you thought fits. You are angry at Edith and do not yet know what else to be."
+private = "On the night of the chapel supper you found Daniel in your yard, quarrelled with him about his leaving you with your mother, and pushed him. He fell back by the pump and you ran without looking. You believe he got up, because postcards came from him afterwards. A small fear that you have never looked at is waking."
+knows = [
+  "You were eighteen. Your mother could not get out of bed, and Daniel was the one who earned.",
+  "After he went, picture postcards came from him from the city for five years, then stopped. You still have them in a tin on your dresser.",
+  "People said he left because of Edith Marr. Edith moved away within the month.",
+]
+feels = { arthur = 2 }
+bold = 1
+
+[people.arthur]
+name = "Arthur Keel"
+place = "pub"
+aliases = ["arthur", "mr keel", "keel", "landlord"]
+known_as = "Landlord of The Water's Edge. Was Daniel's closest friend."
+description = "A broad, slow man of seventy-two with big hands and a bad hip."
+wears = { body = "checked shirt", over = "brown waistcoat", legs = "corduroy trousers", feet = "carpet slippers" }
+doing = "drying the same glass"
+post = "behind your own bar"
+persona = "Landlord for forty years. Genial, patient, a good listener who turns a question round. Loved Edith Marr when they were young and never married. Takes care of Iris without being asked. Keeps his word long past the point of sense. He/him."
+temperament = "Easy and welcoming until Edith or the village at night comes up, then very still."
+voice = "Slow and warm."
+want = "To keep what Edith asked him to keep, and to see Iris is not hurt by it."
+private = "You did not see Daniel get on any bus. Edith asked you to say so. You do not know what happened, but you have guessed who she was protecting. You have been down to the village at night and took the supper photograph from the chapel."
+knows = [
+  "You and Daniel and Edith went about together that summer.",
+  "You bought this pub in 1948, with what the water company paid for your family's land. Your father died before the village was cleared.",
+  "The ash stick by the back door is yours. You take it when you have any distance to walk.",
+  "Iris nursed her mother until 1968.",
+]
+feels = { iris = 3 }
+bold = 0
+schedule = [
+  { at = "01:00", place = "pub", doing = "asleep upstairs", state = "asleep" },
+  { at = "07:00", place = "pub", doing = "serving behind the bar" },
+]
+
+[people.ashby]
+name = "Mrs Ashby"
+place = "ashby_room"
+aliases = ["ashby", "mrs ashby", "dorothy"]
+known_as = "Lived next door to your grandmother. Eighty-one."
+description = "A tiny, round woman of eighty-one with thick spectacles."
+wears = { body = "flowered dress", over = "pink cardigan", feet = "carpet slippers" }
+doing = "knitting something long and grey"
+post = "in your armchair by the fire"
+persona = "Muddled about last week and exact about 1947: dates, dresses, who sat where. Likes company and feeds people. Was fond of Edith and defends her. Answers what is asked and has to be asked. She/her."
+temperament = "Chatty and kind, stubborn about facts."
+voice = "Bright and rambling, then very precise."
+want = "Company, and to be believed about 1947."
+private = "You saw Edith that night with her handcart and have never told a soul, because Edith looked at you and shook her head."
+knows = [
+  "You and your husband Silas lived next door to Edith Marr. The two cellars had a doorway between them, bricked up in 1947 before you left.",
+  "Silas was a mason. He died in 1981. His tool chest was left behind in your old cellar, because the lorry was full. You still have the key, here with you in your knitting bag.",
+  "The only way into your old cellar now is through the bricked doorway from Edith's cellar. It has no other door.",
+  "The farewell supper in the chapel was on the thirteenth of September.",
+  "You knitted and sewed for half the village.",
+]
+bold = -1
+
+[people.nell]
+name = "Nell Sutter"
+place = "lane"
+aliases = ["nell", "sutter"]
+known_as = "A young woman who knows the mud. She helped you down this morning."
+description = "A wiry nineteen-year-old, sunburnt, with a shaved side to her head."
+wears = { body = "black vest", legs = "cut-off jeans", feet = "green wellingtons" }
+doing = "scraping mud off a brass tap"
+post = "out in the lane, looking for anything worth selling"
+persona = "Sells what she digs up and is not ashamed of it. Quick, practical, funny when nervous. Knows where the crust holds. Is looking for one thing for her gran that she will not sell. She/her."
+temperament = "Breezy, then serious."
+voice = "Fast and plain."
+want = "Her gran's wedding ring, lost in this village in 1947."
+seeks = "ring"
+private = "You have been taking lead and brass off the village, which the water company forbids."
+knows = [
+  "You have camped on the bank since the water dropped, and at night you can hear sounds carry up from the village.",
+  "Your gran was in service with the Ashbys and lost her wedding ring in their house the week they left.",
+  "The soft mud is between the lane and the chapel.",
+]
+bold = 1
+
+[people.colin]
+name = "Colin Prentice"
+place = "hut"
+aliases = ["colin", "prentice", "mr prentice"]
+known_as = "The water company's man, in charge of keeping people off the mud."
+description = "A pale, tidy man in his forties with a sunburnt neck."
+wears = { head = "white hard hat", body = "short-sleeved shirt", over = "orange jacket", legs = "work trousers", feet = "rubber boots" }
+doing = "writing on a clipboard"
+post = "in the company's hut, where the old files are"
+persona = "Anxious about somebody drowning on his watch. Follows rules, and will bend one for someone who is straight with him. Likes old paperwork more than he admits. He/him."
+temperament = "Officious, then helpful."
+voice = "Careful and formal."
+want = "Everybody off the mud before the rain."
+knows = [
+  "The company cleared the village in September 1947 and holds the payment ledger for every household, in this hut.",
+  "When the rain comes the lane floods first.",
+]
+bold = 0
+
+# ---------------------------------------------------------------- things: the cellar
+[items.bones]
+name = "skeleton"
+place = "cellar"
+aliases = ["skeleton", "bones", "body", "daniel", "remains"]
+description = "A man's skeleton laid straight on its back, arms folded across the chest."
+portable = false
+breakable = false
+facts = "The bones were not moved by water: everything is in its place."
+
+[items.quilt]
+name = "rotted quilt"
+place = "cellar"
+aliases = ["quilt", "cloth", "blanket", "shroud"]
+description = "The remains of a patchwork quilt, wrapped round the legs and tucked in along both sides."
+portable = false
+breakable = false
+
+[items.skull]
+name = "skull"
+place = "cellar"
+aliases = ["skull", "head", "wound", "injury"]
+description = "The skull, turned a little to one side. Low down at the back there is a dent broken into the bone."
+portable = false
+breakable = false
+facts = "The dent is square, less than an inch across, with clean corners. It is low at the back of the head."
+
+[items.watch]
+name = "wristwatch"
+place = "cellar"
+aliases = ["watch", "wristwatch"]
+description = "A steel wristwatch with a cracked glass, engraved on the back: DANIEL FRITH, 21 TODAY."
+
+[items.hand]
+name = "right hand"
+place = "cellar"
+aliases = ["hand", "right hand", "fingers", "finger bones"]
+description = "The small bones of the right hand, still curled."
+portable = false
+breakable = false
+
+[items.button]
+name = "brass button"
+place = "cellar"
+aliases = ["button", "brass button"]
+description = "A brass button stamped with a little sailing ship, with a few threads of blue wool still through it."
+hidden = 6
+tucked = true
+lies = ["in", "hand"]
+
+[items.coat]
+name = "rotted coat"
+place = "cellar"
+aliases = ["coat", "jacket", "pocket", "pockets"]
+description = "What is left of a heavy wool coat, buttoned to the neck."
+portable = false
+breakable = false
+
+[items.tin]
+name = "tobacco tin"
+place = "cellar"
+aliases = ["tin", "tobacco tin"]
+description = "A flat tobacco tin with its lid rusted to the body."
+shut = "sealed"
+inside = ["tickets"]
+lies = ["in", "coat"]
+hidden = 5
+then = "A flat tobacco tin with its lid forced up."
+
+[items.tickets]
+name = "two train tickets"
+place = "cellar"
+aliases = ["tickets", "train tickets", "ticket"]
+description = "Two cardboard train tickets, stained brown but readable."
+writing = "Two third class singles, Harbury Junction to the city. Dated 14 September 1947."
+hidden = 99
+lies = ["in", "tin"]
+
+[items.party_wall]
+name = "bricked doorway"
+place = "cellar"
+aliases = ["doorway", "bricked doorway", "bricks", "wall"]
+description = "An old doorway through to next door, filled with brick. The mortar is soft and green."
+portable = false
+props = ["breaks"]
+then = "The old doorway to next door, open, with bricks heaped beside it."
+facts = "Fifty years under water have rotted the mortar. A bar, a spade or a hammer would bring it through, and a boot or a shoulder might with luck."
+
+# ---------------------------------------------------------------- things: next door
+[items.ashby_mud]
+name = "drift of mud"
+place = "ashby_cellar"
+aliases = ["drift", "mud", "drift of mud"]
+description = "A deep drift of fine silt."
+portable = false
+breakable = false
+
+[items.ring]
+name = "thin gold ring"
+place = "ashby_cellar"
+aliases = ["ring", "gold ring", "wedding ring"]
+description = "A thin gold wedding ring, worn flat on one side."
+hidden = 6
+lies = ["in", "ashby_mud"]
+
+[items.chest]
+name = "mason's tool chest"
+place = "ashby_cellar"
+aliases = ["chest", "tool chest", "box"]
+description = "A heavy iron-cornered chest with S. ASHBY painted on the lid."
+portable = false
+props = ["locked", "breaks"]
+key = "chest_key"
+inside = ["hammer"]
+
+[items.hammer]
+name = "stone hammer"
+place = "ashby_cellar"
+aliases = ["hammer", "mason's hammer", "stone hammer"]
+description = "A mason's hammer with a square steel head as wide as your palm."
+hidden = 99
+lies = ["in", "chest"]
+abilities = ["strikes"]
+weapon = true
+
+[items.chest_key]
+name = "small iron key"
+place = "ashby"
+aliases = ["key", "chest key", "iron key"]
+description = "A small iron key on a loop of faded ribbon."
+abilities = ["opens"]
+
+# ---------------------------------------------------------------- things: the lane and yard
+[items.prints]
+name = "line of boot prints"
+place = "lane"
+aliases = ["prints", "boot prints", "footprints", "tracks"]
+description = "A line of large boot prints running toward the chapel, baked hard."
+portable = false
+breakable = false
+
+[items.holes]
+name = "row of round holes"
+place = "lane"
+aliases = ["holes", "round holes", "stick marks"]
+description = "Small round holes punched in the crust, one to every second step, beside the boot prints."
+portable = false
+breakable = false
+
+[items.notice]
+name = "water board notice"
+place = "lane"
+aliases = ["notice", "sign", "board"]
+description = "An enamel notice screwed to a stone post, scraped clean enough to read."
+writing = "SALLOW CLEARANCE, 1947. The last omnibus will leave this post on Friday 12 September. After that date the road is closed to all but company lorries."
+portable = false
+breakable = false
+
+[items.spade]
+name = "peat spade"
+place = "lane"
+aliases = ["spade", "shovel"]
+description = "A narrow spade with a bright new edge, Nell's by the look of the tape on the handle."
+abilities = ["strikes", "pries"]
+
+[items.crowbar]
+name = "short crowbar"
+place = "nell"
+aliases = ["crowbar", "bar", "jemmy"]
+description = "A short crowbar with red paint worn off the middle."
+abilities = ["pries", "strikes"]
+
+[items.pump]
+name = "yard pump"
+place = "yard"
+aliases = ["pump", "water pump"]
+description = "A cast iron pump on a stone step, leaning a little, furred with dried weed."
+portable = false
+breakable = false
+facts = "Its handle is missing. Something was fixed low on the body, where the silt is heaped against it."
+
+[items.silt]
+name = "bank of silt"
+place = "yard"
+aliases = ["silt", "bank of silt", "mud heap"]
+description = "A hard bank of silt heaped against the foot of the pump."
+portable = false
+props = ["breaks"]
+inside = ["pin"]
+worked = "The silt comes away in slabs."
+then = "A broken heap of silt."
+
+[items.pin]
+name = "square iron pin"
+place = "yard"
+aliases = ["pin", "iron pin", "peg"]
+description = "A square iron pin as thick as a thumb, sticking straight out from the foot of the pump at about the height of a shin."
+portable = false
+breakable = false
+hidden = 99
+lies = ["in", "silt"]
+
+# ---------------------------------------------------------------- things: chapel
+[items.cupboard]
+name = "vestry cupboard"
+place = "chapel"
+aliases = ["cupboard", "vestry cupboard"]
+description = "A tall oak cupboard, black from the water, with one door hanging from a single hinge."
+portable = false
+breakable = false
+facts = "The hinge was forced a day or two ago: the broken wood is pale and dry."
+
+[items.frame]
+name = "empty picture frame"
+place = "chapel"
+aliases = ["frame", "picture frame"]
+description = "A picture frame with nothing in it, and a brass plate: CHAPEL FAREWELL SUPPER, 13 SEPTEMBER 1947."
+lies = ["in", "cupboard"]
+
+[items.hymns]
+name = "tin of chapel papers"
+place = "chapel"
+aliases = ["tin of papers", "papers", "chapel papers"]
+description = "A biscuit tin of papers gone to brown felt, with one sheet still whole."
+writing = "Order of the Farewell Supper. Grace, 7 o'clock. Supper. Recitations. The evening will close with the hymn at half past nine, all to be seated."
+
+# ---------------------------------------------------------------- things: the bank and hut
+[items.bag]
+name = "your bag"
+place = "bank"
+aliases = ["bag", "rucksack"]
+description = "Your own canvas bag, where you left it."
+
+[items.letter]
+name = "letter from your grandmother"
+place = "bank"
+aliases = ["letter", "grandmother's letter", "edith's letter", "edith's handwriting", "will"]
+description = "The letter that came with the will, in your grandmother's small upright writing, every t crossed low."
+writing = "My dear. If Sallow comes up, go to my house. I have left something there that I ought to have answered for and did not. Be kind with it. Somebody was very young. E."
+lies = ["in", "bag"]
+
+[items.penknife]
+name = "penknife"
+place = "bank"
+aliases = ["penknife", "knife"]
+description = "Your penknife, with a stiff blade and a spike."
+abilities = ["pries", "cuts"]
+lies = ["in", "bag"]
+
+[items.ledger]
+name = "payment ledger"
+place = "hut"
+aliases = ["ledger", "payments", "files"]
+description = "A tall company ledger bound in green cloth."
+writing = "Clearance payments, Sallow, 1947. Keel, A. (and late father's holding): nine hundred and forty pounds. Frith (Mrs): six hundred pounds. Marr: two hundred pounds. Ashby: four hundred and ten pounds."
+portable = false
+breakable = false
+
+# ---------------------------------------------------------------- things: the pub
+[items.drawer]
+name = "till drawer"
+place = "pub"
+aliases = ["drawer", "till drawer", "till"]
+description = "A deep wooden drawer under the till with a brass keyhole."
+portable = false
+owner = "arthur"
+props = ["locked", "breaks"]
+key = "drawer_key"
+inside = ["photo"]
+
+[items.drawer_key]
+name = "drawer key"
+place = "arthur"
+aliases = ["drawer key", "brass key"]
+description = "A little brass key on a watch chain."
+abilities = ["opens"]
+
+[items.photo]
+name = "supper photograph"
+place = "pub"
+aliases = ["photograph", "photo", "picture", "supper photograph"]
+description = "A wide black and white photograph of long tables in the chapel, everyone turned to the camera."
+writing = "Pencilled on the back: the supper, just before the hymn."
+hidden = 99
+lies = ["in", "drawer"]
+facts = "The chapel clock on the wall reads five to nine. Every chair is filled but one, at the Friths' end of the middle table, where a girl's handbag has been left."
+
+[items.boots]
+name = "pair of muddy boots"
+place = "pub"
+aliases = ["boots", "muddy boots"]
+description = "A very large pair of boots by the back door, crusted to the ankle in grey mud that is still soft underneath."
+portable = false
+owner = "arthur"
+
+[items.stick]
+name = "walking stick"
+place = "pub"
+aliases = ["stick", "walking stick", "cane"]
+description = "A heavy ash walking stick with a round brass tip, caked grey."
+owner = "arthur"
+
+[items.cards]
+name = "bundle of postcards"
+place = "iris_room"
+aliases = ["postcards", "cards", "postcard", "tin", "tin of postcards"]
+description = "A bundle of picture postcards of city streets in an old toffee tin, in small upright writing with every t crossed low."
+writing = "Dear Iris. I am well and have work. Do not fret over me. You did nothing to keep me away. Look after Mother. Daniel."
+owner = "iris"
+
+# ---------------------------------------------------------------- what is learned from things
+[clues.wound]
+source = "skull"
+text = "The skull has one injury: a square dent, less than an inch across, low at the back of the head. It is the shape of something square and narrow."
+
+[clues.no_iron]
+source = "bones"
+text = "He lies straight, arms folded. There is nothing square and iron in the cellar, and no sign of anything falling on him. He was brought here and laid out."
+supports = "laid"
+
+[clues.quilted]
+source = "quilt"
+text = "Somebody wrapped his legs in a quilt and tucked it in carefully, the way you would cover someone you cared about."
+supports = "laid"
+
+[clues.watch_time]
+source = "watch"
+text = "Daniel's watch has a broken glass, and its hands stand at ten minutes to nine."
+
+[clues.two_tickets]
+source = "tickets"
+text = "Daniel was carrying two train tickets to the city for 14 September. He meant to leave, and to take somebody with him."
+supports = "laid"
+
+[clues.has_button]
+source = "button"
+text = "Daniel died holding a brass button with a sailing ship on it and blue wool threads, torn off somebody's knitted cardigan."
+
+[clues.hammer_wide]
+source = "hammer"
+needs = ["wound"]
+text = "Silas Ashby's hammer has a square head, but it is as wide as your palm: far too big to have made the small dent in the skull."
+
+[clues.hammer_square]
+source = "hammer"
+text = "Silas Ashby's stone hammer has a square steel head."
+
+[clues.pin_square]
+source = "pin"
+text = "At the foot of the pump in the Friths' yard a square iron pin sticks out at shin height, about as thick as a thumb."
+
+[clues.pin_fits]
+source = "pin"
+needs = ["wound"]
+text = "The pump pin matches the dent in the skull: square, narrow, and low enough that a man falling backward in the Friths' yard would strike it with the back of his head."
+supports = "iris"
+
+[clues.cards_read]
+source = "cards"
+text = "Iris's postcards say they are from Daniel, and one tells her she did nothing to keep him away."
+
+[clues.cards_hand]
+source = "cards"
+needs = ["letter_hand"]
+text = "Iris's postcards from Daniel are in your grandmother's handwriting. Edith wrote them, so Edith knew he was not coming back, and wanted Iris not to blame herself."
+supports = "iris"
+
+[clues.letter_hand]
+source = "letter"
+text = "Your grandmother's letter: small upright writing with every t crossed low. She says she left something in her house that she ought to have answered for, and that somebody was very young."
+
+[clues.photo_chair]
+source = "photo"
+needs = ["watch_time"]
+text = "The supper photograph was taken at five to nine, five minutes after Daniel's watch broke. One chair is empty, at the Friths' end of the table."
+supports = "iris"
+
+[clues.photo_seen]
+source = "photo"
+text = "The supper photograph shows the chapel clock at five to nine, and one empty chair at the Friths' end of the middle table with a girl's handbag on it."
+
+[clues.ledger_pub]
+source = "ledger"
+text = "The company ledger shows Arthur Keel was paid nine hundred and forty pounds for his family's land, enough to buy a small pub."
+
+[clues.notice_bus]
+source = "notice"
+text = "The last bus left Sallow on Friday 12 September 1947, the day before the farewell supper. After that the road was closed."
+
+[clues.frame_gone]
+source = "frame"
+about = "digger"
+text = "A photograph of the farewell supper has been taken out of its frame in the chapel, within the last day or two."
+
+[clues.boot_prints]
+source = "prints"
+about = "digger"
+text = "Large boot prints run to the chapel. Whoever made them has big feet."
+
+[clues.stick_holes]
+source = "holes"
+about = "digger"
+text = "Beside the boot prints are round holes, one every second step: whoever it was walks with a stick."
+
+[clues.boots_mud]
+source = "boots"
+about = "digger"
+text = "A very large pair of boots by the back door of the pub has village mud on it that is still soft."
+
+[clues.stick_mud]
+source = "stick"
+about = "digger"
+text = "Arthur's walking stick has a round tip caked in grey village mud."
+
+# ---------------------------------------------------------------- what is learned from people
+[clues.n_light]
+source = "nell"
+about = "digger"
+topics = ["night", "light", "lamp", "anyone", "somebody", "seen", "heard", "chapel", "photograph", "prints"]
+say = "Somebody's been down there at night with a lamp. Two nights running. An old cough, and a slow walk, stopping a lot."
+text = "Nell has seen a lamp in the village two nights running: somebody with a cough who walks slowly."
+
+[clues.i_letters]
+source = "iris"
+topics = ["daniel", "brother", "left", "heard", "wrote", "letter", "postcard", "gone", "after"]
+say = "He did write. Postcards, from the city, for five years. That is how I know he walked off and left us. They are in the tin on the dresser, if you want to look."
+text = "Iris says Daniel sent her postcards from the city for five years, and that she still has them."
+
+[clues.i_supper]
+source = "iris"
+topics = ["supper", "chapel", "thirteenth", "that night", "last saw", "where were you", "evening"]
+say = "I was at the chapel supper from grace to the last hymn, sitting with my mother. I never saw him that evening."
+text = "Iris says she sat at the chapel supper from grace to the last hymn and did not see Daniel that evening."
+
+[clues.i_yard]
+source = "iris"
+catches = "i_supper"
+breaks = ["photo_chair", "photo_seen", "photo", "m_early"]
+say = "All right. I did not sit it out. I went home early. He was in the yard and we had words about him leaving me with Mother. I will not say more than that tonight."
+text = "Iris admits she left the supper early, found Daniel in their yard and quarrelled with him about his leaving."
+supports = "iris"
+
+[clues.a_bus]
+source = "arthur"
+topics = ["daniel", "bus", "left", "last saw", "go", "gone", "went", "happened"]
+say = "I saw him off myself. Stood at the post and watched him get on the bus on the Sunday morning with his case, and he never looked back."
+text = "Arthur says he watched Daniel get on the bus on the Sunday morning, 14 September."
+
+[clues.a_truth]
+source = "arthur"
+catches = "a_bus"
+breaks = ["notice_bus", "notice", "two_tickets", "tickets", "bones"]
+say = "No. There was no bus. Edith asked me to say I'd seen him go. 'It's not for me,' she said. I never asked who it was for."
+text = "Arthur admits there was no bus: Edith asked him to say he saw Daniel leave, and told him it was not for her own sake."
+supports = "laid"
+
+[clues.a_never]
+source = "arthur"
+about = "digger"
+topics = ["been down", "village at night", "gone down", "your boots", "photograph", "lamp", "chapel"]
+say = "With my hip? I've not set foot down there since 1947."
+text = "Arthur says he has not set foot in the village since 1947."
+
+[clues.a_digger]
+source = "arthur"
+about = "digger"
+catches = "a_never"
+breaks = ["saw_arthur", "night_lamp", "boots_mud", "stick_mud", "stick_holes", "n_light", "boots", "stick"]
+say = "All right, I've been down. I took the supper picture. It's in the till drawer. Some things are better left where the water can have them."
+text = "Arthur admits he has been going down at night, and that he took the supper photograph."
+
+[clues.m_early]
+source = "ashby"
+topics = ["supper", "iris", "frith girl", "thirteenth", "who left", "early"]
+say = "Little Iris Frith? She slipped out before the recitations were done and wasn't back for the hymn. I remember because her poor mother kept turning round."
+text = "Mrs Ashby says Iris left the supper early and was not back for the closing hymn."
+supports = "iris"
+
+[clues.m_button]
+source = "ashby"
+needs = ["has_button"]
+topics = ["button", "cardigan", "blue", "ship", "knitted", "knit", "wool"]
+say = "Brass with a little ship on? Those were off my husband's old sea coat. I knitted a blue cardigan and put them on it for Iris Frith's eighteenth birthday. There wasn't another like it."
+text = "Mrs Ashby says she sewed those ship buttons onto a blue cardigan she knitted for Iris Frith's eighteenth birthday."
+supports = "iris"
+
+[clues.m_cart]
+source = "ashby"
+topics = ["edith", "cart", "handcart", "quilt", "saw", "that night", "daniel", "carried", "moved"]
+regard = 0
+say = "I saw Edith after dark, pushing her handcart with her good quilt over something long. Coming from the Friths' end. She looked at me and shook her head, and I went in."
+text = "Mrs Ashby saw Edith that night pushing a handcart covered with a quilt, coming from the Friths' end of the village."
+supports = "laid"
+
+[clues.m_quarrel]
+source = "ashby"
+topics = ["silas", "husband", "quarrel", "row", "daniel", "wall", "hammer"]
+say = "Silas and young Daniel had a shouting match that week about money owed for a wall. Silas said he'd break his head. He said that about the dog too."
+text = "Mrs Ashby says her husband Silas quarrelled with Daniel over money for a wall and said he would break his head."
+
+# ---------------------------------------------------------------- what is at stake
+[stakes.verdict]
+name = "what Iris is told about her brother's death"
+initial = "none"
+[[stakes.verdict.changes]]
+to = "iris"
+deed = "tell Iris that Iris caused Daniel's death"
+at = "pub"
+during = "reckoning"
+present = ["iris"]
+knows = ["pin_fits", "cards_hand", "photo_chair", "m_button", "i_yard"]
+ability = "Charisma"
+skill = "Persuasion"
+difficulty = "easy"
+done = "You tell her all of it, in order, and put each thing on the table as you come to it. She does not interrupt once."
+news = "Iris Frith has been told that she pushed her brother, and that he died of it."
+confirm = "You can only tell her once, and it cannot be taken back."
+[[stakes.verdict.changes]]
+to = "fall"
+deed = "tell Iris that her brother fell by accident with nobody there"
+at = "pub"
+during = "reckoning"
+present = ["iris"]
+ability = "Charisma"
+difficulty = "easy"
+done = "You tell her he slipped on the step by the pump, alone, in the dusk."
+news = "Iris Frith has been told that her brother died in an accident."
+confirm = "You can only tell her once."
+[[stakes.verdict.changes]]
+to = "arthur"
+deed = "tell Iris that Arthur killed her brother"
+at = "pub"
+during = "reckoning"
+present = ["iris"]
+knows = ["a_bus", "a_truth"]
+ability = "Charisma"
+difficulty = "easy"
+done = "You name him. Behind the bar, Arthur sets down the glass."
+news = "Iris Frith has been told that Arthur Keel killed her brother."
+confirm = "You can only tell her once."
+[[stakes.verdict.changes]]
+to = "silas"
+deed = "tell Iris that Silas Ashby killed her brother"
+at = "pub"
+during = "reckoning"
+present = ["iris"]
+knows = ["m_quarrel", "hammer_square", "hammer_wide"]
+ability = "Charisma"
+difficulty = "easy"
+done = "You name the mason, who has been dead sixteen years and cannot answer."
+news = "Iris Frith has been told that Silas Ashby killed her brother."
+confirm = "You can only tell her once."
+[[stakes.verdict.changes]]
+to = "edith"
+deed = "tell Iris that Edith killed her brother"
+at = "pub"
+during = "reckoning"
+present = ["iris"]
+knows = ["wound", "quilted", "no_iron"]
+ability = "Charisma"
+difficulty = "easy"
+done = "You say your own grandmother's name."
+news = "Iris Frith has been told that Edith Marr killed her brother."
+confirm = "You can only tell her once."
+
+[stakes.digger]
+name = "whether Arthur knows you know"
+initial = "unknown"
+[[stakes.digger.changes]]
+to = "named"
+deed = "tell Arthur you know it is him going down to the village at night"
+at = "pub"
+present = ["arthur"]
+knows = ["boots_mud", "stick_mud", "a_digger"]
+ability = "Charisma"
+difficulty = "easy"
+done = "You say it quietly across the bar. He looks at his boots by the door for a long moment, and nods."
+news = ""
+
+# ---------------------------------------------------------------- what people do about things
+[wants.ring]
+who = "nell"
+title = "Nell is looking for her gran's wedding ring in the Ashbys' cellar."
+gift = "ring"
+reward = ["crowbar"]
+thanks = "Nell turns it over twice and buttons it into her pocket. 'That's hers. Here, have the bar, you'll want it more than me.'"
+[[wants.ring.phases]]
+day = 0
+seen = "Nell keeps looking across at the Ashbys' end of the village."
+heard = "your gran's wedding ring is somewhere in the Ashbys' house and you cannot find it"
+
+# ---------------------------------------------------------------- what happens
+[happenings.arrivals]
+title = "The others come down"
+at = "cellar"
+days = [1]
+minute = 540
+window = 20
+leaves = { nell = "lane", colin = "hut", iris = "iris_room" }
+parting = "Prentice says nothing more is to be touched and climbs the steps to telephone the county. Nell goes back to the lane. Iris Frith looks once more at the watch, says you know where she lives, and leaves without waiting to be helped."
+[[happenings.arrivals.stages]]
+present = ["nell", "colin"]
+text = "Boots on the broken steps. Nell comes down first, the young woman who showed you where the mud would hold, and stops when she sees what you are looking at. Behind her a man in an orange jacket is calling that nobody is to be down here. Then he sees it too, and takes off his hard hat."
+now = "Nell and Colin Prentice have found you with the skeleton."
+[[happenings.arrivals.stages]]
+present = ["nell", "colin", "iris"]
+text = "An old woman comes down the steps sideways, one hand on the wall. She does not look at any of you. She bends and reads the back of the watch. 'That's my brother's,' says Iris Frith. She stands up. 'He left. He wrote to me.'"
+now = "Iris Frith has seen her brother's watch beside the skeleton."
+[[happenings.arrivals.stages]]
+present = ["nell", "colin", "iris"]
+asks = "iris"
+text = "Iris turns to you. 'You're Edith's. You've her chin.' Prentice says the county cannot send anyone until Monday, and the rain is due before that. Iris does not take her eyes off you. 'Then it's you or nobody. Find out how my brother got into your grandmother's cellar. I'll be at Arthur's on the third evening when the rain starts, and you'll tell me.'"
+now = "Iris has asked you to find out how her brother came to be there, and tell her on the third evening."
+
+[happenings.night_one]
+title = "A lamp in the village"
+at = "chapel"
+days = [1, 2]
+minute = 1380
+window = 45
+call = "Down in the dark village a lamp is moving about, over by the chapel."
+clue = "night_lamp"
+leaves = { arthur = "pub" }
+parting = "The lamp goes off up the lane, slowly, with stops."
+masks = { arthur = { name = "figure with a lamp", description = "A bulky figure in a long coat and hat, holding a lamp low.", aliases = ["figure", "lamp", "man", "stranger"], clue = "saw_arthur" } }
+[[happenings.night_one.stages]]
+present = ["arthur"]
+text = "A lamp stands on the chapel floor, and somebody is stooped by the small room in the corner, breathing hard."
+now = "Somebody with a lamp is searching the chapel."
+[[happenings.night_one.stages]]
+present = ["arthur"]
+text = "The figure straightens with difficulty, one hand on a stick, and coughs."
+now = "The figure with the lamp is getting ready to go."
+
+[clues.night_lamp]
+source = "night_one"
+about = "digger"
+text = "Somebody with a lamp and a stick comes down to the chapel at night."
+
+[clues.saw_arthur]
+source = "night_one"
+about = "digger"
+text = "The person with the lamp at the chapel is Arthur Keel."
+
+[happenings.reckoning]
+title = "The third evening"
+closes = "verdict"
+warn = "Iris will be at The Water's Edge {when} to hear what you found. The rain is due then."
+at = "pub"
+days = [3]
+minute = 1080
+window = 60
+stays = true
+final = true
+call = "The first heavy drops are hitting the ground. Iris will be at The Water's Edge, waiting."
+[[happenings.reckoning.stages]]
+present = ["iris", "arthur", "nell"]
+asks = "iris"
+text = "The rain comes on hard as you reach the pub. Arthur has locked the door to strangers. Iris sits at the table by the window with her coat still on, and pushes out the other chair with her foot. 'Well,' says Iris. 'How did he get there?'"
+now = "Iris is at the pub, waiting to be told how her brother died."
+[[happenings.reckoning.stages]]
+present = ["iris", "arthur", "nell"]
+asks = "iris"
+text = "Iris waits. 'I've had fifty years of not being told. I can sit another minute.'"
+now = "Iris is waiting for your answer."
+
+# ---------------------------------------------------------------- questions and endings
+[goal]
+title = "How Daniel Frith died"
+question = "Daniel Frith's bones are in your grandmother's cellar. On the third evening, at six, Iris will be at The Water's Edge to ask you how they got there."
+deadline_day = 3
+deadline = "Iris and the rain"
+deadline_minute = 1080
+seen_in = ["cellar", "bones"]
+
+[questions.digger]
+title = "Somebody else in the village"
+question = "Someone has been going down to the village before you. Who, and why?"
+shown = "frame_gone"
+settled = { digger = "named" }
+answered = "It was Arthur Keel, taking away what he thought should be left to the water."
+
+[[endings]]
+title = "The truth, at her own table"
+news = "Iris Frith knows how her brother died."
+when = { verdict = "iris" }
+text = "For a long time there is only the rain. 'He got up,' she says. 'I've had him getting up for fifty years.' Then she asks to see the postcards again, and reads the one that says she did nothing to keep him away, and holds it to the front of her coat. She asks you to stay until morning."
+[[endings]]
+title = "A kindness, like your grandmother's"
+news = "Iris Frith has been told her brother died by accident."
+when = { verdict = "fall" }
+text = "She takes it in slowly. 'So he never left me.' She cries for the first time, and Arthur watches you over her head and does not correct a word. The water is over the yard by morning."
+[[endings]]
+title = "Arthur"
+news = "Iris Frith believes Arthur Keel killed her brother."
+when = { verdict = "arthur" }
+text = "Arthur does not deny it. He looks at Iris, then at you, and says if that is what you have found. She walks home through the rain and never sets foot in his pub again."
+[[endings]]
+title = "The mason"
+news = "Iris Frith believes Silas Ashby killed her brother."
+when = { verdict = "silas" }
+text = "It is a tidy answer. Iris thanks you politely, and at the door asks why, in that case, Edith kept him. You have nothing to tell her."
+[[endings]]
+title = "Edith's name"
+news = "Iris Frith believes Edith Marr killed her brother."
+when = { verdict = "edith" }
+text = "'I always said she was the reason,' says Iris. The rain covers your grandmother's house by morning, and that is what Sallow remembers of her."
+[[endings]]
+title = "Under the water"
+news = "The reservoir has covered Sallow again and nobody has said how Daniel Frith died."
+text = "Iris waits until closing time. The lane floods first, then the cellar. She buttons her coat and says that she is used to it."
+
+[[aftermath]]
+who = "arthur"
+when = { digger = "named" }
+text = "Arthur gave you the photograph before you left, and said he was tired of minding it."
+[[aftermath]]
+who = "nell"
+text = "Nell was on the bank at first light, watching the water come back."

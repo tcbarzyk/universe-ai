@@ -1301,6 +1301,18 @@ def _possible(world: World, cid: str) -> list:
             and (not c.during or running and running["id"] == c.during)]
 
 
+def ways(world: World) -> str:
+    """How places join, so that nobody has to make up a way anywhere."""
+    s, m, out = world.state, world.module, []
+    for p in m.paths:
+        a, b = (m.places[x].name for x in p.between)
+        if p.barred and not {*p.barred} & {*s.opened, *s.broken}:
+            out.append(f"{a} - {b}: ONLY through the {' or the '.join(s.things[i].name for i in p.barred)}, still shut")
+        else:
+            out.append(f"{a} - {b}")
+    return "; ".join(out)
+
+
 def common_talk(world: World) -> list[str]:
     """What everyone has heard of, as things stand now."""
     return [t if isinstance(t, str) else t.text for t in world.module.threads
@@ -1729,11 +1741,12 @@ def days_left(world: World) -> int:
     return max(0, goal.deadline_day - (world.state.minute // (24 * 60) + 1)) if goal else 0
 
 
-def mystery(world: World, cid: str) -> dict | None:
+def _main_question(world: World, cid: str) -> dict | None:
     goal = world.module.goal
     if goal is None:
         return None
     s, clues = world.state, world.module.clues
+    ids = list(s.characters[cid].clues)
     found = [clues[k] for k in s.characters[cid].clues]
     found = [c.model_copy(update={"truth": "over"}) if c.over and s.things[c.over].at != world.module.items[c.over].place
              else c for c in found]
@@ -1744,7 +1757,8 @@ def mystery(world: World, cid: str) -> dict | None:
     if s.ending is not None:
         return {"title": goal.title, "question": f"It is over: {world.module.endings[s.ending].title}.",
                 "deadline": goal.deadline, "days_left": 0,
-                "clues": word + [{"text": c.text, "truth": c.truth, "from": _source_name(world, c.source)} for c in reversed(found)]}
+                "clues": word + [{"text": c.text, "truth": c.truth, "from": _source_name(world, c.source)} for c in reversed(found)
+                                 if not c.about]}
     at = _deadline(world)
     for hid, (d, t) in s.times.items():  # brought forward counts too
         if world.module.happenings[hid].final and holds(world, world.module.happenings[hid].when):
@@ -1752,8 +1766,26 @@ def mystery(world: World, cid: str) -> dict | None:
     today = at // (24 * 60) == s.minute // (24 * 60)
     return {"title": goal.title, "question": goal.question, "days_left": max(0, at // (24 * 60) - s.minute // (24 * 60)),
             "deadline": goal.deadline + (f", today at {at % (24 * 60) // 60:02d}:{at % 60:02d}" if today else ""),
-            "clues": word + [{"text": c.text, "truth": c.truth, "from": _source_name(world, c.source)} for c in reversed(found)]}
+            "clues": word + [{"text": c.text, "truth": c.truth, "from": _source_name(world, c.source)} for c in reversed(found)
+                                 if not c.about]}
 
+
+def mystery(world: World, cid: str) -> dict | None:
+    """What the journal shows: the main question, and any further ones that have come up."""
+    main = _main_question(world, cid)
+    if main is None:
+        return None
+    s, clues, also = world.state, world.module.clues, []
+    known = s.characters[cid].clues
+    for key, q in world.module.questions.items():
+        if q.shown and q.shown not in known and not any(clues[k].about == key for k in known):
+            continue
+        done = bool(q.settled) and holds(world, q.settled)
+        also.append({"title": q.title, "question": q.answered if done else q.question,
+                     "clues": [{"text": clues[k].text, "from": _source_name(world, clues[k].source),
+                                "truth": "over" if k in s.characters[cid].caught else clues[k].truth}
+                               for k in reversed(known) if clues[k].about == key]})
+    return {**main, "also": also}
 
 def found_out(world: World, cid: str) -> list[str]:
     """Somebody who claimed down the line to be elsewhere, and is stood in front of you, has been caught at it."""

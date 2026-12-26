@@ -439,7 +439,7 @@ def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     return _threatened(world, cid, text, _take_first(world, cid, text, _as_typed(text, _examine_named(world, cid, text, steps))))
 
 # Going at a thing to make it give way, which a reader may take for a gesture and so change nothing
-FORCES = re.compile(r"(?i)\b(shoulder|kick|barge|batter|ram|bash|smash|force)(s|es|d|ed|ing)?\b|\bweight (against|into)\b")
+FORCES = re.compile(r"(?i)\b(shoulder|kick|barge|batter|ram|bash|smash|force)(s|es|d|ed|ing)?\b|\bweight (against|into)\b|\b(dig|digs|digging|dug|shovel)\b")
 
 
 def forces(text: str) -> bool:

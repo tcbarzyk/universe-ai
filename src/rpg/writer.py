@@ -35,8 +35,12 @@ Write plain, everyday English that anyone can follow. Explain any unusual word b
 people say and do; never remark on somebody's tone, and no clever figures of speech. At most 80 words, ending on a \
 finished sentence. Start a new paragraph for each person who speaks or acts, and put speech in quotation marks with \
 the speaker named. Only the one or two people it concerns react. A habit or pet subject shows only now and then, never \
-if it shows in what they remember. Nobody makes the same speech twice or denies having said what they are shown to have said. Nobody denies, excuses or \
-defends themselves over something they have not been asked about or accused of. Only PEOPLE HERE can be seen or heard: nobody else speaks, moves or calls out. Never say \
+if it shows in what they remember. Nobody makes the same speech twice or denies having said what they are shown to have said. Nobody says that \
+something listed as theirs is not theirs. The only ways between places are those under WAYS: never another door, \
+route or hiding place for a key. Nobody denies, excuses or \
+defends themselves over something they have not been asked about or accused of. Asked what they meant, or to say \
+more, they never repeat their words: they put it another, plainer way and add what they can honestly add, such as who, \
+where, when, or why they think so. Only PEOPLE HERE can be seen or heard: nobody else speaks, moves or calls out. Never say \
 that nobody is there or that no one noticed; if nobody reacts, just tell what happened.
 
 What is true, and you may not change it:
@@ -232,6 +236,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
     must += [f"- {world.state.things[addressed].name} {m}" for m in musts] if addressed else []
     return "\n\n".join(part for part in (
         "ALL THE PLACES THERE ARE: " + ", ".join(p.name for p in world.module.places.values()),
+        "WAYS between them, and there are no others: " + actions.ways(world) + ".",
         f"WHERE: {scene.place}. {scene.description} {actions.facts(world, scene.place_id)} It is {scene.time}.",
         f"THINGS HERE:\n{described(scene.items)}\nCARRIED BY THE PLAYER:\n{described(scene.carried)}",
         "FOR SALE: " + ("; ".join(o["item"] for o in scene.offers) or "nothing"),

@@ -503,7 +503,8 @@ async def _search(t: Doing) -> None:
     world = t.world
     cid = t.cid
     named = actions.norm(str(t.target or "")).removeprefix("the ")
-    for thing in actions.observe(world, cid).items:  # going through a thing that has something to tell needs no roll
+    scene = actions.observe(world, cid)
+    for thing in [*scene.items, *scene.carried]:  # going through a thing that has something to tell needs no roll
         if named and named in map(actions.norm, (thing.name, *thing.aliases)) and (notes := actions.study(world, cid, thing.id)):
             t.notices += notes
             t.facts.append(f"You go through the {thing.name}. {thing.description}")
@@ -800,8 +801,10 @@ async def _physical(t: Doing) -> None:
 def _by_craft(plain):
     """Where things can be worked, the one set of rules for doing so; elsewhere, what it has always been."""
     async def handle(t: Doing) -> None:
-        if t.verb == "open" and not t.step.get("uses") and overrides.forces(t.line):  # kicked in is not unlocked
-            t.verb = "break"
+        # kicked in is not unlocked, and digging something out is not shifting it
+        forced = t.verb in ("open", "put", "take", "pry") and improv._forced(t.world, t.cid, t.line, t.step)
+        if forced and not (t.verb in ("open", "pry") and t.step.get("uses")):
+            t.verb, t.target = "break", forced
             return await HANDLERS["break"](t)
         opening = t.verb in ("open", "pry") and _workable(t.world, t.cid, t.target) in t.world.state.shut
         await (_physical if craft.active(t.world.module) or opening else plain)(t)

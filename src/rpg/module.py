@@ -87,6 +87,7 @@ class Clue(_Strict):
     afar: bool = False  # only ever said down a telephone, by someone who cannot be seen
     truth: str = Field(default="true", pattern="^(legend|partly|true)$")
     supports: str = ""  # the conclusion it points towards
+    about: str = ""  # which further question it bears on (see Question); empty means the main one
     points: list[str] = []  # where to go next: places, people or things, each named in `text`
     admits: bool = False  # learning it from them is them owning up to what they did
     over: str = ""  # an item: once it has been moved from where the module put it, this is no longer so
@@ -311,6 +312,16 @@ class Goal(_Strict):
     seen_in: list[str] = []  # places or things in plain view that show the player what the goal is about
 
 
+class Question(_Strict):
+    """A second thing to get to the bottom of, with its own place in the journal."""
+
+    title: str
+    question: str
+    shown: str = ""  # a clue: until it is known the question has not occurred to anyone
+    settled: dict[str, str] = {}  # stake states that answer it
+    answered: str = ""  # what the journal says once it is
+
+
 class Known(_Strict):
     """Something held true only while the story stands a certain way."""
 
@@ -531,6 +542,7 @@ class ModuleDef(_Strict):
     items: dict[str, Item] = {}
     clues: dict[str, Clue] = {}
     goal: Goal | None = None
+    questions: dict[str, Question] = {}
     stakes: dict[str, Stake] = {}
     endings: list[Ending] = []  # the first whose conditions hold wins
     aftermath: list[After] = []

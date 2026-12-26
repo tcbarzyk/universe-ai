@@ -81,11 +81,14 @@ def with_power(world: World, power: str) -> str:
 
 WHERE_IS = """{teller} said this to {name}: {said}
 {name} is looking for {sought}. Does it tell {name} where {sought} is, or that {sought} is here?
+about: true only if these words are about {sought}. A question about something else, or a place named for another \
+reason, is false.
 place: the one of these places it says, or "here" for where {teller} is, or "" if it does not say. If it only names \
 something it is in, on or by, give that thing's name.
 Places: {places}
-Reply as JSON: {{"place": ""}}"""
-WHERE_SCHEMA = {"type": "object", "properties": {"place": {"type": "string"}}, "required": ["place"]}
+Reply as JSON: {{"about": false, "place": ""}}"""
+WHERE_SCHEMA = {"type": "object", "properties": {"about": {"type": "boolean"}, "place": {"type": "string"}},
+                "required": ["about", "place"]}
 
 
 async def told_where(world: World, cid: str, who: str, said: str, judge: LLMClient) -> str:
@@ -106,7 +109,7 @@ async def told_where(world: World, cid: str, who: str, said: str, judge: LLMClie
         resp = await judge.complete(WHERE_IS.format(teller=s.characters[cid].name, name=name, sought=lost, said=said,
                                                     places="; ".join(p.name for p in places.values())),
                                     schema=WHERE_SCHEMA, max_tokens=60)
-        told = actions.norm(str(resp.parsed["place"]))
+        told = actions.norm(str(resp.parsed["place"])) if resp.parsed.get("about", True) else ""
     except Exception:
         return ""
     at = s.characters[cid].place if told == "here" else next(

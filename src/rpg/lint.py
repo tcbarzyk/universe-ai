@@ -77,6 +77,14 @@ def stale(m: ModuleDef) -> list[str]:
 def problems(m: ModuleDef) -> list[str]:
     """What is wrong, in plain words. Empty when nothing is."""
     found = stale(m)
+    found += [f"{x!r} names both a {a} and a {b}: they would be taken for one another."
+              for a, b, ids in (("place", "person", set(m.places) & set(m.people)),
+                                ("place", "thing", set(m.places) & set(m.items)),
+                                ("person", "thing", set(m.people) & set(m.items))) for x in sorted(ids)]
+    found += [f"Clue {k!r} is about {c.about!r}, which is not one of the town's questions."
+              for k, c in m.clues.items() if c.about and c.about not in m.questions]
+    found += [f"Question {k!r} appears on {q.shown!r}, which is not a clue."
+              for k, q in m.questions.items() if q.shown and q.shown not in m.clues]
     found += [f"Person {k!r} seeks {p.seeks!r}, which is neither a person nor a thing here."
               for k, p in m.people.items() if p.seeks and p.seeks not in m.people and p.seeks not in m.items]
     if m.intro and m.people and not m.about_player:

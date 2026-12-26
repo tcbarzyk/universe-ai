@@ -82,4 +82,5 @@ async def put(world: World, cid: str, pid: str, said: str, judge: LLMClient) -> 
     world.commit(Event(type="brushed", character=cid, data={"lie": lie, "until": world.state.minute + SORE}))
     world.commit(Event(type="regarded", character=cid, data={"person": pid, "delta": -1}))
     return [f"{name} brushes it off."], \
-        "They have shown you nothing that counts. Stand by what you said, offended or amused as you are, and give nothing away."
+        "They have shown you nothing that counts. Stand by what you said, offended or amused as you are, and give nothing away. \
+Add nothing new to back it up: no alibi, no witness, no account of where anyone else was."

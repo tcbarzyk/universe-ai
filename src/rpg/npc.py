@@ -519,7 +519,7 @@ def _persona(world: World, cid: str, pid: str) -> str:
     carried = ", ".join(t.name for t in scene.carried)
     shown = {id(s) for s in recent_exchanges(world, cid, pid)}  # these go in as dialogue turns instead
     mine = sheet(world, cid, pid, shown)
-    beliefs = mine.beliefs + actions.common_talk(world)
+    beliefs = mine.beliefs + actions.common_talk(world) + [f"The only ways between places: {actions.ways(world)}."]
     return PERSONA.format(
         setting=world.module.setting.description, speech=world.module.setting.speech, name=person.name, description=f"{person.description} {actions.showing(world, pid)}".strip(),
         character=f" {mine.character}" if mine.character else "",
@@ -725,6 +725,16 @@ AT_HOME = {"home", "house", "flat", "kitchen", "bedroom"}
 SMALL = {"the", "and", "own", "with", "from", "that", "this", "not", "here", "there", "says", "they", "were", "have", "home"}
 
 
+def _could_be_theirs(world: World, pid: str, value: str) -> bool:
+    """A thing merely spoken of is no claim to it: it must be on them, theirs, or in a place they keep."""
+    from . import deeds  # it builds on this
+    words = _key_words(value)
+    named = [i for i, t in world.state.things.items() if t.kind == "item" and words and words <= _key_words(t.name)]
+    return not named or any(
+        world.state.things[i].at == pid or deeds.owner(world, i) == pid
+        or (place := world.module.places.get(world.state.things[i].at)) and place.keeper == pid for i in named)
+
+
 def _real(world: World, slot: str, value: str) -> str:
     """What they named, as the story knows it, or "" for anything that is not a place or a thing in it."""
     said = set(actions.norm(value).split()) - {"the", "a", "an", "my", "own", "in", "at", "on", "back", "room"}
@@ -777,7 +787,7 @@ async def on_record(world: World, cid: str, pid: str, said: str, reply: str, jud
     for slot, lead in NOTED.items():
         value = str(found.get(slot) or "").strip(" .\"'")
         value = _real(world, slot, value) if value and len(value) <= 80 and not _denied(reply, value) else ""
-        if not value or f"{name} {lead} {value}." in known:
+        if not value or f"{name} {lead} {value}." in known or slot == "thing" and not _could_be_theirs(world, pid, value):
             continue
         if actions.claim(world, cid, pid, f"{name} {lead} {value}."):
             out.append(f"Journal: {name} {lead} {value}.")

@@ -62,3 +62,15 @@ async def test_a_door_kicked_in_is_not_asked_for_its_key(tmp_path):
     got = [e async for e in turn.play_turn(w, c, text="kick in the studio b door", interpreter=reader, narrator=quiet,
                                            speaker=ref, teller=quiet)]
     assert not any("nothing that fits" in e.get("notice", "") for e in got)
+
+
+async def test_digging_at_something_that_gives_way_is_forcing_it(tmp_path):
+    sallow = PACK.parent / "sallow"
+    w = World.create(tmp_path / "s.world", load_module(sallow), seed="s")
+    c = actions.join(w, "Jo")
+    w.state.characters[c].place = "yard"
+    reader = MockLLM(default=json.dumps({"actions": [{"action": "put", "target": "bank of silt"}]}))
+    quiet, ref = MockLLM(default="."), judge()
+    got = [e async for e in turn.play_turn(w, c, text="dig the silt away from the pump", interpreter=reader,
+                                           narrator=quiet, speaker=ref, teller=quiet)]
+    assert not any("will not be shifted" in e.get("notice", "") for e in got)

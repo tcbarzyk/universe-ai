@@ -384,3 +384,10 @@ New entries are appended by the Control Room when you click Accept on a proposal
   - A town may offer backgrounds: who already knows you and how, and what you already know.
   - Characters have a level. Each level buys a talent or a skill. Talents are fixed rules the game carries out.
 - **Why:** A character should be something the world can act on, and mean the same thing wherever it goes.
+
+## D-057 — Two questions, denials only when pushed, and going when told (2026-12-25)
+Accepted.
+- A town may have more than one question. Each has its own place in the journal and its own clues.
+- People deny things only when asked about that very thing or accused of it.
+- Someone looking for a person or a thing goes when told where it is. No roll is needed to tell them.
+- Dice are thrown only when something can come of it.

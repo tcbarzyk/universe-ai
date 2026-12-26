@@ -230,6 +230,8 @@ notices names of real items and common words of position, so read what you write
 - Every ending has `news`.
 
 ## The journal and deals (D-040)
+- A second mystery is a `[questions.<id>]` (`title`, `question`, `shown`, `settled`, `answered`); mark its clues
+  `about = "<id>"`. Its answer is told by `[[aftermath]]` lines, so endings need not cover every combination.
 - Everything an ending turns on must be able to show in the journal: give each such stake state a `threads` line with
   that `when`. `rpg/lint.py` fails a town that does not.
 - A promise counts only if the town lists it under `[deals]`: who must agree, to what, what is needed to press them,
