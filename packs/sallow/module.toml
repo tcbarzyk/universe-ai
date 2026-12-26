@@ -625,7 +625,7 @@ text = "Iris's postcards say they are from Daniel, and one tells her she did not
 [clues.cards_hand]
 source = "cards"
 needs = ["letter_hand"]
-text = "Iris's postcards from Daniel are in your grandmother's handwriting. Edith wrote them, so Edith knew he was not coming back, and wanted Iris not to blame herself."
+text = "Iris's postcards signed Daniel are in your grandmother's handwriting: small, upright, every t crossed low, like her letter to you."
 supports = "iris"
 
 [clues.letter_hand]

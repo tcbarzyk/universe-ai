@@ -4,9 +4,10 @@ import json
 import pytest
 
 from orchestrator.llm import MockLLM
-from rpg import actions, verbs
+from rpg import actions, turn, verbs
 from rpg.module import load_module
 from rpg.save import World
+from rpg.world import Event
 
 FALL = "tell Iris that her brother fell by accident with nobody there"
 
@@ -47,6 +48,23 @@ def test_an_account_spoken_to_them_is_heard_as_the_answer(town):
     heard = asyncio.run(verbs.told_in_words(w, c, "he fell", talk, MockLLM().script(json.dumps({"number": n}))))
     assert heard == [{"action": "change", "target": FALL}]
     assert asyncio.run(verbs.told_in_words(w, c, "hello", talk, MockLLM().script('{"number": 0}'))) == talk
+
+
+def test_nobody_remarks_on_the_answer_over_the_ending(town):
+    w, c = town
+    stand_with_iris(w, c)
+    w.commit(Event(type="cautioned", character=c, data={"item": f"deed:{FALL}", "step": {}}))  # already asked y/n
+    voice = MockLLM().script(*["I won't answer that."] * 5)
+
+    async def told():
+        step = {"action": "change", "target": FALL}
+        return [e async for e in turn.play_turn(w, c, direct=step, interpreter=voice, narrator=voice, speaker=voice)]
+
+    for _ in range(20):  # it is rolled: keep on until it goes in
+        said = asyncio.run(told())
+        if w.state.ending is not None:
+            break
+    assert w.state.ending is not None and not any("speaker" in e for e in said)
 
 
 def test_not_from_somewhere_else(town):

@@ -1768,18 +1768,24 @@ def _next_start(world: World, cid: str) -> int | None:
     return min((x for x in starts if x > 0), default=None) if s.ending is None else None
 
 
+def answered(world: World) -> bool:
+    """Has the answer the last scene waits for been given, there or before it?"""
+    m = world.module
+    return any(h.final and h.closes and stake_state(world, h.closes) != m.stakes[h.closes].initial
+               for h in m.happenings.values())
+
+
 def end_due(world: World) -> str:
     """Decide the ending, once, when the deadline has passed. Returns its text the one time, else empty."""
     m, s = world.module, world.state
     if s.ending is not None or not m.goal or not m.endings:
         return ""
-    finale = any(m.happenings[k.split("@")[0]].final for k in s.over) or any(  # or answered before it
-        h.final and h.closes and stake_state(world, h.closes) != m.stakes[h.closes].initial
-        for h in m.happenings.values())
+    finale = any(m.happenings[k.split("@")[0]].final for k in s.over) or answered(world)
     if not finale and s.minute < _deadline(world):
         return ""
     due_now = due(world)
-    if s.running or due_now and m.happenings[due_now[0]].final:
+    waiting = s.running and (m.happenings[s.running["id"]].final or not answered(world))  # an answer waits for nothing
+    if waiting or due_now and m.happenings[due_now[0]].final:
         return ""  # the last scene decides it
     return _decide(world)
 
