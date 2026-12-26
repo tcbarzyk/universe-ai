@@ -1,0 +1,658 @@
+# SPOILERS. Play this module before reading its contents.
+id = "paper_heron"
+name = "The Paper Heron"
+about_player = "{name} is covering the final morning of the river parade as a volunteer. Tamsin assigned them to help carry the heron."
+strangers = false
+intro = """
+You came to help carry the paper heron. It is twelve feet from beak to tail, and the children who built it have spent six Saturdays painting its feathers. At six tonight it is meant to lead the river parade across the footbridge.
+
+Tamsin Wren runs the parade. She assigned you to carry the heron and spoke about the sponsor arriving before dusk. Farid Iqbal built the heron's frame, and he and Tamsin have barely spoken since yesterday. Juno Pike, who painted the eyes, has been taking pictures of everything. Maeve Solis keeps the boat shed below the bridge. Oskar Vale runs a smaller lantern group; he and Tamsin have argued over the route for weeks.
+
+At nine, you saw the heron in the workshop. At ten, the workshop is empty. A wide trail runs from its doors toward the river. Tamsin says Oskar took it to embarrass her. Oskar is shouting that he was nowhere near the workshop. The children will arrive at five to carry it. Tamsin asks you to find it before they do.
+"""
+opening = "missing"
+start = "square"
+start_minute = 600
+theme = { paper = "#122c36", ink = "#f4ecd8", soft = "#a4c5c4", line = "#45616a" }
+threads = [
+  "The river parade starts at six, and the paper heron was meant to lead it.",
+  { text = "Tamsin Wren says Oskar Vale took the heron.", when = { account = "rumour" } },
+  { text = "Oskar Vale has been accused of taking the heron.", when = { account = "unproved" } },
+  { text = "Maeve Solis and Juno Pike moved the heron to the boat shed after they saw its frame was unsafe.", when = { account = "truth" } },
+  { text = "Oskar Vale has been named as the thief.", when = { account = "oskar" } },
+  { text = "The heron's neck has been braced and can be carried safely.", when = { frame = "braced" } },
+  { text = "The player has asked Tamsin to keep the heron out of tonight's procession.", when = { decision = "hold" } },
+]
+
+[setting]
+rumours = false
+description = "a present-day riverside town preparing for a volunteer-run lantern parade"
+speech = "Ordinary contemporary speech. Brief, specific answers; no speeches about community or art."
+look = "A working riverfront in daylight: wet paving, paper, ash wood, bicycle trailers and borrowed tools. No supernatural events."
+never_found = ["heron", "warning note", "video", "repair wire", "trailer", "padlock key"]
+
+[rules]
+scene_writer = true
+resolver = true
+records_claims = true
+ends = true
+
+[places.square]
+name = "The bridge square"
+known = true
+aliases = ["square", "bridge", "parade square"]
+description = "A paved square at the footbridge, marked for tonight's procession. The workshop doors open onto it."
+facts = "The bridge is open to pedestrians. The parade route continues along the towpath. Nobody needs a permit to walk to the boat shed."
+
+[places.workshop]
+name = "The parade workshop"
+known = true
+keeper = "tamsin"
+aliases = ["workshop", "shed", "lantern workshop"]
+description = "A high-ceilinged room smelling of paste and paint. There is space on the floor for a very large lantern."
+facts = "The wide doors open onto the square. The doors were open when the heron went missing."
+
+[places.towpath]
+name = "The towpath"
+known = true
+aliases = ["towpath", "river path", "riverbank"]
+description = "A strip of gravel beside the river, wide enough for a bicycle trailer."
+facts = "One direction leads back to the square; the other reaches Maeve's boat shed."
+
+[places.boathouse]
+name = "Maeve's boat shed"
+known = true
+keeper = "maeve"
+aliases = ["boat shed", "boathouse", "maeve's shed"]
+description = "A broad open-sided shelter above the waterline. A launching ramp runs down from it to the towpath."
+facts = "The shelter can be reached on foot without going through a locked door."
+
+[places.stall]
+name = "Oskar's folding table"
+known = true
+aliases = ["stall", "oskar's table", "lantern stall"]
+description = "A folding table under an awning at the far end of the square. Smaller lanterns hang from a line above it."
+facts = "Oskar's group stores its materials here for the parade."
+
+[[paths]]
+between = ["square", "workshop"]
+minutes = 1
+[[paths]]
+between = ["square", "towpath"]
+minutes = 2
+[[paths]]
+between = ["towpath", "boathouse"]
+minutes = 3
+[[paths]]
+between = ["square", "stall"]
+minutes = 1
+
+[[links]]
+a = "tamsin"
+b = "farid"
+text = "Tamsin Wren commissioned Farid Iqbal to build the paper heron's frame."
+[[links]]
+a = "maeve"
+b = "juno"
+text = "Maeve Solis taught Juno Pike to handle the bicycle trailer used by the parade."
+
+[people.tamsin]
+name = "Tamsin Wren"
+place = "square"
+aliases = ["tamsin", "organizer", "organiser"]
+known_as = "Organizes the river parade and holds the workshop key."
+description = "A woman in her forties with a severe bob and blue paint on one wrist."
+wears = { body = "green work shirt", legs = "black trousers", feet = "canvas shoes" }
+doing = "counting the hours left on her fingers"
+post = "at the square, where you are organizing the procession"
+persona = "Protective of the parade and impatient with Oskar. She fears disappointing the children more than the sponsor, though she speaks about the sponsor first. She/her."
+background = "You started the river parade after the council stopped funding the summer fair. You commissioned Farid's frame and received his warning about the old rib yesterday. You put the repair off until after the sponsor's visit."
+temperament = "Quick to decide; slower to retract a public accusation."
+voice = "Clear, brisk, occasionally too loud."
+lines = ["Find the heron. Then we can have a meeting about everyone else's feelings.", "If Oskar didn't take it, I'll say so in front of everyone."]
+want = "The heron back safely in the parade, and a way to admit she ignored Farid without losing everyone's trust."
+private = "Farid gave you a written warning yesterday that the old neck rib was split under its paint. You folded the note into the programme box. You blamed Oskar before checking the trailer trail because you were afraid the real reason would be your delay."
+knows = ["The player is the volunteer you gave a badge to this morning.", "Oskar wanted his smaller lanterns at the front of the procession.", "Farid asked you for an hour with the heron yesterday, but you said there was no time."]
+bold = 1
+feels = { farid = 1, oskar = -2, juno = 2, maeve = 0 }
+
+[people.farid]
+name = "Farid Iqbal"
+place = "workshop"
+aliases = ["farid", "builder", "frame maker"]
+known_as = "Built the heron's frame and has been asking to check it."
+description = "A broad man with grey in his beard and a pale line of glue across one thumb."
+wears = { body = "faded blue shirt", legs = "brown work trousers", feet = "heavy boots" }
+doing = "sorting lengths of ash wood by eye"
+post = "in the workshop, where you built the frame"
+persona = "Patient with mistakes, exact about whether a structure is safe. He does not care whose name appears on the programme. He/him."
+background = "You built the heron from light ash hoops. One rib was reused from an older lantern. You spotted a split in it yesterday and warned Tamsin in writing."
+temperament = "Calm until someone suggests carrying a damaged frame over a crowd."
+voice = "Measured, with practical detail."
+lines = ["A heron doesn't know it's a heron. It knows which way the weight goes.", "Wire first. Then we can talk about blame."]
+want = "A sound frame before anybody lifts the heron."
+private = "The split predates this morning. You know how to brace it safely with wire and the hand drill on the bench, but you will not quietly certify a frame you have not seen again."
+knows = ["The player was assigned to carry the heron tonight.", "A proper brace needs wire, not just tape.", "You told Tamsin yesterday about a split in the old neck rib."]
+bold = 2
+feels = { tamsin = 0, juno = 2, oskar = 0 }
+
+[people.juno]
+name = "Juno Pike"
+place = "towpath"
+aliases = ["juno", "painter", "photographer"]
+known_as = "Painted the heron's eyes and photographs the build."
+description = "A young woman with yellow paint flecks in her hair and a tiny scar beside her chin."
+wears = { body = "white t-shirt", over = "denim jacket", legs = "grey jeans", feet = "red trainers" }
+doing = "checking a photograph without looking up"
+post = "on the towpath, where you helped move the heron"
+persona = "Wry and observant. She is loyal to Maeve, who taught her to ride with the trailer, and is proud of the children's work. She/her."
+background = "You painted the heron's face. Yesterday you photographed its neck while it stood untouched in the workshop; the split is visible. This morning Maeve asked you to help roll it to the boat shed."
+temperament = "Deflects questions with jokes until someone else gets blamed."
+voice = "Quick, dry, sometimes clipped when nervous."
+lines = ["If I'd stolen it, I'd have taken something that fits in a pocket.", "The picture has a date. I didn't paint the date on afterward."]
+want = "The children to carry a heron that will not fall apart, and Maeve not to be treated as a thief."
+private = "You helped Maeve move the heron before ten. You were afraid Tamsin would fire Maeve from the parade, so you said nothing. Your photo from yesterday proves the crack was already there."
+knows = ["The player came to help carry the heron.", "Maeve used the parade trailer this morning.", "You took a photograph of the heron's neck yesterday before anyone moved it."]
+bold = 0
+feels = { maeve = 3, tamsin = 1, oskar = 0 }
+
+[people.maeve]
+name = "Maeve Solis"
+place = "boathouse"
+aliases = ["maeve", "boatkeeper", "boat shed keeper"]
+known_as = "Keeps the boat shed and helps launch the parade."
+description = "A compact woman with a cropped head and old rope burns across her palms."
+wears = { body = "striped shirt", legs = "navy work trousers", feet = "rubber boots" }
+doing = "sorting lengths of rope"
+post = "at your boat shed, where the parade stores its trailer"
+persona = "Blunt, capable, and unwilling to let children carry a dangerous object for an adult's deadline. She likes Juno and has little patience for Tamsin's public certainty. She/her."
+background = "You keep the boat shed and lend the parade its bicycle trailer. You saw the neck rib split when Juno showed you yesterday's picture. At twenty to ten you and Juno moved the heron here, so Farid could repair it out of the rain."
+temperament = "Will take blame for a sensible act, but not for theft."
+voice = "Short sentences and concrete answers."
+lines = ["It was going to come down on somebody's head.", "You can call it stealing after you've looked at the rib."]
+want = "A safe repair and a public correction before Oskar loses his place in the parade."
+private = "You moved the heron on the parade trailer with Juno. It is in your open shed. You did not ask Tamsin because she had already ignored Farid's warning and would have sent it out unchanged."
+knows = ["The player is the volunteer Tamsin put on carrying duty.", "The heron is in the open boat shed.", "Juno helped move it on the bicycle trailer."]
+bold = 2
+feels = { juno = 3, tamsin = -1, oskar = 1 }
+
+[people.oskar]
+name = "Oskar Vale"
+place = "stall"
+aliases = ["oskar", "lantern maker", "rival"]
+known_as = "Runs a smaller lantern group and disputes the parade route."
+description = "A tall man with a sunburned nose and ink on the side of one hand."
+wears = { body = "orange linen shirt", legs = "dark shorts", feet = "sandals" }
+doing = "untangling the cord on a small lantern"
+post = "at your folding table, where your group works"
+persona = "Proud of his group's work and easily baited by Tamsin. He will still lend materials if someone asks him directly. He/him."
+background = "You organize the smaller lantern group. You argued with Tamsin over who should lead, but you never went into the workshop this morning. You bought repair wire for your own lanterns."
+temperament = "Touchy in public; generous in private."
+voice = "Dry, a little theatrical only when annoyed."
+lines = ["I wanted the front of the parade. I didn't want to carry a twelve-foot bird home.", "You can have the wire. You can also have a proper apology."]
+want = "His group allowed to walk the agreed route, and Tamsin to retract the accusation."
+private = "You did not move the heron. You saw Maeve's bicycle trailer go toward the boat shed at nine forty, but you held back because you were angry that Tamsin accused you in front of the children."
+knows = ["The player is helping with the parade.", "Tamsin accused you of taking the heron.", "You have repair wire that Farid could use."]
+offers = [ { item = "wire", wants = "work", minutes = 10 } ]
+bold = 1
+feels = { tamsin = -2, farid = 1, maeve = 1 }
+
+# Fixed things. Relative positions are data, so searching and examining work after objects move.
+[items.workbench]
+name = "workbench"
+place = "workshop"
+portable = false
+aliases = ["bench", "table"]
+description = "A long workbench used for the frame joints."
+facts = "Farid uses it for the frame joints."
+
+[items.drill]
+name = "hand drill"
+place = "workshop"
+owner = "farid"
+aliases = ["drill", "borer"]
+description = "A hand drill with a narrow bit for ash wood."
+lies = ["on", "workbench"]
+found = "It lies on the workbench."
+facts = "It can make a clean hole for repair wire without splitting a sound rib."
+
+[items.programme_box]
+name = "programme box"
+place = "workshop"
+owner = "tamsin"
+portable = false
+aliases = ["box", "programmes", "program box"]
+description = "A cardboard box full of folded parade programmes."
+found = "It stands beside the workbench."
+lies = ["beside", "workbench"]
+facts = "The programmes are stacked unevenly, with loose sheets between them."
+
+[items.warning]
+name = "Farid's warning note"
+place = "workshop"
+owner = "farid"
+aliases = ["warning", "note", "sheet"]
+description = "A dated handwritten note from Farid to Tamsin, folded once."
+hidden = 99
+lies = ["in", "programme_box"]
+writing = "Friday, 4:15 p.m. Tamsin — old neck rib split under paint. Do not lift over people until I wire a brace through it. Farid."
+facts = "It was written the day before the parade."
+
+[items.packing_cloth]
+name = "packing cloth"
+place = "workshop"
+owner = "maeve"
+aliases = ["cloth", "canvas", "packing canvas"]
+description = "A length of heavy blue canvas with a streak of white paste and a little river grit along one edge."
+found = "It lies near the workshop doors."
+facts = "Maeve uses this cloth to cushion the parade trailer."
+
+[items.tracks]
+name = "trailer tracks"
+place = "towpath"
+portable = false
+aliases = ["tracks", "tyre tracks", "tire tracks", "ruts"]
+description = "Two narrow tyre tracks, crossed by a shallow mark where a trailer stand touched gravel."
+found = "They run toward the boat shed."
+facts = "The tracks are fresh and wide enough apart for the parade's bicycle trailer."
+
+[items.trailer]
+name = "bicycle trailer"
+place = "boathouse"
+owner = "maeve"
+portable = false
+aliases = ["trailer", "bike trailer"]
+description = "A long bicycle trailer with blue canvas padding and dried white paste on its rails."
+found = "It stands on the launching ramp."
+facts = "Its wheels fit the paired tracks on the towpath."
+
+[items.heron]
+name = "paper heron"
+place = "boathouse"
+owner = "tamsin"
+portable = false
+aliases = ["heron", "lantern", "big lantern"]
+description = "The parade's giant paper heron, painted in white and ink-blue feathers. A split runs through one old rib of its neck."
+found = "It stands beneath the roof of the open boat shed."
+facts = "The heron is light but long. Four people can carry it. The neck rib must be braced before it is lifted over a crowd."
+
+[items.old_photo]
+name = "build photograph"
+place = "workshop"
+owner = "juno"
+aliases = ["photograph", "photo", "picture"]
+description = "A print Juno left to show the children how the painted neck looked yesterday."
+found = "It lies on the workbench."
+lies = ["on", "workbench"]
+facts = "The old neck rib has a fine dark line under the paint, visible before the heron was moved."
+
+[items.wire]
+name = "repair wire"
+place = "oskar"
+owner = "oskar"
+aliases = ["wire", "brace wire", "steel wire"]
+description = "A coil of flexible steel wire, enough to brace the old rib."
+gives = ["brace"]
+facts = "Farid can fasten this through two drilled holes on either side of the crack."
+
+[items.cord]
+name = "cotton cord"
+place = "stall"
+owner = "oskar"
+aliases = ["cord", "string"]
+description = "A thick roll of cotton cord for hanging the small lanterns."
+found = "It lies on Oskar's folding table."
+facts = "It could hold the rib briefly, but it stretches in damp air."
+
+[items.badge]
+name = "volunteer badge"
+place = "square"
+aliases = ["badge", "pass"]
+description = "Your paper volunteer badge, with the word CARRIER written across it."
+found = "It lies beside the parade notice."
+lies = ["beside", "notice"]
+
+[items.notice]
+name = "parade notice"
+place = "square"
+portable = false
+aliases = ["notice", "poster", "sign"]
+description = "A large notice giving the six o'clock start time and showing the paper heron leading the procession."
+writing = "RIVER PARADE — 6 P.M. — THE PAPER HERON LEADS FROM THE FOOTBRIDGE."
+
+# Clues describe observations. Three separate sources support each consequential conclusion.
+[clues.canvas]
+source = "packing_cloth"
+concerns = "The missing heron"
+text = "Maeve's blue trailer canvas is on the workshop floor, streaked with the heron's white paste and river grit."
+supports = "maeve_moved_it"
+
+[clues.wheels]
+source = "tracks"
+concerns = "The missing heron"
+text = "Fresh tracks from the parade's bicycle trailer run from the square toward Maeve's boat shed."
+supports = "maeve_moved_it"
+
+[clues.oskar_saw]
+source = "oskar"
+concerns = "The missing heron"
+topics = ["maeve", "trailer", "morning", "heron", "saw"]
+asks = "what he saw on the towpath this morning"
+text = "Oskar saw Maeve and Juno take the parade's bicycle trailer toward the boat shed shortly before ten."
+supports = "maeve_moved_it"
+
+[clues.old_split]
+source = "old_photo"
+concerns = "The heron's frame"
+text = "Juno's photograph of the heron's painted neck shows the split in the old rib yesterday, before anyone moved it."
+supports = "split_was_old"
+
+[clues.written_warning]
+source = "warning"
+concerns = "The heron's frame"
+text = "Farid's warning note to Tamsin, dated yesterday, says the old neck rib was split and must be braced before the heron is carried."
+supports = "split_was_old"
+
+[clues.farid_warning]
+source = "farid"
+concerns = "The heron's frame"
+topics = ["frame", "warning", "neck", "rib", "split"]
+asks = "what he noticed about the heron's frame yesterday"
+text = "Farid says he saw a split in the old neck rib yesterday and gave Tamsin a written warning before the heron went missing."
+supports = "split_was_old"
+
+[clues.maeve_account]
+source = "maeve"
+concerns = "The missing heron"
+topics = ["heron", "moved", "stolen", "boat shed", "why"]
+asks = "why she moved the heron to the boat shed"
+needs_any = ["canvas", "wheels", "old_split", "farid_warning"]
+text = "Maeve says she and Juno rolled the heron to her open boat shed because its neck rib was split and Tamsin had not made time for a repair."
+admits = true
+
+[clues.juno_picture]
+source = "juno"
+concerns = "The heron's frame"
+topics = ["photo", "picture", "frame", "neck", "yesterday"]
+asks = "what her photograph from yesterday shows"
+text = "Juno says she photographed the heron's neck yesterday while it still stood untouched in the workshop; the split is visible in the picture."
+
+[clues.tamsin_delay]
+source = "tamsin"
+concerns = "The heron's frame"
+topics = ["warning", "farid", "delay", "split", "responsibility"]
+asks = "whether Farid warned her yesterday and why she delayed the repair"
+needs_any = ["written_warning", "farid_warning"]
+text = "Tamsin admits Farid warned her yesterday, and she put off the repair until after the sponsor's visit."
+admits = true
+
+[matters]
+maeve_moved_it = "Maeve moved the heron to the boat shed with Juno, rather than Oskar stealing it."
+frame_unsafe = "The heron's neck rib is split and it must not be carried over people until repaired."
+oskar_innocent = "Oskar did not take the heron, and Tamsin's public accusation should be withdrawn."
+tamsin_delayed = "Tamsin received Farid's warning yesterday and postponed the repair."
+
+[stakes.frame]
+name = "whether the heron's frame can safely be carried"
+initial = "split"
+item = "heron"
+looks = { split = "The paper heron has a split in its old neck rib. It would not be safe to carry over a crowd.", braced = "The paper heron's old neck rib has a wire brace through sound wood on both sides of the split. It can be carried safely." }
+[[stakes.frame.changes]]
+to = "braced"
+deed = "brace the heron's split neck rib with steel wire, so it is safe to carry"
+at = "boathouse"
+needs = "brace"
+knows = ["old_split", "written_warning", "farid_warning", "juno_picture"]
+ability = "Dexterity"
+skill = "Craft"
+difficulty = "routine"
+when = { frame = "split" }
+done = "You loop wire through the sound joints on either side of the split and pull the brace tight. The neck holds when you lift it gently."
+failed = "The first fastening slips. Farid can show you another way through the sound wood."
+news = "The heron's neck has been braced and can be carried safely."
+settles = ["frame_unsafe"]
+
+[stakes.account]
+name = "what Tamsin tells the parade about the missing heron"
+initial = "rumour"
+[[stakes.account.changes]]
+to = "truth"
+deed = "tell Tamsin that Maeve and Juno moved the heron to the boat shed to prevent an unsafe launch, and ask her to clear Oskar"
+at = "square"
+present = ["tamsin"]
+knows = ["maeve_account", "oskar_saw", "canvas", "wheels"]
+ability = "Charisma"
+skill = "Persuasion"
+difficulty = "easy"
+done = "You set out the route of the trailer and why Maeve took it. Tamsin calls Oskar over and retracts the accusation in front of him."
+news = "Tamsin has publicly cleared Oskar and said Maeve moved the heron to the boat shed for repair."
+confirm = "Tell Tamsin this account publicly? It will be the story she gives the parade."
+settles = ["maeve_moved_it", "oskar_innocent"]
+[[stakes.account.changes]]
+to = "unproved"
+deed = "ask Tamsin to stop accusing Oskar until someone knows what happened"
+at = "square"
+present = ["tamsin"]
+ability = "Charisma"
+skill = "Persuasion"
+difficulty = "easy"
+when = { account = "rumour" }
+done = "Tamsin says she will stop naming Oskar until there is evidence. She tells the waiting volunteers the same."
+news = "Tamsin has withdrawn her public accusation against Oskar for now."
+settles = ["oskar_innocent"]
+[[stakes.account.changes]]
+to = "oskar"
+deed = "tell Tamsin that Oskar stole the heron and should be blamed for it"
+at = "square"
+present = ["tamsin"]
+ability = "Charisma"
+difficulty = "easy"
+when = { account = "rumour" }
+done = "Tamsin repeats the accusation as if you had confirmed it. Oskar hears his name carried across the square."
+news = "Oskar has been publicly blamed for taking the heron."
+confirm = "Name Oskar as the thief without proof? Tamsin will repeat it."
+
+[stakes.decision]
+name = "what the player asks Tamsin to do at the parade"
+initial = "pending"
+[[stakes.decision.changes]]
+to = "carry"
+deed = "tell Tamsin the repaired heron is safe to carry and ask her to start the parade"
+at = "square"
+during = "parade"
+present = ["tamsin"]
+when = { frame = "braced" }
+ability = "Charisma"
+difficulty = "easy"
+done = "Farid tests the brace once more. Tamsin gives the carriers their places and starts the procession."
+news = "The repaired heron will lead the parade."
+confirm = "Start the procession with the repaired heron? This ends the investigation."
+[[stakes.decision.changes]]
+to = "hold"
+deed = "tell Tamsin to keep the heron out of the parade and let the smaller lanterns lead"
+at = "square"
+during = "parade"
+present = ["tamsin"]
+ability = "Charisma"
+difficulty = "easy"
+done = "Tamsin calls the smaller lanterns to the front. The heron will wait."
+news = "The paper heron will not be carried tonight."
+confirm = "Leave the heron out of tonight's procession? This ends the investigation."
+
+[wants.oskar_cleared]
+who = "oskar"
+title = "Oskar wants his name cleared in front of the parade."
+stake = { account = "truth" }
+thanks = "Oskar watches Tamsin correct herself. 'Good. Let the children hear that too.'"
+[[wants.oskar_cleared.phases]]
+day = 0
+seen = "Oskar keeps glancing toward the workshop doors."
+heard = "Tamsin said I took it, in front of people who know me"
+
+[wants.farid_safe]
+who = "farid"
+title = "Farid wants the heron made safe before anyone lifts it."
+stake = { frame = "braced" }
+thanks = "Farid tests the neck with both hands, then nods once. 'Now it can go.'"
+[[wants.farid_safe.phases]]
+day = 0
+seen = "Farid keeps the drill close and watches the clock."
+heard = "I will not send that neck over a crowd with a split in it"
+
+[wants.maeve_corrected]
+who = "maeve"
+title = "Maeve wants the reason for moving the heron understood."
+stake = { account = "truth" }
+thanks = "Maeve looks from you to Juno. 'Good. Now let's get it home.'"
+[[wants.maeve_corrected.phases]]
+day = 0
+seen = "Maeve stays near the heron and watches anyone who touches its frame."
+heard = "I don't need thanking. I need them to stop calling Oskar a thief"
+
+[moves.farid_repairs]
+who = "farid"
+matter = "frame_unsafe"
+at = "boathouse"
+delay = 15
+when = { frame = "split" }
+sets = { frame = "braced" }
+seen = "Farid arrives with his drill and a coil borrowed from Oskar, measures the sound part of the rib and wires a brace through it."
+news = "Farid has braced the heron's neck and says it can be carried."
+settles = ["frame_unsafe"]
+
+[moves.tamsin_corrects]
+who = "tamsin"
+matter = "oskar_innocent"
+at = "square"
+delay = 10
+when = { account = "rumour" }
+sets = { account = "unproved" }
+seen = "Tamsin calls across the square that she accused Oskar too quickly."
+news = "Tamsin has withdrawn her accusation against Oskar while the heron's disappearance is investigated."
+settles = ["oskar_innocent"]
+
+[moves.tamsin_owns_delay]
+who = "tamsin"
+matter = "tamsin_delayed"
+at = "square"
+delay = 12
+when = { account = "rumour" }
+sets = { account = "unproved" }
+seen = "Tamsin tells the volunteers that Farid warned her yesterday and she should not have put the repair off. She stops naming Oskar."
+news = "Tamsin has admitted delaying Farid's repair and withdrawn the accusation against Oskar for now."
+settles = ["tamsin_delayed", "oskar_innocent"]
+
+[moves.maeve_protests]
+who = "maeve"
+at = "square"
+meets = "tamsin"
+stirs = ["after:60"]
+delay = 10
+when = { account = "rumour" }
+sets = { account = "unproved" }
+seen = "Maeve comes up from the river and asks Tamsin to stop calling Oskar a thief until she has looked at the heron's frame."
+news = "Maeve has challenged Tamsin's accusation and asked her to check the heron's frame."
+
+[happenings.missing]
+title = "The heron is gone"
+at = "square"
+days = [1]
+minute = 600
+window = 20
+parting = "Oskar returns to his folding table. Juno takes the towpath toward the river. Tamsin stays at the square."
+leaves = { oskar = "stall", juno = "towpath" }
+[[happenings.missing.stages]]
+present = ["tamsin", "oskar", "juno"]
+text = "The workshop doors are wide open. Tamsin stands in the square, counting on her fingers. Oskar is trying to talk over her. Juno studies the ground between them. 'It's twelve feet long,' says Oskar. 'Where exactly would I put it?'"
+now = "The heron is missing; Tamsin is accusing Oskar in front of Juno."
+[[happenings.missing.stages]]
+present = ["tamsin", "oskar", "juno"]
+asks = "tamsin"
+text = "Tamsin turns to you. 'You saw it here at nine. Find it, and find out why it went. If that frame needs Farid, get him to it before the children arrive.' Juno glances toward the towpath, then walks away."
+now = "Tamsin has asked you to find the missing heron before the six o'clock parade."
+
+[happenings.parade]
+title = "The six o'clock parade"
+at = "square"
+days = [1]
+minute = 1080
+window = 40
+stays = true
+final = true
+closes = "decision"
+warn = "The children will come to the bridge square {when} to carry the paper heron."
+call = "From the bridge square you hear the first hand drums. The parade is gathering."
+[[happenings.parade.stages]]
+present = ["tamsin", "oskar", "farid", "juno", "maeve"]
+asks = "tamsin"
+text = "The children gather with their lantern poles. Tamsin looks for the paper heron, then at you. 'Tell me what happened. And can we carry it?'"
+now = "The parade has gathered. Tamsin is waiting for your account and Farid will decide if the heron can be carried."
+[[happenings.parade.stages]]
+present = ["tamsin", "oskar", "farid", "juno", "maeve"]
+asks = "tamsin"
+text = "Tamsin waits while the children argue about which side of the heron they will take. Farid holds a hand up to stop anyone lifting the neck yet."
+now = "The parade is waiting for a safe heron and an answer about its disappearance."
+
+[goal]
+title = "The missing paper heron"
+question = "Where did the paper heron go, why was it moved, and can it safely lead the parade?"
+deadline_day = 1
+deadline = "The children gather at six to carry the heron."
+deadline_minute = 1080
+seen_in = ["workshop", "notice"]
+
+[questions.warning]
+title = "The warning"
+question = "Was the heron's frame damaged when it vanished, or was the split already there?"
+shown = "old_split"
+settled = { frame = "braced" }
+answered = "The split was there yesterday; Farid had already warned Tamsin."
+
+[[endings]]
+title = "The smaller procession, by choice"
+when = { decision = "hold", account = "truth" }
+text = "You ask Tamsin to leave the heron under Maeve's roof. She tells the children why it was moved and admits she blamed Oskar without checking. The smaller lanterns lead. Farid offers to let the children help finish the heron properly tomorrow."
+news = "The heron stayed at the boat shed by choice, and Oskar was cleared."
+[[endings]]
+title = "The smaller procession"
+when = { decision = "hold" }
+text = "Tamsin sends the smaller lanterns across the bridge and leaves the heron under Maeve's roof. The procession goes on. Nobody has given the crowd a settled account of the missing bird."
+news = "The heron stayed at the boat shed by choice, while its disappearance remained disputed."
+[[endings]]
+title = "The heron leads"
+when = { frame = "braced", account = "truth" }
+text = "Maeve and Juno roll the heron up from the boat shed. Farid lifts the neck. It holds. Tamsin tells the gathered volunteers why Maeve moved it and that she was wrong about Oskar. The children take their places beneath the poles. The heron goes across the bridge in a wind that would have broken the old rib."
+news = "The repaired heron led the parade, and Oskar's name was cleared."
+[[endings]]
+title = "A sound frame, a false story"
+when = { frame = "braced", account = "oskar" }
+text = "Maeve and Juno roll the braced heron up from the boat shed. It leads the parade. Oskar keeps his lanterns at the back. Maeve watches the children pass and does not join them; she will not stand beside a story that makes a thief of the wrong man."
+news = "The heron led the parade, but Oskar was falsely blamed."
+[[endings]]
+title = "The heron goes without an answer"
+when = { frame = "braced" }
+text = "Farid says the heron can be lifted. Maeve and Juno roll it up from the boat shed, and it passes over the bridge without trouble. Oskar walks with his group, though Tamsin's accusation still travels faster than the lanterns. The repair saved the parade; the story of its disappearance remains open."
+news = "The repaired heron led the parade, while the accusation remained unsettled."
+[[endings]]
+title = "A careful cancellation"
+when = { account = "truth" }
+text = "Tamsin tells the children why Maeve moved the heron and says she was wrong about Oskar. Farid will not let anyone lift the split neck. The smaller lanterns lead instead. Nobody cheers the decision, but nobody gets hurt, and the children ask Farid when they can help repair their bird."
+news = "The unsafe heron stayed at the boat shed, and Oskar was cleared."
+[[endings]]
+title = "The wrong thief"
+when = { account = "oskar" }
+text = "The heron cannot be carried. Tamsin tells the waiting children that Oskar took it. Oskar does not stay to listen. Across the river, the paper bird stands dry in Maeve's shed, where nobody thought to ask her about it."
+news = "The unsafe heron missed the parade and Oskar was falsely blamed."
+[[endings]]
+title = "The smaller lanterns"
+text = "At six, Farid says the heron is unsafe to lift. The smaller lanterns go ahead of the children. Tamsin cannot say where the bird went, and Oskar's name still circulates in the square. The heron waits under Maeve's roof for somebody to ask a better question."
+news = "The heron missed the parade and the accusation was not resolved."
+
+[[aftermath]]
+who = "juno"
+when = { account = "truth" }
+text = "Juno brings her photograph to the workshop and pins it beside the repaired neck."
+[[aftermath]]
+who = "oskar"
+when = { account = "truth" }
+text = "Oskar lets his group carry alongside the heron next year."
