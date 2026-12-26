@@ -121,6 +121,7 @@ class Change(_Strict):
     unwatched: list[str] = []  # not while any of these is here and awake
     gone: list[str] = []  # people who leave for good once it is done
     confirm: str = ""  # it cannot be undone: said, with (y/n), before it is tried
+    not_yet: str = ""  # what is seen when it is tried while `when` does not hold
     settles: list[str] = []  # matters its news closes: what anyone had been told about them no longer stands
 
 
@@ -218,6 +219,7 @@ class Happening(_Strict):
     leaves: dict[str, str] = {}  # person -> where they go when it is over, so nobody is left standing there
 
 
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 TRIGGERS = ("missing:", "arrives:", "after:", "state")  # what may stir somebody, besides believing a matter
 
 
@@ -329,7 +331,9 @@ class Known(_Strict):
     """Something held true only while the story stands a certain way."""
 
     text: str
-    when: dict[str, str]  # stake id -> state
+    when: dict[str, str] = {}  # stake id -> state
+    after: list[str] = []  # items: only once every one of them has been opened or broken
+    before: list[str] = []  # items: only while none of them has been
 
 
 class Weight(_Strict):
@@ -541,6 +545,7 @@ class ModuleDef(_Strict):
     opening: str = ""  # a happening played in front of the player as soon as they arrive
     start: str
     start_minute: int = 480
+    first_day: Literal["", *WEEKDAYS] = ""  # what day of the week day 1 is; empty counts "Day 1", "Day 2"
     setting: Setting = Setting()
     theme: Theme = Theme()
     rules: Rules = Rules()
@@ -666,6 +671,9 @@ class ModuleDef(_Strict):
             if unknown:
                 raise ValueError(f"need {k!r} names unknown things: {unknown}")
         conditions = [(f"move {k!r}", mv.when) for k, mv in self.moves.items()]
+        for x in [*self.threads, *(y for p in self.people.values() for y in p.knows)]:
+            if isinstance(x, Known) and (set(x.after + x.before) - set(self.items) or not (x.when or x.after or x.before)):
+                raise ValueError(f"something known needs a condition, on things that exist: {x.text!r}")
         conditions += [("something known", x.when) for x in [*self.threads, *(y for p in self.people.values() for y in p.knows)]
                        if isinstance(x, Known)]
         conditions += [(f"deed {c.deed!r}", c.when) for s in self.stakes.values() for c in s.changes]
@@ -812,6 +820,10 @@ class ModuleDef(_Strict):
         for i, d in depth.items():
             rows.setdefault(d, []).append(i)
         return {i: (k * 2.0, d * 2.0) for d, ids in rows.items() for k, i in enumerate(ids)}
+
+    def day_name(self, day: int) -> str:
+        """What the story's nth day is called: "Thursday", or "Day 2" where no weekday is given."""
+        return WEEKDAYS[(WEEKDAYS.index(self.first_day) + day - 1) % 7] if self.first_day else f"Day {day}"
 
     def block_at(self, person: str, minute: int) -> Block | None:
         """What this person is scheduled to be doing at this minute of the world clock."""

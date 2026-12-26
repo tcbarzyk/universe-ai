@@ -68,7 +68,7 @@ async def take(world: World, cid: str, pid: str, asked: str, reply: str, judge: 
     try:
         got = (await judge.complete(PROMPT.format(
             name=person.name, description=f"{person.description} {spec.persona if spec else ''}".strip(),
-            asked=asked[:300], reply=reply[:600], now=clock_text(world.state.minute)),
+            asked=asked[:300], reply=reply[:600], now=clock_text(world.module, world.state.minute)),
             schema=SCHEMA, max_tokens=80)).parsed
         if not got.get("agreed"):
             return []
@@ -88,7 +88,7 @@ async def take(world: World, cid: str, pid: str, asked: str, reply: str, judge: 
     phoned = bool(line) and line.id == pid and got.get("will_ring", True) is not False  # ordered by telephone: they will ring when it is ready
     world.commit(Event(type="ordered", character=cid, data={"who": pid, "name": name, "due": due, "place": home, "phoned": phoned,
                                                         "from": world.state.characters[cid].place}))
-    return [f"{person.name} will have your {name} ready at {world.module.places[home].name} from {clock_text(due)}."]
+    return [f"{person.name} will have your {name} ready at {world.module.places[home].name} from {clock_text(world.module, due)}."]
 
 
 def ripen(world: World, cid: str) -> list[str]:
@@ -112,8 +112,8 @@ def told(world: World, pid: str) -> list[str]:
             continue
         name, where = world.state.characters[o["by"]].name, world.module.places[o["place"]].name
         if not o.get("item"):
-            out.append(f"{name} ordered {o['name']} from you. It is NOT ready yet. It will be ready at {clock_text(o['due'])}, "
-                       f"and it is now {clock_text(world.state.minute)}: give no other time.")
+            out.append(f"{name} ordered {o['name']} from you. It is NOT ready yet. It will be ready at {clock_text(world.module, o['due'])}, "
+                       f"and it is now {clock_text(world.module, world.state.minute)}: give no other time.")
         elif _waiting(world, o):
             out.append(f"The {o['name']} {name} ordered is made and waiting at {where} for them to take. Say it is ready.")
         else:
@@ -124,5 +124,5 @@ def told(world: World, pid: str) -> list[str]:
 def journal(world: World, cid: str) -> list[tuple[str, str]]:
     """(who, the line) for what is still to be had."""
     return [(o["who"], f"Ordered: {o['name']} at {world.module.places[o['place']].name}, "
-             + (f"ready from {clock_text(o['due'])}." if not o.get("item") else "ready now."))
+             + (f"ready from {clock_text(world.module, o['due'])}." if not o.get("item") else "ready now."))
             for o in world.state.orders if o["by"] == cid and _waiting(world, o)]

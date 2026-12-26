@@ -19,6 +19,8 @@ Follow "How to make one" in `design/TOWN_GUIDE.md`: ask the person first, and me
 - **Nothing setting-specific in `src/rpg/`.** Content goes in `packs/`.
 - **Player-facing output comes from `actions.observe`.** Never expose `private` fields.
 - **Where a thing is relative to another is data, never only prose.** Packs say `lies = ["on", "woodpile"]`; the game keeps it in `state.placed` and drops it when either moves; anything a model makes up says its support in `rests`/`support`. `rpg/lint.py` fails a pack that only says it in words. The same goes for any new state (on fire, open, broken): a field the engine can act on, then words written from it.
+- **If it is mentioned, it is there.** Anything a description, a deed's text or a person mentions is an item, or can be
+  made one when reached for, and working it does what it is for. `rpg/lint.py` (`unreal`) checks packs for it.
 - **Keep the kinds of fact about a person apart.** `description` is looks only; `doing` is what they are busy with as
   the story opens; why they are somewhere is state that every move records (`world._send` requires it); `shaken` is
   feeling, not actions. Anything that can change is state, never prose.

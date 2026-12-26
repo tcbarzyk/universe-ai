@@ -315,7 +315,7 @@ def _observe(world: World, cid: str) -> Scene:
 
     return Scene(
         going_on=going_on(world, cid),
-        time=clock_text(s.minute),
+        time=clock_text(world.module, s.minute),
         place_id=here,
         place=m.places[here].name,
         description=m.places[here].description,
@@ -1028,6 +1028,13 @@ def minutes_until(world: World, when: str) -> int | None:
             if ahead := [due for d in days if (due := (d - 1) * 24 * 60 + at) > world.state.minute]:
                 return min(ahead) - world.state.minute
     exact = re.search(r"\b([01]?\d|2[0-3]):([0-5]\d)\b", text)
+    now = world.state.minute
+    for ahead in range(8) if world.module.first_day else ():  # "Saturday", "Saturday night": the next one there is
+        if re.search(rf"\b{world.module.day_name(now // (24 * 60) + 1 + ahead).lower()}\b", text):
+            word = next((w for w in CLOCK_WORDS if re.search(rf"\b{w}\b", text)), "morning")
+            at = int(exact[1]) * 60 + int(exact[2]) if exact else CLOCK_WORDS[word]
+            if (due := (now // (24 * 60) + ahead) * 24 * 60 + at) > now:
+                return due - now
     if re.search(r"\b(tomorrow|next day)\b", text):  # that time on the following day, the morning if none is named
         word = next((w for w in CLOCK_WORDS if re.search(rf"\b{w}\b", text)), "morning")
         at = int(exact[1]) * 60 + int(exact[2]) if exact else CLOCK_WORDS[word]
@@ -1061,7 +1068,7 @@ def names_it_exactly(what: str, thing: Thing) -> bool:
 
 
 def add_found(world: World, cid: str, name: str, description: str, portable: bool = True,
-              lies: tuple[str, str] | None = None, flammable: bool = False, shut: str = "") -> str:
+              lies: tuple[str, str] | None = None, flammable: bool = False, shut: str = "", told: bool = False) -> str:
     """Make an everyday thing real, where the character stands."""
     name, description = name.strip().lower()[:40], description.strip()[:300]
     # where it is belongs in `lies`: a sentence saying so would stay after it had been moved
@@ -1071,7 +1078,7 @@ def add_found(world: World, cid: str, name: str, description: str, portable: boo
     if not name or not description or words & set(world.module.setting.never_found):
         raise ActionError("You don't find anything like that just lying around.")
     here = world.state.characters[cid].place
-    if len(world.state.improvised("item", here)) >= MAX_LOOSE_FINDS:
+    if not told and len(world.state.improvised("item", here)) >= MAX_LOOSE_FINDS:  # what they were told of is here
         raise ActionError("You've turned up enough odds and ends here already.")
     iid = f"found{len(world.state.improvised('item')) + 1}"
     world.commit(Event(type="found", character=cid,
@@ -1418,7 +1425,7 @@ def ways(world: World) -> str:
 def common_talk(world: World) -> list[str]:
     """What everyone has heard of, as things stand now."""
     return [t if isinstance(t, str) else t.text for t in world.module.threads
-            if isinstance(t, str) or holds(world, t.when)]
+            if isinstance(t, str) or still_so(world, t)]
 
 
 def _caught_at(world: World, pid: str) -> int:
@@ -1436,7 +1443,7 @@ def stands(world: World, pid: str) -> list[str]:
     person, s = world.module.people.get(pid), world.state
     out = [w.text for w in world.module.weighs if s.minute >= w.from_minute and holds(world, w.when) and (not w.who or pid in w.who)]
     out += [person.shaken.strip()] if person and person.shaken and s.ending is None else []
-    out += [k.text for k in (person.knows if person else []) if not isinstance(k, str) and holds(world, k.when)]
+    out += [k.text for k in (person.knows if person else []) if not isinstance(k, str) and still_so(world, k)]
     if world.module.rules.records_claims:
         dropped = _caught_at(world, pid)
         for key, c in s.characters.items():
@@ -1566,6 +1573,19 @@ def current_block(world: World, person: str):
     if block and world.state.things[person].at != block.place:
         return None  # they have gone somewhere: what they had been doing is not what they are doing
     return block
+
+
+def still_so(world: World, known) -> bool:
+    """Does something that is only true for a time hold now?"""
+    done = lambda i: i in world.state.opened or i in world.state.broken  # noqa: E731
+    return holds(world, known.when) and all(map(done, known.after)) and not any(map(done, known.before))
+
+
+def changed_for(world: World, pid: str) -> list[str]:
+    """What this person knows now that was not so when the story opened."""
+    person, stakes = world.module.people.get(pid), world.module.stakes
+    return [k.text for k in (person.knows if person else []) if not isinstance(k, str) and still_so(world, k)
+            and (k.after or any(stakes[i].initial != state for i, state in k.when.items()))]
 
 
 def holds(world: World, when: dict[str, str]) -> bool:
@@ -2007,7 +2027,10 @@ def clues_on_offer(world: World, cid: str, person: str) -> list[str]:
     """Clues this person would give this player right now, if asked about them. The gates are all here."""
     if world.state.ending is not None:  # what was worth finding out before is settled now
         return []
-    now_ = current_block(world, person)
+    now_, run = current_block(world, person), world.state.running
+    if run and person in seated_in(world, run):  # in the middle of a scene they are as busy as the hour would have them
+        now_ = world.module.block_at(person, world.state.minute)
+        now_ = now_ if now_ and now_.state == "busy" else None  # but awake, whatever the hour
     state = now_.state if now_ else "free"
     if state == "asleep":
         return []
@@ -2116,7 +2139,7 @@ def claim(world: World, cid: str, person: str, text: str) -> bool:
 def journal(world: World, cid: str) -> list[dict]:
     """Everything this character has been told, newest first. Never the truth, only what they heard."""
     s = world.state
-    return [{"id": c.id, "text": c.text, "from": s.things[c.source].name, "when": clock_text(c.minute),
+    return [{"id": c.id, "text": c.text, "from": s.things[c.source].name, "when": clock_text(world.module, c.minute),
              "status": c.status, "note": c.note} for c in reversed(s.held(cid, "claim"))]
 
 
@@ -2129,7 +2152,7 @@ def _coming(world: World) -> list[str]:
         unheard = h.unless_met and h.unless_met not in s.noted  # not until the trouble is known of
         if not h.warn or not ahead or unheard or h.unless_met in s.needs_met or not holds(world, h.when):
             continue
-        day = "today" if ahead[0] == today else "tomorrow" if ahead[0] == today + 1 else f"on day {ahead[0]}"
+        day = "today" if ahead[0] == today else "tomorrow" if ahead[0] == today + 1 else f"on {world.module.day_name(ahead[0]).replace('Day', 'day')}"
         text = told_of(world, hid, h.warn.replace("{when}", f"{day} at {time_of_day(minute)}"))
         out.append(((ahead[0], minute), text))
     return [text for _, text in sorted(out)]
@@ -2159,7 +2182,7 @@ def leads(world: World, cid: str) -> list[dict]:
                 continue
             lead["seen"].add(key)
             lead["notes"].append({"id": claim.id, "text": claim.text, "from": speaker.name,
-                                  "when": clock_text(claim.minute), "status": claim.status, "note": claim.note})
+                                  "when": clock_text(world.module, claim.minute), "status": claim.status, "note": claim.note})
     for nid, at in s.noted.items():
         need = m.needs[nid]
         done = nid in s.needs_met
@@ -2192,7 +2215,7 @@ def leads(world: World, cid: str) -> list[dict]:
                            "notes": [{"id": f"coming:{i}", "text": text, "from": "", "when": "", "status": "true",
                                       "note": ""} for i, text in enumerate(coming)][::-1]}
     # how things stand: what the town says only while the story is a certain way
-    if stands := [t.text for t in m.threads if not isinstance(t, str) and holds(world, t.when)]:
+    if stands := [t.text for t in m.threads if not isinstance(t, str) and still_so(world, t)]:
         leads["story"] = {"id": "story", "name": "How things stand", "kind": "story", "go": "", "seen": set(),
                           "notes": [{"id": f"story:{i}", "text": text, "from": "", "when": "", "status": "true",
                                      "note": ""} for i, text in enumerate(stands)][::-1]}

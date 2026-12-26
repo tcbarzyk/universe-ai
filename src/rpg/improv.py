@@ -233,7 +233,7 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
 
     mending = [x for x in plans if x[0]["kind"] == "mend"]
     stealing = any(e["kind"] == "take" and p for e, _, p in plans)
-    won, full = True, False
+    won, full, rolled = True, False, False
     if stealing and not mending and actions.ready(world, cid, "light_fingers"):
         actions.spend(world, cid, "light_fingers")
         out.notices.append("Light fingers: no roll needed.")
@@ -242,6 +242,7 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
         skill = "Sneaking" if stealing else str(step.get("skill") or "")
         roll = actions.attempt(world, cid, text, ability, skill, str(step.get("difficulty") or ""),
                                str(step.get("danger") or "none"))
+        rolled = True
         out.notices.append(_roll_text(roll))
         if roll["harm"]:
             out.notices += actions.harm(world, cid, roll["harm"])
@@ -352,7 +353,8 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
                 out.notices.append(f"{person.name} thinks {'better' if delta > 0 else 'worse'} of you.")
                 out.reactions.append((person.id, "noticed"))
         elif kind == "heard":
-            out.facts.append("You try it, and nothing comes of it.")
+            out.facts.append("You manage it, just as you meant to: do not say that it fails, sticks or goes wrong. Nothing "
+                             "else changes because of it." if rolled else "You try it, and nothing comes of it.")
             out.seen = f"{name} did this: {text}."
     if out.facts:  # what was refused must not be told as if it happened
         out.facts += [f"This did NOT happen, so do not say that it did: {n}" for n in out.notices

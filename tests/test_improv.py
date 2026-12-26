@@ -146,3 +146,21 @@ async def test_a_lifted_purse_does_not_buy_off_the_sergeant(world):
                                          narrator=MockLLM(), speaker=MockLLM(default="No."), text="here")]
     assert cid in world.state.demands or cid in world.state.held_until
     assert any("not to be bought off" in e.get("notice", "") for e in events)
+
+
+async def test_a_roll_that_succeeds_is_never_told_as_a_failure(tmp_path, monkeypatch):
+    import json
+    from pathlib import Path
+
+    from orchestrator.llm import MockLLM
+    from rpg import actions, improv
+    from rpg.module import load_module
+    from rpg.save import World
+
+    w = World.create(tmp_path / "r.world", load_module(Path(__file__).resolve().parents[1] / "packs" / "hollin_ford"))
+    c = actions.join(w, "Jo")
+    judge = MockLLM(default=json.dumps({"possible": True, "why_not": "", "risky": True, "effects": [{"kind": "heard"}]}))
+    for tier, told in (("success", "You manage it"), ("failure", "and fail")):
+        monkeypatch.setattr(actions, "attempt", lambda *a, tier=tier, **k: {"tier": tier, "harm": 0})
+        monkeypatch.setattr(improv, "_roll_text", lambda got: "Roll")
+        assert told in (await improv.perform(w, c, "climb the pole", {}, judge)).facts[0]

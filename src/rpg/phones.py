@@ -283,7 +283,7 @@ def play(world: World, cid: str) -> list[str]:
     heard = waiting(world, cid)
     if not heard:
         raise actions.ActionError("There are no new messages here.")
-    out = [f"{world.state.things[m['who']].name}, {clock_text(m['minute'])}: \u201c{m['text']}\u201d"
+    out = [f"{world.state.things[m['who']].name}, {clock_text(world.module, m['minute'])}: \u201c{m['text']}\u201d"
            for m in (world.state.messages[n] for n in heard)]
     told = [clue for m in (world.state.messages[n] for n in heard) for call in world.module.calls.values()
             if call.who == m["who"] and call.message == m["text"] for clue in call.message_tells]
@@ -293,5 +293,5 @@ def play(world: World, cid: str) -> list[str]:
 
 def journal(world: World, cid: str) -> list[tuple[int, str, str]]:
     """(number, who, what they said) for every message that has been heard: it can be held against them."""
-    return [(n, m["who"], f"Message left {clock_text(m['minute'])}: \u201c{m['text']}\u201d")
+    return [(n, m["who"], f"Message left {clock_text(world.module, m['minute'])}: \u201c{m['text']}\u201d")
             for n, m in enumerate(world.state.messages) if m["to"] == cid and m["heard"]]

@@ -327,6 +327,11 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
     try:
         resp = await judge.complete(prompt, schema=SCHEMA, max_tokens=300)
         got = resp.parsed
+        if isinstance(got, dict) and got.get("act") in ("work", "open", "go") and not got.get("threat") \
+                and overrides.offers_help(said):
+            got = {**got, "act": "none", "chore": False}
+            if not got.get("claim") and not got.get("deal"):
+                return None  # they are offering, not asking: ordinary talk
         if not (isinstance(got, dict) and (got.get("trying") is True or got.get("act") == "work")):
             return None
         if got.get("threat") and str(got.get("tell") or "").strip():

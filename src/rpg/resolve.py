@@ -127,12 +127,12 @@ async def find(world: World, cid: str, target: str, judge: LLMClient) -> str | N
         if named:
             return actions.add_found(world, cid, str(p["name"]), str(p["description"]), portable=p.get("fixed") is not True,
                                      lies=_support(world, cid, p), flammable=p.get("burns") is True,
-                                     shut=str(p.get("shut") or ""))
+                                     shut=str(p.get("shut") or ""), told=bool(mentioned))
         if not mentioned:
             return None
         # the player was told of it, so it is here whatever the model says; it just stays where it is
         word = actions.norm(target).removeprefix("the ")
-        return actions.add_found(world, cid, word, mentioned, portable=False)
+        return actions.add_found(world, cid, word, mentioned, portable=False, told=True)
     except actions.ActionError:
         raise
     except Exception:  # model down or bad output: simply find nothing

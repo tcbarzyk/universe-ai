@@ -53,26 +53,29 @@ class TurnIn(BaseModel):
     said: str = ""  # for a click: the line it stands for, kept with the transcript
 
 
-def looks(w: World) -> dict:
-    """The module's colours and type, read from the module as it is now, so that older games get them too."""
-    beside = ROOT / "packs" / w.module.id
+def as_it_is_now(w: World):
+    """The module as it stands in packs/: its look and map positions are read from here, so that older games get them."""
     try:
-        return load_module(beside).theme.model_dump()
+        return load_module(ROOT / "packs" / w.module.id)
     except Exception:
-        return w.module.theme.model_dump()
+        return w.module
 
 
 def seen(w: World, character: str) -> dict:
     """The room, and the telephone."""
     line = phones.on_line(w, character)
     scene = asdict(actions.observe(w, character))
+    now = as_it_is_now(w)
+    for n in (scene.get("map") or {}).get("nodes", []):
+        if (p := now.places.get(n["id"])) and p.x is not None and p.y is not None:
+            n["x"], n["y"] = p.x, p.y
     scene["carried"] = [t for t in scene["carried"] if not w.state.things[t["id"]].slot]  # worn is on the sheet
     for p in scene["people"]:
         if on := actions.showing(w, p["id"]):
             p["description"] += f" {on}"
     shut = [list(p.between) for p in w.module.paths if p.barred
             and not any(i in w.state.opened or i in w.state.broken for i in p.barred)]
-    return {**scene, "line": line.name if line else "", "theme": looks(w), "town": w.module.name, "shut": shut,
+    return {**scene, "line": line.name if line else "", "theme": now.theme.model_dump(), "town": w.module.name, "shut": shut,
             "answers": actions.answers(w, character), "over": w.module.rules.ends and w.state.ending is not None,
             "intro": w.module.intro, "opening": actions.opening_words(w, character),
             "ringing": bool(w.state.characters[character].ringing),
@@ -95,7 +98,9 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
         p = path(world)
         if not p.exists():
             raise HTTPException(404, "no such world")
-        return World.load(p)
+        w = World.load(p)
+        w.module.first_day = w.module.first_day or as_it_is_now(w).first_day
+        return w
 
     @app.get("/")
     def index():

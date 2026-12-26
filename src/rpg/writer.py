@@ -234,6 +234,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
     must = [f"- {world.state.things[pid].name} {_cue(world, cid, pid, act)}"
             for pid, act in wronged if act != "ignore"]
     must += [f"- {world.state.things[addressed].name} {m}" for m in musts] if addressed else []
+    changed = actions.changed_for(world, addressed) if addressed else []  # by the question: old answers outweigh it above
     return "\n\n".join(part for part in (
         "ALL THE PLACES THERE ARE: " + ", ".join(p.name for p in world.module.places.values()),
         "WAYS between them, and there are no others: " + actions.ways(world) + ".",
@@ -250,6 +251,9 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
          + "".join(f", and {world.state.things[p].name} may too" for p in room) + "." if room is not None else
          f"They say or do it to {world.state.things[addressed].name}, and it is {world.state.things[addressed].name} "
          "who answers.") if addressed else "",
+        f"WHAT HAS CHANGED for {world.state.things[addressed].name}. If it bears on what is said to them they answer from "
+        "this, and take back anything they are remembered saying that no longer fits it: " + " ".join(changed)
+        if changed else "",
         unknown(world, cid, text),
         named(world, cid, addressed, text),
         "WHAT HAPPENED: " + (" ".join(facts) or "Only what was said."),

@@ -48,7 +48,36 @@ def test_a_line_wholly_in_speech_marks_is_said_aloud(world, line, spoken):
     assert bool(steps) is (spoken and bool(someone))
 
 
+def test_telling_somebody_what_a_deed_is_to_tell_them_does_it(world):
+    name = actions.observe(world, "pc1").people[0].name
+    line = f"say to {name}: the roof is coming down"
+    told, other = f"tell {name} that the roof is falling", "tell the miller that the roof is falling"
+    assert after(world, line, action="change", target=told) == ["change"]
+    assert after(world, line, action="change", target=other) == ["talk"]
+
+
+@pytest.mark.parametrize("line,goes", [
+    ("{}, I'll go to the yard now and keep to the wall", True), ("{}, fair enough. I'm off to the yard", True),
+    ("{}, I'll take a look in the yard. I'll touch nothing", True),
+    ("{}, I'll go to the yard after supper", False), ("{}, I'll go if you tell me why", False),
+    ("{}, shall I go to the yard?", False), ("{}, go to the yard", False), ("{}, I'll see you in the yard", False)])
+def test_telling_somebody_you_are_off_is_going(world, line, goes):
+    name = actions.observe(world, "pc1").people[0].name
+    steps = overrides.apply(world, "pc1", line.format(name), [{"action": "move", "target": "yard"}])
+    assert [s["action"] for s in steps] == (["move"] if goes else ["talk"])
+
+
 def test_the_name_a_line_opens_with_is_who_it_is_said_to(world):
     name = actions.observe(world, "pc1").people[0].name
     steps = overrides.apply(world, "pc1", f"{name}, go and confront the clerk", [{"action": "talk", "target": "the clerk"}])
     assert steps == [{"action": "talk", "target": name}]
+
+
+@pytest.mark.parametrize("line,offer", [
+    ("Fine Bello, I'll help with the engines", True), ("ok I will help you mend the gate", True),
+    ("let me give you a hand with that pump", True), ("I can help", True),
+    ("help me with the gate", False), ("I'll help you if you open the door", False),
+    ("will you help me?", False), ("I'll help, but you go and open the gate", False),
+    ("go and mend the gate", False)])
+def test_offering_help_is_not_asking_for_it(line, offer):
+    assert overrides.offers_help(line) is offer

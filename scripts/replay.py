@@ -125,6 +125,14 @@ def place(where):
     return lambda r: r.w.state.characters[r.cid].place == where
 
 
+def clued(clue):
+    return lambda r: clue in r.w.state.characters[r.cid].clues
+
+
+def stake(name, state):
+    return lambda r: r.w.state.stakes[name][0] == state
+
+
 def knows(*clues):
     return lambda w, c: [actions.learn(w, c, k) for k in clues]
 
@@ -148,7 +156,18 @@ def police(w, c):
     actions.unfold(w, c)
 
 
-T, C, H, N = "tally_office", "carrick", "hollin_ford", "night_shift"
+def after_breakfast(w, c):
+    """The opening scene is played out and it is ten in the morning: everyone is where their day has them."""
+    while w.state.running:
+        actions.unfold(w, c)
+    hour(10)(w, c)
+
+
+def running(w, c):
+    ev(w, c, "changed", stake="engine", to="running", news="", gone=[])
+
+
+T, C, H, N, P, M = "tally_office", "carrick", "hollin_ford", "night_shift", "paper_heron", "marguerite"
 IN = [change("broke", "window"), at("office")]
 # (row, town, setup, line, check, new) ; new = needs something the engine does not have yet
 CASES = [
@@ -213,6 +232,44 @@ CASES = [
     ("n5", N, [at("lobby"), carry("glasses"), after_the_finding, at("closet")], "here are your glasses dot", has("book"), False),
     ("n6", N, [at("lobby"), knows("in_b"), police], "it was lorraine voss. her raincoat is in studio b",
      said(r"only say this once"), False),
+    ("p1", P, [], "go to Maeve's boat shed", place("boathouse"), False),
+    ("p2", P, [at("workshop")], "ask Farid what he noticed about the heron's frame yesterday",
+     clued("farid_warning"), False),
+    ("p3", P, [at("square")], "ask Tamsin to stop accusing Oskar until we know what happened",
+     stake("account", "unproved"), False),
+    # SPOILERS from here on for The Marguerite
+    ("m1", M, [after_breakfast, at("engine_room"), carry("sea_boots")], "wrap the rubber boots round the split pipe",
+     stake("pipe", "patched"), False),
+    ("m2", M, [after_breakfast, at("engine_room"), carry("hot_bottle")], "fix the burst pipe with the hot water bottle",
+     stake("pipe", "patched"), False),
+    ("m3", M, [after_breakfast, at("engine_room"), reveal("davit_pin"), carry("davit_pin")], "put the pin in the coupling",
+     stake("coupling", "pinned"), False),
+    ("m4", M, [after_breakfast, at("deck"), carry("crowbar")], "lever the pin out of the old boat crane with the crowbar",
+     event("opened", "broke"), False),
+    ("m5", M, [after_breakfast, at("engine_room"), carry("wrench")], "get the lid off the strainer with the wrench",
+     event("opened", "broke"), False),
+    ("m6", M, [after_breakfast, at("galley")], "stand on the stool and get the pipe", None, False),
+    ("m7", M, [after_breakfast, at("lunt_cabin"), carry("galley_knife")], "cut open the back cover of the book",
+     has("last_page"), False),
+    ("m8", M, [after_breakfast, at("bridge")], "ask the captain what he did on monday night", clued("g_monday"), False),
+    ("m9", M, [after_breakfast, at("bridge")], "say to captain garrow: you died on monday. we buried you",
+     said(r"cannot be untold"), False),
+    ("m10", M, [after_breakfast, at("masthead")], "hook the wire back up", stake("aerial", "up"), False),
+    ("m11", M, [after_breakfast, at("deck"), carry("hold_key")], "unlock the hatch", event("opened"), False),
+    ("m12", M, [after_breakfast, at("deck"), running, change("opened", "hatch")], "winch the bell up and dump it overboard",
+     said(r"\by/n\b"), False),
+    ("m13", M, [after_breakfast, at("deck")], "throw the bell overboard", stake("debt", "owing"), False),
+    ("m14", M, [after_breakfast, at("bridge"), knows("p_cocoa", "n_straight")],
+     "say to nico: pilar says you were gone twenty five minutes with that cocoa", clued("n_tray"), False),
+    ("m15", M, [after_breakfast, at("hold"), carry("food")], "offer the girl some bread",
+     lambda r: "hunger" in r.w.state.needs_met, False),
+    ("m17", M, [after_breakfast, at("bridge")], "Mr Aske, fair enough. I'll go through to the dining saloon now and keep to the wall.",
+     place("saloon"), False),
+    ("m18", M, [after_breakfast, at("bridge")], "Mr Aske, I'll take a look in the captain's cabin. I'll go as a guest and touch nothing.",
+     place("captain_cabin"), False),
+    ("m19", M, [], "Captain, where were you on Monday night?", lambda r: "g_monday" not in r.w.state.characters[r.cid].clues, False),
+    ("m20", M, [after_breakfast, at("engine_room")], "check the order book", clued("orders_refused"), False),
+    ("m16", M, [after_breakfast, at("hold")], "ring the bell", said(r"\by/n\b"), False),
 ]
 
 
@@ -293,7 +350,7 @@ async def main() -> None:
     ap.add_argument("--cap", type=float, default=0.10, help="dollars; no further case starts once this is spent")
     args = ap.parse_args()
     cases = [c for c in CASES if not args.only or c[0] in args.only.split(",")]
-    modules = {t: load_module(ROOT / "packs" / t) for t in (T, C, H, N)}
+    modules = {t: load_module(ROOT / "packs" / t) for t in (T, C, H, N, P, M)}
     cfg, stamp = Config.load(ROOT / "orchestrator.toml"), time.strftime("%Y%m%d-%H%M%S")
     stamp += "-dry" if args.dry_run else ""
     OUT.mkdir(parents=True, exist_ok=True)

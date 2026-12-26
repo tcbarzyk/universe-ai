@@ -1028,5 +1028,6 @@ def time_of_day(minute: int) -> str:
     return f"{(rest // 60) % 12 or 12}:{rest % 60:02d} {'am' if rest < 12 * 60 else 'pm'}"
 
 
-def clock_text(minute: int) -> str:
-    return f"Day {minute // (24 * 60) + 1}, {time_of_day(minute)}"
+def clock_text(module: ModuleDef, minute: int) -> str:
+    """The day and time: the day of the week where the module says which it starts on, so that it agrees with talk."""
+    return f"{module.day_name(minute // (24 * 60) + 1)}, {time_of_day(minute)}"

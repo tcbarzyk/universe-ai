@@ -473,7 +473,7 @@ async def _wait(t: Doing) -> None:
     world = t.world
     cid = t.cid
     who = str(t.step.get("target") or "").strip()
-    later = "tomorrow" if "tomorrow" in t.text.lower() else ""
+    later = " ".join(re.findall(r"\b(?:tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b", t.text.lower())[:1])
     until = actions.minutes_until(world, f"{t.step.get('until') or ''} {who} {later}")  # a clock time beats a guess
     if until is None and who:
         name_, minutes, where = actions.wait_for(world, cid, who)
@@ -923,6 +923,23 @@ def _fill_or_ask(world: World, cid: str, t: Doing) -> None:
             t.target = str(t.step.get("target") or "") if field == "to" else found[0]
 
 
+WORKS = {"use", "open", "put", "pry", "climb", "light"}
+
+
+def _made_up(world: World, cid: str, named: str) -> bool:
+    """Is this something the pack does not have: a thing only spoken of, or one made real in play? Then it may be the
+    handle or lever that some deed here is done with."""
+    if _vague(named):
+        return False
+    scene = actions.observe(world, cid)
+    try:
+        return actions.match(named, scene.items + scene.people + scene.carried, "thing").id.startswith("found")
+    except actions.NotHere:
+        return not actions.exists(world, named)
+    except actions.ActionError:
+        return False
+
+
 def _hold(world: World, cid: str, t: Doing, unclear: actions.Unclear) -> None:
     """Keep what was to be done, so that the next line can say who or what."""
     step = {**t.step, "action": t.verb, "target": t.target}
@@ -943,11 +960,14 @@ async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, t
     for i, step in enumerate(steps):
         t.step, t.verb, t.target = step, step["action"], str(step.get("target") or "")
         t.then_talk = any(s["action"] == "talk" for s in steps[i + 1:])
-        if t.verb in ("attempt", "other", "break") and (deed := await _as_deed(world, cid, t.text, judge)):
+        free = t.verb in ("attempt", "other", "break") or t.verb in WORKS and _made_up(world, cid, t.target)
+        if free and (deed := await _as_deed(world, cid, t.text, judge)):
             t.verb, t.target = "change", deed
         if t.verb == "break" and _workable(world, cid, t.target):
             t.verb, step["how"] = "use", "strikes"
         try:
+            if t.verb != "talk" and len(steps) == 1 and (early := overrides.not_yet(world, cid, t.text)):
+                raise actions.ActionError(early)
             _fill_or_ask(world, cid, t)
             if t.verb == "hit":  # "hit the straw man": if it is a thing and not somebody, that is breaking it
                 t.verb, t.target = await _person_or_thing(world, cid, t.target, judge)

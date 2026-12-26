@@ -148,7 +148,7 @@ async def interpret(client: LLMClient, scene: actions.Scene, text: str, seen: st
                               difficulties=", ".join(rules.difficulties) if rules else "", scene=seen, exits="; ".join(f"{e.name}: {', '.join(e.aliases)}" for e in scene.exits if e.aliases) or "-",
                               crowd=scene.crowd or "none", offers="; ".join(f"{o['person']} will give {o['item']} for {o['price']}" for o in scene.offers) or "none",
                               partner=partner, text=text, deeds="; ".join(deeds) or "none", demand=demand)
-    resp = await client.complete(prompt + extra, schema=SCHEMA, max_tokens=350)
+    resp = await client.complete(prompt + extra, schema=SCHEMA, max_tokens=700)  # a long line read as several steps must not be cut off part way
     found = resp.parsed.get("actions", []) if isinstance(resp.parsed, dict) else []
     return [a for a in found if isinstance(a, dict) and a.get("action") in VERBS][:MAX_STEPS]
 

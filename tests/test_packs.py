@@ -44,3 +44,11 @@ def test_the_checks_notice_things_nobody_could_get_at():
     for said in ("kept `hidden`", "ability to cut", "out of reach", "Person 'clerk' is on something", "needs aliases"):
         assert said in text, said
 
+
+
+def test_the_checks_notice_a_thing_that_is_only_words():
+    m = load_module(PACKS[0].parent / "marguerite")
+    for k in ("starting_lever", "engines"):
+        del m.items[k]
+    text = " ".join(problems(m))
+    assert "start the engines" in text and "throw over the starting lever" in text

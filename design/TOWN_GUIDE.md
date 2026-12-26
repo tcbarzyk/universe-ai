@@ -180,8 +180,9 @@ A new town turns this on. It is on when any item has `props`, `abilities` or `hi
 
 ## Nothing may go out of date
 
-- Anything a person knows that the story can overturn is `{ text = "...", when = { stake = "state" } }`, in `knows`
+- Anything a person knows that the story can overturn (jobs that get done above all) is `{ text = "...", when = { stake = "state" } }`, in `knows`
   and in `threads`. Write what they hold after, not only before.
+- The same with `after = ["item"]` or `before = ["item"]`: only once it has been opened or broken, or only until then.
 - Give a deed `when` so it goes away once it makes no sense (no jailbreak for a cleared man).
 - A thing with words on it has `writing`; do not leave the words in `facts`.
 - A need that can be met by putting something somewhere has `put = ["item", "on what"]`.
@@ -225,6 +226,8 @@ arrivals are written as before.
   nothing to say, they make something up, and it may contradict a clue.
 - A clue's `text` says what was seen or heard and names who it is about. It draws no conclusion.
 - `concerns`: the heading the journal files it under (D-063). Only what the text names, never a conclusion.
+- `first_day = "Thursday"` at the top of a module makes the clock show weekdays instead of "Day 1". Set it whenever anyone
+  or anything in the pack names a day of the week.
 - `theme = { paper, ink, soft, line, font, map }` at the top of a module sets its look. Leave it out for the default.
 
 ## Saying what things are
@@ -273,6 +276,22 @@ notices names of real items and common words of position, so read what you write
 - A person's description never names something they can hand over or lose. Give that item `found` instead: it is
   told only while they still have it.
 - Anything a description mentions that a player might poke at should be a thing they can poke at.
+
+## If it is mentioned, it is there
+The person's rule (2026-12-26): anything mentioned in any description, and anything the model is very likely to come up
+with, is in the game, or the game is content to make it. In the Marguerite the engineer told them to use the starting
+lever. It was only a word in the text of a deed, so the game made up a lever that started nothing.
+- It covers place descriptions, what is told when a deed works (`done`), what people know or say, clues, and scenes.
+- Whatever a deed is done with or to is an item where the deed is done: the lever as well as the engines. Name it in the
+  `deed`, so that "use the lever" is that deed.
+- For each place, ask what anybody would expect to find there (a wheel on a bridge, crates in a hold). Make those items.
+- The game makes up the rest when a player reaches for it, and asks whether it is what a deed here is done with. That is
+  for small things: do not lean on it for anything the story needs.
+- A deed with a `when` has a `not_yet`: what is seen when somebody works the right thing too soon.
+- `rpg/lint.py` (`unreal`) fails a deed that names nothing there, and a thing worked in words that does not exist. It
+  knows only common wordings, so read for the rest.
+- Test each main deed with three or four lines a player would type, through `overrides.apply` or the page. Setting the
+  deed off by its own exact words proves nothing.
 
 ## What the user said after the hanging town (2026-12-24)
 - Do not let the answer be obvious, or an inside job the player can see from the start.

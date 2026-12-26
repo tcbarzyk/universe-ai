@@ -25,7 +25,9 @@ PROMPT = """
 
 This place has things that can be worked. For doing something to them, use these (target = the thing acted on; uses = \
 what it is done with, only if the player named it). Prefer these over attempt and other for anything done to a thing. \
-move is only the player going somewhere: shifting a thing is put:
+move is only the player going somewhere: shifting a thing is put. But look at the listed Deeds first: when what the \
+player does to a thing, in one step or several, comes to one of them (mending, fitting, starting, lifting or closing \
+what it names), the answer is that one change and none of these:
 - use_on: use one thing on another, in whatever words (use, poke, hook, lever, cut, unlock with, set about with). \
 Choose this whenever two things are involved, except putting or throwing one somewhere (put), or showing or handing one \
 to a person. target = the thing acted on, uses = the thing used, aim = what they want of it: get, open, damage, burn, \

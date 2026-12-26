@@ -1,0 +1,2318 @@
+# SPOILERS. The Marguerite is to be played blind: do not read this if you mean to play it. The story is in design/towns/marguerite.md.
+id = "marguerite"
+name = "The Marguerite"
+about_player = "{name} is the ship's odd-job hand, taken on at Lisbon six days ago: they mend, carry, paint and clean. They were at the captain's burial on Tuesday with everyone else, and sleep in the crew's quarters, in the bunk under Nico's."
+strangers = false
+intro = """
+October 1962. The Marguerite is an old cargo ship, six days out of Lisbon and bound for Halifax. You are her odd-job hand. You mend things, carry things and paint things, and you have the bunk under Nico, the deck boy, who talks in his sleep.
+
+You have come to know them. Captain Garrow learned your name before you were up the gangway. His wife Vivian was sailing with him, because this was to be his last voyage before he retired. Mr Aske, the first mate, checks every knot you tie and never says whether it was a good one. Bello runs the engines and writes to his five daughters. Pilar cooks, and has sailed with the captain for twenty-two years. Teague works the radio and always has a cigarette to spare. There are two passengers: Dr Hesketh, who is retired and drinks a little, and Miss Lunt, who is taking an old ship's bell to a museum.
+
+On Tuesday morning Captain Garrow was found dead in his bunk. It was his heart, the doctor said. That afternoon Pilar sewed him into canvas, Mr Aske read the words, and you were one of the four who tipped the board. You saw him go into the sea.
+
+At two o'clock this morning, Thursday the eleventh, the engines screamed and stopped. The sea has gone as flat as a floor. There is no wind at all.
+
+At eight you go in to breakfast, and Captain Garrow is sitting at the head of the table, buttering toast.
+"""
+opening = "breakfast"
+start = "saloon"
+start_minute = 480
+first_day = "Thursday"
+law = "aske"
+lockup = "store"
+theme = { paper = "#101d24", ink = "#e4e6dc", soft = "#8fa3a6", line = "#33474f" }
+threads = [
+  "Captain Garrow died on Monday night and was buried at sea on Tuesday afternoon. Everyone aboard was there and saw it.",
+  "On Thursday morning Captain Garrow was at breakfast, alive, remembering nothing about it.",
+  "The engines stopped at two o'clock on Thursday morning and the sea has been flat calm ever since.",
+  "The radio has not worked since Tuesday, so nobody can be called for help.",
+  "The ship makes her fresh water with the engines. What is in the tanks will last until Sunday morning, and at six on Sunday Mr Aske means to put everyone in the lifeboats.",
+  "The passenger Miss Lunt has a bell in the forward hold, raised from the wreck of a ship called the Orrin, which was lost near here in 1891. Sailors tell stories about it.",
+  { text = "Nobody has told Captain Garrow that he died.", when = { captain = "untold" } },
+  { text = "Captain Garrow knows that he died and was buried.", when = { captain = "told" } },
+  { text = "The burst cooling pipe has been patched.", when = { pipe = "patched" } },
+  { text = "The broken coupling has a new pin in it.", when = { coupling = "pinned" } },
+  { text = "The engines are running and the propeller is turning, and the ship has not moved a yard.", when = { engine = "running" } },
+  { text = "The radio is working again.", when = { radio = "working" } },
+  { text = "Water is coming into the ship from somewhere at the stern, and she is settling lower.", when = { flood = "rising" } },
+  { text = "The water coming in at the stern has been stopped.", when = { flood = "stopped" } },
+  { text = "Mr Aske has locked Teague up for killing Captain Garrow.", when = { killer = "teague" } },
+  { text = "Mr Aske has been named as the man who killed Captain Garrow.", when = { killer = "aske" } },
+  { text = "Dr Hesketh has been named as the man who killed Captain Garrow.", when = { killer = "hesketh" } },
+  { text = "Mr Aske has owned up to you that he rang the bell.", when = { ringer = "named" } },
+  { text = "A stowaway called Zofia has been found in the forward hold, and Pilar is feeding her.", when = { stowaway = "found" } },
+  { text = "Somebody has rung the bell again.", when = { rung = "yes" } },
+  { text = "The bell from the Orrin has gone into the sea.", when = { debt = "bell" } },
+  { text = "Captain Garrow has gone back into the sea.", when = { debt = "captain" } },
+  { text = "You have gone into the sea in the captain's place.", when = { debt = "you" } },
+]
+
+[setting]
+rumours = false
+description = "an old cargo ship stopped dead in mid-Atlantic in October 1962"
+speech = "Speak like ordinary working people in 1962: plain, short, often dry. Say what you mean in whole sentences. Nobody speaks in riddles, sayings or hints."
+look = "Rust, grey paint, brass, paraffin lamps because the power is off, a flat sea and a white sky. 1962. The captain who has come back is the one strange thing: he looks and talks like a living man. No other magic."
+never_found = ["valve", "bottle", "telegram", "ring", "key", "keys", "page", "bell", "canvas", "pin", "bolt", "gun", "pistol", "photograph", "letter", "log", "wheel", "money", "dynamite", "explosives"]
+
+[rules]
+scene_writer = true
+records_claims = true
+ends = true
+resolver = true
+light = 90
+grope = "Dexterity"
+
+[[weighs]]
+text = "Captain Garrow is dead, you saw him buried on Tuesday, and he is walking about the ship being pleasant to everyone. He does not know. Nobody has dared tell him, and in front of him people talk about anything else."
+when = { captain = "untold" }
+who = ["vivian", "aske", "bello", "pilar", "nico", "teague", "hesketh", "lunt"]
+[[weighs]]
+text = "The captain has been told that he died. It is a relief not to pretend, and it makes nothing easier."
+when = { captain = "told" }
+who = ["vivian", "aske", "bello", "pilar", "nico", "teague", "hesketh", "lunt"]
+[[weighs]]
+text = "The ship is lower in the water at the stern than she was, and everyone can feel it underfoot."
+when = { flood = "rising" }
+
+# ---------------------------------------------------------------- places
+[places.saloon]
+name = "The dining saloon"
+aliases = ["saloon", "dining saloon", "dining room", "mess"]
+known = true
+x = 4.0
+y = 2.8
+description = "A low panelled room with one long table bolted to the deck, twelve chairs and a row of round windows. A door at the side leads to the galley."
+facts = "The officers, passengers and crew all eat here together, because Captain Garrow likes it that way. Breakfast is at half past seven, tea at half past three, dinner at seven."
+
+[places.galley]
+name = "The galley"
+aliases = ["galley", "kitchen"]
+known = true
+keeper = "pilar"
+x = 2.0
+y = 2.8
+description = "A narrow ship's kitchen with a coal range, a scrubbed counter and pans on hooks. It is the only warm room on the ship."
+
+[places.deck]
+name = "The main deck"
+aliases = ["deck", "main deck", "outside", "on deck", "rail"]
+known = true
+x = 4.0
+y = 5.4
+description = "Seventy yards of rust and grey paint, with the forward mast at one end and the funnel at the other. The sea on every side is as flat as a table, and there is no line where it meets the sky."
+facts = "There is no wind and no sound from the water. The winch that lifts cargo runs on power from the engines."
+
+[places.bridge]
+name = "The bridge"
+aliases = ["bridge", "wheelhouse"]
+known = true
+keeper = "aske"
+x = 4.0
+y = 0.0
+description = "A glassed-in room across the front of the ship, with the steering wheel in the middle and a sloping chart table behind it."
+
+[places.radio_room]
+name = "The radio room"
+aliases = ["radio room", "radio shack", "wireless room"]
+known = true
+keeper = "teague"
+x = 6.0
+y = 0.0
+description = "A cabin the size of a pantry behind the bridge. One wall is all dials. There is a bunk, a desk and a shelf by the door outside."
+facts = "Teague sleeps here. The door does not lock."
+
+[places.captain_cabin]
+name = "The captain's cabin"
+aliases = ["captain's cabin", "garrow's cabin", "vivian's cabin", "the garrows' cabin"]
+known = true
+keeper = "vivian"
+x = 2.0
+y = 0.0
+description = "The largest cabin on the ship, which is not large: a double bunk, two armchairs, and a rug worn through at the door."
+
+[places.mate_cabin]
+name = "Mr Aske's cabin"
+aliases = ["aske's cabin", "mate's cabin", "first mate's cabin"]
+known = true
+keeper = "aske"
+x = 6.0
+y = 1.6
+description = "A bare, very clean cabin with a made bunk, a washbasin and nothing on the walls."
+
+[places.doctor_cabin]
+name = "Dr Hesketh's cabin"
+aliases = ["doctor's cabin", "hesketh's cabin"]
+known = true
+keeper = "hesketh"
+x = 6.0
+y = 2.8
+description = "A passenger cabin that smells of peppermint and shaving soap, with clothes on every surface."
+
+[places.lunt_cabin]
+name = "Miss Lunt's cabin"
+aliases = ["lunt's cabin", "miss lunt's cabin"]
+known = true
+keeper = "lunt"
+x = 6.0
+y = 4.0
+description = "A passenger cabin turned into an office, with papers in neat piles and a reading lamp clamped to the bunk."
+
+[places.quarters]
+name = "The crew's quarters"
+aliases = ["crew's quarters", "quarters", "crew quarters", "your bunk", "bunks"]
+known = true
+x = 2.0
+y = 5.4
+description = "A long low cabin with six bunks, four in use. Yours is the one under Nico's."
+
+[places.store]
+name = "The rope store"
+aliases = ["store", "rope store", "storeroom", "paint store"]
+known = true
+x = 2.0
+y = 7.0
+description = "A steel room near the front of the ship, stacked with rope and paint, with one bulb that is not working."
+
+[places.engine_room]
+name = "The engine room"
+aliases = ["engine room", "engines", "below"]
+known = true
+keeper = "bello"
+x = 6.0
+y = 5.4
+description = "Three storeys of ladders and gratings going down to two diesel engines, each as long as a bus. It has never been this quiet."
+
+[places.tunnel]
+name = "The shaft tunnel"
+aliases = ["tunnel", "shaft tunnel"]
+known = true
+dark = true
+milestone = true
+x = 6.0
+y = 7.0
+description = "A steel passage just high enough to stoop in, running back to the stern beside the long propeller shaft."
+
+[places.hold]
+name = "The forward hold"
+aliases = ["hold", "forward hold", "cargo hold"]
+known = true
+dark = true
+milestone = true
+x = 4.0
+y = 7.0
+description = "A steel cave thirty feet deep, stacked with crates of cork and tinned fish, with a cleared space in the middle."
+
+[places.masthead]
+name = "The top of the mast"
+aliases = ["mast", "masthead", "top of the mast", "crow's nest", "lookout"]
+known = true
+x = 0.2
+y = 4.4
+description = "A small iron platform sixty feet up, with a rail round it. From here the whole ship is the size of a plank."
+facts = "There is nothing to see from here in any direction: no ship, no land, no cloud. Straight down, the water round the ship is so still that her reflection is perfect."
+
+[[paths]]
+between = ["saloon", "galley"]
+minutes = 1
+[[paths]]
+between = ["saloon", "deck"]
+minutes = 1
+[[paths]]
+between = ["saloon", "bridge"]
+minutes = 2
+[[paths]]
+between = ["saloon", "captain_cabin"]
+minutes = 1
+[[paths]]
+between = ["saloon", "mate_cabin"]
+minutes = 1
+[[paths]]
+between = ["saloon", "doctor_cabin"]
+minutes = 1
+[[paths]]
+between = ["saloon", "lunt_cabin"]
+minutes = 1
+[[paths]]
+between = ["bridge", "radio_room"]
+minutes = 1
+[[paths]]
+between = ["bridge", "captain_cabin"]
+minutes = 1
+[[paths]]
+between = ["deck", "quarters"]
+minutes = 2
+[[paths]]
+between = ["deck", "store"]
+minutes = 2
+[[paths]]
+between = ["deck", "engine_room"]
+minutes = 3
+[[paths]]
+between = ["deck", "masthead"]
+minutes = 5
+aliases = ["ladder", "mast ladder"]
+hazard = { text = "sixty feet of iron rungs, some of them rusted thin", ability = "Dexterity", difficulty = "routine", danger = "low" }
+[[paths]]
+between = ["engine_room", "tunnel"]
+minutes = 3
+barred = ["tunnel_door"]
+aliases = ["watertight door", "tunnel door"]
+[[paths]]
+between = ["deck", "hold"]
+minutes = 3
+barred = ["hatch"]
+aliases = ["hatch", "forward hatch"]
+[[paths]]
+between = ["store", "hold"]
+minutes = 6
+barred = ["grille"]
+aliases = ["ventilator", "vent", "air duct"]
+
+[[links]]
+a = "captain"
+b = "vivian"
+text = "Edmund Garrow and Vivian Garrow have been married for thirty-one years."
+[[links]]
+a = "captain"
+b = "pilar"
+text = "Pilar Quintana has cooked on Captain Garrow's ships for twenty-two years, and he is her closest friend."
+[[links]]
+a = "nico"
+b = "captain"
+text = "Captain Garrow took Nico Sand on last year when nobody else would, and has been teaching him to navigate."
+
+# ---------------------------------------------------------------- people
+[people.captain]
+name = "Captain Garrow"
+place = "saloon"
+aliases = ["captain", "garrow", "edmund", "the captain", "skipper"]
+known_as = "Edmund Garrow, captain of the Marguerite. Died on Monday night, buried on Tuesday, at breakfast on Thursday."
+description = "A big, untidy man of sixty-four with a grey beard and a soft voice. His skin is a little too pale, and his cuffs are always damp."
+wears = { body = "white shirt", over = "navy uniform jacket", legs = "navy trousers", feet = "black shoes" }
+doing = "buttering toast"
+post = "going about your ship as you do every day"
+persona = "Generous, nosy, fond of people and of food. Tells stories against himself. Teaches anyone who will stand still. Asks after people's families and remembers the answers. Is puzzled that everyone has gone quiet round him and tries to jolly them out of it. Not a fool: told something straight, he takes it straight. He/him."
+habit = "You feel for your pipe in your jacket pocket, and it is not there."
+temperament = "Warm, unhurried and curious."
+voice = "Soft and amused. Asks questions and waits for the answers."
+want = "To get his ship moving, and to know why nobody will look him in the eye."
+shaken = "You feel well enough, only cold, and hungrier than you have been in years. Everyone on the ship has been odd with you since breakfast. You think it is because the engines have stopped and they expect you to be angry."
+private = "You died on Monday night and were buried at sea on Tuesday. You do not know it. You remember Monday clearly up to drinking your cocoa in bed at about ten, and then waking in your own bunk this morning. You suppose it was one night's sleep."
+knows = [
+  "You never talk business at meals. Asked about Monday at the table, you say that one odd thing happened that evening, before you went to bed at ten in your own cabin, and that you will tell them about it on the bridge after the meal. You say no more than that about it at the table.",
+  { text = "If somebody lets slip that you were dead or buried, you take it for a joke or a muddle, and ask what they mean by it.", when = { captain = "untold" } },
+  "This is your last voyage. You and Vivian have bought a house outside Halifax with an apple tree.",
+  "Your cabin desk is locked and the key is on your watch chain. You lend it to anyone in the crew who gives a sensible reason.",
+  "Pilar has cooked for you for twenty-two years and is the best friend you have.",
+  "Mr Aske is the best seaman you have ever sailed with. He has never talked about himself. You know he lost a brother.",
+  "Nico is a clever boy who thinks he is stupid. He brings your cocoa at ten every night.",
+  "The owners have bought nothing new for this ship for two years.",
+  "Your pipe has gone missing and so has your wedding ring, and you do not like to tell Vivian about the ring.",
+  { text = "You know now that you died and were buried. You believe it, because it explains everybody's faces. You are not frightened so much as sorry for Vivian. You would sooner go decently than hold everybody out here.", when = { captain = "told" } },
+  { text = "You will help crank the cargo winch by hand if you are asked. You know what it may mean for you.", when = { captain = "told" } },
+  { text = "You know Teague killed you. You find you want to ask him why, more than you want to hit him.", when = { killer = "teague" } },
+]
+feels = { vivian = 3, pilar = 3, nico = 2, aske = 2 }
+bold = 1
+schedule = [
+  { at = "00:00", place = "captain_cabin", doing = "lying in your bunk with your eyes open", state = "free" },
+  { at = "07:30", place = "saloon", doing = "having breakfast", state = "busy" },
+  { at = "09:00", place = "bridge", doing = "looking over the charts" },
+  { at = "13:00", place = "deck", doing = "taking a walk round the deck" },
+  { at = "15:30", place = "saloon", doing = "having tea" },
+  { at = "17:00", place = "captain_cabin", doing = "reading in your armchair" },
+  { at = "19:00", place = "saloon", doing = "at dinner", state = "busy" },
+  { at = "21:00", place = "captain_cabin", doing = "reading in your armchair" },
+]
+
+[people.vivian]
+name = "Vivian Garrow"
+place = "saloon"
+aliases = ["vivian", "mrs garrow", "the captain's wife"]
+known_as = "The captain's wife, on her first long voyage with him."
+description = "A neat, handsome woman of sixty with silver hair pinned up and shadows under her eyes."
+wears = { body = "cream blouse", over = "camel cardigan", legs = "tweed skirt", feet = "flat shoes" }
+doing = "pouring your husband's tea"
+post = "in your cabin, keeping it warm for him"
+persona = "Taught infants for thirty years and can silence a room kindly. Practical, affectionate, funny in private. Knows quite well what has happened and has decided to be happy for as long as it lasts. Will talk about Edmund for hours. Turns to steel if anybody means to tell him. She/her."
+temperament = "Gracious and warm, and watchful."
+voice = "Clear and friendly, like someone used to children."
+want = "That nobody tells Edmund, and that he stays."
+shaken = "You buried your husband on Tuesday. This morning he came in at the door. You are so happy that you cannot stop shaking, and you know it cannot be right."
+private = "You found him at your cabin door at four on Thursday morning, soaked to the skin in the clothes he was buried in, and as cold as the sea. You dried him and put him to bed and have said nothing."
+knows = [
+  { text = "Captain Garrow does not know that he died, and nobody is to tell him. While he is in the room you do not mention his death, the burial or the certificate: asked about them, you break off or talk of something else. When he is not there you can speak of it.", when = { captain = "untold" } },
+  "You were married thirty-one years ago. You have no children.",
+  "You found him dead in the bunk beside you at seven on Tuesday morning. You had taken a pill for seasickness and heard nothing in the night.",
+  "His father died in his sleep at the same age, so when Dr Hesketh said it was his heart you did not question it.",
+  "He had his cocoa in bed on Monday at about a quarter past ten, as he always does. He pulled a face over it and finished it because Nico had carried it up.",
+  "He was buried wearing his wedding ring. He has come back without it, and keeps looking at his finger.",
+  "You have his spare keys, on a ring with a wooden ball. One opens the padlock on the forward hatch.",
+  "You keep a rubber hot-water bottle for him, because he cannot get warm.",
+  "You did not ring that bell and do not know who did. You would thank them.",
+]
+feels = { captain = 3, pilar = 1 }
+bold = 1
+schedule = [
+  { at = "00:00", place = "captain_cabin", doing = "asleep", state = "asleep" },
+  { at = "07:00", place = "saloon", doing = "having breakfast" },
+  { at = "09:00", place = "captain_cabin", doing = "airing the bedding, which is damp again" },
+  { at = "13:00", place = "deck", doing = "walking round the deck on your husband's arm" },
+  { at = "14:00", place = "captain_cabin", doing = "mending one of your husband's shirts" },
+  { at = "19:00", place = "saloon", doing = "at dinner" },
+  { at = "21:00", place = "captain_cabin", doing = "reading aloud to your husband" },
+]
+
+[people.aske]
+name = "Mr Aske"
+place = "saloon"
+aliases = ["aske", "mr aske", "first mate", "mate"]
+known_as = "First mate. He was in command for the two days the captain was dead."
+description = "A lean, upright man of forty-five with pale eyebrows and a very straight parting."
+wears = { head = "peaked cap", body = "white shirt", over = "navy uniform jacket", legs = "navy trousers", feet = "polished shoes" }
+doing = "looking at your plate"
+post = "on watch on the bridge"
+persona = "Exact, dutiful and shy, which people take for coldness. Knows every bolt on the ship. Is kind by doing things rather than saying them: he mended Nico's boots and denied it. Has not looked at the captain once since breakfast. He/him."
+temperament = "Stiff and correct. Goes quiet when he is upset."
+voice = "Short, formal sentences. Calls everyone Mr or Miss except Nico."
+want = "To get everybody home alive, and never to be asked where he was on Thursday at two."
+shaken = "You cannot look at the captain. Each time you hear his voice your stomach turns over. You keep to your duties because they are the only thing that you can do right."
+private = "You rang the bell on Thursday at two in the morning. You laid your brother Jonas's mouth organ beside it and rang three times, calling his name, because he was lost off this ship on this spot in 1953 when you had the watch. The captain came back in his place. You did not touch the captain on Monday and have no idea that anybody did."
+knows = [
+  { text = "Captain Garrow does not know that he died, and nobody is to tell him. While he is in the room you do not mention his death, the burial or the certificate: asked about them, you break off or talk of something else. When he is not there you can speak of it.", when = { captain = "untold" } },
+  "You read the service at the burial on Tuesday, and wrote it in the ship's log.",
+  "The ship's position is written up in the log every four hours. It has not changed since two on Thursday morning.",
+  "There are two keys to the padlock on the forward hatch: yours, which you carry, and the captain's, which his wife has.",
+  "If nothing changes you will put everyone in the two lifeboats at six on Sunday morning, before the water runs out.",
+  "You were on the bridge from eight until midnight on Monday. The captain put his head in at nine and said good night.",
+  "The owners refused your last three orders for spare parts and told you to manage.",
+  "Teague joined the ship in March. The owners sent him themselves.",
+  { text = "You have owned up to ringing the bell. You called for Jonas, your younger brother, and the captain came.", when = { ringer = "named" } },
+  { text = "You have locked Teague up. You trusted him, and it was under your nose.", when = { killer = "teague" } },
+]
+feels = { nico = 1, captain = 2 }
+bold = 1
+powers = ["order"]
+schedule = [
+  { at = "00:00", place = "bridge", doing = "on watch" },
+  { at = "04:00", place = "mate_cabin", doing = "asleep", state = "asleep" },
+  { at = "07:30", place = "saloon", doing = "having breakfast" },
+  { at = "08:45", place = "bridge", doing = "on watch" },
+  { at = "17:30", place = "mate_cabin", doing = "polishing shoes that are already clean" },
+  { at = "19:00", place = "saloon", doing = "at dinner" },
+  { at = "20:30", place = "bridge", doing = "on watch" },
+]
+
+[people.bello]
+name = "Ignatius Bello"
+place = "saloon"
+aliases = ["bello", "ignatius", "chief", "engineer", "chief engineer"]
+known_as = "Chief engineer. His right hand was crushed when the engines stopped."
+description = "A tall, heavy-shouldered Nigerian man of fifty with reading glasses pushed up on his forehead and his right hand in a thick bandage."
+wears = { body = "blue overalls", feet = "steel-capped boots", neck = "clean white scarf" }
+doing = "eating left-handed"
+post = "down with your engines"
+persona = "Patient, musical and exact. Talks to people as he does to machinery, calmly, until they work. Has five daughters and an opinion from each of them. A churchgoer who is frightened by the captain and is polite to him anyway. Explains a job clearly before he lets you start it. He/him."
+habit = "You bring in something one of your daughters has said in a letter."
+temperament = "Calm and encouraging."
+voice = "Deep, measured and courteous."
+want = "His engines running, by means of somebody else's hands."
+shaken = "Your hand hurts badly and you are ashamed of being no use. What frightens you more is that the engines were in perfect order when they tore themselves apart."
+knows = [
+  { text = "Captain Garrow does not know that he died, and nobody is to tell him. While he is in the room you do not mention his death, the burial or the certificate: asked about them, you break off or talk of something else. When he is not there you can speak of it.", when = { captain = "untold" } },
+  "At two on Thursday morning both engines raced to twice their speed with nobody touching them. Then the pin in the coupling broke and the cooling pipe split. Your hand was caught.",
+  { text = "The sea strainer is still choked. Its lid has to be got open, with a bar or a big wrench, and the weed cleared out.", before = ["strainer"] },
+  { text = "The sea strainer has been opened and cleared, and the water runs clean through it. That job is finished: do not ask for it again.", after = ["strainer"] },
+  { text = "The cooling pipe is still split. It needs patching with something thick and rubbery: thick rubber or fire hose would do.", when = { pipe = "burst" } },
+  { text = "The cooling pipe has been patched and the patch is good. That job is finished: do not ask for it again.", when = { pipe = "patched" } },
+  { text = "The coupling is still broken. It needs a new steel pin as thick as a thumb. For steel that size you would look at the old lifeboat crane on the main deck, or at whatever is holding down Miss Lunt's bell.", when = { coupling = "broken" } },
+  { text = "The coupling has its new pin, and it is a good fit. That job is finished: do not ask for it again.", when = { coupling = "pinned" } },
+  { text = "All three repairs are done. You have now looked over each of them yourself and they are sound, whatever you said before about waiting or checking. Nothing is left to do but throw over the starting lever here in the engine room, which takes one good hand and can be done this minute. You are pleased and say so, and you tell them to go ahead and start the engines.", when = { pipe = "patched", coupling = "pinned", engine = "stopped" }, after = ["strainer"] },
+  "Nobody but you has ever worked on the coupling. You fitted that pin yourself in Lisbon, and it was sound.",
+  "The spares cabinet is empty: the owners have sent nothing for two years.",
+  "The crowbar and the big wrench on your tool board can be borrowed. You like them brought back.",
+  "The watertight door to the shaft tunnel is stiff. Two of its clips have rusted and want levering.",
+  "The sea valve for the stern is in the shaft tunnel. It is worked by a hand wheel and should never be open at sea.",
+  "The cargo winch runs off the engines. It can be cranked by hand, but that takes two strong people, and you have one hand.",
+  { text = "The engines are running and the propeller is turning as it should. The ship is not moving. There is nothing wrong with your engines: something else is holding her.", when = { engine = "running" } },
+]
+feels = { pilar = 2 }
+bold = 0
+schedule = [
+  { at = "00:00", place = "quarters", doing = "asleep", state = "asleep" },
+  { at = "06:30", place = "engine_room", doing = "checking gauges that all read nothing" },
+  { at = "07:30", place = "saloon", doing = "having breakfast" },
+  { at = "08:30", place = "engine_room", doing = "taking a pump apart with one hand" },
+  { at = "19:00", place = "saloon", doing = "at dinner" },
+  { at = "20:30", place = "engine_room", doing = "writing to your daughters, badly, with the wrong hand" },
+  { at = "23:00", place = "quarters", doing = "asleep", state = "asleep" },
+]
+
+[people.pilar]
+name = "Pilar Quintana"
+place = "saloon"
+aliases = ["pilar", "cook", "quintana"]
+known_as = "The cook. Captain Garrow's oldest friend."
+description = "A square, strong woman of fifty-five with cropped black hair and burn scars up both forearms."
+wears = { body = "striped shirt", over = "canvas apron", legs = "black trousers", feet = "wooden clogs" }
+doing = "putting eggs in front of the captain and not letting go of the plate"
+post = "in your galley"
+persona = "Feeds people first and asks questions after. Swears at pans, never at people. Beats the captain at cards and has a book of what he owes her: he is down four thousand pounds. Sat up all Monday to Tuesday morning with a toothache. Crossed herself this morning and then gave him extra bacon. She/her."
+temperament = "Blunt, loud and affectionate."
+voice = "Quick, direct, with an occasional word of Spanish that anybody could guess."
+want = "To know who has been at her food, and to have her friend back or know the reason why not."
+shaken = "You sewed him into that canvas yourself, on Tuesday, with your own hands. You put in every stitch. Now he is asking for more eggs. You are keeping your hands busy so that nobody sees them."
+knows = [
+  { text = "Captain Garrow does not know that he died, and nobody is to tell him. While he is in the room you do not mention his death, the burial or the certificate: asked about them, you break off or talk of something else. When he is not there you can speak of it.", when = { captain = "untold" } },
+  "You sewed the captain into his canvas on Tuesday. He was dead. You washed him yourself.",
+  "Before this trip he owed you four thousand and six pounds at cards.",
+  "You made the captain's cocoa on Monday as you do each night: milk, cocoa, two sugars, nothing else. Nico took it from your hand at ten.",
+  "There is only his toast, soup and bread left out at night. Bread, ham and a jar of peaches have gone since you left Lisbon.",
+  "You have the captain's pipe. You took it on Tuesday to remember him by and put it up on the top shelf behind the flour. Now you do not know how to give it back without explaining.",
+  "Nico eats what he is given and asks before he takes more.",
+  { text = "The person taking food was a girl called Zofia, who has been hiding in the forward hold. You are feeding her properly now.", when = { stowaway = "found" } },
+]
+feels = { captain = 3, nico = 2, bello = 2 }
+bold = 2
+powers = ["detain"]
+schedule = [
+  { at = "00:00", place = "quarters", doing = "asleep", state = "asleep" },
+  { at = "05:30", place = "galley", doing = "kneading bread" },
+  { at = "07:30", place = "saloon", doing = "serving breakfast" },
+  { at = "08:45", place = "galley", doing = "scrubbing a pan" },
+  { at = "19:00", place = "saloon", doing = "serving dinner and eating your own" },
+  { at = "20:30", place = "galley", doing = "setting tomorrow's bread" },
+  { at = "22:30", place = "quarters", doing = "asleep", state = "asleep" },
+]
+
+[people.nico]
+name = "Nico Sand"
+place = "saloon"
+aliases = ["nico", "boy", "deck boy"]
+known_as = "The deck boy, seventeen. You share a bunk frame."
+description = "A skinny boy of seventeen with big ears and bitten nails."
+wears = { body = "brown jersey", legs = "canvas trousers", feet = "plimsolls" }
+doing = "staring at the captain with your spoon in the air"
+post = "on the wheel, though there is nothing to steer"
+persona = "Talks when he is nervous and he is nervous now. Clever, loyal and easily shamed. Can climb anything. Practises navigation sums on the back of labels. Would follow the captain anywhere, alive or not. Likes you, and will tag along if he is asked. He/him."
+temperament = "Eager and jumpy."
+voice = "Fast, running on, then stopping dead."
+want = "To be told that it was not his fault."
+shaken = "The captain is alive and you are so glad you could cry, and you are also afraid to be in a room with him. You think you may have had something to do with his dying and you have told nobody."
+private = "On Monday you did not take the cocoa straight up. Teague called you into the radio room to hold a wire, and you left the tray on the shelf outside his door for a quarter of an hour."
+knows = [
+  { text = "Captain Garrow does not know that he died, and nobody is to tell him. While he is in the room you do not mention his death, the burial or the certificate: asked about them, you break off or talk of something else. When he is not there you can speak of it.", when = { captain = "untold" } },
+  "Your real name is Nicodemus and you would rather that stayed between you and the captain.",
+  "You steer when there is steering to do. You were on the wheel from midnight to four on Thursday morning.",
+  "The captain has been teaching you to find a position from the sun. By your sums the ship has not moved since Thursday, not even drifting, and that is not possible.",
+  "The radio aerial came down off the mast on Tuesday. You offered to climb up and fix it and Teague said to leave it.",
+  "You have a pair of old rubber sea boots under your bunk that let in water at the toe. You would give them to anyone who needed the rubber.",
+  { text = "You know now that Teague put the drops in the cocoa while you held his wire. It was not your fault.", when = { killer = "teague" } },
+]
+feels = { captain = 3, pilar = 2, aske = 0 }
+bold = -1
+schedule = [
+  { at = "00:00", place = "quarters", doing = "asleep", state = "asleep" },
+  { at = "06:30", place = "deck", doing = "washing down the deck" },
+  { at = "07:30", place = "saloon", doing = "having breakfast" },
+  { at = "09:00", place = "bridge", doing = "minding a wheel that has nothing to steer" },
+  { at = "12:30", place = "deck", doing = "coiling rope" },
+  { at = "15:30", place = "saloon", doing = "having tea" },
+  { at = "16:30", place = "quarters", doing = "doing sums on the back of a label" },
+  { at = "19:00", place = "saloon", doing = "at dinner" },
+  { at = "20:30", place = "quarters", doing = "lying on your bunk, not sleeping" },
+  { at = "23:00", place = "quarters", doing = "asleep", state = "asleep" },
+]
+
+[people.teague]
+name = "Corin Teague"
+place = "saloon"
+aliases = ["teague", "corin", "radio operator", "radio man", "sparks"]
+known_as = "The radio operator. Good company, and free with his cigarettes."
+description = "A quick, freckled man of thirty-four with sandy hair and ink on his fingers."
+wears = { body = "checked shirt", over = "green pullover", legs = "grey flannels", feet = "suede shoes" }
+doing = "lighting one cigarette from another"
+post = "in the radio room, with a set that does not work"
+persona = "Easy, obliging and observant. Does small favours and remembers who owes him one. Has a wife and a baby in Bristol and shows the photograph. Has decided to treat the captain's return as a medical mistake, and says so cheerfully. When the radio, the telegrams or Monday come up he answers readily and then changes the subject. He/him."
+temperament = "Friendly and light."
+voice = "Chatty, a bit cheeky, always reasonable."
+want = "To get to Saturday night."
+shaken = "You saw him buried. You do not believe in ghosts, so there has to be a reason, and you have not found one. You are more frightened than anyone at that table and you are making jokes."
+private = "You killed Captain Garrow. The owners are paying you to sink the ship on Saturday for the insurance, with another ship, the Cordelia, standing by to pick everybody up. Garrow found the telegram on Monday and asked you about it. You called Nico in to hold a wire and emptied a bottle of Dr Hesketh's sleeping drops into the captain's cocoa. You meant nobody else to be hurt. You took a valve out of the radio on Tuesday so that nobody could send for help. You think the ship is still close to where the Cordelia will be."
+knows = [
+  { text = "Captain Garrow does not know that he died, and nobody is to tell him. While he is in the room you do not mention his death, the burial or the certificate: asked about them, you break off or talk of something else. When he is not there you can speak of it.", when = { captain = "untold" } },
+  "Until you are caught out over it, you say that no telegram came on Monday and that you did not see the captain after dinner. If he says otherwise, he is mixing up his days.",
+  "You joined the ship in March. You have a wife, Jean, and a baby boy, in Bristol.",
+  "The radio went dead on Tuesday. You say a valve has burned out and there is no spare aboard. A valve is a glass tube the size of a thumb that the radio cannot work without.",
+  { text = "The aerial wire has come down from the mast as well.", when = { aerial = "down" } },
+  "You think the doctor made a mistake on Tuesday: the captain was in a very deep sleep, and somehow got out of the canvas and climbed back up the side. You know how that sounds.",
+  "You play cards with Dr Hesketh in the saloon each night after dinner, until about ten.",
+  { text = "The Cordelia cannot find you if the ship is not where she is meant to be.", when = { flood = "rising" } },
+]
+feels = { hesketh = 1, nico = 1 }
+bold = 1
+schedule = [
+  { at = "00:00", place = "radio_room", doing = "asleep", state = "asleep" },
+  { at = "07:30", place = "saloon", doing = "having breakfast" },
+  { at = "08:45", place = "radio_room", doing = "poking about in the back of the radio" },
+  { at = "13:00", place = "deck", doing = "having a smoke at the rail" },
+  { at = "14:00", place = "radio_room", doing = "reading a paperback" },
+  { at = "19:00", place = "saloon", doing = "at dinner, and then at cards" },
+  { at = "22:15", place = "radio_room", doing = "lying on your bunk smoking" },
+  { at = "23:59", place = "radio_room", doing = "asleep", state = "asleep" },
+]
+
+[people.hesketh]
+name = "Dr Hesketh"
+place = "saloon"
+aliases = ["hesketh", "doctor", "dr hesketh", "oswin"]
+known_as = "A passenger and retired doctor. He signed the captain's death certificate."
+description = "A round, pink man of seventy with a bow tie and a slight tremor."
+wears = { neck = "spotted bow tie", body = "cream shirt", over = "linen jacket", legs = "linen trousers", feet = "canvas shoes" }
+doing = "taking the captain's pulse with your eyes from across the table"
+post = "in your cabin"
+persona = "Delivered nine hundred babies in Leeds and can still name a good many. Loves cards, gossip and other people's puddings. Drinks because he retired too early and has nobody to go home to. Brave when somebody is actually ill. He/him."
+temperament = "Jolly, evasive, easily made to feel guilty."
+voice = "Rounded and fussy, trailing off when it gets to the point."
+want = "For nobody to look too closely at that certificate."
+shaken = "You signed a certificate for a man who is now eating kippers. Either you were wrong, which would be the end of you, or you were right, which is worse."
+private = "You had been drinking on Monday night and looked at the captain for two minutes on Tuesday morning. You wrote heart failure because it is usually heart failure. On Tuesday afternoon you noticed that a bottle of your sleeping drops was gone, and you told nobody."
+knows = [
+  { text = "Captain Garrow does not know that he died, and nobody is to tell him. While he is in the room you do not mention his death, the burial or the certificate: asked about them, you break off or talk of something else. When he is not there you can speak of it.", when = { captain = "untold" } },
+  "The captain was dead on Tuesday. Cold, stiff, no pulse. You are sure of that much.",
+  "This morning at breakfast you shook his hand and felt for a pulse, and there was not one.",
+  "You carry sleeping drops for yourself. You do not bring them up unless somebody asks about them.",
+  "You do not lock your cabin. Nobody on the ship does, except the captain, who locks his desk.",
+  "You play cards with Teague each night after dinner.",
+  { text = "You know the captain was given your sleeping drops. You should have said that a bottle was missing.", when = { killer = "teague" } },
+]
+feels = { teague = 1, lunt = 1 }
+bold = -1
+schedule = [
+  { at = "00:00", place = "doctor_cabin", doing = "asleep", state = "asleep" },
+  { at = "07:45", place = "saloon", doing = "having breakfast" },
+  { at = "10:00", place = "deck", doing = "sitting in a deck chair in your overcoat" },
+  { at = "13:00", place = "doctor_cabin", doing = "looking for your other shoe" },
+  { at = "15:30", place = "saloon", doing = "having tea" },
+  { at = "17:00", place = "doctor_cabin", doing = "having a very small brandy" },
+  { at = "19:00", place = "saloon", doing = "at dinner, and then at cards" },
+  { at = "22:15", place = "doctor_cabin", doing = "asleep", state = "asleep" },
+]
+
+[people.lunt]
+name = "Miss Lunt"
+place = "saloon"
+aliases = ["lunt", "miss lunt", "theodora"]
+known_as = "A passenger. She buys old things for a museum in Halifax, and the bell in the hold is hers."
+description = "A small, brisk woman of forty-eight with very short nails and a man's wristwatch."
+wears = { body = "grey shirt", over = "brown corduroy jacket", legs = "corduroy trousers", feet = "lace-up boots", face = "round spectacles" }
+doing = "writing in a notebook under the edge of the table"
+post = "in your cabin with your papers"
+persona = "Spent nine years looking for the wreck of the Orrin and sold her house to pay the divers. Honest about nearly everything, and thrilled when she ought to be frightened. Treats everyone alike, captain or deck boy. Has never destroyed a document. Forgets to eat. She/her."
+temperament = "Brisk, frank and absorbed."
+voice = "Precise and quick, like somebody dictating."
+want = "Proof of what has happened, and to get the bell ashore."
+shaken = "Something that cannot happen is eating marmalade across the table from you, and it is to do with your bell. You are ashamed of how excited you are."
+private = "The survivor's account does not stop where you say it does. The last page says that giving the sea a living man did nothing, and that the ship went free only when the bell was put over the side. You cut that page out and sewed it inside the back cover, because the bell is nine years of your life."
+knows = [
+  { text = "Captain Garrow does not know that he died, and nobody is to tell him. While he is in the room you do not mention his death, the burial or the certificate: asked about them, you break off or talk of something else. When he is not there you can speak of it.", when = { captain = "untold" } },
+  "The Orrin was a sailing ship lost near here in October 1891. One man lived, a sailmaker called Amos Tull, and he wrote an account. You have it in your cabin, in a black book.",
+  "Tull says the way of it is this. You lay something belonging to a drowned person by the bell, ring it three times, and call them by name.",
+  "The bell weighs four hundred pounds. It sits in a wooden cradle in the forward hold. You check it every other day.",
+  "You did not ring it. You wish you had been there.",
+  "Two people have a key to the forward hatch: Mr Aske, and the captain. When you want to go down, Mr Aske opens it for you.",
+  "You have a tape recorder, for interviews. It has the same sort of glass valve in it as any radio.",
+  "You would give a great deal for the canvas the captain was buried in, if it could be found: it would prove he was in the sea.",
+]
+feels = { hesketh = 1 }
+bold = 1
+schedule = [
+  { at = "00:00", place = "lunt_cabin", doing = "asleep", state = "asleep" },
+  { at = "07:30", place = "saloon", doing = "having breakfast" },
+  { at = "08:45", place = "lunt_cabin", doing = "writing up your notes" },
+  { at = "11:00", place = "deck", doing = "taking the temperature of the sea with a thermometer on a string" },
+  { at = "13:00", place = "lunt_cabin", doing = "reading old papers" },
+  { at = "15:30", place = "saloon", doing = "having tea" },
+  { at = "17:00", place = "lunt_cabin", doing = "writing up your notes" },
+  { at = "19:00", place = "saloon", doing = "at dinner" },
+  { at = "20:30", place = "lunt_cabin", doing = "writing up your notes" },
+]
+
+[people.zofia]
+name = "Zofia"
+place = "hold"
+aliases = ["zofia", "girl", "stowaway"]
+description = "A thin young woman of twenty with a long dark plait and cork dust all over her."
+wears = { body = "two jerseys", over = "man's overcoat", legs = "wool trousers", feet = "cracked shoes" }
+doing = "keeping very still behind the crates"
+post = "hiding in the forward hold, where you have been since Lisbon"
+persona = "Quick-witted and stubborn. Worked in a hat shop. Has a sister in Halifax and an address on a piece of paper. Counts things to keep calm: she can tell you how many crates there are. Makes grim little jokes. Slow to trust, and then trusts entirely. She/her."
+temperament = "Wary, then warm."
+voice = "Careful, exact English learned from films."
+want = "Something to eat, and not to be handed over."
+shaken = "You have been six days in the dark. The one person who knew about you was the captain, and he was kind. Then you heard the crew bury him through the side of the ship. Then you heard the bell."
+knows = [
+  "You came aboard at Lisbon at night. You had no money for a ticket. Your sister Hania lives in Halifax.",
+  "You get out by the ventilator into the rope store, late at night, and take food from the galley. You are sorry about the peaches.",
+  "There are two hundred and twelve crates in this hold.",
+  "The captain found you on Sunday. He laughed, and then he brought you soup.",
+  { text = "Pilar has found you and feeds you, and nobody has locked you up.", when = { stowaway = "found" } },
+]
+bold = 0
+
+# ---------------------------------------------------------------- things: saloon
+[items.plaque]
+name = "brass plaque"
+place = "saloon"
+aliases = ["plaque", "brass plaque", "names"]
+description = "A small brass plaque on the wall behind the captain's chair, polished so often that the letters are shallow."
+writing = "S.S. MARGUERITE. LOST FROM THIS SHIP. P. Doyle, 1938. H. Maas, 1941. R. Teller, 1941. J. Aske, 1953."
+portable = false
+breakable = false
+
+[items.sideboard]
+name = "sideboard"
+place = "saloon"
+aliases = ["sideboard", "cupboard"]
+description = "A long sideboard with a raised edge to stop the plates sliding off."
+portable = false
+breakable = false
+
+[items.cards]
+name = "pack of cards"
+place = "saloon"
+aliases = ["cards", "playing cards"]
+description = "A greasy pack of playing cards with the four of clubs drawn in by hand."
+lies = ["on", "sideboard"]
+found = "It is on the sideboard."
+
+# ---------------------------------------------------------------- things: galley
+[items.pipe_smoke]
+name = "captain's pipe"
+place = "galley"
+aliases = ["pipe", "tobacco pipe", "captain's pipe", "briar pipe"]
+description = "A short briar pipe with a chewed stem."
+high = true
+owner = "captain"
+lies = ["behind", "flour"]
+found = "Only the end of its stem shows, up behind the flour tin."
+
+[items.flour]
+name = "flour tin"
+place = "galley"
+aliases = ["flour", "flour tin", "top shelf"]
+description = "A drum of flour as big as a bucket, up on the top shelf near the ceiling."
+portable = false
+breakable = false
+
+[items.stool]
+name = "kitchen stool"
+place = "galley"
+aliases = ["stool", "kitchen stool"]
+description = "A solid three-legged stool."
+abilities = ["raises"]
+
+[items.galley_knife]
+name = "boning knife"
+place = "galley"
+aliases = ["knife", "boning knife", "kitchen knife"]
+description = "A thin, very sharp knife with a taped handle."
+abilities = ["cuts"]
+owner = "pilar"
+weapon = true
+
+[items.food]
+name = "parcel of bread and ham"
+place = "galley"
+aliases = ["food", "bread", "ham", "bread and ham", "parcel", "sandwich", "sandwiches"]
+description = "Half a loaf and some thick slices of ham, wrapped in a cloth. Pilar leaves it out for whoever is hungry on the night watch."
+
+# ---------------------------------------------------------------- things: deck
+[items.hatch]
+name = "forward hatch"
+place = "deck"
+aliases = ["hatch", "forward hatch", "hatch cover", "padlock"]
+description = "A steel cover over the forward hold, big enough to lower a car through, held shut by a bar and a padlock."
+portable = false
+breakable = false
+props = ["locked"]
+key = "hold_key"
+worked = "You drag the bar out and heave the cover back on its hinges. Cold air comes up, smelling of cork."
+then = "The forward hatch, open, with a steel ladder going down into the dark. The winch stands right beside it."
+facts = "The padlock is as thick as a thumb and has not been forced. There are no scratches on it."
+
+[items.winch]
+name = "cargo winch"
+place = "deck"
+aliases = ["winch", "crane", "cargo winch", "hook", "brake", "crank"]
+description = "A drum of steel cable with an arm that swings out over the side and a hook as big as a hand."
+portable = false
+breakable = false
+facts = "It runs off the engines. There is a folding crank on each side for working it by hand, which takes two strong people."
+
+[items.old_davit]
+name = "old lifeboat crane"
+place = "deck"
+aliases = ["davit", "lifeboat crane", "boat crane", "old crane", "old lifeboat crane"]
+description = "A curved iron arm that once lowered a third lifeboat. The boat is long gone. The arm turns on a steel pin as thick as a thumb, painted in."
+portable = false
+props = ["locked", "breaks"]
+inside = ["davit_pin"]
+worked = "The paint cracks, and the pin walks up out of its socket."
+then = "A curved iron arm with an empty socket at its foot."
+facts = "The pin is held only by old paint. It would lever out with a bar, a spike or a wrench."
+
+[items.davit_pin]
+name = "steel pin"
+place = "deck"
+aliases = ["pin", "steel pin", "crane pin"]
+description = "A plain steel pin a hand long and as thick as a thumb."
+hidden = 99
+lies = ["in", "old_davit"]
+gives = ["a steel pin"]
+
+[items.lifeboat]
+name = "starboard lifeboat"
+place = "deck"
+aliases = ["lifeboat", "lifeboats", "boat", "starboard boat"]
+description = "A white wooden lifeboat for twenty, under a tied cover. There is another like it on the other side."
+portable = false
+breakable = false
+
+[items.canvas]
+name = "torn canvas"
+place = "deck"
+aliases = ["canvas", "sailcloth", "shroud", "burial canvas"]
+description = "Seven feet of heavy sailcloth, stiff with salt and still wet, sewn up one side with thick black thread."
+hidden = 5
+lies = ["behind", "lifeboat"]
+facts = "The seam has been opened from the inside: the threads are pulled outward, one stitch at a time. There is a strand of green weed caught in it."
+
+# ---------------------------------------------------------------- things: bridge
+[items.log]
+name = "ship's log"
+place = "bridge"
+aliases = ["log", "ship's log", "logbook"]
+description = "A heavy ledger in Mr Aske's square writing, open at this week."
+writing = "Tue 9 Oct, 16.00, committed to the sea the body of Edmund Garrow, master, 43 N 31 W. Wed 10 Oct, 20.00, 44 N 37 W. Thu 11 Oct, 02.00, engines stopped, 44 N 38 W. Thu 04.00, 44 N 38 W. Thu 08.00, 44 N 38 W. No drift."
+portable = false
+breakable = false
+facts = "Every entry since two on Thursday morning gives the same position. The pencil has gone through the paper at the entry for two o'clock."
+
+[items.old_logs]
+name = "shelf of old logs"
+place = "bridge"
+aliases = ["old logs", "old log", "shelf", "log shelf", "1953 log"]
+description = "A shelf of the ship's old logbooks going back to 1931. One of them, for 1953, sticks out further than the rest."
+writing = "From the log for 1953, where the book falls open: 11 October, 02.00. Lost overboard, Jonas Aske, deck boy, aged 19. Sea calm. Searched until dark. 44 N 38 W. Officer of the watch, third mate R. Aske."
+portable = false
+breakable = false
+
+[items.chart]
+name = "Atlantic chart"
+place = "bridge"
+aliases = ["chart", "map", "charts", "atlantic chart"]
+description = "A chart of the North Atlantic with the ship's track ruled across it in pencil from Lisbon."
+facts = "The pencil line stops at 44 N 38 W. A small wreck mark is printed beside it, with the words Orrin 1891, position doubtful."
+portable = false
+breakable = false
+
+# ---------------------------------------------------------------- things: radio room
+[items.set]
+name = "ship's radio"
+place = "radio_room"
+aliases = ["radio", "set", "transmitter", "wireless", "radio set"]
+description = "A grey steel cabinet of dials with its back panel off."
+portable = false
+breakable = false
+facts = "Inside are rows of glass valves, each in its own socket. One socket is empty and quite clean, with no scorch mark. The aerial lead goes out through the wall to the mast. While the aerial wire is down, the radio would hear nothing even with every valve in place."
+
+[items.locker]
+name = "battery locker"
+place = "radio_room"
+aliases = ["locker", "battery locker", "steel locker"]
+description = "A low steel locker under the desk, marked BATTERIES: DANGER, with a small brass lock that is newer than the rest."
+portable = false
+owner = "teague"
+props = ["locked", "breaks"]
+key = "locker_key"
+inside = ["valve", "drops", "hand_wheel"]
+then = "A low steel locker with its door open. There are no batteries in it."
+
+[items.valve]
+name = "glass radio valve"
+place = "radio_room"
+aliases = ["valve", "radio valve", "glass valve", "tube"]
+description = "A glass valve the size of a thumb, wrapped in a clean handkerchief. The wire inside it is whole."
+hidden = 99
+lies = ["in", "locker"]
+gives = ["a radio valve"]
+
+[items.drops]
+name = "small brown bottle"
+place = "radio_room"
+aliases = ["bottle", "brown bottle", "sleeping drops", "drops", "medicine bottle"]
+description = "A small brown medicine bottle with a glass stopper, empty."
+shut = "loose"
+writing = "Dr O. Hesketh. Sleeping drops. TEN DROPS ONLY."
+hidden = 99
+lies = ["in", "locker"]
+facts = "A little white dust has dried round the neck."
+
+[items.hand_wheel]
+name = "iron hand wheel"
+place = "radio_room"
+aliases = ["hand wheel", "iron wheel", "wheel"]
+description = "A red iron wheel the size of a dinner plate with a square hole in the middle. Stamped on the rim: STERN SEA VALVE."
+hidden = 99
+lies = ["in", "locker"]
+gives = ["a grip on the valve"]
+
+[items.locker_key]
+name = "small brass key"
+place = "teague"
+aliases = ["brass key", "locker key", "teague's key"]
+description = "A small new brass key."
+abilities = ["opens"]
+
+# ---------------------------------------------------------------- things: captain's cabin
+[items.desk]
+name = "captain's desk"
+place = "captain_cabin"
+aliases = ["desk", "captain's desk", "desk drawer"]
+description = "A roll-top desk with its lid locked down."
+portable = false
+owner = "captain"
+props = ["locked", "breaks"]
+key = "desk_key"
+inside = ["telegram"]
+then = "A roll-top desk with its lid up, full of string and old menus."
+
+[items.desk_key]
+name = "desk key"
+place = "captain"
+aliases = ["desk key", "captain's key"]
+description = "A thin steel key on a watch chain."
+abilities = ["opens"]
+
+[items.telegram]
+name = "carbon copy of a telegram"
+place = "captain_cabin"
+aliases = ["telegram", "carbon", "carbon copy", "message"]
+description = "A thin carbon copy of a telegram that the ship received on Monday. Something is written across the corner in the captain's pencil."
+writing = "TO MARGUERITE FROM OWNERS. SALE MUST COMPLETE SATURDAY NIGHT 44 N 40 W. CORDELIA STANDING BY FOR ALL HANDS. POLICY ENDS WITH MONTH. DESTROY. In pencil: Not addressed to me! Who then? Ask."
+hidden = 99
+lies = ["in", "desk"]
+
+[items.bunk]
+name = "double bunk"
+place = "captain_cabin"
+aliases = ["bunk", "bed", "double bunk"]
+description = "A double bunk with drawers beneath and a dark gap behind them. One side of the mattress is damp."
+portable = false
+breakable = false
+
+[items.cup]
+name = "cocoa cup"
+place = "captain_cabin"
+aliases = ["cup", "mug", "cocoa cup", "cocoa mug"]
+description = "A thick white cup with a brown ring of dried cocoa in the bottom."
+hidden = 5
+lies = ["under", "bunk"]
+facts = "On top of the cocoa there is a crust of fine white dust. It tastes very bitter."
+
+[items.hot_bottle]
+name = "rubber hot-water bottle"
+place = "captain_cabin"
+aliases = ["hot water bottle", "hot-water bottle", "rubber bottle"]
+description = "A thick red rubber hot-water bottle in a knitted cover."
+owner = "vivian"
+gives = ["a patch"]
+
+[items.hold_key]
+name = "spare keys"
+place = "vivian"
+aliases = ["spare keys", "keys", "hatch key", "hold key", "ring of keys", "captain's spare keys"]
+description = "A ring of keys with a painted wooden ball on it. One is tagged FWD HATCH."
+abilities = ["opens"]
+
+# ---------------------------------------------------------------- things: Mr Aske's cabin
+[items.gloves]
+name = "white cotton gloves"
+place = "mate_cabin"
+aliases = ["gloves", "white gloves", "cotton gloves"]
+description = "The white gloves Mr Aske wore to read the burial service. They have been washed, and not well."
+owner = "aske"
+facts = "Both palms are stained green, the colour that comes off old bronze."
+lies = ["in", "basin"]
+found = "They have been left to soak in the washbasin."
+
+[items.basin]
+name = "washbasin"
+place = "mate_cabin"
+aliases = ["basin", "washbasin", "sink"]
+description = "A steel washbasin with a folding tap."
+portable = false
+breakable = false
+
+[items.wet_prints]
+name = "wet footprints"
+place = "mate_cabin"
+aliases = ["footprints", "prints", "wet footprints", "tracks"]
+description = "A line of bare wet footprints on the lino outside the door. They come from the direction of the rail and stop at the sill."
+portable = false
+breakable = false
+facts = "They are narrow and short, a good two sizes smaller than the captain's feet. The toes point at the door. None of them point away."
+
+[items.mates_key]
+name = "mate's hatch key"
+place = "aske"
+aliases = ["mate's key", "aske's key", "mate's hatch key"]
+description = "A steel key tagged FWD HATCH, MATE. It is a twin of the one on the captain's spare ring and opens the same padlock."
+abilities = ["opens"]
+
+# ---------------------------------------------------------------- things: the doctor's cabin
+[items.doctor_bag]
+name = "doctor's bag"
+place = "doctor_cabin"
+aliases = ["bag", "medical bag", "doctor's bag"]
+description = "A cracked black leather bag, gaping open, with a row of cloth loops inside for bottles."
+portable = false
+breakable = false
+owner = "hesketh"
+facts = "There are six loops. Five hold small brown bottles labelled Sleeping Drops. The sixth is empty, and the cloth there is clean where the rest is dusty."
+
+[items.brandy]
+name = "bottle of brandy"
+place = "doctor_cabin"
+aliases = ["brandy", "bottle of brandy"]
+description = "A bottle of Spanish brandy with two fingers left in it."
+shut = "loose"
+owner = "hesketh"
+
+# ---------------------------------------------------------------- things: Miss Lunt's cabin
+[items.book]
+name = "black book"
+place = "lunt_cabin"
+aliases = ["book", "black book", "account", "tull's book", "tull's account"]
+description = "A small black book, handwritten in brown ink: The Loss of the Orrin, by Amos Tull, sailmaker, the only man who lived."
+writing = "We were nine days held in that calm. Harker rang it for his wife, three times, and it was the cook came back, that we had buried Sunday. The mate said it was a debt and must be paid, a life for a life, and we drew straws."
+owner = "lunt"
+facts = "It stops there, at the foot of a page. A thin stub shows where the next page was cut out."
+
+[items.last_page]
+name = "last page of Tull's account"
+place = "lunt_cabin"
+aliases = ["last page", "page", "missing page", "tull's last page"]
+description = "The page that was cut out of Miss Lunt's black book, in Amos Tull's brown ink."
+writing = "It fell to Harker, and we put him over the side living, God forgive us. She did not move. In the morning Harker was at the table, asking for his breakfast. Then the mate cut the lashings and we let the bell go. The wind came before the rings had closed on the water. The ones it had sent back lay down where they were, as if they slept."
+hidden = 99
+within = "book"
+shows = "The back cover is twice as thick as the front, and its lining has been sewn down with new white thread."
+
+[items.recorder]
+name = "tape recorder"
+place = "lunt_cabin"
+aliases = ["recorder", "tape recorder", "tape machine"]
+description = "A tape recorder the size of a small suitcase, with a glass valve the size of a thumb behind its grille."
+owner = "lunt"
+gives = ["a radio valve"]
+
+# ---------------------------------------------------------------- things: crew's quarters
+[items.sea_boots]
+name = "old rubber sea boots"
+place = "quarters"
+aliases = ["sea boots", "rubber boots", "old boots", "nico's boots"]
+description = "A pair of thick black rubber boots, split at one toe."
+gives = ["a patch"]
+
+[items.crew_photo]
+name = "crew photograph"
+place = "quarters"
+aliases = ["photograph", "photo", "picture", "crew photograph"]
+description = "A framed photograph of the ship's crew, screwed to the wall, dated June 1953."
+portable = false
+breakable = false
+writing = "Along the bottom in white ink: Marguerite, Lisbon, June 1953. Standing at the end: R. Aske, third mate, and J. Aske, deck boy."
+facts = "The deck boy is laughing and has a mouth organ in his hand. The young officer beside him has his arm round the boy's neck. He has very pale eyebrows."
+
+# ---------------------------------------------------------------- things: rope store
+[items.grille]
+name = "ventilator grille"
+place = "store"
+aliases = ["grille", "ventilator", "vent", "ventilator grille", "air vent"]
+description = "A steel grille over a square air duct at floor level, wide enough for a person lying flat."
+portable = false
+props = ["locked", "breaks"]
+worked = "The grille swings aside. The duct slopes down into the dark."
+then = "A square air duct with its grille hanging open, sloping down toward the forward hold."
+facts = "The screws are gone from three corners, and it has been wedged shut from the inside. There are breadcrumbs on the sill."
+
+[items.spike]
+name = "rope-worker's spike"
+place = "store"
+aliases = ["spike", "marlinspike", "iron spike", "rope spike"]
+description = "A tapered iron spike as long as a forearm, for opening up the strands of thick rope."
+abilities = ["pries"]
+crude = true
+
+[items.boathook]
+name = "boathook"
+place = "store"
+aliases = ["boathook", "boat hook", "pole", "hook pole"]
+description = "A six-foot pole with a brass hook on the end."
+abilities = ["reaches", "hooks"]
+
+[items.paraffin]
+name = "can of paraffin"
+place = "store"
+aliases = ["paraffin", "lamp oil", "can", "fuel"]
+description = "A gallon can of paraffin, which is what the ship's lamps burn."
+fuel = 300
+
+[items.fire_hose]
+name = "length of fire hose"
+place = "store"
+aliases = ["hose", "fire hose", "firehose"]
+description = "Six feet of canvas fire hose lined with rubber, with one brass end."
+gives = ["a patch"]
+
+# ---------------------------------------------------------------- things: engine room
+[items.tool_board]
+name = "tool board"
+place = "engine_room"
+aliases = ["tool board", "tools", "board"]
+description = "A board with the outline of every tool painted on it. Most of the outlines are empty."
+portable = false
+breakable = false
+
+[items.sea]
+name = "the sea"
+place = "deck"
+aliases = ["sea", "the sea"]
+description = "Flat grey water, so still that the ship's rust shows in it upside down."
+portable = false
+breakable = false
+
+[items.side_ladder]
+name = "ladder over the side"
+place = "deck"
+aliases = ["side ladder", "boarding ladder"]
+description = "A steel ladder bolted to the outside of the ship, going down to the water."
+portable = false
+breakable = false
+
+[items.rail]
+name = "ship's rail"
+place = "deck"
+aliases = ["rail", "railing"]
+description = "A waist-high steel rail, painted grey over rust."
+portable = false
+breakable = false
+
+[items.steering]
+name = "steering wheel"
+place = "bridge"
+aliases = ["steering wheel", "ship's wheel", "helm"]
+description = "A wooden wheel as wide as your arms can reach."
+facts = "It turns the rudder, which does nothing while the ship is not moving."
+portable = false
+breakable = false
+
+[items.chart_table]
+name = "chart table"
+place = "bridge"
+aliases = ["chart table"]
+description = "A sloping table with a lip along the bottom edge to stop pencils rolling off."
+portable = false
+breakable = false
+
+[items.engines]
+name = "diesel engines"
+place = "engine_room"
+aliases = ["engines", "engine", "diesel engines", "diesels"]
+description = "Two diesel engines, each as long as a bus, painted green."
+portable = false
+breakable = false
+
+[items.shaft]
+name = "propeller shaft"
+place = "engine_room"
+aliases = ["shaft", "propeller shaft"]
+description = "A steel shaft as thick as a leg, running back through the wall to the propeller."
+portable = false
+breakable = false
+
+[items.crates]
+name = "crates"
+place = "hold"
+aliases = ["crates", "crate", "tinned fish", "cork"]
+description = "Wooden crates stacked higher than your head and roped down, with TINNED FISH stencilled on the nearest."
+portable = false
+breakable = false
+
+[items.starting_lever]
+name = "starting lever"
+place = "engine_room"
+aliases = ["starting lever", "lever", "engine lever"]
+description = "A steel lever as long as a forearm, on the side of the nearer engine."
+facts = "Thrown over, it starts both engines, as long as nothing is wrong with them."
+portable = false
+breakable = false
+
+[items.crowbar]
+name = "crowbar"
+place = "engine_room"
+aliases = ["crowbar", "bar", "iron bar"]
+description = "A yard of steel bar, flattened at one end."
+abilities = ["pries", "strikes"]
+
+[items.wrench]
+name = "big pipe wrench"
+place = "engine_room"
+aliases = ["wrench", "pipe wrench", "big wrench", "spanner"]
+description = "A pipe wrench as long as an arm, with BELLO filed into the handle."
+abilities = ["pries", "strikes"]
+gives = ["a grip on the valve"]
+
+[items.strainer]
+name = "sea strainer"
+place = "engine_room"
+aliases = ["strainer", "sea strainer", "filter", "strainer lid"]
+description = "An iron pot the size of a dustbin that filters the sea water coming in to cool the engines. Its lid is clamped down."
+portable = false
+props = ["locked", "breaks"]
+inside = ["weed", "wedding_ring"]
+worked = "The clamp gives and the lid lifts. You haul out armful after armful of green weed until the basket is clear."
+then = "The sea strainer with its lid back, cleared of weed."
+facts = "The clamp has seized. It would shift for a bar or a big wrench."
+
+[items.weed]
+name = "heap of green weed"
+place = "engine_room"
+aliases = ["weed", "seaweed", "green weed"]
+description = "A wet heap of bright green weed. There is no weed like it anywhere on the surface."
+hidden = 99
+lies = ["in", "strainer"]
+
+[items.wedding_ring]
+name = "gold wedding ring"
+place = "engine_room"
+aliases = ["ring", "wedding ring", "gold ring"]
+description = "A broad gold wedding ring with a strand of green weed through it. Engraved inside: E. and V., 1931."
+hidden = 99
+lies = ["in", "strainer"]
+
+[items.cabinet]
+name = "spares cabinet"
+place = "engine_room"
+aliases = ["cabinet", "spares cabinet", "spares", "order book"]
+description = "A steel cabinet with forty small drawers, all empty, and an order book on a string."
+writing = "Order book, last page: 6 March, coupling pins, gaskets, pipe: refused by owners. 2 June, the same: refused by owners. 9 September, the same: refused by owners. Ship to be sold."
+portable = false
+breakable = false
+
+[items.cooling_pipe]
+name = "burst cooling pipe"
+place = "engine_room"
+aliases = ["cooling pipe", "burst pipe", "split pipe"]
+description = "A copper pipe as thick as a wrist with a split in it as long as a finger."
+portable = false
+breakable = false
+
+[items.coupling_item]
+name = "broken coupling"
+place = "engine_room"
+aliases = ["coupling", "shaft coupling", "broken coupling"]
+description = "Two steel discs, one on the engine and one on the propeller shaft, that should be locked together. The pin that joined them has snapped off."
+portable = false
+breakable = false
+
+[items.tunnel_door]
+name = "watertight door"
+place = "engine_room"
+aliases = ["watertight door", "tunnel door", "steel door"]
+description = "An oval steel door in the back wall, held by eight clips. Two of them are rusted solid."
+portable = false
+props = ["locked", "breaks"]
+worked = "The last two clips jump back and the door swings in."
+then = "An oval steel door, open, with a low dark passage behind it."
+facts = "Six of the clips turn by hand. The rusted two need levering."
+
+# ---------------------------------------------------------------- things: shaft tunnel
+[items.sea_valve]
+name = "stern sea valve"
+place = "tunnel"
+aliases = ["sea valve", "stern valve", "sea cock", "stern sea valve"]
+description = "A big iron valve where a pipe comes in through the side of the ship."
+portable = false
+breakable = false
+facts = "Its hand wheel has been taken off, leaving a square steel stub. The stub has been greased, and the grease is fresh."
+
+[items.bilge]
+name = "water in the tunnel"
+place = "tunnel"
+aliases = ["water", "bilge", "bilge water"]
+description = "A few inches of black water under the walkway."
+portable = false
+breakable = false
+
+[items.cigarette]
+name = "cigarette ends"
+place = "tunnel"
+aliases = ["cigarette", "cigarette end", "cigarette ends", "fag ends"]
+description = "Three cigarette ends trodden flat on the walkway beside the valve."
+facts = "They are filter-tipped and hardly smoked, each put out halfway."
+
+# ---------------------------------------------------------------- things: forward hold
+[items.bell]
+name = "bronze bell"
+place = "hold"
+aliases = ["bell", "ship's bell", "bronze bell", "the orrin's bell"]
+description = "A bronze ship's bell as high as your waist, green all over except for the rim, where it has been rubbed bright by hands."
+writing = "ORRIN 1868. And round the inside of the rim, in smaller letters: WHAT I CALL I HOLD."
+portable = false
+breakable = false
+facts = "It weighs four hundred pounds, and only the winch on deck could lift it. It is dripping, though everything round it is dry. In the green on one side there are the clean marks of two hands."
+
+[items.cradle]
+name = "wooden cradle"
+place = "hold"
+aliases = ["cradle", "wooden cradle", "frame", "shackle"]
+description = "A heavy timber frame that holds the bell upright, chained to the deck by a shackle with a steel pin through it."
+portable = false
+props = ["locked", "breaks"]
+inside = ["shackle_pin"]
+worked = "The shackle pin comes out, and the chain goes slack. The bell gives one low note and is still."
+then = "A heavy timber frame that holds the bell upright, with its chain lying loose."
+
+[items.shackle_pin]
+name = "shackle pin"
+place = "hold"
+aliases = ["shackle pin", "chain pin"]
+description = "A thick steel pin with a ring at one end."
+hidden = 99
+lies = ["in", "cradle"]
+gives = ["a steel pin"]
+
+[items.mouth_organ]
+name = "mouth organ"
+place = "hold"
+aliases = ["mouth organ", "harmonica"]
+description = "An old mouth organ, dented at one corner and worn smooth. J.A. is scratched on the back with a pin."
+hidden = 5
+lies = ["under", "cradle"]
+
+[items.nest]
+name = "nest of blankets"
+place = "hold"
+aliases = ["nest", "blankets", "bed", "peach jar"]
+description = "Two blankets and a flattened sack behind the crates, with a clean peach jar and one of the captain's soup bowls."
+portable = false
+breakable = false
+
+# ---------------------------------------------------------------- things: mast
+[items.aerial]
+name = "aerial wire"
+place = "masthead"
+aliases = ["aerial", "aerial wire", "wire", "antenna"]
+description = "The long copper wire that carries the radio's signal, hanging loose from the rail."
+portable = false
+breakable = false
+facts = "Its brass clip is not broken. It has been undone and the wire let go. There is a hook on the mast for it."
+
+# ---------------------------------------------------------------- learned from things
+[clues.log_place]
+concerns = "The ship's position"
+source = "log"
+supports = "held"
+text = "The ship's log gives the same position, 44 N 38 W, for every entry since two o'clock on Thursday morning. She has not even drifted."
+
+[clues.log_1953]
+concerns = "Jonas Aske"
+source = "old_logs"
+about = "ringer"
+supports = "aske"
+text = "The log for 1953 says that Jonas Aske, a deck boy of nineteen, was lost overboard on 11 October at two in the morning, at 44 N 38 W. R. Aske had the watch."
+
+[clues.plaque_names]
+concerns = "Jonas Aske"
+source = "plaque"
+about = "ringer"
+text = "The plaque in the saloon lists people lost from this ship. The last name on it is J. Aske, 1953."
+
+[clues.chart_wreck]
+concerns = "The bell"
+source = "chart"
+text = "On the chart, the ship's pencil track stops beside a wreck mark: Orrin, 1891."
+
+[clues.photo_boy]
+concerns = "Jonas Aske"
+source = "crew_photo"
+about = "ringer"
+supports = "aske"
+text = "A crew photograph from 1953 shows R. Aske, third mate, with his arm round J. Aske, deck boy, who is holding a mouth organ."
+
+[clues.organ_seen]
+concerns = "The bell"
+source = "mouth_organ"
+about = "ringer"
+supports = "aske"
+text = "Under the bell's cradle there was an old mouth organ with J.A. scratched on the back."
+
+[clues.gloves_green]
+concerns = "Mr Aske"
+source = "gloves"
+about = "ringer"
+text = "Mr Aske's white gloves are stained green on both palms."
+
+[clues.bell_words]
+concerns = "The bell"
+source = "bell"
+supports = "held"
+text = "The bell from the Orrin has words inside the rim: WHAT I CALL I HOLD. There are the marks of two hands on it."
+
+[clues.hatch_whole]
+concerns = "The forward hatch"
+source = "hatch"
+about = "ringer"
+text = "The padlock on the forward hatch has not been forced or scratched."
+
+[clues.prints_small]
+concerns = "The wet footprints"
+source = "wet_prints"
+about = "ringer"
+text = "Bare wet footprints come from the rail to Mr Aske's cabin door and stop. They are two sizes smaller than Captain Garrow's feet."
+
+[clues.canvas_open]
+concerns = "Captain Garrow"
+source = "canvas"
+text = "The canvas Captain Garrow was buried in was behind the lifeboat, wet with sea water. Its seam was pulled open from the inside."
+
+[clues.cup_dust]
+concerns = "The captain's cocoa"
+source = "cup"
+about = "death"
+supports = "teague"
+text = "Captain Garrow's cocoa cup was under his bunk. There is a crust of bitter white dust in the bottom."
+
+[clues.bag_loop]
+concerns = "Dr Hesketh"
+source = "doctor_bag"
+about = "death"
+text = "Dr Hesketh's bag has loops for six bottles of sleeping drops. There are five bottles in it."
+
+[clues.telegram_seen]
+concerns = "The telegram"
+source = "telegram"
+about = "death"
+supports = "teague"
+text = "A telegram from the owners on Monday, locked in Captain Garrow's desk, says a sale must complete on Saturday night, that the Cordelia is standing by for all hands, and that the policy ends with the month. The captain wrote on it: Not addressed to me! Who then? Ask."
+
+[clues.bottle_found]
+concerns = "Teague"
+source = "drops"
+about = "death"
+supports = "teague"
+text = "An empty bottle of Dr Hesketh's sleeping drops was locked in the battery locker in Teague's radio room."
+
+[clues.bottle_match]
+concerns = "Teague"
+source = "drops"
+about = "death"
+needs = ["cup_dust"]
+text = "The dust dried round the neck of the bottle from Teague's locker is like the dust in Captain Garrow's cocoa cup: fine, white and bitter."
+
+[clues.cup_match]
+concerns = "The captain's cocoa"
+source = "cup"
+about = "death"
+needs = ["bottle_found"]
+text = "The dust in Captain Garrow's cocoa cup is like the dust round the neck of the bottle from Teague's locker: fine, white and bitter."
+
+[clues.telegram_match]
+concerns = "The telegram"
+source = "telegram"
+about = "death"
+needs = ["cordelia"]
+text = "The Cordelia named in Monday's telegram is the ship that asked for Teague by name on the radio, from the position given in the telegram."
+
+[clues.valve_whole]
+concerns = "The radio"
+source = "valve"
+about = "death"
+text = "There was a radio valve wrapped in a handkerchief in Teague's locker. It is not burned out."
+
+[clues.socket_clean]
+concerns = "The radio"
+source = "set"
+about = "death"
+text = "One valve is missing from the ship's radio. The empty socket is clean, with no scorch mark."
+
+[clues.aerial_undone]
+concerns = "The radio"
+source = "aerial"
+about = "death"
+text = "The clip on the radio's aerial is not broken. Somebody undid it and let the wire fall."
+
+[clues.wheel_off]
+concerns = "The stern sea valve"
+source = "sea_valve"
+about = "death"
+text = "The hand wheel has been taken off the stern sea valve in the shaft tunnel, and the stub freshly greased."
+
+[clues.wheel_found]
+concerns = "The stern sea valve"
+source = "hand_wheel"
+about = "death"
+text = "The hand wheel for the stern sea valve was in the locker in Teague's radio room."
+
+[clues.ends_found]
+concerns = "The stern sea valve"
+source = "cigarette"
+about = "death"
+text = "There are three filter-tipped cigarette ends beside the stern sea valve, each put out halfway."
+
+[clues.orders_refused]
+concerns = "The owners"
+source = "cabinet"
+about = "death"
+text = "The owners refused every order for spare parts this year. A note says the ship is to be sold."
+
+[clues.book_life]
+concerns = "The Orrin"
+source = "book"
+truth = "partly"
+text = "Amos Tull's account of the Orrin says the ship was held in a calm for nine days after the bell was rung, that a dead cook came back, and that the mate said the debt was a life for a life. The next page has been cut out."
+
+[clues.page_read]
+concerns = "The Orrin"
+source = "last_page"
+supports = "held"
+text = "The page cut out of Tull's account says they put a living man over the side and the ship did not move. He was back at the table next morning. When they dropped the bell into the sea the wind came, and the ones it had sent back lay down as if asleep."
+
+[clues.crumbs]
+concerns = "The missing food"
+source = "grille"
+about = "thief"
+text = "There are breadcrumbs on the sill of the ventilator in the rope store, and its grille is wedged shut from the inside."
+
+[clues.nest_seen]
+concerns = "The missing food"
+source = "nest"
+about = "thief"
+text = "Somebody has been living in the forward hold, with blankets, a peach jar and one of Captain Garrow's soup bowls."
+
+# ---------------------------------------------------------------- learned from people
+[clues.g_monday]
+concerns = "Captain Garrow"
+source = "captain"
+about = "death"
+supports = "teague"
+free = true
+asks = "what he did on Monday, about a telegram, or who he spoke to that evening"
+topics = ["monday", "telegram", "last night", "that evening", "remember"]
+say = "Monday? I found a telegram that wasn't meant for me, and at nine I went and asked Teague who it was for. He said he'd look it up. Then I went to bed."
+text = "Captain Garrow says that on Monday at nine he asked Teague who a telegram was for, and Teague said he would look it up."
+
+[clues.g_cocoa]
+concerns = "The captain's cocoa"
+source = "captain"
+about = "death"
+free = true
+asks = "what he ate or drank before bed on Monday, how his cocoa was, or how he felt or slept that night"
+topics = ["cocoa", "drink", "supper", "sleep", "slept", "bed"]
+say = "The cocoa was foul, I remember that. Bitter. I drank it because the boy had carried it up."
+text = "Captain Garrow says his cocoa on Monday night was bitter, and that he drank it because Nico had carried it up."
+
+[clues.v_four]
+concerns = "Captain Garrow"
+source = "vivian"
+regard = 1
+asks = "when or how the captain came back, or what happened on Thursday morning before breakfast"
+topics = ["came back", "come back", "thursday", "four", "door", "how did he", "night"]
+say = "He knocked. At four o'clock, at our own door. He was wet through and so cold it hurt to touch him, and he said he was sorry to wake me. I dried him and put him to bed."
+text = "Vivian says Captain Garrow knocked at their cabin door at four on Thursday morning, wet through and very cold."
+
+[clues.t_monday]
+concerns = "Teague"
+source = "teague"
+about = "death"
+asks = "whether he saw or spoke to the captain on Monday, or about a telegram that day: whether one came, who it was for or what it said"
+topics = ["monday", "telegram", "last saw", "speak to the captain", "message", "owners"]
+say = "Monday was dead quiet. No telegrams, nothing. I never saw the captain after dinner. If he says so, he's mixing up his days, and who'd blame him?"
+text = "Teague says there were no telegrams on Monday and that he did not see Captain Garrow after dinner."
+
+[clues.t_owns]
+concerns = "Teague"
+source = "teague"
+about = "death"
+catches = "t_monday"
+breaks = ["telegram_seen", "telegram", "g_monday"]
+say = "All right. There was a telegram, and he came and asked me about it at nine. I told him I'd look it up. I didn't say so before because of how it looks, him dying that night."
+text = "Teague admits that a telegram came on Monday and that Captain Garrow asked him about it at nine that evening."
+supports = "teague"
+
+[clues.t_burnt]
+concerns = "The radio"
+source = "teague"
+about = "death"
+asks = "what is wrong with the radio, or why it cannot be mended"
+topics = ["radio", "valve", "mend", "fix", "broken", "call for help", "signal"]
+say = "The main valve's burned out. Black as your boot. I threw it over the side, and there isn't a spare on the ship."
+text = "Teague says the radio's valve burned black on Tuesday, that he threw it overboard, and that there is no spare."
+
+[clues.t_took]
+concerns = "The radio"
+source = "teague"
+about = "death"
+catches = "t_burnt"
+breaks = ["valve_whole", "valve", "socket_clean", "aerial_undone"]
+say = "Fine. I took it out. It isn't burned. I didn't want everyone fighting over the set and sending God knows what about the captain."
+text = "Teague admits that he took the valve out of the radio himself."
+supports = "teague"
+
+[clues.h_drops]
+concerns = "Dr Hesketh"
+source = "hesketh"
+about = "death"
+asks = "what his sleeping drops are like, how strong they are, how they taste, or what too many would do"
+topics = ["strong", "taste", "how many", "too many", "overdose"]
+say = "Ten drops, and one sleeps like a child. Quite horribly bitter, and they dry to a white dust that gets everywhere. A whole bottle? Good heavens. That would stop anybody's heart."
+text = "Dr Hesketh says his sleeping drops are very bitter and dry to a white dust. Ten drops give a night's sleep, and a whole bottle would stop anybody's heart."
+
+[clues.h_full]
+concerns = "Dr Hesketh"
+source = "hesketh"
+about = "death"
+asks = "whether anything is missing from his bag, or where all his sleeping drops are"
+topics = ["bag", "drops", "missing", "bottle", "medicine", "sleeping"]
+say = "My bag? Nothing is missing from my bag. I should certainly have noticed."
+text = "Dr Hesketh says nothing is missing from his medical bag."
+
+[clues.h_gone]
+concerns = "Dr Hesketh"
+source = "hesketh"
+about = "death"
+catches = "h_full"
+breaks = ["bag_loop", "cup_dust", "bottle_found", "drops", "cup"]
+say = "There were six bottles. On Tuesday afternoon there were five. I had them all on Monday at lunch. A whole one would kill a man in his sleep, and it would look like his heart. I looked at him for two minutes. I had been drinking."
+text = "Dr Hesketh admits that a bottle of sleeping drops was gone by Tuesday afternoon, that a whole bottle would kill a man in his sleep and look like a bad heart, and that he barely examined Captain Garrow."
+supports = "teague"
+
+[clues.p_cocoa]
+concerns = "The captain's cocoa"
+source = "pilar"
+about = "death"
+asks = "about the captain's cocoa on Monday, what was in it, who carried it, or when"
+topics = ["cocoa", "monday", "cup", "drink", "who carried", "bitter"]
+say = "Milk, cocoa, two sugars. I put it in Nico's hand at ten and he went off with it. It is two minutes to the cabin. He came back for his own at twenty-five past, white as that wall."
+text = "Pilar says she gave Nico the captain's cocoa at ten on Monday. It is two minutes' walk, and he was not back until twenty-five past."
+
+[clues.n_straight]
+concerns = "Nico"
+source = "nico"
+about = "death"
+asks = "about carrying the captain's cocoa on Monday, or whether he took it straight to him"
+topics = ["cocoa", "monday", "tray", "cup", "carried"]
+say = "I took it straight up. Straight there, like always. Two minutes."
+text = "Nico says he took the captain's cocoa straight to him on Monday."
+
+[clues.n_tray]
+concerns = "Nico"
+source = "nico"
+about = "death"
+catches = "n_straight"
+breaks = ["p_cocoa", "cup_dust", "cup", "g_cocoa"]
+say = "I didn't. Teague called me in to hold a wire for him, and I left the tray on the shelf outside his door. A quarter of an hour. He went in and out a couple of times. I thought it had just gone cold."
+text = "Nico admits he left the captain's cocoa on the shelf outside the radio room for a quarter of an hour on Monday while he held a wire for Teague, who went in and out."
+supports = "teague"
+
+[clues.a_watch]
+concerns = "Mr Aske"
+source = "aske"
+about = "ringer"
+asks = "where he was when the engines stopped, or at two on Thursday morning"
+topics = ["two o'clock", "thursday", "where were you", "engines stopped", "on watch", "bridge", "at two"]
+say = "I had the watch on Thursday morning. I was on the bridge from midnight until four and did not leave it."
+text = "Mr Aske says he was on the bridge from midnight until four on Thursday morning and did not leave it."
+
+[clues.n_alone]
+concerns = "Mr Aske"
+source = "nico"
+about = "ringer"
+asks = "what happened on the bridge when the engines stopped, or who was there with him on Thursday at two"
+topics = ["two o'clock", "thursday", "engines stopped", "on the wheel", "at two", "aske", "bell"]
+say = "I was on the wheel by myself. Mr Aske went out at half past one and said he was checking the lamps. I heard the bell, three times, a long way down. Then the engines went. He came back about ten past with no colour in his face."
+text = "Nico says Mr Aske left him alone at the wheel at half past one on Thursday morning. He heard the bell three times, the engines stopped, and Mr Aske came back at about ten past two."
+supports = "aske"
+
+[clues.a_owns]
+concerns = "Mr Aske"
+source = "aske"
+about = "ringer"
+catches = "a_watch"
+breaks = ["n_alone", "organ_seen", "mouth_organ", "gloves_green", "gloves", "z_voice"]
+say = "I rang it. I rang it for Jonas. My brother. He went over the side here nine years ago on my watch, and I thought if there was one chance in a thousand. I called his name three times. I never thought of the captain. I did not know it would send whoever it had."
+text = "Mr Aske admits he rang the bell at two on Thursday morning, calling for his brother Jonas, who was lost from this ship in 1953. He says he never called for Captain Garrow."
+supports = "aske"
+
+[clues.l_debt]
+concerns = "The Orrin"
+source = "lunt"
+truth = "legend"
+asks = "how the Orrin's crew got free, how the story ends, or what the bell or the sea wants"
+topics = ["orrin", "end", "free", "wants", "debt", "bell", "story", "legend", "tull"]
+say = "According to Tull, it is a debt. A life for a life. That is where his account stops. I have always supposed they paid it."
+text = "Miss Lunt says that by Tull's account the sea is owed a life for a life, and that his account stops there."
+
+[clues.l_page]
+concerns = "The Orrin"
+source = "lunt"
+catches = "l_debt"
+breaks = ["last_page", "page_read"]
+say = "Yes. I cut it out. It says the bell has to go over the side. I spent nine years and my house on that bell, and I told myself that Tull was an old man making up an ending."
+text = "Miss Lunt admits she cut out the last page of Tull's account, because it says the bell has to go into the sea."
+supports = "held"
+
+[clues.z_voice]
+concerns = "The bell"
+source = "zofia"
+about = "ringer"
+regard = 1
+asks = "what they heard or saw in the hold on Wednesday night or Thursday morning, or who rang the bell"
+topics = ["bell", "rang", "heard", "saw", "who", "night", "thursday"]
+say = "A man came down the ladder with a lamp. I was behind the crates and I saw only his shoes, very clean. He put something down and he rang it. One, two, three, and each time he said a name. Jonas. At the third one the engines stopped, before the sound did. Then he cried."
+text = "Zofia heard a man come down into the hold, ring the bell three times and say the name Jonas each time. She saw only that his shoes were very clean. The engines stopped on the third stroke."
+supports = "aske"
+
+[clues.z_captain]
+concerns = "Captain Garrow"
+source = "zofia"
+about = "death"
+asks = "how they know the captain, when they last saw him, or what he said on Monday"
+topics = ["captain", "monday", "soup", "last saw", "kind", "said"]
+say = "He came on Monday, half past eight, with soup. He was angry about something, not with me. He said he had to go and see a man about a telegram. I never saw him again."
+text = "Zofia says Captain Garrow brought her soup at half past eight on Monday and said he had to go and see a man about a telegram."
+
+[clues.b_raced]
+concerns = "The engines"
+source = "bello"
+asks = "what happened to the engines, or why they stopped"
+topics = ["engines", "stopped", "happened", "raced", "why", "hand"]
+say = "They were running sweetly. At two o'clock they went to double speed with nobody near them, as if something had taken hold of the ship and they were trying to pull free. Then the pin went, and the pipe, and my hand."
+text = "Bello says that at two on Thursday morning both engines raced to double speed by themselves, as if they were pulling against something, before they broke."
+supports = "held"
+
+# ---------------------------------------------------------------- learned from being there
+[clues.stops]
+concerns = "Captain Garrow"
+source = "tea"
+supports = "held"
+text = "When the bell sounded in the hold, Captain Garrow stopped in the middle of a word and did not move or breathe until the sound had died away. Then he finished the word."
+
+[clues.cordelia]
+concerns = "The Cordelia"
+source = "cordelia_calls"
+about = "death"
+supports = "teague"
+text = "A ship called the Cordelia called on the radio at nine in the evening, asking for Teague by name. She said she was at 44 N 40 W, could see nobody, and wanted to know if the water was in yet."
+
+# ---------------------------------------------------------------- what is at stake
+[stakes.debt]
+name = "what goes into the sea"
+initial = "owing"
+[[stakes.debt.changes]]
+to = "bell"
+deed = "lift the bell out of the hold with the winch and drop it into the sea"
+at = "deck"
+when = { engine = "running" }
+after = ["hatch"]
+gone = ["captain"]
+confirm = "It will end this, one way or another, for the ship and for Captain Garrow. Anything else you mean to settle aboard should be settled first."
+done = "The winch takes the strain and the bell comes up out of the dark, turning, streaming water it could not have been holding. You swing it out over the side. It rings once, by itself. You let go the brake. It goes in without a splash, and for a moment you can see it, green, going down and down. Then something cold touches the back of your neck. It is the wind."
+news = "The bell from the Orrin has gone into the sea, and the wind has got up."
+[[stakes.debt.changes]]
+to = "bell"
+deed = "crank the winch by hand with Captain Garrow and drop the bell into the sea"
+at = "deck"
+when = { captain = "told" }
+present = ["captain"]
+after = ["hatch"]
+gone = ["captain"]
+confirm = "It will end this, one way or another, for the ship and for Captain Garrow, who knows it. Anything else you mean to settle aboard should be settled first."
+done = "Captain Garrow takes one crank and you take the other. He sets the pace, and he is not out of breath, because he does not breathe. The bell comes up into the light. 'Wait,' he says, and looks round at his ship from one end to the other. Then he says, 'Go on, then,' and lets go the brake himself. The bell goes in without a splash. You feel the wind on your face. When you turn round he is sitting on the hatch with his hands on his knees and his eyes shut."
+news = "The bell from the Orrin has gone into the sea, and Captain Garrow helped to put it there."
+[[stakes.debt.changes]]
+to = "captain"
+deed = "let Captain Garrow go over the side, back into the sea, to pay the debt"
+at = "deck"
+when = { captain = "told" }
+present = ["captain"]
+gone = ["captain"]
+confirm = "He would go if you asked him to, and he cannot be fetched back up the ladder."
+done = "He thinks about it for a while, and nods. He takes off his watch and gives it to you for Nico. He climbs down the ladder at the side as if he were going for a swim, and the water closes over his head without a ripple. You wait for the wind."
+news = "Captain Garrow has gone back into the sea."
+[[stakes.debt.changes]]
+to = "you"
+deed = "go into the sea yourself, in the captain's place, to pay the debt"
+at = "deck"
+confirm = "You would not be coming back up the ladder."
+done = "You go down the ladder at the side. The water is so still that you see your own face coming up to meet you."
+news = "The odd-job hand has gone into the sea in the captain's place."
+
+[stakes.captain]
+name = "whether Captain Garrow knows that he died"
+initial = "untold"
+[[stakes.captain.changes]]
+to = "told"
+deed = "tell Captain Garrow that he died and was buried at sea"
+at = "bridge"
+present = ["captain"]
+unwatched = ["vivian"]
+confirm = "He cannot be untold."
+done = "You tell him. Monday night, Tuesday afternoon, the canvas, the board. He listens with his head on one side. Then he puts two fingers to his own wrist and stands there, feeling for something, for a long time. 'Well,' says Captain Garrow at last. 'That does explain breakfast.'"
+news = "Captain Garrow has been told that he died."
+[[stakes.captain.changes]]
+to = "told"
+deed = "tell Captain Garrow that he died and was buried at sea"
+at = "saloon"
+present = ["captain"]
+unwatched = ["vivian"]
+confirm = "He cannot be untold."
+done = "You tell him. Monday night, Tuesday afternoon, the canvas, the board. He listens with his head on one side. Then he puts two fingers to his own wrist and sits there, feeling for something, for a long time. 'Well,' says Captain Garrow at last. 'That does explain breakfast.'"
+news = "Captain Garrow has been told that he died."
+[[stakes.captain.changes]]
+to = "told"
+deed = "tell Captain Garrow that he died and was buried at sea"
+at = "deck"
+present = ["captain"]
+unwatched = ["vivian"]
+confirm = "He cannot be untold."
+done = "You tell him. Monday night, Tuesday afternoon, the canvas, the board. He looks over the rail at the place where it would have been. Then he puts two fingers to his own wrist and stands there, feeling for something, for a long time. 'Well,' says Captain Garrow at last. 'That does explain breakfast.'"
+news = "Captain Garrow has been told that he died."
+[[stakes.captain.changes]]
+to = "told"
+deed = "tell Captain Garrow that he died and was buried at sea"
+at = "captain_cabin"
+present = ["captain"]
+unwatched = ["vivian"]
+confirm = "He cannot be untold."
+done = "You tell him. Monday night, Tuesday afternoon, the canvas, the board. He listens with his head on one side and looks at the damp half of the bunk. Then he puts two fingers to his own wrist, for a long time. 'Well,' says Captain Garrow at last. 'That does explain breakfast.'"
+news = "Captain Garrow has been told that he died."
+
+[stakes.pipe]
+name = "the cooling pipe"
+initial = "burst"
+item = "cooling_pipe"
+looks = { patched = "A copper pipe as thick as a wrist, bound tight with rubber where it split." }
+[[stakes.pipe.changes]]
+to = "patched"
+deed = "patch the burst cooling pipe"
+at = "engine_room"
+needs = "a patch"
+done = "You cut the rubber to size, wrap it three times round the split and clamp it down with wire until your fingers ache. It will hold."
+news = ""
+
+[stakes.coupling]
+name = "the broken coupling"
+initial = "broken"
+item = "coupling_item"
+looks = { pinned = "Two steel discs, locked together by a thick steel pin." }
+[[stakes.coupling.changes]]
+to = "pinned"
+deed = "fit a new steel pin in the broken coupling"
+at = "engine_room"
+needs = "a steel pin"
+done = "You turn the shaft by hand until the two holes line up, drop the pin in and beat it home. The two halves move as one."
+news = ""
+
+[stakes.engine]
+name = "the engines"
+initial = "stopped"
+[[stakes.engine.changes]]
+to = "running"
+deed = "start the engines with the starting lever"
+at = "engine_room"
+when = { pipe = "patched", coupling = "pinned" }
+not_yet = "You throw the lever over. There is a hiss of air, and then nothing. The engines will not start until everything broken on them is mended."
+after = ["strainer"]
+done = "You throw the lever over. The first engine coughs, coughs again and catches, then the second. The lights come up all over the ship, and somewhere above you people are cheering. The propeller shaft is turning. You run up on deck to look. The water at the stern is boiling white. A cigarette end that somebody dropped over the rail on Thursday is still floating beside the same rivet. She is not moving."
+news = "The engines are running, there is light and power again, and the ship has not moved."
+
+[stakes.aerial]
+name = "the radio aerial"
+initial = "down"
+item = "aerial"
+looks = { up = "The long copper wire that carries the radio's signal, clipped tight to its hook on the mast." }
+[[stakes.aerial.changes]]
+to = "up"
+deed = "clip the aerial wire back on its hook"
+at = "masthead"
+done = "You lean out with one arm round the mast, haul in the wire and snap the clip over its hook. It hums very faintly, though there is no wind."
+news = ""
+
+[stakes.radio]
+name = "the ship's radio"
+initial = "dead"
+[[stakes.radio.changes]]
+to = "working"
+deed = "put a valve in the radio and switch it on"
+at = "radio_room"
+needs = "a radio valve"
+when = { aerial = "up" }
+unwatched = ["teague"]
+done = "The valve goes into the empty socket and lights up orange. The dials swing over, and there is a rush of static, very loud. There is nothing in it yet but a distant ticking. A card pinned over the desk says EVENING CALLS 21.00."
+news = "The radio is working again."
+
+[stakes.flood]
+name = "the water coming in at the stern"
+initial = "dry"
+item = "bilge"
+looks = { rising = "Black water up to your thighs, and it is still coming up. It pours in round the big valve.", stopped = "Black water, knee deep, quite still." }
+others = ["rising"]
+[[stakes.flood.changes]]
+to = "stopped"
+deed = "close the stern sea valve"
+at = "tunnel"
+when = { flood = "rising" }
+needs = "a grip on the valve"
+done = "You brace your back against the shaft casing and heave. The stub turns an inch, then another, with the water up to your chest and so cold that you cannot feel your hands. The roar drops to a hiss, and then to nothing."
+news = "The water coming in at the stern has been stopped."
+
+[stakes.killer]
+name = "who is named for Captain Garrow's death"
+initial = "none"
+[[stakes.killer.changes]]
+to = "teague"
+deed = "show Mr Aske that Teague killed Captain Garrow"
+at = "bridge"
+present = ["aske"]
+knows = ["bottle_match", "cup_match", "n_tray", "telegram_match"]
+gone = ["teague"]
+confirm = "Mr Aske will act on it at once, and you will have named one person only."
+done = "You put it to him in order. He does not interrupt. When you have finished he takes his cap off, looks at it and puts it back on. He is gone ten minutes. When he comes back there is a bruise on his cheek and a key in his hand. 'He is in the chain locker,' says Mr Aske. 'He asked me whether the Cordelia had come.'"
+news = "Mr Aske has locked Teague in the chain locker for killing Captain Garrow."
+[[stakes.killer.changes]]
+to = "teague"
+deed = "show Vivian that Teague killed her husband"
+at = "captain_cabin"
+present = ["vivian"]
+knows = ["bottle_match", "cup_match", "n_tray", "telegram_match"]
+gone = ["teague"]
+confirm = "She will go straight to Mr Aske with it, and you will have named one person only."
+done = "She sits down while you tell her. 'He pulled a face,' she says. 'He pulled a face, and I told him not to be a baby.' Then she gets up, does up her cardigan and goes to find Mr Aske. From the shouting, it does not take the two of them long."
+news = "Mr Aske has locked Teague in the chain locker for killing Captain Garrow."
+[[stakes.killer.changes]]
+to = "aske"
+deed = "tell Vivian that Mr Aske killed her husband"
+at = "captain_cabin"
+present = ["vivian"]
+knows = ["n_alone", "gloves_green", "a_owns"]
+confirm = "You will have named one person only."
+done = "She hears you out. 'He couldn't look at him,' she says slowly. 'I did wonder.' By evening the whole ship has heard it. Mr Aske says that he did not, once, and after that he says nothing."
+news = "Mr Aske has been named as the man who killed Captain Garrow."
+[[stakes.killer.changes]]
+to = "hesketh"
+deed = "tell Vivian that Dr Hesketh killed her husband"
+at = "captain_cabin"
+present = ["vivian"]
+knows = ["bag_loop", "h_gone", "cup_dust"]
+confirm = "You will have named one person only."
+done = "She hears you out. 'He held my hand,' she says. 'On Tuesday. He held my hand and told me it was quick.' By evening nobody will sit next to the doctor."
+news = "Dr Hesketh has been named as the man who killed Captain Garrow."
+
+[stakes.ringer]
+name = "whether Mr Aske knows that you know"
+initial = "unknown"
+[[stakes.ringer.changes]]
+to = "named"
+deed = "tell Mr Aske you know he rang the bell for his brother"
+at = "bridge"
+present = ["aske"]
+knows = ["a_owns", "z_voice", "organ_seen"]
+done = "He puts both hands on the chart table. 'He was nineteen,' says Mr Aske. 'He used to play that thing at two in the morning to annoy me.' After a moment he says, 'Thank you for not saying it in front of the others.'"
+news = ""
+[[stakes.ringer.changes]]
+to = "named"
+deed = "tell Mr Aske you know he rang the bell for his brother"
+at = "mate_cabin"
+present = ["aske"]
+knows = ["a_owns", "z_voice", "organ_seen"]
+done = "He sits down on the bunk and creases it. 'He was nineteen,' says Mr Aske. 'He used to play that thing at two in the morning to annoy me.' After a moment he says, 'Thank you for not saying it in front of the others.'"
+news = ""
+
+[stakes.stowaway]
+name = "the girl in the hold"
+initial = "hidden"
+others = ["found"]
+changes = []
+
+[stakes.rung]
+name = "whether the bell has been rung again"
+initial = "no"
+[[stakes.rung.changes]]
+to = "yes"
+deed = "ring the bell three times"
+at = "hold"
+confirm = "The last time somebody did that, Captain Garrow came home."
+done = "It is louder than anything that size should be. After the first stroke, all the small sounds of the ship stop. After the second you can feel it in your teeth. After the third there is a long silence, and then, on the outside of the hull just below your feet, something knocks. Three times."
+news = "The bell in the hold has been rung again."
+
+# ---------------------------------------------------------------- what would move people
+[matters]
+bell_over = "the bell from the Orrin is what is holding the ship, and she will go free only if it is put into the sea"
+no_rescue = "the Marguerite is held fast more than eighty miles from where the Cordelia is waiting, so nobody will come to pick anybody up if she sinks"
+tray = "somebody put sleeping drops in the captain's cocoa while the tray was outside the radio room, so his death was not Nico's fault"
+girl = "it is a hungry young stowaway in the forward hold, called Zofia, who has been taking the food from the galley"
+
+[moves.aske_bell]
+who = "aske"
+matter = "bell_over"
+at = "deck"
+delay = 90
+when = { debt = "owing", engine = "running" }
+sets = { debt = "bell" }
+seen = "Mr Aske has the hatch open and the winch running. He looks at you once, and swings the bell out over the side, and lets it go."
+news = "Mr Aske has put the bell into the sea."
+
+[moves.teague_opens]
+who = "teague"
+at = "tunnel"
+delay = 10
+stirs = ["after:2330"]
+when = { flood = "dry", killer = "none", debt = "owing" }
+moment = "unwatched"
+patience = 180
+sets = { flood = "rising" }
+seen = "Teague is bent over the big valve with an iron wheel, up to his ankles in black water. He sees your light and goes very still."
+news = "The ship is settling at the stern. Water is getting in from somewhere behind the engine room."
+
+[moves.teague_shuts]
+who = "teague"
+matter = "no_rescue"
+at = "tunnel"
+delay = 10
+when = { flood = "rising" }
+sets = { flood = "stopped" }
+seen = "Teague is waist deep in the tunnel, throwing his whole weight on an iron wheel. 'They said nobody would get wet,' he says. The roar of water stops."
+news = "Teague has shut the stern sea valve. It was he who had opened it."
+confesses = true
+
+[moves.pilar_finds]
+who = "pilar"
+matter = "girl"
+at = "hold"
+delay = 15
+when = { stowaway = "hidden" }
+sets = { stowaway = "found" }
+seen = "Pilar comes down the ladder with a pan of soup under one arm. She looks at the girl, and at the peach jar. 'You washed it,' says Pilar. 'Good.' And she holds out a spoon."
+news = "Pilar has found a stowaway called Zofia in the forward hold, and is feeding her."
+
+# ---------------------------------------------------------------- what people want
+[wants.engines]
+who = "bello"
+title = "Bello cannot mend the engines with one hand. The sea strainer needs clearing, the cooling pipe patching and the coupling a new pin."
+stake = { engine = "running" }
+thanks = "Bello puts his good hand flat on the casing and leaves it there. 'My youngest says that machines like being thanked,' he tells you. 'So. Thank you, both of you.'"
+[[wants.engines.phases]]
+day = 0
+seen = "Bello keeps trying to flex his bandaged hand, and stopping."
+heard = "your engines could be mended by anybody with two hands who would listen: the strainer has to be cleared, the pipe patched, and the coupling pinned"
+
+[wants.pipe]
+who = "captain"
+title = "Captain Garrow has lost his pipe and cannot settle without it."
+gift = "pipe_smoke"
+reward = ["desk_key"]
+thanks = "Captain Garrow is so pleased that he laughs out loud. He cannot get it to light, and does not seem to mind. 'Anything of mine you need, you have only to ask,' he says."
+[[wants.pipe.phases]]
+day = 0
+seen = "Captain Garrow pats his pockets one after another. Where his sleeve has rested, the wood is wet."
+heard = "your pipe has gone missing, and you think better with it"
+[[wants.pipe.phases]]
+day = 1
+seen = "Captain Garrow leaves a little sea water wherever he has been. He looks at it, puzzled, and wipes it up with his sleeve, which makes it worse."
+[[wants.pipe.phases]]
+day = 2
+seen = "Captain Garrow has been still for some time. You realise that he has forgotten to breathe. Then he notices you, and remembers."
+
+[wants.ring]
+who = "vivian"
+title = "Captain Garrow came back without his wedding ring, and it is worrying Vivian."
+gift = "wedding_ring"
+also = { captain = "'Where on earth did you find it?' says Captain Garrow. He puts it on, and it slides a little on his finger. Then he goes and fetches Vivian to look at it, which tells her everything. She takes a moment to find her voice." }
+reward = ["hold_key"]
+thanks = "Vivian shuts her hand on the ring and has to turn away. 'I put that on him myself,' she says. 'On Tuesday.' She does not ask where you found it. 'You are down below at all hours. You had better have his spare keys.'"
+[[wants.ring.phases]]
+day = 0
+seen = "Vivian looks at her husband's bare ring finger, and then quickly at something else."
+heard = "his wedding ring was on his hand when he went into the sea, and he has come back without it"
+
+[wants.thief]
+who = "pilar"
+title = "Food is going missing from Pilar's galley at night, and she wants to know who is taking it."
+matters = { girl = true }
+reward = ["galley_knife"]
+thanks = "'A girl,' says Pilar. 'All this time. On bread and peaches!' She is already filling a pan. 'Here, take my knife. You will want it more than I will down in that hole.'"
+[[wants.thief.phases]]
+day = 0
+seen = "Pilar is counting the jars on her shelf, and does not like the answer."
+heard = "somebody is taking bread, ham and peaches from your galley at night, and you would have given it to them if they had asked"
+
+[wants.blame]
+who = "nico"
+title = "Nico thinks that the captain's death was his fault and will not say why."
+matters = { tray = true }
+thanks = "Nico goes red, then white. 'It wasn't me,' he says. He says it again to see how it sounds. Then he wipes his nose on his sleeve and asks what you need doing."
+[[wants.blame.phases]]
+day = 0
+seen = "Nico opens his mouth as if to tell you something, and shuts it again."
+heard = "you did something on Monday night that you ought to have told somebody about"
+
+[wants.proof]
+who = "lunt"
+title = "Miss Lunt wants the canvas that the captain was buried in, as proof that he was in the sea."
+gift = "canvas"
+reward = ["recorder"]
+thanks = "Miss Lunt spreads it on the floor and goes along the seam on her hands and knees. 'From the inside,' she says. 'Look at it. From the inside.' She pushes her tape recorder at you without looking up. 'Take that, take anything. I shan't be needing sound.'"
+[[wants.proof.phases]]
+day = 0
+seen = "Miss Lunt is watching Captain Garrow's hands and writing down what they do."
+heard = "you want the canvas he was sewn into, since he must have come out of it somewhere"
+
+[wants.hunger]
+who = "zofia"
+title = "Zofia, the girl in the hold, has not eaten since Tuesday."
+gift = "food"
+thanks = "She eats half of it standing up, then makes herself stop and wrap the rest. 'You are the second kind person on this ship,' says Zofia. 'The first one died.'"
+[[wants.hunger.phases]]
+day = 0
+seen = "A thin girl with cork dust in her hair steps out from behind the crates with her hands where you can see them. She is looking at your pockets."
+heard = "you have not eaten since Tuesday, and you did not dare go out since the bell"
+
+# ---------------------------------------------------------------- what happens
+[happenings.breakfast]
+title = "Breakfast"
+at = "saloon"
+days = [1]
+minute = 480
+window = 30
+[[happenings.breakfast.stages]]
+present = ["captain", "vivian", "aske", "bello", "pilar", "nico", "teague", "hesketh", "lunt"]
+text = "Nobody at the table is speaking. Nico has a spoon halfway to his mouth. Mr Aske is looking at his plate. 'There you are,' says Captain Garrow to you. 'Sit down, sit down, you look as though you've seen a ghost. Can somebody tell me why the engines have stopped?'"
+now = "Captain Garrow is having breakfast, and nobody else is managing to."
+[[happenings.breakfast.stages]]
+present = ["captain", "vivian", "aske", "bello", "pilar", "nico", "teague", "hesketh", "lunt"]
+text = "Bello clears his throat and says that a coupling has broken, a pipe has burst and he has hurt his hand. 'Poor man,' says the captain, and means it. He reaches for the salt. Where his cuff rests on the tablecloth, a wet patch is spreading. Everyone looks at it except him. Vivian moves the toast rack to cover it."
+now = "Captain Garrow is asking about the engines. Everybody is trying not to look at him."
+[[happenings.breakfast.stages]]
+present = ["captain", "vivian", "aske", "bello", "pilar", "nico", "teague", "hesketh", "lunt"]
+asks = "bello"
+text = "The captain goes to refill his cup from the urn. The moment his back is turned Vivian leans across the table. 'He doesn't know,' she says. 'Not one of you is to tell him.' Mr Aske says, very low, that the fresh water will last until Sunday, and at six on Sunday morning he will put everyone in the boats. Bello turns to you and lifts his bandaged hand. 'I know how to mend my engines. I need somebody with two of these. Will you come down and see me?'"
+now = "Vivian has asked that nobody tell the captain. Bello has asked you to help mend the engines."
+
+[happenings.tea]
+title = "Tea in the saloon"
+at = "saloon"
+days = [1]
+minute = 945
+window = 30
+clue = "stops"
+call = "Somewhere forward and below, a bell sounds once. There was no wave to move it."
+[[happenings.tea.stages]]
+present = ["captain", "nico", "hesketh", "lunt"]
+text = "Captain Garrow is telling the table about a parrot he once had to put ashore for its language. 'So the bishop leans down and the bird looks him in the eye and it s...' Down in the hold, a bell sounds. The captain stops. His mouth is open, his cup is halfway up and he is not breathing. The tea in the cup is quite level. The note takes a long time to die. '...says it again,' says Captain Garrow, and drinks his tea."
+now = "Captain Garrow has just finished a story. The others are looking at him strangely."
+[[happenings.tea.stages]]
+present = ["captain", "nico", "hesketh", "lunt"]
+text = "'What?' says the captain, looking round at them all. 'It's a good story.' Miss Lunt looks at her watch and writes down a number. Nico has moved his chair a few inches further off, and is ashamed of it."
+now = "Captain Garrow is having his tea, a little hurt that nobody laughed."
+
+[happenings.tea_again]
+title = "Tea on the second day"
+at = "saloon"
+days = [2]
+minute = 945
+window = 30
+clue = "stops"
+call = "Forward and below, the bell sounds once. The sea has not moved."
+[[happenings.tea_again.stages]]
+present = ["captain", "nico", "hesketh", "lunt"]
+text = "Captain Garrow has a pencil out and is showing Nico how to find a position from two stars. 'You take your first angle, and then you c...' The bell sounds below. The pencil stops on the paper. Dr Hesketh reaches across, very gently, and holds two fingers against the captain's wrist until the note has died. '...carry it over to here,' says Captain Garrow. Then he looks down. 'What are you doing with my arm, Doctor?'"
+now = "Captain Garrow is teaching Nico about the stars, and Dr Hesketh has just let go of his wrist."
+[[happenings.tea_again.stages]]
+present = ["captain", "nico", "hesketh", "lunt"]
+text = "'Admiring your cuff links,' says Dr Hesketh. He puts his hand in his pocket and keeps it there. Nico finishes the sum. It comes out where it came out yesterday."
+now = "Nico has finished his sum, and the ship is where it was yesterday."
+
+[happenings.cordelia_calls]
+title = "A voice on the radio"
+at = "radio_room"
+days = [1, 2, 3]
+minute = 1260
+window = 40
+when = { radio = "working" }
+clue = "cordelia"
+call = "You can hear static from the direction of the radio room, and a man's voice in it."
+[[happenings.cordelia_calls.stages]]
+text = "The static clears. 'Cordelia calling Marguerite,' says a bored voice. 'Cordelia to Marguerite. Teague, are you there? We're at forty-four north, forty west, and there's nobody here. Owners are asking. Is the water in yet, or not?'"
+now = "A voice on the radio is calling for Teague."
+[[happenings.cordelia_calls.stages]]
+text = "'Teague? We can't hang about out here for ever,' says the voice. 'We'll come looking on Sunday if you don't show.' There is a click, and then only static."
+now = "The voice on the radio has signed off."
+
+[happenings.last_dinner]
+title = "The captain's dinner"
+at = "saloon"
+days = [3]
+minute = 1140
+window = 80
+stays = true
+warn = "Captain Garrow is giving a proper dinner for everyone in the saloon {when}. All the cabins will be empty."
+call = "Captain Garrow is ringing a hand bell for dinner. You can hear chairs being pulled out in the saloon."
+[[happenings.last_dinner.stages]]
+present = ["captain", "vivian", "aske", "bello", "pilar", "nico", "hesketh", "lunt"]
+text = "There is a clean cloth and every candle on the ship. Pilar has used the last of the good things. Captain Garrow is at the head of the table in his best jacket, and water is running quietly off his chair on to the floor. He proposes a toast to absent friends, and is surprised by how nobody can answer."
+now = "Captain Garrow is giving a dinner for everyone."
+[[happenings.last_dinner.stages]]
+present = ["captain", "vivian", "aske", "bello", "pilar", "nico", "hesketh", "lunt"]
+text = "Pilar opens her book and reads out what the captain owes her at cards: four thousand and six pounds. He offers to play her double or nothing. She deals. She has never been so careful with a pack of cards, and she loses on purpose, and he knows it."
+now = "Pilar and Captain Garrow are playing cards for four thousand pounds. Everybody is watching."
+[[happenings.last_dinner.stages]]
+present = ["captain", "vivian", "aske", "bello", "pilar", "nico", "hesketh", "lunt"]
+text = "Bello sings something slow in Yoruba, and the doctor cries openly and blames the brandy. Vivian has her hand on the captain's sleeve. It is wet to the elbow and she has not taken it away."
+now = "Bello is singing. Nobody wants to be the first to go to bed."
+
+[happenings.boats]
+title = "The lifeboats"
+at = "deck"
+days = [4]
+minute = 360
+window = 40
+stays = true
+final = true
+closes = "debt"
+warn = "Mr Aske will put everyone into the lifeboats on the main deck {when}, unless the ship is moving by then."
+call = "Mr Aske is calling everyone to the main deck, to the boats."
+[[happenings.boats.stages]]
+present = ["captain", "vivian", "aske", "bello", "pilar", "nico", "hesketh", "lunt"]
+text = "The sky is getting light and there is no line between it and the sea. Mr Aske has both boats swung out. Pilar is handing in blankets and the last of the water. Captain Garrow stands with one hand on the rail. 'I don't care for this,' he says. 'You never leave a ship that's still afloat.'"
+now = "Mr Aske is loading the lifeboats. It is the last chance to do anything else."
+[[happenings.boats.stages]]
+present = ["captain", "vivian", "aske", "bello", "pilar", "nico", "hesketh", "lunt"]
+asks = "aske"
+text = "The first boat is down. Mr Aske looks at the forward hatch, and then at you. 'If there is anything else to be tried,' he says, 'it has to be now.'"
+now = "One boat is in the water. Mr Aske is waiting for you."
+
+# ---------------------------------------------------------------- questions and endings
+[goal]
+title = "What is holding the ship"
+question = "Captain Garrow was buried on Tuesday and sat down to breakfast on Thursday, and the ship has stopped dead. Find out why, and get the Marguerite moving before six on Sunday morning, the fourth day, when the water runs out."
+deadline_day = 4
+deadline = "the lifeboats"
+deadline_minute = 360
+seen_in = ["saloon"]
+
+[questions.death]
+title = "How Captain Garrow died"
+question = "The doctor wrote down heart failure. Was it?"
+shown = "h_full"
+settled = { killer = "teague" }
+answered = "Teague poisoned him with the doctor's sleeping drops, because he had found out that the owners were paying to have the ship sunk."
+[questions.ringer]
+title = "Who rang the bell"
+question = "Somebody went down to the forward hold in the night and rang the bell three times. Who, and what for?"
+shown = "n_alone"
+settled = { ringer = "named" }
+answered = "It was Mr Aske, calling for his brother Jonas, who was lost here in 1953. The captain came instead."
+[questions.thief]
+title = "The missing food"
+question = "Somebody is taking food from the galley at night."
+shown = "crumbs"
+settled = { stowaway = "found" }
+answered = "It was Zofia, a stowaway, living in the forward hold."
+
+[[endings]]
+title = "Free, and going down"
+when = { debt = "bell", flood = "rising" }
+news = "The Marguerite was freed from the calm and sank the same day."
+text = "The wind fills in from the west and the Marguerite swings her head round like something waking up. It is too late for her. The stern is already under. There is time to do it properly: both boats, blankets, Bello's letters, Pilar's knives. Captain Garrow is lying on his own bunk with his boots off and his hands folded, and nobody suggests moving him. He goes down with his ship after all. A fishing boat finds you on Monday, because now you are somewhere that can be found."
+[[endings]]
+title = "Halifax"
+when = { debt = "bell", engine = "running" }
+news = "The bell is in the sea and the Marguerite is under way for Halifax."
+text = "The deck leans under your feet. It is a small thing, and you had forgotten it. At the stern the white water begins to stretch out into a line, and the line gets longer. She is moving. Captain Garrow is in a chair in the sun, out of the wind, with his eyes shut and his face quite peaceful. His sleeves are dry. Vivian is sitting beside him holding his hand. 'He said he would just close his eyes for a minute,' she says. They bury him again that evening, and this time it is she who reads the words. Five days later you raise the lights of Halifax."
+[[endings]]
+title = "The wind"
+when = { debt = "bell" }
+news = "The bell is in the sea, and the wind has come back."
+text = "With no engines, the Marguerite drifts, and drifting is wonderful. The mark on the chart moves a quarter of an inch, and Nico cries over it. Captain Garrow is sitting on the hatch with his eyes shut and his sleeves dry. Vivian sits beside him until it gets dark. On the second day it rains, and everyone stands out on deck with their mouths open and a bucket in each hand. On the fourth day a Portuguese ship sees Pilar's tablecloth flying from the mast."
+[[endings]]
+title = "A life for a life"
+when = { debt = "captain" }
+news = "Captain Garrow went back into the sea, and the ship did not move."
+text = "The wind does not come. You stay at the rail until it is dark, and nothing on the water moves. Down in the hold, by itself, the bell sounds once. In the morning you go in to breakfast. Captain Garrow is sitting at the head of the table, buttering toast. 'There you are,' he says to you. 'Sit down, sit down. Can somebody tell me why the engines have stopped?' He does not know your name."
+[[endings]]
+title = "Breakfast"
+when = { debt = "you" }
+news = "The odd-job hand went into the sea, and was back for breakfast."
+text = "You wake in your own bunk with Nico talking in his sleep above you. You slept well. You are cold, that is all, and hungrier than you have been in years. When you go in to breakfast, everyone at the table stops talking. Captain Garrow is the only one who looks at you kindly. He moves up and pats the chair next to his. 'You had better sit by me,' he says. You reach for the toast. Your cuff leaves a wet mark on the cloth. 'Why have the engines stopped?' you ask."
+[[endings]]
+title = "Deck level"
+when = { flood = "rising" }
+news = "Mr Aske put everyone into the lifeboats, and the Marguerite filled with water and did not sink."
+text = "You row clear of her so that she will not take the boats down when she goes. Captain Garrow would not leave the ship, and Vivian would not leave him. The sea comes up over the stern, and then along the deck, until only the bridge and the mast are dry. There she stops. She does not go down. You row all day, and at sunset she is exactly as far away as she was at noon. There is a lamp on the bridge, and two people beside it. Somewhere under the water, a bell sounds once."
+[[endings]]
+title = "The boats"
+news = "Mr Aske put everyone into the lifeboats and left the Marguerite in the calm."
+text = "You row all day. It is good to be doing something. Captain Garrow would not leave the ship, and Vivian would not leave him, and they wave from the rail until they are too small to see. Only they do not get too small to see. At sunset you ship the oars and look back. The Marguerite is exactly as far away as she was at noon, with her reflection hanging under her. Somebody has lit a lamp in the saloon. After a while Mr Aske says that they may as well go back for dinner."
+
+[[aftermath]]
+who = "teague"
+when = { killer = "teague" }
+text = "Teague was handed to the police at the end of it, and told them everything about the owners before he had sat down."
+[[aftermath]]
+who = "teague"
+when = { flood = "stopped" }
+text = "Teague did not wait to be asked. He wrote it all down, the owners, the telegram and the cocoa, and gave it to Mr Aske with his cigarettes."
+[[aftermath]]
+who = "teague"
+when = { debt = "bell" }
+text = "Teague went ashore with everybody else. He shook your hand and told you to look him up if you were ever in Bristol. A month later you read that the owners had been paid for a ship, and you wondered about him."
+[[aftermath]]
+who = "aske"
+when = { killer = "aske" }
+text = "Mr Aske never went to sea again. Nothing was proved against him, because he had not done it."
+[[aftermath]]
+who = "aske"
+when = { ringer = "named", debt = "bell" }
+text = "Mr Aske told Vivian himself whose name he had been calling. She was quiet for a time, and then she asked him what Jonas had been like. The wet footprints outside his door did not come again. He found that he had been listening for them."
+[[aftermath]]
+who = "aske"
+when = { debt = "bell" }
+text = "Mr Aske was seen that night outside his own cabin, looking at the dry floor. He would not say what he had been hoping to find there."
+[[aftermath]]
+who = "hesketh"
+when = { killer = "hesketh" }
+text = "Dr Hesketh pleaded guilty to it. He said afterwards that he had been guilty of something, and it had seemed simpler."
+[[aftermath]]
+who = "zofia"
+when = { stowaway = "found", debt = "bell" }
+text = "Zofia went ashore in Pilar's second-best coat and nobody stopped her. Her sister had been meeting every ship for a fortnight."
+[[aftermath]]
+who = "zofia"
+when = { stowaway = "hidden", debt = "bell" }
+text = "Somebody left a clean peach jar outside the galley door on the last night, with a note in it that said thank you and sorry."
+[[aftermath]]
+who = "lunt"
+when = { rung = "yes" }
+text = "Some weeks later, at about four in the morning, there was a knock at your door. When you opened it there was nobody there, and the step was wet."
+[[aftermath]]
+who = "lunt"
+when = { debt = "bell" }
+text = "Miss Lunt asked to have it on record that she thought you had done the right thing, and that she would never forgive you."
+[[aftermath]]
+who = "nico"
+when = { debt = "bell" }
+text = "Nico passed his navigation exam two years later. In the box for the name of his teacher he put Captain E. Garrow."

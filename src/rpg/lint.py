@@ -74,9 +74,45 @@ def stale(m: ModuleDef) -> list[str]:
     return found
 
 
+WORKING = re.compile(  # "throw the lever over": a thing somebody works, so a player will try to
+    r"(?i)\b(?:throw|pull|push|turn|crank|flip|press|work|open|lift|use|unscrew|unlock|undo|untie|let go|switch on|switch off|"
+    r"light|ring|wind|unhook|shut|close)(?:s|es)? (?:up |down |over |back )?(?:the|a|an|its|his|her|that) "
+    r"((?:[\w'-]+ ){0,2}?(?!inch|little|moment|corner|page)[\w'-]+)"
+    r"(?= (?:over|down|up|back|to|on|off|out|in|into|with|by|and|from|again)\b|[.,;:'\"?!]|$)")
+
+
+SMALL = {"the", "a", "an", "of", "in", "on", "at", "to", "with", "and", "old", "my", "her", "his", "s", "mr", "mrs", "miss", "dr", "over"}
+
+
+def unreal(m: ModuleDef) -> list[str]:
+    """What is only words: a deed done to nothing that is in the game, or a thing people are told to work, or are shown
+    working, that a player who tries it will not find."""
+    people = {w for p in m.people.values() for n in (p.name, *p.aliases) for w in n.lower().split()} - SMALL
+    words = lambda i: {w.rstrip("s") for n in (i.name, *i.aliases) for w in re.findall(r"[a-z]+", n.lower())} - SMALL  # noqa: E731
+    found = []
+    for k, stake in m.stakes.items():
+        for c in stake.changes:
+            near = [i for i in m.items.values() if i.place == c.at or i.portable or i.place in m.people]
+            near += [m.items[stake.item]] if stake.item in m.items else []
+            said = set(re.findall(r"[a-z]+", c.deed.lower()))
+            if not said & people and not {w.rstrip("s") for w in said} & {w for i in near for w in words(i)}:
+                found.append(f"Deed {c.deed!r} names nothing that is at {c.at!r}: make what it is done to, or with, an item.")
+    texts = [(f"What is told of {c.deed!r}", c.done, c.deed) for s in m.stakes.values() for c in s.changes]
+    for k, p in m.people.items():
+        said = [x if isinstance(x, str) else x.text for x in p.knows] + [p.private, *p.lines]
+        texts += [(f"Person {k!r}", x, "") for x in said]
+    texts += [(f"Clue {k!r}", c.text, "") for k, c in m.clues.items()]
+    named = [*m.items.values(), *m.people.values(), *m.places.values()]
+    for who, text, deed in texts:
+        for got in WORKING.finditer(text):
+            if not set(got[1].lower().split()) & set(deed.lower().split()) and not any(_names(x, got[1]) for x in named):
+                found.append(f"{who} says {got[0]!r}, and there is no such thing: make it an item, or an alias of one.")
+    return found
+
+
 def problems(m: ModuleDef) -> list[str]:
     """What is wrong, in plain words. Empty when nothing is."""
-    found = stale(m)
+    found = stale(m) + unreal(m)
     found += [f"{x!r} names both a {a} and a {b}: they would be taken for one another."
               for a, b, ids in (("place", "person", set(m.places) & set(m.people)),
                                 ("place", "thing", set(m.places) & set(m.items)),
