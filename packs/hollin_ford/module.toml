@@ -5,6 +5,7 @@ id = "hollin_ford"
 name = "Hollin Ford"
 law = "margery"
 lockup = "tower_cellar"
+about_player = "{name} has only just come to town."
 intro = "A market town at the only good river crossing for two days in either direction."
 start = "bridge"
 start_minute = 480   

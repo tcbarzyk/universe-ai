@@ -1,6 +1,7 @@
 # A test place for telephones (D-045), not a town with a mystery. Free to read.
 id = "switchboard"
 name = "Switchboard (telephone test)"
+about_player = "{name} has just started at the parcel office."
 intro = "A rainy evening at the parcel office. The telephone works. Try ringing people, asking them things and sending them on errands."
 start = "office"
 start_minute = 1080

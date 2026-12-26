@@ -1,6 +1,7 @@
 # SPOILERS. Gallow Cross is to be played blind: do not read this if you mean to play it.
 id = "gallow_cross"
 name = "The Hanging at Gallow Cross"
+about_player = "{name} has only just come to town."
 intro = "Gallow Cross, a market town where two roads meet. In the square they have just finished putting up a gallows. Nye Fletcher, a thief everyone knows and most people rather like, is to hang at dawn for stealing the church silver. He says he did not. He would say that."
 start = "square"
 start_minute = 600
@@ -576,6 +577,7 @@ text = "Aveline admits she put the candlestick in Nye's loft. The reeve would fr
 regard = -3
 
 [happenings.visit]
+parting = "Aveline picks up her things. 'I have said my piece, and there are candles to see to at the church.'"
 title = "A light in the lane"
 at = "lane"
 days = [1]

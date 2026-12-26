@@ -20,6 +20,7 @@ class Character(BaseModel):
     name: str
     place: str
     talking_to: str | None = None  # person id of the current conversation
+    spoke_at: int = -100  # world minute of the last thing said face to face
     numbers: list[str] = []  # people they can ring, beyond the listed ones
     caught: list[str] = []  # lies they have caught people in
     brushed: dict[str, int] = {}  # lie -> when it can be raised again
@@ -265,11 +266,16 @@ def cast(state, happening, who: str) -> str:
     return state.blamed if other else happening.culprit
 
 
+HELD = 3  # minutes after being spoken to that someone stays before going about their day
+
+
 def _place_people(state: WorldState, module: ModuleDef) -> None:
     """People with a schedule are wherever the clock says. A pure function of the time, so replays agree."""
+    held = {c.talking_to for c in state.characters.values()  # nobody walks off in the middle of being talked to
+            if c.talking_to in state.things and state.things[c.talking_to].at == c.place and state.minute - c.spoke_at <= HELD}
     for pid in module.people:
         block = module.block_at(pid, state.minute)
-        if block:
+        if block and pid not in held:
             state.things[pid].at = block.place
     for pid, (place, until, home) in list(state.errands.items()):
         if state.minute < until:
@@ -501,6 +507,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "spoke":
         state.characters[cid].talking_to = d["person"]
         state.minute += d["minutes"]
+        state.characters[cid].spoke_at = state.minute
         state.statements.append(Statement(
             kind="memory", holder=d["person"], source=cid, status="true", minute=state.minute,
             said=d["said"], reply=d["reply"],

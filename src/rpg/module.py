@@ -209,6 +209,7 @@ class Happening(_Strict):
     culprit: str = ""  # who "culprit" stands for in this scene if nobody has been blamed
     unless_met: str = ""  # it never happens once this need is filled
     warn: str = ""  # the journal's notice that it is coming; {when} is its time
+    parting: str = ""  # said as it breaks up, so nobody leaves without a reason
     masks: dict[str, Mask] = {}  # person -> how they look until the player goes up to them
     leaves: dict[str, str] = {}  # person -> where they go when it is over, so nobody is left standing there
 
@@ -518,6 +519,8 @@ class ModuleDef(_Strict):
     rules: Rules = Rules()
     traits: dict[str, Trait] = {}
     backgrounds: dict[str, Background] = {}
+    about_player: str = ""  # what people here may know of whoever is playing; {name} is filled in
+    strangers: bool = True  # nobody had met the player before the story, unless a background says otherwise
     links: list[Link] = []
     threads: list[str | Known] = []  # troubles everyone has heard of; new people are tied to them
     weighs: list[Weight] = []  # what is on everyone's mind, such as a death or a danger

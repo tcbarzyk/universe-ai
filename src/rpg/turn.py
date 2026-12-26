@@ -827,14 +827,18 @@ def _lamp(world: World, cid: str, before: int) -> list[str]:
     return notes
 
 
-GOING = ("hurries away", "goes off", "sets off", "has left")
+GOING = ("hurries away", "goes off", "goes to", "sets off", "has left")
 
 
 def _came_and_went(world: World, cid: str, before: set, shown: set, told: list[str]) -> list[str]:
     """Who is no longer here, or newly is, and has not been spoken of already."""
     after = set(world.state.people_at(world.state.characters[cid].place))
     names = {pid: world.state.things[pid].name for pid in (before | shown) - after}
-    out = [f"{name} has left." for pid, name in sorted(names.items())
+    def gone(pid: str, name: str) -> str:
+        there = world.module.places.get(world.state.things[pid].at)
+        where = there.name[0].lower() + there.name[1:] if there and there.name.startswith("The ") else there and there.name
+        return f"{name} goes to {where}." if where else f"{name} has left."
+    out = [gone(pid, name) for pid, name in sorted(names.items())
            if not any(name in line and any(g in line for g in GOING) for line in told)]
     return out + [f"{world.state.things[pid].name} arrives." for pid in sorted(after - before)
                   if world.state.things[pid].origin == "authored"]  # those called out of the crowd are not arrivals
@@ -897,7 +901,11 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     for line in _departures(world, cid):
         left.append(line["notice"])
         yield line
-    spent = (world.state.running or {}).get("turns", 0) >= SCENE_TURNS  # events do not wait for ever
+    turns_in = (world.state.running or {}).get("turns", 0)
+    # nor do they break up round someone who is mid-conversation, though not for ever
+    talking = any(e.type in ("spoke", "scene", "remembered") for e in world.history()[happened:])
+    ending = talking and not actions.still_to_come(world)
+    spent = turns_in >= (SCENE_TURNS * 3 if ending else SCENE_TURNS)  # events do not wait for ever
     away = world.state.running and not actions.attending(world, cid)  # then it goes by the clock
     settled = actions.scene_settled(world)  # the answer a scene was waiting for has been given: it ends now
     if len(world.history()) > happened and (not lingering or spent or away or settled):  # otherwise waiting or leaving moves a scene on

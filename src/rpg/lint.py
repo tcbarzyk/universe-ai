@@ -77,6 +77,10 @@ def stale(m: ModuleDef) -> list[str]:
 def problems(m: ModuleDef) -> list[str]:
     """What is wrong, in plain words. Empty when nothing is."""
     found = stale(m)
+    if m.intro and m.people and not m.about_player:
+        found.append("No `about_player` line: nobody would know who the player is, and would make it up.")
+    found += [f"Happening {k!r} moves people away with no `parting` line: they would leave without a word."
+              for k, h in m.happenings.items() if h.leaves and not h.parting]
     found += [f"Happening {k!r}, stage {i + 1}, has no `now` line saying what is going on for someone who walks in."
               for k, h in m.happenings.items() for i, st in enumerate(h.stages) if not st.now]
     shown = {(k, v) for t in m.threads if not isinstance(t, str) for k, v in t.when.items()}

@@ -1,6 +1,7 @@
 # SPOILERS. Carrick is being played semi-blind: do not read this if you mean to play it.
 id = "carrick"
 name = "Carrick"
+about_player = "{name} has only just come to the village."
 intro = "A lead-mining village high in the hills, where the upper seam is nearly spent, the lower workings have been shut since the Long Fall three years ago, and the rent falls due on the fifth day. Last night someone saw a lamp moving down where nobody should be."
 start = "yard"
 start_minute = 480

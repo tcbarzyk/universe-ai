@@ -56,7 +56,7 @@ def test_whoever_leaves_as_the_reply_ends_is_reported(night):
     for pid in ("ines", "dot"):
         w.state.things[pid].at = "booth"
     told = ["Ines Ferreira goes off towards The control booth."]
-    assert turn._came_and_went(w, c, before | {"ines", "dot"}, {"ines", "dot"}, told) == ["Dot Hibbert has left."]
+    assert turn._came_and_went(w, c, before | {"ines", "dot"}, {"ines", "dot"}, told) == ["Dot Hibbert goes to the control booth."]
 
 
 def test_a_message_left_is_not_denied(night):

@@ -1,6 +1,7 @@
 # The test room for design/PUZZLES.md. SPOILERS: this is the whole puzzle.
 id = "tally_office"
 name = "The tally office (puzzle test)"
+about_player = "{name} has only just arrived."
 intro = "Your grandfather's name is in a ledger in the tally office, and you mean to see it. The office is shut up, and the old clerk who holds the key is not inclined to help."
 start = "yard"
 start_minute = 600

@@ -78,7 +78,7 @@ async def test_you_see_people_leave_while_you_stand_there(world):
     actions.move(world, cid, "smithy")
     interp = MockLLM().script(json.dumps({"actions": [{"action": "wait", "target": "", "minutes": 240}]}))
     events = [e async for e in play_turn(world, cid, interpreter=interp, narrator=MockLLM(), speaker=MockLLM(), text="wait")]
-    assert {"notice": "Wat has left."} in events
+    assert {"notice": "Wat goes to the Kettle."} in events
 
 
 def test_schedules_must_be_in_order_and_point_at_real_places():

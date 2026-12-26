@@ -697,7 +697,8 @@ async def extract_claims(world: World, pid: str, said: str, reply: str, judge: L
 OWN_WORDS = """{name} said this aloud: {reply}
 It was in answer to: {said}
 
-Fill in two things, each only if {name} states it outright in those words, and otherwise "":
+Fill in two things, each only if {name} states it outright in those words, and otherwise "". Something they deny \
+("I never went there", "it isn't mine") is "":
 where: the place {name} says they themselves are or were (a place, such as a room or a building; a state of mind, the \
 weather or somebody else's whereabouts is not one).
 thing: an object {name} says they own or have with them, such as clothing, a key, a paper or a tool, even if they \\
@@ -731,6 +732,16 @@ def _key_words(text: str) -> set[str]:
     return {w for w in actions.norm(text).split() if len(w) > 2 and w not in SMALL}
 
 
+DENIES = re.compile(r"(?i)\b(not|never|no|nowhere|nor|without)\b|n['\u2019]t\b")
+
+
+def _denied(reply: str, value: str) -> bool:
+    """Was it only named to say it was not so? Better to note nothing than to hold them to the opposite."""
+    words = _key_words(value)
+    naming = [s for s in re.split(r"(?<=[.!?;])\s+", reply) if words & _key_words(s)]
+    return bool(naming) and all(DENIES.search(s) for s in naming)
+
+
 async def on_record(world: World, cid: str, pid: str, said: str, reply: str, judge: LLMClient) -> list[str]:
     """Where somebody says they were, or what they say is theirs: noted so that they can be held to it.
 
@@ -751,7 +762,7 @@ async def on_record(world: World, cid: str, pid: str, said: str, reply: str, jud
         found = {**found, "where": ""}  # a pretence is the story's own to note, and one account of a night is enough
     for slot, lead in NOTED.items():
         value = str(found.get(slot) or "").strip(" .\"'")
-        value = _real(world, slot, value) if value and len(value) <= 80 else ""
+        value = _real(world, slot, value) if value and len(value) <= 80 and not _denied(reply, value) else ""
         if not value or f"{name} {lead} {value}." in known:
             continue
         if actions.claim(world, cid, pid, f"{name} {lead} {value}."):

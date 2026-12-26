@@ -464,8 +464,14 @@ def bare(world: World, cid: str) -> str:
 
 def known_as(world: World, cid: str, pid: str) -> str:
     """How this person knows them from before, if the town says so."""
-    back = world.module.backgrounds.get(world.state.characters[cid].background)
-    return back.people[pid].relation if back and pid in back.people else ""
+    m, c = world.module, world.state.characters[cid]
+    if not m.about_player:  # saved before towns said
+        back = m.backgrounds.get(c.background)
+        return back.people[pid].relation if back and pid in back.people else ""
+    back = m.backgrounds.get(c.background)
+    tie = back.people[pid].relation if back and pid in back.people else \
+        f"You had never met {c.name} before the story began." if m.strangers else ""
+    return f"{m.about_player.replace('{name}', c.name)} {tie}".strip()
 
 
 def dress(world: World, cid: str, what: str, verb: str) -> str:
@@ -1591,7 +1597,8 @@ def _finish(world: World, cid: str) -> list[str]:
     result, news = _conclude(world, cid, run["id"], there)
     world.commit(Event(type="finished", data={"key": run["key"], "present": there, **result,
                                               "leaves": {k: v for k, v in h.leaves.items() if not h.culprit or k in there}}))
-    return [n if present else f"Word reaches you: {n}" for n in news]
+    said = [h.parting] if present and h.parting and h.leaves else []
+    return said + [n if present else f"Word reaches you: {n}" for n in news]
 
 
 def waited_out(world: World, cid: str) -> list[str]:

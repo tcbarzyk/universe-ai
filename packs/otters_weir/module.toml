@@ -1,6 +1,7 @@
 # SPOILERS. The Wedding at Otter's Weir is to be played blind: do not read this if you mean to play it.
 id = "otters_weir"
 name = "The Wedding at Otter's Weir"
+about_player = "{name} has only just come to Otter's Weir."
 intro = "Otter's Weir, a river crossing with more opinions than houses. At noon tomorrow Lambert Harcastle marries Jessamy Reed, and two families who cannot stand each other will have to share a table. There is one difficulty. The dowry box, all the Reeds have saved, was delivered last night and this morning it is gone."
 start = "green"
 start_minute = 840
@@ -514,6 +515,7 @@ text = "Perpetua admits hiding the box in the dovecote. Her oath stops her sayin
 regard = -3
 
 [happenings.supper]
+parting = "Supper breaks up. People push back their benches, say there is still plenty to do before the wedding, and go their ways."
 stays = true
 title = "The supper for both families"
 at = "green"
@@ -707,6 +709,7 @@ news = "Perpetua Vane has told Ulf Reed that she hid the box, and that the Harca
 confesses = true
 
 [happenings.knife]
+parting = "Nobody wants to stay on the green after that. People make their excuses and go back to where they belong."
 title = "Barnaby and the knife"
 at = "green"
 days = [2]

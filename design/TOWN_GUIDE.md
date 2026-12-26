@@ -69,6 +69,10 @@ hours of work or waiting.
 - Light: `dark` places drain `rules.light` minutes. `fuel` on an item refills it; a seller never runs out.
   `rules.grope` is rolled when moving about with no light. Start players short enough that they must get more.
 - Stats and skills are the same everywhere (D-056): do not list them. A hazard names one of the six stats.
+- `about_player` (top level, `{name}` filled in): what people here know of the player, such as when they arrived and
+  where they were when it began. Required. `strangers = false` if people already know them.
+- Every happening that `leaves` people somewhere needs a `parting` line: why they break up.
+- `shaken` names whoever it is about; "him" gets read as the player.
 - Outfits: `wears = { over = "camel coat", ... }` on a person, by slot. The description never names their clothes.
 - Backgrounds: `[backgrounds.x]` with `name`, `description`, `past`, `aim`, `knows`, `items`, `purse` and
   `[backgrounds.x.people.<id>]` (`relation`, told to that person, and `regard`). Never give away the answer.
