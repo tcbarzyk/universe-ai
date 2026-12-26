@@ -117,9 +117,11 @@ async def told_where(world: World, cid: str, who: str, said: str, judge: LLMClie
     if not at:  # "in the lost property box" is wherever the box is
         at = next((i.place for i in world.module.items.values()
                    if i.place in places and told in map(actions.norm, (i.name, *i.aliases))), "")
-    for path in world.module.paths:  # a way still shut: as far as the other side of it
-        if at in path.between and path.barred and not {*path.barred} & {*s.opened, *s.broken}:
-            at = next(x for x in path.between if x != at)
+    # a way still shut: as far as their own side of it. Somewhere with no way on foot, the player is the guide
+    start = s.things[who].at if world.module.exits(s.things[who].at) else s.characters[cid].place
+    others = [x for p in world.module.paths if at in p.between and p.barred for x in p.between if x != at]
+    if others and not actions.walkable(world, start, at):
+        at = next((x for x in others if actions.walkable(world, start, x)), others[0])
     if not at or at == s.things[who].at and not thing:
         return ""
     world.commit(Event(type="planned", character=cid, data={

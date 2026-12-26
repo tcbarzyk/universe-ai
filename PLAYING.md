@@ -59,6 +59,8 @@ out. You can click most of it instead of typing.
 - **Send people on errands:** ask them to fetch or deliver a thing, bring somebody, open something or pass on a
   message, several steps at once if you like. They say no at once if they cannot; if they agree, it takes time, and you
   can follow. What someone says they will do, they do.
+- **Ask for a hand:** someone can break or force a thing for you if they have, or you lend them, a tool made for
+  it. They may refuse. They will not damage what is someone else's.
 - **Ask for what you want to know.** Saying somebody's name gets you an ordinary answer. Ask what happened, when they
   last saw someone or what they were doing that night, and follow up on what they say.
 - **Look closely** at things. Looking at something (or searching it) finds everything in, on or under it. Searching a

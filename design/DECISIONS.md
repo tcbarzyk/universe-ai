@@ -428,3 +428,16 @@ Accepted.
 - Without enough to back it up, the answer is not used.
 - The appointment is then the deadline.
 - **Why:** Someone who has waited fifty years would not say "come back on Friday".
+
+## D-062 — People can do physical work for you, and say no honestly (2026-12-26)
+Accepted.
+- A person can be asked to break or force something. It goes by the same rules as the player doing it: the thing
+  must be one that gives way, they need a tool made for it (theirs, one lying by, or one lent and then handed back),
+  they will not damage what is someone else's, and nobody forces a lock its owner is watching.
+- Whether they will is persuasion, as with any favour. Once they agree there is no second roll.
+- Asked for something that cannot be done, they say no and add nothing new about the thing or what it would take.
+- A no is not a promise: nothing in that reply binds them to doing it.
+- Nobody is sent through a shut way. Told where something is behind one, they go as far as their own side.
+- Deciding the final answer stays the player's alone.
+- **Not yet:** combining, burning, reaching and putting are still the player's only. Widen one at a time.
+- **Why:** People answered requests they could not carry out with made-up facts about the obstacle.

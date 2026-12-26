@@ -608,14 +608,14 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
     said = re.sub(r"^\s*say to [^:]{1,40}:\s*", "", said, flags=re.I).strip() or "(says nothing)"
     turns = []
     teller = has_account(world, pid)
-    if judge is not None:  # before they answer, so that what they say and do agree
-        await agency.told_where(world, cid, pid, said, judge)
     for ex in recent_exchanges(world, cid, pid, ACCOUNT_TURNS if teller else TURNS):
         turns += [{"role": "user", "content": ex.said}, {"role": "assistant", "content": ex.reply}]
     turns.append({"role": "user", "content": said})
     reply = ""
     faced_with = await catching.put(world, cid, pid, said, judge) if judge is not None else None
     tried = await sway.read(world, cid, pid, said, judge) if judge is not None and not faced_with else None
+    if judge is not None and (tried or {}).get("act") != "task":  # asked to do a job, they are not being told where to go
+        await agency.told_where(world, cid, pid, said, judge)  # before they answer, so that word and deed agree
     show = ""
     if faced_with:
         notices, show = faced_with
@@ -682,8 +682,9 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
             yield {"notice": actions.learn(world, cid, clue)}
         if judge is not None:
             from . import tasks  # it builds on what imports this
-            for said_so in await tasks.promised(world, cid, pid, reply, judge, said):
-                yield {"notice": said_so}
+            if not sway.turned_down(show):
+                for said_so in await tasks.promised(world, cid, pid, reply, judge, said):
+                    yield {"notice": said_so}
             for k in await conveyed(world, offered, reply, judge):
                 yield {"notice": actions.learn(world, cid, k)}
             if world.module.rules.records_claims:

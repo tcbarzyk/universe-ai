@@ -377,6 +377,54 @@ def cut_free(world: World, cid: str, iid: str, tool_name: str, rolls: list | Non
     return [f"You cut the {inside} out of the {holder} with the {edge.name}. You hold it now."]
 
 
+NEEDS = {"opens": "locked", "pries": "breaks", "strikes": "breaks", "flame": "burns"}  # what a thing must be, to be got past
+
+
+def takes(spec, how: str) -> bool:
+    return bool(spec) and NEEDS[how] in spec.props
+
+
+def guarded(world: World, iid: str, place: str) -> str:
+    """Whose lock it is, if they are there to see it: nobody gets at it while they look on. Else ""."""
+    spec = world.module.items.get(iid)
+    owner = spec.owner if spec and "locked" in spec.props else ""
+    if not owner or world.state.things[owner].at != place or owner in world.state.allowed:
+        return ""
+    block = actions.current_block(world, owner)
+    return "" if block and block.state == "asleep" else owner
+
+
+def serves(world: World, tool: str, how: str, target: str) -> bool:
+    """Is this thing made for doing that to that one?"""
+    spec = world.module.items.get(target)
+    return bool(spec) and tool == spec.key if how == "opens" else how in abilities(world, tool)
+
+
+def against(world: World, by: str, target: str, how: str) -> str:
+    """Why this person cannot, or will not, break or force that. "" if they can. Words complete "You ..."."""
+    spec, name = world.module.items.get(target), world.state.things[target].name
+    if done(world, target):
+        return f"can see that the {name} is {'open' if target in world.state.opened else 'broken'} already"
+    if not takes(spec, how):
+        return f"cannot see any way of doing that to the {name}"
+    if spec.owner and spec.owner != by:
+        return f"will not damage what belongs to {world.state.things[spec.owner].name}"
+    return ""
+
+
+def work(world: World, cid: str, by: str, target: str, how: str, tool: str) -> tuple[str, list[str]]:
+    """Somebody other than the player breaks or forces a thing. (why not, what happens). No roll: whether they will
+    was settled when they agreed, and only a thing made for the job will do."""
+    at = world.state.things[target].at
+    if why := against(world, by, target, how):
+        return why, []
+    if owner := guarded(world, target, at):
+        return f"would not, with {world.state.things[owner].name} watching", []
+    if world.state.things[tool].at != by or not serves(world, tool, how, target):
+        return "have nothing to do it with", []
+    return "", _settle(world, cid, actions.Thing(target, world.state.things[target].name, ""), how)
+
+
 async def use(world: World, cid: str, target_name: str, how: str, tool_name: str, judge: LLMClient,
               rolls: list | None = None) -> list[str]:
     """What happens. Raises ActionError with the reason when nothing does. Dice thrown are added to `rolls`."""
@@ -419,7 +467,7 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
     if reaching and not out_of_reach(world, target.id, cid):
         raise actions.ActionError(f"The {target.name} is within your reach already.")
     if not reaching:
-        needed = {"opens": "locked", "pries": "breaks", "strikes": "breaks", "flame": "burns"}[how]
+        needed = NEEDS[how]
         props = spec.props if spec else []
         if done(world, target.id):
             state = "open" if target.id in world.state.opened else "broken"
@@ -438,12 +486,9 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
         if needed not in props and not (how == "pries" and "locked" in props and "breaks" in props):
             return await _unplanned(world, cid, target, how, tool_name, judge, rolls)
 
-    owner = spec.owner if spec and "locked" in spec.props and not reaching else ""
-    if owner and world.state.things[owner].at == world.state.characters[cid].place and owner not in world.state.allowed:
-        block = actions.current_block(world, owner)
-        if not (block and block.state == "asleep"):  # nobody lets you at their lock while they look on
-            raise actions.ActionError(f"{world.state.things[owner].name} is watching, and will not have you at "
-                                      f"the {target.name}.")
+    if not reaching and (owner := guarded(world, target.id, world.state.characters[cid].place)):
+        raise actions.ActionError(f"{world.state.things[owner].name} is watching, and will not have you at "
+                                  f"the {target.name}.")
 
     ruling = None
     if how == "opens" and not tool_name:
@@ -455,7 +500,7 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
     elif not tool_name:
         raise actions.ActionError("You need something to do that with. Bare hands will not.")
     tool = _tool(world, cid, tool_name)
-    fits = tool is not None and (tool.id == spec.key if how == "opens" else how in abilities(world, tool.id))
+    fits = tool is not None and serves(world, tool.id, how, target.id)
     if not fits:  # nobody labelled it for this: would it serve?
         iid, ruling = await _ruled(world, cid, tool_name, how, target, judge)
         if not ruling["works"]:

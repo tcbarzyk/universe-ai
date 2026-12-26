@@ -24,6 +24,7 @@ ARMED, NERVE, WATCHED = 3, 2, 2  # what a threat gains from a weapon, and loses 
 FITS = {"contradicts": -4, "unknown": 0, "supports": 2}
 SUITS = {"hurts": -2, "neutral": 0, "helps": 2}
 BELIEVES, UNSURE = 10, 7  # totals needed
+NOT_DOING, CANNOT = "You will not ", "They ask something of you that will not happen: "  # how a no is put to them
 OWN = 6  # how much harder than being believed it is to make someone own up to their own doing
 DELAY = 60  # minutes before someone gets round to what they mean to do
 STAY = 30  # minutes they stay where it took them
@@ -34,7 +35,8 @@ SCHEMA = {
     "properties": {
         "trying": {"type": "boolean"}, "claim": {"type": "string"}, "about": {"type": "string"},
         "harms": {"type": "boolean"}, "threat": {"type": "boolean"},
-        "act": {"type": "string", "enum": ["none", *ACTS, *(a for a in favours.ACTS if a != "task")]}, "target": {"type": "string"},
+        "act": {"type": "string", "enum": ["none", *ACTS, *(a for a in favours.ACTS if a != "task"), "work"]},
+        "target": {"type": "string"},
         "doer": {"type": "string"}, "purpose": {"type": "string"}, "tone": {"type": "string", "enum": list(TONES)},
         "reason": {"type": "string", "enum": list(REASONS)},
         "fits": {"type": "string", "enum": list(FITS)}, "suits": {"type": "string", "enum": list(SUITS)},
@@ -48,7 +50,8 @@ SCHEMA = {
 }
 
 READ = """A player in a story says something to {listener}. Work out whether their LATEST line is trying to change \
-what {listener} believes, how {listener} feels about someone, or what {listener} will do. A plain question, a greeting, \
+what {listener} believes, how {listener} feels about someone, or what {listener} will do. Asking or telling {listener} to do something, or to help do it, is trying, however it is put. \
+A plain question, a greeting, \
 small talk or asking to hear something is NOT trying, and neither is thanking them, taking leave, or saying where the \
 player is going or what they will do next, unless it is a threat. A hint that names no particular \
 deed ("I know your secret") asserts nothing: leave claim and matter empty. Never fill in what was left unsaid from \
@@ -97,7 +100,9 @@ confront (go and have it out with someone), tell (take the news to someone else;
 someone), give (hand the player something {listener} has), open (open or unlock something, or let someone out), come \
 (go along with the player: "come with me", "follow me", "walk with me and see" are all this), go (go off to a \
 place by themselves, without the player, with nobody in particular to see, including to look at or search something \
-there: opening is only when they are asked to open), or none.
+there: opening is only when they are asked to open), work (do something to a thing with their hands or a tool, \
+alone or helping the player: dig, break, force, prise, cut, lift, carry, mend, tie, burn, climb, or use one thing on \
+another), or none.
 target: for confront, tell, visit and shun, the person; for give, the thing; for open, the thing, or the person to be let out; \
 for go, the place; else "".
 doer: for give, open, come and go only: the person who is to do it, when that is not {listener} but someone {listener} \
@@ -320,10 +325,15 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
     try:
         resp = await judge.complete(prompt, schema=SCHEMA, max_tokens=300)
         got = resp.parsed
-        if not (isinstance(got, dict) and got.get("trying") is True):
+        if not (isinstance(got, dict) and (got.get("trying") is True or got.get("act") == "work")):
             return None
         if got.get("threat") and str(got.get("tell") or "").strip():
             got = await _held_over(world, cid, judge, person.name, said, got)
+        if got.get("act") in ("work", "open", "go"):  # breaking and forcing get read as any of these
+            steps = await tasks.read(world, cid, pid, said, judge)
+            if got["act"] == "work" or any(x["do"] in tasks.WORK for x in steps):
+                # no steps: it is not something anyone can do for you
+                got = {**got, "act": "task", "steps": steps, "chore": False}
         deals = _open_deals(world, pid)
         if got.get("deal") not in deals or not await _asks_for(judge, person.name, said, deals[got["deal"]].asks):
             got = {**got, "deal": ""}
@@ -409,6 +419,11 @@ def agree(world: World, cid: str, key: str) -> list[str]:
         out.insert(0, f"The lock of the {bar} turns, and {name} comes out." if here
                    else f"Somewhere behind {name}'s voice a lock turns: they have opened the {bar}.")
     return out
+
+
+def turned_down(show: str) -> bool:
+    """Has this answer just refused what was asked? Then nothing in it binds them to doing it."""
+    return NOT_DOING in show or CANNOT in show
 
 
 def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
@@ -514,8 +529,10 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
             plan, doing = None, "cannot do that from where you are"
         if not plan:  # nothing of the sort they could do: take it as ordinary talk
             if not claim and not act and not threat:  # a threat is felt whatever it asks
-                return [], (f"They ask something of you that will not happen: you {doing}. Say so in your own way, and "
-                            "do not show yourself doing it or setting off.")
+                return [f"{name} cannot help with that."] if deed == "task" else [], (
+                    f"{CANNOT}you {doing}. Say so in your own way, and do not "
+                    "show yourself doing it or setting off. Give no other reason, and say nothing new about the thing, "
+                    "what it is made of, what tool it would take or where else there might be a way.")
             deed = ""
             if threat and not act:  # frightened perhaps, but there is nothing for them to give way over
                 notices = [n.replace("gives way", "is frightened, but cannot do what you ask") for n in notices]
@@ -593,9 +610,13 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     if moved:
         show.append("It has got to you and you are going to act on it: you do not deny it, though you need not say more.")
     if deed:
-        show.append(f"It happens now, in this very moment, as your answer to them and never before: you {doing}. Show "
-                    f"yourself doing it as you speak. ({favours.done(world, cid, pid, plan)})" if agreed else
-                    f"You will not {doing}.")
+        when = (f"You agree, now, to {doing}. You have not moved or started yet, so end where you are, before doing "
+                "any of it." if deed == "task" else
+                f"It happens now, in this very moment, as your answer to them and never before: you {doing}. Show "
+                "yourself doing it as you speak.")
+        show.append(f"{when} ({favours.done(world, cid, pid, plan)})" if agreed else
+                    f"{NOT_DOING}{doing}. Give your own reason if you like, but state nothing new about the thing, the "
+                    "place or what happened there.")
     if act:
         force = max(0, total - BELIEVES) if settled is None else 0
         ask = {"act": then, "what": then_what, "force": force} if then else None

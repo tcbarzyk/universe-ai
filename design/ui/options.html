@@ -1,0 +1,82 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Play page: four options</title><style>
+:root{--bg:#efebe1;--panel:#fffdf8;--ink:#24211c;--muted:#726c60;--line:#d9d2c1;--accent:#8a4f28;--soft:#f3ede0}
+@media(prefers-color-scheme:dark){:root{--bg:#131110;--panel:#201d19;--ink:#e9e4d8;--muted:#9b9485;--line:#38322a;--accent:#d8a06f;--soft:#2a2621}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+header{padding:20px 24px 8px;max-width:1150px;margin:auto}h1{margin:0 0 4px;font-size:22px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+nav label{border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;background:var(--panel)}
+input[name=o]{position:absolute;opacity:0}
+section{display:none;max-width:1150px;margin:0 auto;padding:8px 24px 40px}
+#a:checked~#sa,#b:checked~#sb,#c:checked~#sc,#d:checked~#sd{display:block}
+#a:checked~header label[for=a],#b:checked~header label[for=b],#c:checked~header label[for=c],#d:checked~header label[for=d]{background:var(--accent);color:var(--panel)}
+.frame{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel);display:grid;height:660px;margin:10px 0}
+.col{min-height:0;overflow:auto;padding:14px 16px}.col+.col{border-left:1px solid var(--line)}
+.story{display:flex;flex-direction:column;padding:0}.log{flex:1;overflow:auto;padding:18px 22px;font:16px/1.65 Georgia,serif}
+.you{color:var(--accent);font-style:italic}.note{font:12.5px system-ui;color:var(--muted);border-left:3px solid var(--line);padding-left:8px}
+.say{border-top:1px solid var(--line);padding:10px}.box{display:flex;gap:8px}.fake{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--muted)}
+.btn{border:1px solid var(--line);border-radius:8px;padding:5px 10px;background:var(--panel);font-size:13px;white-space:nowrap}
+.btn.go{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 11px;margin:0 4px 6px 0;font-size:13px;background:var(--soft)}
+.chip.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+h3{font:600 11px system-ui;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:14px 0 8px}h3:first-child{margin-top:0}
+.card{border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin-bottom:8px;background:var(--panel);font-size:13.5px}
+.card small{display:block;color:var(--muted)}.card.pick{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.card.old{opacity:.55;text-decoration:line-through}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-14px -16px 12px;padding:8px 10px 0}
+.tabs span{padding:6px 10px;border-radius:8px 8px 0 0;font-size:13px;color:var(--muted)}.tabs span.on{background:var(--soft);color:var(--ink);font-weight:600}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);font-size:14px}
+svg text{font:11px system-ui;fill:var(--muted)}svg line{stroke:var(--line);stroke-width:2}svg circle{fill:var(--panel);stroke:var(--muted)}
+.pros{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pros ul{margin:4px 0;padding-left:18px}
+@media(max-width:820px){.frame{display:block;height:auto}.col+.col{border-left:0;border-top:1px solid var(--line)}.pros{grid-template-columns:1fr}}
+</style><input type="radio" name="o" id="a" checked><input type="radio" name="o" id="b"><input type="radio" name="o" id="c"><input type="radio" name="o" id="d"><header><h1>Play page: four options</h1><div>Sketches only; the buttons do nothing. They can be mixed. Uses Sallow's own clues, so it spoils that town.</div><nav><label for="a">A. Tidy tabs</label><label for="b">B. Show what you mean</label><label for="c">C. Story first</label><label for="d">D. Case board</label></nav></header><section id="sa"><h2>A. Tidy tabs</h2><p>Closest to now. One side panel showing one thing at a time, so nothing needs scrolling past.</p>
+<div class="frame" style="grid-template-columns:1fr 340px"><div class="col story"><div class="log">
+<p>Mrs Ashby's front room is close and warm, the gas fire burning in the heat. She is knitting.</p>
+<p class="you">You ask her whether she saw anything that night.</p>
+<p>Her needles stop. "I saw Edith after dark, pushing her handcart with her good quilt over something long."</p>
+<p class="note">Noted: Mrs Ashby saw Edith pushing a covered handcart from the Friths' end.</p>
+<p class="you">You hold out the brass button.</p>
+<p>She turns it in her fingers. "I sewed those on a blue cardigan. For Iris Frith's eighteenth."</p>
+<p class="note">Noted: Mrs Ashby sewed the ship buttons onto Iris's cardigan.</p></div><div class="say"><div class="box"><span class="fake">What do you do or say?</span><span class="btn go">Do it</span><span class="btn">Undo</span></div></div></div>
+<div class="col"><div class="tabs"><span>Here</span><span>Bag</span><span class="on">Journal</span><span>Map</span><span>You</span></div>
+<span class="chip on">By question</span><span class="chip">By person</span><span class="chip">New (2)</span>
+<h3>How Daniel died · 1 day left</h3>
+<div class="card ">Mrs Ashby sewed the ship buttons onto Iris's cardigan.<small>Mrs Ashby · new</small></div>
+<div class="card ">Daniel died holding a brass button with blue threads.<small>The button</small></div>
+<div class="card ">Mrs Ashby saw Edith pushing a covered handcart.<small>Mrs Ashby</small></div>
+<div class="card old">Arthur watched Daniel get on the bus.<small>Arthur · he has taken this back</small></div>
+<h3>Somebody else in the village</h3><div class="card ">A very large pair of boots by the pub's back door has wet village mud on it.<small>The boots</small></div></div></div>
+<div class="pros"><div><b>Good</b><ul><li>Smallest change; quickest to build</li><li>Each thing has one home</li><li>Works on a phone</li></ul></div><div><b>Costs</b><ul><li>Journal is still a list</li><li>Does not help with putting evidence to someone</li></ul></div></div></section><section id="sb"><h2>B. Show what you mean</h2><p>Pick clues or things and attach them to what you say. You still argue in your own words; the game knows exactly what you are pointing at.</p>
+<div class="frame" style="grid-template-columns:1fr 330px"><div class="col story"><div class="log">
+<p>Mrs Ashby's front room is close and warm, the gas fire burning in the heat. She is knitting.</p>
+<p class="you">You ask her whether she saw anything that night.</p>
+<p>Her needles stop. "I saw Edith after dark, pushing her handcart with her good quilt over something long."</p>
+<p class="note">Noted: Mrs Ashby saw Edith pushing a covered handcart from the Friths' end.</p>
+<p class="you">You hold out the brass button.</p>
+<p>She turns it in her fingers. "I sewed those on a blue cardigan. For Iris Frith's eighteenth."</p>
+<p class="note">Noted: Mrs Ashby sewed the ship buttons onto Iris's cardigan.</p></div>
+<div class="say"><div><span class="chip on">To: Iris Frith</span><span class="chip on">Brass button ×</span><span class="chip on">“Ashby sewed those buttons” ×</span></div><div class="box"><span class="fake">What do you do or say?</span><span class="btn go">Do it</span><span class="btn">Undo</span></div></div></div>
+<div class="col"><h3>Your bag · tap to attach</h3><span class="chip on">Brass button</span><span class="chip">Watch</span><span class="chip">Train tickets</span><span class="chip">Postcards</span><span class="chip">Letter</span>
+<h3>What you know · tap to attach</h3><div class="card pick">Mrs Ashby sewed the ship buttons onto Iris's cardigan.<small>Mrs Ashby</small></div>
+<div class="card ">Iris left the supper early.<small>Mrs Ashby</small></div><div class="card ">A square iron pin sticks out of the Friths' pump.<small>The pump</small></div><div class="card ">The skull has a small square dent.<small>The skull</small></div></div></div>
+<div class="pros"><div><b>Good</b><ul><li>Fixes the phrasing problem</li><li>Proof is never misread</li><li>Makes collecting evidence feel useful</li></ul></div><div><b>Costs</b><ul><li>Needs engine work, not only the page</li><li>Could tempt you to attach everything until something works (a limit of two or three would help)</li></ul></div></div></section><section id="sc"><h2>C. Story first</h2><p>The story fills the screen. People and things here are tags under it; tapping one opens what you can do with it, including using one thing on another.</p>
+<div class="frame" style="grid-template-columns:1fr"><div class="col story"><div class="bar"><b>Mrs Ashby's front room</b><span>Day 2, 10:40</span><span><span class="btn">Map</span> <span class="btn">Bag · 6</span> <span class="btn">Journal · 2 new</span></span></div>
+<div style="max-width:720px;margin:auto;width:100%;flex:1;display:flex;flex-direction:column;min-height:0"><div class="log">
+<p>Mrs Ashby's front room is close and warm, the gas fire burning in the heat. She is knitting.</p>
+<p class="you">You ask her whether she saw anything that night.</p>
+<p>Her needles stop. "I saw Edith after dark, pushing her handcart with her good quilt over something long."</p>
+<p class="note">Noted: Mrs Ashby saw Edith pushing a covered handcart from the Friths' end.</p>
+<p class="you">You hold out the brass button.</p>
+<p>She turns it in her fingers. "I sewed those on a blue cardigan. For Iris Frith's eighteenth."</p>
+<p class="note">Noted: Mrs Ashby sewed the ship buttons onto Iris's cardigan.</p></div>
+<div class="say"><span class="chip on">Mrs Ashby</span><span class="chip">knitting bag</span><span class="chip">photographs</span><span class="chip">gas fire</span><span class="chip">→ The Water's Edge</span>
+<div class="card pick" style="width:max-content"><b>Mrs Ashby</b> &nbsp; <span class="btn">Talk</span> <span class="btn">Look</span> <span class="btn">Show…</span> <span class="btn">Give…</span> <span class="btn">Ask to help…</span></div>
+<div class="box"><span class="fake">What do you do or say?</span><span class="btn go">Do it</span></div></div></div></div></div>
+<div class="pros"><div><b>Good</b><ul><li>Calm and readable; best on a phone</li><li>Physical actions are easy to find (use, give, ask to help)</li><li>Scales to 'use this on that'</li></ul></div><div><b>Costs</b><ul><li>Journal and map are a tap away, not in view</li><li>More taps than a side panel</li></ul></div></div></section><section id="sd"><h2>D. Case board</h2><p>A separate full-screen journal for thinking. Clues sit under the person or place they came from; you gather some under your own theory.</p>
+<div class="frame" style="grid-template-columns:repeat(4,1fr)">
+<div class="col"><h3>Mrs Ashby</h3><div class="card pick">Sewed the ship buttons for Iris.<small>said</small></div><div class="card pick">Iris left the supper early.<small>said</small></div><div class="card ">Saw Edith with a covered handcart.<small>said</small></div></div>
+<div class="col"><h3>Arthur</h3><div class="card old">Watched Daniel get on the bus.<small>said · taken back</small></div><div class="card ">Edith asked him to say so.<small>said</small></div><div class="card ">Very large muddy boots at his door.<small>seen</small></div></div>
+<div class="col"><h3>The cellar and yard</h3><div class="card ">Square dent low on the skull.<small>seen</small></div><div class="card pick">Button in his hand.<small>seen</small></div><div class="card ">Square iron pin on the pump.<small>seen</small></div><h3>Map</h3><svg viewBox="0 0 240 190" width="100%"><g><line x1="40" y1="30" x2="40" y2="90"/><line x1="40" y1="90" x2="120" y2="90"/><line x1="120" y1="90" x2="120" y2="150"/><line x1="120" y1="150" x2="200" y2="150"/><line x1="120" y1="150" x2="50" y2="150"/></g>
+<circle cx="40" cy="30" r="9"/><text x="14" y="17">Cellar</text><circle cx="40" cy="90" r="9"/><text x="10" y="112">Lane</text><circle cx="120" cy="90" r="9"/><text x="103" y="75">Bank</text><circle cx="120" cy="150" r="9"/><text x="105" y="175">Pub</text><circle cx="200" cy="150" r="9" style="fill:var(--accent)"/><text x="170" y="175">Mrs Ashby</text><circle cx="50" cy="150" r="9"/><text x="25" y="175">Iris</text></svg></div>
+<div class="col" style="background:var(--soft)"><h3>Your theory</h3><div class="card">"She was there that night."<small>about: Iris</small></div><div class="card ">Sewed the ship buttons for Iris.<small></small></div><div class="card ">Button in his hand.<small></small></div><div class="card ">Iris left the supper early.<small></small></div><span class="btn go">Put this to someone</span> <span class="btn">Clear</span></div></div>
+<div class="pros"><div><b>Good</b><ul><li>Feels like being a detective</li><li>Easy to compare and spot contradictions</li><li>Theory can be carried straight into a conversation</li></ul></div><div><b>Costs</b><ul><li>Most work to build</li><li>Too much for towns with little to solve</li><li>Weak on a phone</li></ul></div></div></section>

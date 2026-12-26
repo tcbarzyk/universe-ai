@@ -61,8 +61,9 @@ def can(world: World, cid: str, pid: str, act: str, what: str) -> tuple[dict | N
     if act == "go":
         place = next((k for k, p in world.module.places.items()
                       if actions.norm(what) and actions.norm(what) in actions.norm(p.name)), "")
-        if not place or place == here or actions.confined(world, pid):
-            return None, "cannot go there"
+        if not place or place == here or actions.confined(world, pid) \
+                or here in world.module.places and not actions.walkable(world, here, place):
+            return None, "cannot get there"
         return {"act": act, "place": place}, f"go to {world.module.places[place].name}"
     return None, "cannot do that"
 

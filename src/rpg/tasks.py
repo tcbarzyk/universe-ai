@@ -15,7 +15,8 @@ from . import phones, actions, agency, craft, needs, orders
 from .save import World
 from .world import CARRIED, Event
 
-DO = ["go", "take", "give", "open", "say", "bring"]
+DO = ["go", "take", "give", "open", "say", "bring", "break", "pry"]
+WORK = {"break": "strikes", "pry": "pries"}  # a step that does something to a thing, and how
 MAX_STEPS = 4
 BEAT = 2  # minutes a thing takes to do
 AWAY = 12 * 60  # how long their day is set aside while they are at it
@@ -34,9 +35,12 @@ go (to a place: "place")
 take (pick up a thing: "thing")
 give (hand a thing to somebody: "thing", "to")
 open (unlock or open a thing: "thing")
+break (dig through, smash or knock down a thing with a tool: "thing", and in "what" the tool if one was named)
+pry (force or lever a thing open with a tool: "thing", and in "what" the tool if one was named)
 say (pass a message to somebody: "to", and "what" as a short instruction to {doer}, who is "you" in it)
 bring (fetch a person along: "to")
-Fetching something for somebody is take, then give. Only what was actually asked or said: no steps of your own. If it \
+Fetching something for somebody is take, then give. Other work done to a thing (lifting, mending, tying, burning, \
+cutting, climbing) is none of these: give no steps for it. Only what was actually asked or said: no steps of your own. If it \
 is only talk, or hangs on a condition not yet met ("if you pay me, I'll..."), give no steps.
 "{player}" is the player. Use these exact names.
 Places: {places}
@@ -73,7 +77,9 @@ def _whereabouts(world: World, iid: str) -> str:
 async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient, promise: bool = False) -> list[dict]:
     """The steps asked of them, or that they have just said they will take. Unchecked."""
     s, doer, player = world.state, world.state.things[pid].name, world.state.characters[cid].name
-    situation = (f'In a story, {doer} has just said this to {player}: "{said}"' if promise else
+    situation = (f'In a story, {doer} has just said this to {player}: "{said}"\nOnly what {doer} says that {doer} is '
+                 "going to do counts: what somebody else did, where somebody may have gone, or what could be done is no step."
+                 if promise else
                  f'In a story, {player} says this to {doer}: "{said}"')
     prompt = PROMPT.format(
         situation=situation, doer=doer, player=player, most=MAX_STEPS,
@@ -158,8 +164,18 @@ def check(world: World, cid: str, pid: str, raw: list[dict]) -> tuple[list[dict]
 
     home = s.characters[cid].place
     fetched = {_who(world, cid, x.get("to")) for x in raw if x.get("do") == "bring"}
+    def tool_for(iid: str, how: str, named: str) -> str:
+        """The thing they would do it with: the one named, else what they hold, what lies by it, or what you carry."""
+        near = (pid, s.things[iid].at, CARRIED + cid if s.things[pid].at == s.characters[cid].place else pid)
+        if str(named or "").strip() and (meant := _find(world, named, items)):
+            return meant if craft.serves(world, meant, how, iid) else ""
+        fit = [i for i in items if i != iid and s.things[i].at in near and craft.serves(world, i, how, iid)]
+        return min(fit, key=lambda i: near.index(s.things[i].at), default="")
+
     for i, step in enumerate(raw):
         do = step.get("do")
+        if do == "go" and i + 1 < len(raw) and raw[i + 1].get("do") in WORK:
+            continue  # the work takes them to where the thing is, which may be this side of where it leads
         if do == "say" and _who(world, cid, step.get("to")) in fetched:
             continue  # asking them along is part of bringing them
         if do == "go":
@@ -168,6 +184,10 @@ def check(world: World, cid: str, pid: str, raw: list[dict]) -> tuple[list[dict]
             later = next((x for x in raw[i + 1:] if x.get("do") in ("bring", "go")), {})
             if later.get("do") == "bring":
                 continue
+            at = s.things[pid].at
+            through = {x["thing"] for x in out if x["do"] in ("open", *WORK)}
+            if at in world.module.places and not actions.walkable(world, at, place, through):
+                return None, f"cannot get to {world.module.places[place].name}"
             out.append({"do": "go", "place": place})
             words.append(f"go to {_name(world, place)}")
         elif do in ("take", "give", "open"):
@@ -195,6 +215,23 @@ def check(world: World, cid: str, pid: str, raw: list[dict]) -> tuple[list[dict]
                         return None, f"have no way of opening the {s.things[iid].name}"
                 out.append({"do": "open", "thing": iid})
                 words.append(f"open the {s.things[iid].name}")
+        elif do in WORK:
+            if not (iid := _find(world, step.get("thing"), items)):
+                return None, f"know of no {step.get('thing') or 'such thing'}"
+            how, thing = WORK[do], s.things[iid]
+            if why := craft.against(world, pid, iid, how):
+                return None, why
+            if not (tool := tool_for(iid, how, step.get("what"))):
+                return None, f"have nothing that would do it to the {thing.name}"
+            lent = s.things[tool].at == CARRIED + cid
+            if take(tool, pid):
+                return None, f"cannot get hold of the {s.things[tool].name}"
+            out.append({"do": do, "thing": iid, "tool": tool})
+            words.append(f"{do} the {thing.name} with the {s.things[tool].name}" if do == "break"
+                         else f"force the {thing.name} with the {s.things[tool].name}")
+            if lent:  # what you lend, you get back
+                out.append({"do": "give", "thing": tool, "to": cid})
+                words.append(f"give you back the {s.things[tool].name}")
         elif do in ("say", "bring"):
             if not (to := _who(world, cid, step.get("to"))) or to == pid:
                 return None, "do not know who is meant"
@@ -209,7 +246,7 @@ def check(world: World, cid: str, pid: str, raw: list[dict]) -> tuple[list[dict]
                 out.append({"do": "go", "place": home})
                 words.append(f"come back to {_name(world, home)}")
     if not out:
-        return None, "have been asked nothing you can do"
+        return None, "have no way of doing that"
     return out, ", then ".join(words).replace(" The ", " the ")
 
 
@@ -256,7 +293,7 @@ def _target(world: World, cid: str, pid: str, step: dict) -> str:
     s = world.state
     if step["do"] == "go":
         return step["place"]
-    if step["do"] in ("take", "open"):
+    if step["do"] in ("take", "open", *WORK):
         at = s.things[step["thing"]].at
         if at == CARRIED + cid:
             return s.characters[cid].place
@@ -354,6 +391,12 @@ def _perform(world: World, cid: str, p: dict, step: dict) -> tuple[str, list[str
     name, here = s.things[pid].name, s.things[pid].at == s.characters[cid].place
     if do == "go":
         return "", []
+    if do in WORK:
+        why, lines = craft.work(world, cid, pid, step["thing"], WORK[do], step["tool"])
+        if why:
+            return why, []
+        seen = f"{name} sets to work on the {s.things[step['thing']].name} with the {s.things[step['tool']].name}."
+        return "", [seen, *lines] if here else []
     if do in ("take", "open"):
         thing = s.things[step["thing"]]
         if do == "take":

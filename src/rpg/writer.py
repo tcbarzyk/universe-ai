@@ -291,18 +291,23 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         writer = teller
     musts, clue, offered, pressed, faced = [], None, [], False, None
     if addressed:
-        going = judge is not None and await agency.told_where(world, cid, addressed, text, judge)
+        nobody = unknown(world, cid, text)  # nothing said about someone who does not exist is weighed
+        faced = await catching.put(world, cid, addressed, text, judge) if judge is not None and not nobody else None
+        tried = None
+        if judge is not None and not faced and not nobody:
+            tried = await sway.read(world, cid, addressed, text, judge)
+        # asked to do a job, they are not being told where to go
+        going = judge is not None and (tried or {}).get("act") != "task" \
+            and await agency.told_where(world, cid, addressed, text, judge)
         if going:  # news they were after, not something to be talked into
             musts.append(going)
-        if going or unknown(world, cid, text):
-            pass  # nothing said about someone who does not exist is weighed
-        elif judge is not None and (faced := await catching.put(world, cid, addressed, text, judge)):
+        elif faced:
             notices, show = faced
             pressed = True
             for note in notices:
                 yield {"notice": note}
             musts.append(f"shows this outcome: {show}")
-        elif judge is not None and (tried := await sway.read(world, cid, addressed, text, judge)):
+        elif tried:
             notices, show = sway.sway(world, cid, addressed, tried)
             pressed = True
             for note in notices:
@@ -364,6 +369,8 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         yield {"notice": note}
     if judge is not None:  # whoever says they will, will
         for i, line in said.items():
+            if i == addressed and any(sway.turned_down(x) for x in musts):
+                continue
             for note in await tasks.promised(world, cid, i, line, judge, text if i == addressed else ""):
                 yield {"notice": note}
     if in_scene:

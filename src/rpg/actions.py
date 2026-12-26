@@ -214,6 +214,19 @@ def _bolted(world: World, a: str, b: str) -> list[str]:
             and not any(s.shut.get(x) == "loose" for x in p.barred) for i in p.barred]
 
 
+def walkable(world: World, a: str, b: str, opened: set[str] = frozenset()) -> bool:
+    """Is there any way on foot from one place to the other that is not shut? `opened`: bars about to be got past."""
+    seen, queue = {a}, [a]
+    while queue:
+        here = queue.pop()
+        for nxt in world.module.exits(here):
+            bars = set(_bolted(world, here, nxt))
+            if nxt not in seen and (not bars or bars & opened):  # any one of them got past opens the way
+                seen.add(nxt)
+                queue.append(nxt)
+    return b in seen
+
+
 def _wearing(world: World, person: Thing) -> Thing:
     """What can be seen on somebody is told only while it is still on them."""
     seen = [spec.found for i, spec in world.module.items.items()
