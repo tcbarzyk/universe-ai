@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two looks, one layout</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; border-radius:0; }
+  body { font:16px/1.6 var(--body); background:var(--paper); color:var(--ink); min-height:100vh; transition:background .4s,color .4s; }
+
+  /* ---- the two looks: only these values, the map and the title differ ---- */
+  body.sallow { --paper:#e9e6da; --ink:#2b2a22; --soft:#6d6a57; --rule:#2b2a22; --mark:#9a3b22; --water:#47727a; --wall:#6a5436;
+    --body:'Iowan Old Style','Palatino',serif; --label:'American Typewriter','Courier New',monospace; }
+  body.radio { --paper:#14161a; --ink:#e8ddc4; --soft:#8d8674; --rule:#4a4536; --mark:#ffab24; --water:#ffab24; --wall:#e8ddc4;
+    --body:'Avenir Next','Segoe UI',sans-serif; --label:'Menlo','Consolas',monospace; }
+
+  nav { display:flex; gap:18px; flex-wrap:wrap; align-items:center; padding:8px 20px; font:13px system-ui,sans-serif; background:#000; color:#ddd; }
+  nav button { font:inherit; background:none; color:#ddd; border:1px solid #666; padding:3px 12px; cursor:pointer; }
+  nav button.on { background:#ddd; color:#000; }
+  nav label { display:flex; gap:8px; align-items:center; }
+
+  .sheet { max-width:1120px; margin:0 auto; padding:18px 22px 30px; }
+  header { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; border-bottom:3px double var(--rule); padding-bottom:8px; }
+  .radio header { border-bottom:1px solid var(--mark); }
+  h1 { font:700 38px/1 var(--label); letter-spacing:.14em; text-transform:uppercase; }
+  .sub, .clock { font:13px var(--label); color:var(--soft); }
+  .clock { text-align:right; white-space:nowrap; }
+  .lamp { display:none; font:700 14px var(--label); letter-spacing:.3em; border:2px solid var(--rule); padding:4px 12px 4px 16px; color:var(--soft); }
+  .radio .lamp { display:inline-block; }
+  .lamp.live { background:#d8321c; border-color:#d8321c; color:#fff; box-shadow:0 0 22px #d8321c; }
+  .ascii { font:11px/1.15 var(--label); color:var(--mark); white-space:pre; overflow:hidden; }
+
+  main { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:0 30px; }
+  @media (max-width:760px) { main { grid-template-columns:1fr; } h1 { font-size:26px; } }
+  section.story { padding-top:16px; }
+  h2 { font:700 12px var(--label); letter-spacing:.18em; text-transform:uppercase; border-bottom:1px solid var(--rule); padding-bottom:3px; margin:18px 0 10px; }
+  .radio h2 { color:var(--mark); }
+  .place { font:700 21px var(--label); margin-bottom:6px; }
+  .story p { max-width:60ch; margin-bottom:12px; }
+  p.you { font-family:var(--label); font-size:14px; color:var(--mark); }
+  p.you::before { content:'> '; }
+  p.note { font:13px var(--label); color:var(--soft); }
+  .prompt { display:flex; gap:10px; align-items:center; border-top:2px solid var(--rule); border-bottom:2px solid var(--rule); padding:9px 0; font:15px var(--label); margin-top:16px; }
+  .radio .prompt { border-color:var(--mark); }
+  .prompt input { flex:1; font:inherit; background:none; border:0; outline:0; color:inherit; }
+  svg { width:100%; height:auto; display:block; }
+  svg text { font-family:var(--label); fill:var(--ink); }
+  .list { font:14px var(--label); }
+  .list div { display:flex; justify-content:space-between; gap:10px; border-bottom:1px dotted var(--soft); padding:4px 0; }
+  .list span:last-child { color:var(--soft); white-space:nowrap; }
+  .stamp { display:inline-block; font:700 11px var(--label); letter-spacing:.2em; color:var(--mark); border:2px solid var(--mark); padding:1px 8px; transform:rotate(-3deg); }
+  .radio .stamp { display:none; }
+  #shade { position:fixed; inset:0; pointer-events:none; mix-blend-mode:multiply; }
+</style>
+</head>
+<body class="sallow">
+<nav>
+  <span>Look:</span>
+  <button data-look="sallow" class="on">Sallow (survey sheet)</button>
+  <button data-look="radio">Night Shift (studio desk)</button>
+  <label>Time <input type="range" id="time" min="0" max="1439" value="660"></label>
+  <button id="act"></button>
+  <span>A sketch: nothing here changes the game.</span>
+</nav>
+<div class="sheet">
+  <header id="head"></header>
+  <main>
+    <section class="story" id="story"></section>
+    <aside>
+      <h2 id="mapname"></h2><svg id="map" viewBox="0 0 360 260"></svg>
+      <h2>This room</h2><svg id="room" viewBox="0 0 360 230"></svg>
+      <h2>Here with you</h2><div class="list" id="people"></div>
+      <h2 id="notes-name"></h2><div class="list" id="notes"></div>
+    </aside>
+  </main>
+</div>
+<div id="shade"></div>
+<script>
+const $ = s => document.querySelector(s);
+let look = 'sallow', changed = false;
+
+const LOOKS = {
+  sallow: {
+    head: () => `<div><h1>Sallow</h1><div class="sub">Upper valley survey, sheet 4 &middot; ground exposed by drought</div></div>
+      <div><span class="stamp">NOT TO BE DISTURBED</span><div class="clock">Day 1, <b id="clock"></b></div></div>`,
+    place: "Edith's cellar",
+    story: () => `<p>A stone cellar with no house left over it. Grey mud covers the floor to the depth of a hand, and daylight comes down the broken steps.</p>
+      <p class="you">say to Nell: Your gran's ring could be through that wall. Help me break it.</p>
+      <p>Nell keeps the peat spade in one hand. "You promise, do you," she says. "Fine. I'll do it."</p>
+      <p class="note">Nell Sutter means to break the bricked doorway with the short crowbar.</p>`
+      + (changed ? `<p class="note">The bricked doorway gives way and breaks.</p><p>The old doorway to next door is open, with bricks heaped beside it.</p>` : ''),
+    act: () => changed ? 'Put the wall back' : 'Break the wall',
+    mapname: 'Ground plan of the village',
+    nodes: { "Edith's cellar":[80,165], "Ashbys'":[80,225], "Lane":[150,135], "Friths' yard":[75,85], "Chapel":[230,185], "Top of bank":[255,75] },
+    links: [["Edith's cellar","Lane"],["Edith's cellar","Ashbys'",'wall'],["Lane","Friths' yard"],["Lane","Chapel"],["Lane","Top of bank"]],
+    here: "Edith's cellar",
+    people: [["Nell Sutter","with a spade"],["Colin Prentice","taking notes"]],
+    notesName: 'Field notes',
+    notes: [["Skeleton","by the wall"],["Wristwatch","not yet examined"],["Bricked doorway","mortar gone soft"]],
+  },
+  radio: {
+    head: () => `<div><h1>Night Shift</h1><div class="ascii">▁▂▃▅▇▅▃▂▁▂▄▆█▆▄▂▁▁▂▃▅▃▂▁▂▃▅▇▅▃▂▁▂▄▆▄▂▁</div></div>
+      <div><span class="lamp ${changed ? 'live' : ''}">ON AIR</span><div class="clock"><b id="clock"></b></div></div>`,
+    place: 'Studio A',
+    story: () => `<p>A warm little room lined with egg-box foam. The microphone arm hangs over the desk and the red lamp sits above the door.</p>
+      <p class="you">look at the tape rack</p>
+      <p class="note">(Sample reply, to show how it sits.) Reels in card sleeves, each with a date in felt pen.</p>`
+      + (changed ? `<p class="note">The lamp over the door comes on. Anything said in here now goes out.</p>` : ''),
+    act: () => changed ? 'Go off air' : 'Go on air',
+    mapname: 'Floor plan of the station',
+    nodes: { "Front desk":[70,130], "Studio A":[175,60], "Booth":[175,135], "Corridor":[175,215], "Cleaner's room":[60,215], "Studio B":[295,215] },
+    links: [["Front desk","Studio A"],["Front desk","Booth"],["Booth","Studio A"],["Front desk","Corridor"],["Corridor","Cleaner's room"],["Corridor","Studio B",'wall']],
+    here: 'Studio A',
+    people: [["Ines Ferreira",""],["Sunil Rao",""],["Dot Hibbert",""]],
+    notesName: 'Running order',
+    notes: [["Body","at the desk"],["Desk drawer","shut"],["Silk scarf","not yet examined"]],
+  },
+};
+
+/* wobbly rings from fixed sums, so the sheet draws the same every time */
+function contours(cx, cy) {
+  let out = '';
+  for (let r = 22; r < 330; r += 24) {
+    let d = '';
+    for (let i = 0; i <= 90; i++) {
+      const a = i / 90 * Math.PI * 2, w = r + 9*Math.sin(3*a + r/40) + 5*Math.sin(7*a - r/25);
+      d += (i ? 'L' : 'M') + (cx + w*Math.cos(a)*1.25).toFixed(1) + ' ' + (cy + w*Math.sin(a)*.8).toFixed(1);
+    }
+    out += `<path d="${d}Z" fill="none" stroke="var(--wall)" stroke-width="${r % 96 === 22 ? 1.2 : .5}" opacity=".35"/>`;
+  }
+  return out;
+}
+
+function drawMap(L) {
+  let s = look === 'sallow'
+    ? contours(95, 190) + `<path d="M0 45 C80 20 130 55 200 35 S320 10 360 38" fill="none" stroke="var(--water)" stroke-width="2" stroke-dasharray="7 4"/>
+       <text x="300" y="24" font-size="9" style="fill:var(--water)">old waterline</text>`
+    : Array.from({length:19}, (_, i) => `<line x1="${i*20}" y1="0" x2="${i*20}" y2="260" stroke="var(--rule)" opacity=".35"/>`).join('');
+  for (const [a, b, wall] of L.links) {
+    const [x1,y1] = L.nodes[a], [x2,y2] = L.nodes[b], open = wall && changed && look === 'sallow';
+    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="1.5" ${wall && !open ? 'stroke-dasharray="2 4"' : ''}/>`;
+    if (wall && !open) { const mx=(x1+x2)/2, my=(y1+y2)/2, up = Math.abs(x2-x1) > Math.abs(y2-y1);
+      s += `<line x1="${mx-(up?0:11)}" y1="${my-(up?11:0)}" x2="${mx+(up?0:11)}" y2="${my+(up?11:0)}" stroke="var(--mark)" stroke-width="5"/>`; }
+  }
+  for (const [name, [x,y]] of Object.entries(L.nodes)) {
+    const here = name === L.here, w = name.length*6.4 + 14;
+    s += `<rect x="${x-w/2}" y="${y-11}" width="${w}" height="22" fill="${here ? 'var(--mark)' : 'var(--paper)'}" stroke="var(--ink)"/>
+      <text x="${x}" y="${y+3.5}" font-size="10.5" text-anchor="middle" style="${here ? 'fill:var(--paper);font-weight:700' : ''}">${name}</text>`;
+  }
+  return s;
+}
+
+const label = (x, y, t, anchor='middle') => `<text x="${x}" y="${y}" font-size="11" text-anchor="${anchor}">${t}</text>`;
+const who = (x, y, n) => `<circle cx="${x}" cy="${y}" r="10" fill="none" stroke="var(--ink)" stroke-width="1.5"/>${label(x, y+4, n[0])}${label(x, y+23, n)}`;
+
+function drawRoom() {
+  const wall = d => `<path d="${d}" fill="none" stroke="var(--wall)" stroke-width="7"/>`;
+  if (look === 'sallow') {
+    const door = changed
+      ? [[322,96],[334,108],[318,120],[336,132],[326,146],[312,136]].map(([x,y]) => `<rect x="${x-20}" y="${y}" width="14" height="8" fill="none" stroke="var(--wall)" stroke-width="1.5" transform="rotate(${x%40-20} ${x-13} ${y+4})"/>`).join('')
+      : Array.from({length:8}, (_, i) => `<rect x="335" y="${76+i*10}" width="10" height="9" fill="var(--mark)"/>`).join('');
+    return wall('M20 15 H340 V75 M340 156 V210 H20 V15')
+      + Array.from({length:6}, (_, i) => `<line x1="24" y1="${24+i*9}" x2="74" y2="${24+i*9}" stroke="var(--ink)"/>`).join('') + label(49, 90, 'steps')
+      + door + label(300, 68, changed ? 'open' : 'bricked doorway', 'end')
+      + `<g stroke="var(--ink)" stroke-width="1.5" fill="none"><circle cx="255" cy="115" r="8"/><path d="M247 121 L205 140 M236 118 L230 138 M222 125 L216 145 M205 140 L180 138 M205 140 L188 160"/></g>` + label(215, 178, 'skeleton')
+      + who(110, 165, 'Nell') + who(100, 55, 'Colin') + `<text x="160" y="80" font-size="13" text-anchor="middle" style="fill:var(--mark);font-weight:700">you +</text>`;
+  }
+  return wall('M20 15 H340 V210 H215 M160 210 H20 V15')
+    + `<rect x="105" y="85" width="150" height="55" fill="none" stroke="var(--ink)" stroke-width="1.5"/>` + label(180, 116, 'desk')
+    + `<path d="M255 100 L215 72 L198 76" fill="none" stroke="var(--mark)" stroke-width="2"/><circle cx="194" cy="77" r="6" fill="var(--mark)"/>` + label(196, 62, 'mic')
+    + `<rect x="300" y="30" width="28" height="90" fill="none" stroke="var(--ink)"/>` + Array.from({length:8}, (_, i) => `<line x1="300" y1="${41+i*10}" x2="328" y2="${41+i*10}" stroke="var(--ink)"/>`).join('') + label(314, 134, 'tapes')
+    + `<circle cx="188" cy="205" r="7" fill="${changed ? '#d8321c' : 'none'}" stroke="var(--ink)"/>` + label(188, 193, 'door')
+    + who(70, 55, 'Ines') + who(70, 165, 'Sunil') + who(285, 165, 'Dot') + `<text x="180" y="165" font-size="13" text-anchor="middle" style="fill:var(--mark);font-weight:700">you +</text>`;
+}
+
+function clock() {
+  const m = +$('#time').value;
+  $('#clock').textContent = String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0');
+  // the sheet dims from evening to dawn; the studio is indoors and lit, so it barely changes
+  const dark = Math.min(1, Math.max(0, (Math.abs(m - 750) - 330) / 240));
+  $('#shade').style.background = look === 'sallow' ? `rgba(74,88,140,${(dark*.55).toFixed(2)})` : 'none';
+}
+
+function draw() {
+  const L = LOOKS[look];
+  document.body.className = look;
+  $('#head').innerHTML = L.head();
+  $('#story').innerHTML = `<h2>Where you are</h2><div class="place">${L.place}</div>${L.story()}<div class="prompt">&gt;<input placeholder="type what you do" aria-label="type what you do"></div>`;
+  $('#mapname').textContent = L.mapname;
+  $('#map').innerHTML = drawMap(L);
+  $('#room').innerHTML = drawRoom();
+  $('#people').innerHTML = L.people.map(([a,b]) => `<div><span>${a}</span><span>${b}</span></div>`).join('');
+  $('#notes-name').textContent = L.notesName;
+  $('#notes').innerHTML = L.notes.map(([a,b]) => `<div><span>${a}</span><span>${b}</span></div>`).join('');
+  $('#act').textContent = L.act();
+  clock();
+}
+
+document.querySelectorAll('[data-look]').forEach(b => b.onclick = () => {
+  look = b.dataset.look; changed = false;
+  document.querySelectorAll('[data-look]').forEach(x => x.classList.toggle('on', x === b));
+  $('#time').value = look === 'sallow' ? 660 : 80;
+  draw();
+});
+$('#act').onclick = () => { changed = !changed; draw(); };
+$('#time').oninput = clock;
+if (location.hash === '#radio') { look = 'radio'; changed = true; $('#time').value = 80; }
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play page styles</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--paper); color:var(--ink); font:var(--size)/1.55 var(--font); min-height:100vh; }
+  nav { position:fixed; bottom:0; left:0; right:0; display:flex; gap:6px; flex-wrap:wrap; justify-content:center; padding:8px; background:#777; font:13px system-ui,sans-serif; }
+  nav button { font:inherit; padding:3px 12px; border:0; cursor:pointer; background:#ddd; color:#000; }
+  nav button.on { background:#000; color:#fff; }
+
+  body.plain { --paper:#fff; --ink:#111; --soft:#666; --line:#ccc; --font:Helvetica,Arial,sans-serif; --size:16px; }
+  body.dark  { --paper:#111; --ink:#ddd; --soft:#8a8a8a; --line:#383838; --font:Helvetica,Arial,sans-serif; --size:16px; }
+  body.text  { --paper:#f4f4f0; --ink:#161616; --soft:#66665f; --line:#161616; --font:Menlo,Consolas,monospace; --size:14px; }
+  body.page  { --paper:#fbfaf7; --ink:#141414; --soft:#66645e; --line:#bbb; --font:'Iowan Old Style',Palatino,Georgia,serif; --size:18px; }
+  body.sallow { --paper:#ddd6c3; --ink:#26231a; --soft:#655f4c; --line:#8d846b; --font:'Iowan Old Style',Palatino,Georgia,serif; --size:17px; }
+  body.radio { --paper:#16181b; --ink:#e6e1d3; --soft:#8c887c; --line:#44423b; --font:Menlo,Consolas,monospace; --size:14px; }
+
+  .top { display:flex; justify-content:space-between; gap:16px; padding:10px 24px; border-bottom:1px solid var(--line); }
+  .top b { font-size:1.1em; }
+  .wrap { display:grid; grid-template-columns:minmax(0,1fr) 340px; min-height:calc(100vh - 90px); }
+  .story { padding:24px; display:flex; flex-direction:column; }
+  .text-col { max-width:62ch; }
+  .story p { margin-bottom:1em; }
+  .you { font-weight:700; }
+  .note { color:var(--soft); }
+  .prompt { display:flex; gap:10px; border-bottom:1px solid var(--ink); padding:6px 0; margin-top:8px; max-width:62ch; }
+  .prompt input { flex:1; font:inherit; color:inherit; background:none; border:0; outline:0; }
+  aside { border-left:1px solid var(--line); padding:20px 24px; }
+  aside h2 { font-size:1em; margin:22px 0 6px; } aside h2:first-child { margin-top:0; }
+  aside ul { list-style:none; }
+  svg { width:100%; height:auto; display:block; } svg text { font-family:var(--font); }
+  pre { font:13px/1.25 Menlo,Consolas,monospace; overflow-x:auto; }
+  pre mark { background:var(--ink); color:var(--paper); }
+
+  /* one centred column, the map and lists below the line you type on */
+  body.page .wrap { display:block; max-width:680px; margin:0 auto; }
+  body.page .top { max-width:680px; margin:0 auto; padding-left:24px; }
+  body.page aside { border:0; border-top:1px solid var(--line); margin:0 24px; padding:20px 0 60px; display:grid; grid-template-columns:1.4fr 1fr; gap:24px; }
+  body.page aside h2:first-child, body.page aside h2 { margin-top:0; }
+  body.page aside .lists h2:last-of-type { margin-top:18px; }
+
+  @media (max-width:760px) { .wrap { display:block; } aside { border:0; border-top:1px solid var(--line); } body.page aside { display:block; } }
+</style>
+</head>
+<body>
+<div class="top"><b id="town">Sallow</b><span>Day 1, 11:00</span></div>
+<div class="wrap">
+  <main class="story" id="story"></main>
+  <aside id="side"></aside>
+</div>
+<nav></nav>
+<script>
+const $ = s => document.querySelector(s);
+const LOOKS = { plain:'Default', dark:'Default, dark', text:'Text mode', page:'Single page', sallow:'Module look: Sallow', radio:'Module look: Night Shift' };
+
+const SALLOW = {
+  town:'Sallow', place:"Edith's cellar",
+  body:`<p>A stone cellar with no house left over it. Grey mud covers the floor to the depth of a hand, and daylight comes down the broken steps.</p>
+    <p class="you">&gt; say to Nell: Your gran's ring could be through that wall. Help me break it.</p>
+    <p>Nell keeps the peat spade in one hand. "You promise, do you," she says. "Fine. I'll do it."</p>
+    <p class="note">Nell Sutter means to break the bricked doorway with the short crowbar.</p>`,
+  here:['Nell Sutter','Colin Prentice','Skeleton','Wristwatch','Bricked doorway'],
+  clues:['Nell has been through the Ashbys\' house twice.'],
+  nodes:{ "Edith's cellar":[90,150], "Ashbys'":[90,205], "Lane":[175,110], "Friths' yard":[75,55], "Chapel":[265,155], "Top of bank":[265,45] },
+  links:[["Edith's cellar","Lane"],["Edith's cellar","Ashbys'",1],["Lane","Friths' yard"],["Lane","Chapel"],["Lane","Top of bank"]],
+  here_at:"Edith's cellar",
+};
+const RADIO = {
+  town:'Night Shift', place:'Studio A',
+  body:`<p>A warm little room lined with egg-box foam. The microphone arm hangs over the desk and the red lamp sits above the door.</p>
+    <p class="you">&gt; look at the tape rack</p>
+    <p>Reels in card sleeves, each with a date in felt pen.</p>`,
+  here:['Ines Ferreira','Sunil Rao','Dot Hibbert','Body','Tape rack','Desk drawer'],
+  clues:[],
+  nodes:{ "Front desk":[60,100], "Studio A":[180,40], "Booth":[180,105], "Corridor":[180,180], "Cleaner's room":[62,180], "Studio B":[292,180] },
+  links:[["Front desk","Studio A"],["Front desk","Booth"],["Booth","Studio A"],["Front desk","Corridor"],["Corridor","Cleaner's room"],["Corridor","Studio B",1]],
+  here_at:'Studio A',
+};
+
+// the same map as characters, for text mode
+const TEXTMAP = `
+ [Friths' yard]       [Top of bank]
+          \\            /
+           \\          /
+            [  Lane  ]
+           /          \\
+          /            \\
+ <mark>[Edith's cellar]</mark>    [Chapel]
+         #
+         #  shut
+    [Ashbys']`;
+
+function contours() {
+  let out = '';
+  for (let r = 20; r < 340; r += 17) {
+    let d = '';
+    for (let i = 0; i <= 120; i++) {
+      const a = i/120*Math.PI*2, w = r + 11*Math.sin(3*a + r/55) + 5*Math.sin(5*a - r/35);
+      d += (i ? 'L' : 'M') + (60 + w*Math.cos(a)*1.3).toFixed(1) + ' ' + (220 + w*Math.sin(a)*.8).toFixed(1);
+    }
+    out += `<path d="${d}Z" fill="none" stroke="var(--line)" stroke-width="${r % 85 === 20 ? 1.1 : .45}"/>`;
+  }
+  return out;
+}
+
+function map(d, look) {
+  let s = look === 'sallow' ? contours() : '';
+  for (const [a,b,shut] of d.links) {
+    const [x1,y1] = d.nodes[a], [x2,y2] = d.nodes[b];
+    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink)" ${shut ? 'stroke-dasharray="3 4"' : ''}/>`;
+  }
+  for (const [name,[x,y]] of Object.entries(d.nodes)) {
+    const here = name === d.here_at;
+    // dot and name, no boxes; the name sits on a strip of paper so lines never run through it
+    s += `<circle cx="${x}" cy="${y}" r="${here ? 7 : 4}" fill="${here ? 'var(--ink)' : 'var(--paper)'}" stroke="var(--ink)" stroke-width="1.5"/>
+      <text x="${x}" y="${y+21}" text-anchor="middle" font-size="12" fill="var(--ink)" font-weight="${here ? 700 : 400}" paint-order="stroke" stroke="var(--paper)" stroke-width="4">${name}</text>`;
+  }
+  return `<svg viewBox="0 0 350 235">${s}</svg>`;
+}
+
+function draw(look) {
+  const d = look === 'radio' ? RADIO : SALLOW;
+  document.body.className = look;
+  $('#town').textContent = d.town;
+  $('#story').innerHTML = `<div class="text-col"><p><b>${d.place}</b></p>${d.body}</div><div class="prompt">&gt;<input aria-label="what you do"></div>`;
+  const list = x => x.length ? `<ul>${x.map(i => `<li>${i}</li>`).join('')}</ul>` : '<p class="note">None yet</p>';
+  const m = `<div><h2>Map</h2>${look === 'text' ? `<pre>${TEXTMAP}</pre>` : map(d, look)}</div>`;
+  $('#side').innerHTML = `${m}<div class="lists"><h2>Here</h2>${list(d.here)}<h2>Clues</h2>${list(d.clues)}</div>`;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.look === look));
+}
+
+$('nav').innerHTML = Object.entries(LOOKS).map(([k,v]) => `<button data-look="${k}">${v}</button>`).join('');
+$('nav').onclick = e => { if (e.target.dataset.look) { location.hash = e.target.dataset.look; draw(e.target.dataset.look); } };
+draw(LOOKS[location.hash.slice(1)] ? location.hash.slice(1) : 'plain');
+</script>
+</body>
+</html>

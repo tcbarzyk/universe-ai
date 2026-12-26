@@ -50,6 +50,16 @@ class TurnIn(BaseModel):
     character: str
     text: str = ""
     direct: dict | None = None
+    said: str = ""  # for a click: the line it stands for, kept with the transcript
+
+
+def looks(w: World) -> dict:
+    """The module's colours and type, read from the module as it is now, so that older games get them too."""
+    beside = ROOT / "packs" / w.module.id
+    try:
+        return load_module(beside).theme.model_dump()
+    except Exception:
+        return w.module.theme.model_dump()
 
 
 def seen(w: World, character: str) -> dict:
@@ -60,7 +70,9 @@ def seen(w: World, character: str) -> dict:
     for p in scene["people"]:
         if on := actions.showing(w, p["id"]):
             p["description"] += f" {on}"
-    return {**scene, "line": line.name if line else "",
+    shut = [list(p.between) for p in w.module.paths if p.barred
+            and not any(i in w.state.opened or i in w.state.broken for i in p.barred)]
+    return {**scene, "line": line.name if line else "", "theme": looks(w), "town": w.module.name, "shut": shut,
             "answers": actions.answers(w, character), "over": w.module.rules.ends and w.state.ending is not None,
             "intro": w.module.intro, "opening": actions.opening_words(w, character),
             "ringing": bool(w.state.characters[character].ringing),
@@ -276,7 +288,7 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
                     except Exception as e:  # never a blank turn: say so, and leave the trace in the log
                         logging.getLogger("uvicorn.error").exception("turn failed in %s", world)
                         yield json.dumps({"notice": f"Something went wrong with that turn ({type(e).__name__})."}) + "\n"
-                    keep_transcript(path(world), w.state.minute, text or body.direct, shown, mark)
+                    keep_transcript(path(world), w.state.minute, text or body.said or body.direct, shown, mark)
                     yield json.dumps({"scene": seen(w, body.character),
                                       "journal": actions.leads(w, body.character),
                                       "sheet": actions.sheet(w, body.character),

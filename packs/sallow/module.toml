@@ -12,6 +12,7 @@ This summer was the driest in fifty years, and the village has come back out of 
 Heavy rain is forecast for the third evening. After that the village goes back under, and whatever is down here goes with it.
 """
 start = "cellar"
+theme = { paper = "#ddd6c3", ink = "#26231a", soft = "#655f4c", line = "#8d846b", font = "Iowan Old Style, Palatino, Georgia, serif", map = "contours" }
 start_minute = 540
 opening = "arrivals"
 threads = [
@@ -573,110 +574,133 @@ owner = "iris"
 
 # ---------------------------------------------------------------- what is learned from things
 [clues.wound]
+concerns = "Daniel"
 source = "skull"
 text = "The skull has one injury: a square dent, less than an inch across, low at the back of the head. It is the shape of something square and narrow."
 
 [clues.no_iron]
+concerns = "Daniel"
 source = "bones"
 text = "The skeleton lies straight, arms folded. There is nothing square and iron in the cellar, and no sign of anything falling on him. He was brought here and laid out."
 supports = "laid"
 
 [clues.quilted]
+concerns = "Daniel"
 source = "quilt"
 text = "Somebody wrapped the skeleton's legs in a quilt and tucked it in carefully, the way you would cover someone you cared about."
 supports = "laid"
 
 [clues.watch_time]
+concerns = "Daniel"
 source = "watch"
 text = "Daniel's watch has a broken glass, and its hands stand at ten minutes to nine."
 
 [clues.two_tickets]
+concerns = "Daniel"
 source = "tickets"
 text = "Daniel was carrying two train tickets to the city for 14 September. He meant to leave, and to take somebody with him."
 supports = "laid"
 
 [clues.has_button]
+concerns = "Daniel"
 source = "button"
 text = "Daniel died holding a brass button with a sailing ship on it and blue wool threads, torn off somebody's knitted cardigan."
 
 [clues.hammer_wide]
+concerns = "Silas Ashby"
 source = "hammer"
 needs = ["wound"]
 text = "Silas Ashby's hammer has a square head, but it is as wide as your palm: far too big to have made the small dent in the skull."
 
 [clues.hammer_square]
+concerns = "Silas Ashby"
 source = "hammer"
 text = "Silas Ashby's stone hammer has a square steel head."
 
 [clues.pin_square]
+concerns = "The yard pump"
 source = "pin"
 text = "At the foot of the pump in the Friths' yard a square iron pin sticks out at shin height, about as thick as a thumb."
 
 [clues.pin_fits]
+concerns = "Daniel"
 source = "pin"
 needs = ["wound"]
 text = "The square iron pin on the Friths' yard pump is about the size of the square dent low on the back of Daniel's skull."
 supports = "iris"
 
 [clues.cards_read]
+concerns = "The postcards"
 source = "cards"
 text = "Iris's postcards say they are from Daniel, and one tells her she did nothing to keep him away."
 
 [clues.cards_hand]
+concerns = "The postcards"
 source = "cards"
 needs = ["letter_hand"]
 text = "Iris's postcards signed Daniel are in your grandmother's handwriting: small, upright, every t crossed low, like her letter to you."
 supports = "iris"
 
 [clues.letter_hand]
+concerns = "Edith"
 source = "letter"
 text = "Your grandmother's letter: small upright writing with every t crossed low. She says she left something in her house that she ought to have answered for, and that somebody was very young."
 
 [clues.photo_chair]
+concerns = "The supper photograph"
 source = "photo"
 needs = ["watch_time"]
 text = "The supper photograph was taken at five to nine, five minutes after Daniel's watch broke. One chair is empty, at the Friths' end of the table."
 supports = "iris"
 
 [clues.photo_seen]
+concerns = "The supper photograph"
 source = "photo"
 text = "The supper photograph shows the chapel clock at five to nine, and one empty chair at the Friths' end of the middle table with a girl's handbag on it."
 
 [clues.ledger_pub]
+concerns = "Arthur"
 source = "ledger"
 text = "The company ledger shows Arthur Keel was paid nine hundred and forty pounds for his family's land, enough to buy a small pub."
 
 [clues.notice_bus]
+concerns = "The clearance"
 source = "notice"
 text = "The last bus left Sallow on Friday 12 September 1947, the day before the farewell supper. After that the road was closed."
 
 [clues.frame_gone]
+concerns = "The supper photograph"
 source = "frame"
 about = "digger"
 text = "A photograph of the farewell supper has been taken out of its frame in the chapel, within the last day or two."
 
 [clues.boot_prints]
+concerns = "The chapel path"
 source = "prints"
 about = "digger"
 text = "Large boot prints run to the chapel. Whoever made them has big feet."
 
 [clues.stick_holes]
+concerns = "The chapel path"
 source = "holes"
 about = "digger"
 text = "Beside the boot prints are round holes, one every second step: whoever it was walks with a stick."
 
 [clues.boots_mud]
+concerns = "The pub"
 source = "boots"
 about = "digger"
 text = "A very large pair of boots by the back door of the pub has village mud on it that is still soft."
 
 [clues.stick_mud]
+concerns = "Arthur"
 source = "stick"
 about = "digger"
 text = "Arthur's walking stick has a round tip caked in grey village mud."
 
 # ---------------------------------------------------------------- what is learned from people
 [clues.n_light]
+concerns = "The lamp at night"
 source = "nell"
 about = "digger"
 asks = "whether anyone has been about at night, or has been down in the village or the chapel lately"
@@ -685,6 +709,7 @@ say = "Somebody's been down there at night with a lamp. Two nights running. An o
 text = "Nell has seen a lamp in the village two nights running: somebody with a cough who walks slowly."
 
 [clues.i_letters]
+concerns = "Iris"
 source = "iris"
 asks = "how they know Daniel left, whether they ever heard from him again, or about letters or postcards from him"
 topics = ["daniel", "brother", "left", "heard", "wrote", "letter", "postcard", "gone", "after"]
@@ -692,6 +717,7 @@ say = "He did write. Postcards, from the city, for five years. That is how I kno
 text = "Iris says Daniel sent her postcards from the city for five years, and that she still has them."
 
 [clues.i_supper]
+concerns = "Iris"
 source = "iris"
 asks = "where they were on the evening of the chapel supper, whether they were at it, or when they last saw Daniel"
 topics = ["supper", "chapel", "thirteenth", "that night", "last saw", "where were you", "evening"]
@@ -699,6 +725,7 @@ say = "I was at the chapel supper from grace to the last hymn, sitting with my m
 text = "Iris says she sat at the chapel supper from grace to the last hymn and did not see Daniel that evening."
 
 [clues.i_yard]
+concerns = "Iris"
 source = "iris"
 catches = "i_supper"
 breaks = ["photo_chair", "photo_seen", "photo", "m_early"]
@@ -707,6 +734,7 @@ text = "Iris admits she left the supper early, found Daniel in their yard and qu
 supports = "iris"
 
 [clues.a_bus]
+concerns = "Arthur"
 source = "arthur"
 asks = "when they last saw Daniel, how or when he left, or what happened to him"
 topics = ["daniel", "bus", "left", "last saw", "go", "gone", "went", "happened"]
@@ -714,6 +742,7 @@ say = "I saw him off myself. Stood at the post and watched him get on the bus on
 text = "Arthur says he watched Daniel get on the bus on the Sunday morning, 14 September."
 
 [clues.a_truth]
+concerns = "Arthur"
 source = "arthur"
 catches = "a_bus"
 breaks = ["notice_bus", "notice", "two_tickets", "tickets", "bones"]
@@ -722,6 +751,7 @@ text = "Arthur admits there was no bus: Edith asked him to say he saw Daniel lea
 supports = "laid"
 
 [clues.a_never]
+concerns = "Arthur"
 source = "arthur"
 about = "digger"
 asks = "whether they have been down to the village or the chapel, or whether the boots, the prints or the lamp are theirs"
@@ -730,6 +760,7 @@ say = "With my hip? I've not set foot down there since 1947."
 text = "Arthur says he has not set foot in the village since 1947."
 
 [clues.a_digger]
+concerns = "Arthur"
 source = "arthur"
 about = "digger"
 catches = "a_never"
@@ -738,6 +769,7 @@ say = "All right, I've been down. I took the supper picture. It's in the till dr
 text = "Arthur admits he has been going down at night, and that he took the supper photograph."
 
 [clues.m_early]
+concerns = "Iris"
 source = "ashby"
 asks = "what happened at the chapel supper, who left it early, or where Iris was that evening"
 topics = ["supper", "iris", "frith girl", "thirteenth", "who left", "early"]
@@ -746,6 +778,7 @@ text = "Mrs Ashby says Iris left the supper early and was not back for the closi
 supports = "iris"
 
 [clues.m_button]
+concerns = "Iris"
 source = "ashby"
 needs = ["has_button"]
 asks = "whose the brass button is, or about the buttons or the blue cardigan"
@@ -755,6 +788,7 @@ text = "Mrs Ashby says she sewed those ship buttons onto a blue cardigan she kni
 supports = "iris"
 
 [clues.m_cart]
+concerns = "Edith"
 source = "ashby"
 asks = "what they saw that night or that September, whether anyone saw Edith out, or how a body could have been taken to the cellar"
 topics = ["edith", "cart", "handcart", "quilt", "saw", "that night", "daniel", "carried", "moved"]
@@ -764,6 +798,7 @@ text = "Mrs Ashby saw Edith that night pushing a handcart covered with a quilt, 
 supports = "laid"
 
 [clues.m_quarrel]
+concerns = "Silas Ashby"
 source = "ashby"
 asks = "whether anyone quarrelled with Daniel or wished him harm, or how their husband got on with Daniel"
 topics = ["silas", "husband", "quarrel", "row", "daniel", "wall", "hammer"]
@@ -905,11 +940,13 @@ text = "The figure straightens with difficulty, one hand on a stick, and coughs.
 now = "The figure with the lamp is getting ready to go."
 
 [clues.night_lamp]
+concerns = "The lamp at night"
 source = "night_one"
 about = "digger"
 text = "Somebody with a lamp and a stick comes down to the chapel at night."
 
 [clues.saw_arthur]
+concerns = "Arthur"
 source = "night_one"
 about = "digger"
 text = "The person with the lamp at the chapel is Arthur Keel."

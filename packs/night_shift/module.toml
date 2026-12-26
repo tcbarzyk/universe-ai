@@ -17,6 +17,7 @@ You put your headphones on, made tea, and logged callers.
 
 At a quarter past one the record runs out. Nobody speaks. You wait, and then you go through to the studio, and Rex is lying on the floor.
 """
+theme = { paper = "#16181b", ink = "#e6e1d3", soft = "#8c887c", line = "#44423b" }
 start = "studio"
 start_minute = 80
 opening = "discovery"

@@ -833,8 +833,32 @@ def _came_and_went(world: World, cid: str, before: set, shown: set, told: list[s
                   if world.state.things[pid].origin == "authored"]  # those called out of the crowd are not arrivals
 
 
+def _own_page(world: World, cid: str, text: str) -> list[dict]:
+    """What to show for "inventory" and the like: no model, no time, nothing changed. [] if it is not one."""
+    page = overrides.opens(text)
+    if not page:
+        return []
+    scene = actions.observe(world, cid)
+    named = {actions.norm(n) for t in scene.items + scene.carried for n in (t.name, *t.aliases)}
+    if set(actions.norm(text).split()) & named:  # there is a real map, journal or bag to hand: that is meant
+        return []
+    if page != "bag":
+        return [{"open": page}]
+    sheet = actions.sheet(world, cid)
+    worn = [w["name"] for w in sheet["wearing"]]
+    held = [t.name for t in scene.carried if not world.state.things[t.id].slot]
+    lines = [f"You are carrying: {', '.join(held)}." if held else "You are carrying nothing."]
+    lines += [f"Wearing: {', '.join(worn)}."] if worn else []
+    lines += [f"Money: {sheet['purse']} {sheet['coin']}."] if sheet["purse"] is not None else []
+    return [{"open": page}, {"notice": " ".join(lines)}]
+
+
 async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     """One turn, followed by a line for anyone who came or went while you stayed where you were."""
+    if not kwargs.get("direct") and (shown := _own_page(world, cid, kwargs.get("text") or "")):
+        for event in shown:
+            yield event
+        return
     place = world.state.characters[cid].place
     before = set(world.state.people_at(place))
     stood, left = actions.whereabouts(world), []

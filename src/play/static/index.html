@@ -3,43 +3,65 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hollin Ford</title>
+<title>Play</title>
 <style>
-  :root { --bg:#f5f2ea; --panel:#fffdf8; --ink:#24211c; --muted:#726c60; --line:#ded8c9; --accent:#7a4b2a; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#171512; --panel:#201d19; --ink:#e9e4d8; --muted:#9b9485; --line:#353029; --accent:#d29a6c; } }
-  * { box-sizing: border-box; } [hidden] { display:none !important; }
-  html, body { height:100%; margin:0; }
-  body { background:var(--bg); color:var(--ink); font:16px/1.6 Georgia, 'Iowan Old Style', serif; }
-  button, input, select { font:14px system-ui, sans-serif; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
-  button { cursor:pointer; }
-  #start { max-width:420px; margin:12vh auto; padding:16px; display:grid; gap:10px; }
-  #start { max-height:100%; overflow-y:auto; margin-top:6vh; } #start form { display:grid; gap:10px; } #start h1 { margin:0; }
-  #qgo { flex:1; padding:12px; background:var(--accent); color:var(--panel); border-color:var(--accent); font-weight:600; }
-  #recent { display:grid; gap:6px; } #recent button { text-align:left; } #recent small, summary { color:var(--muted); font:13px system-ui, sans-serif; }
-  summary { cursor:pointer; margin-bottom:10px; }
-  #start .row { display:flex; gap:8px; flex-wrap:wrap; } #start input, #start select { flex:1; } #start label { width:80px; align-self:center; }
-  #game { height:100%; display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:12px; padding:12px; }
-  @media (max-width:760px) { #game { grid-template-columns:1fr; grid-template-rows:minmax(60vh,1fr) auto; height:auto; } }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; min-height:0; }
-  #story { display:flex; flex-direction:column; }
-  #log { flex:1; overflow-y:auto; padding:18px 22px; }
-  #log p { margin:0 0 12px; white-space:pre-wrap; max-width:65ch; }
-  #log p.said { padding-left:14px; border-left:3px solid var(--accent); }
-  #log p.you { color:var(--accent); font-style:italic; }
-  #log p.notice { color:var(--muted); font:13px system-ui, sans-serif; }
-  #form { display:flex; gap:8px; border-top:1px solid var(--line); padding:10px; }
-  #text { flex:1; }
-  aside { padding:14px; overflow-y:auto; font:14px system-ui, sans-serif; }
-  aside h2 { font:600 11px system-ui, sans-serif; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:14px 0 6px; }
-  .thing { display:flex; gap:6px; align-items:center; margin-bottom:5px; flex-wrap:wrap; }
-  .thing span { flex:1; } .thing button { padding:2px 8px; font-size:12px; }
-  #map { width:100%; height:auto; display:block; margin-bottom:6px; }
-  #map g { cursor:pointer; } #map text { font:10px system-ui, sans-serif; fill:var(--muted); text-anchor:middle; }
-  #map line { stroke:var(--line); stroke-width:2; } #map circle { fill:var(--panel); stroke:var(--muted); stroke-width:1.5; }
-  #map .visited circle { fill:var(--line); } #map .known circle { fill:var(--panel); } #map .here circle { fill:var(--accent); stroke:var(--accent); }
-  textarea { width:100%; box-sizing:border-box; font:inherit; }
-  #map .unknown circle { stroke-dasharray:3 2; } #map .here text { fill:var(--ink); font-weight:600; }
-  .none { color:var(--muted); } .thing em { flex-basis:100%; font-style:normal; font-size:12px; color:var(--muted); line-height:1.4; }
+  :root { --paper:#111111; --ink:#dddddd; --soft:#8a8a8a; --line:#383838; --font:Menlo,Consolas,monospace; }
+  * { box-sizing:border-box; margin:0; padding:0; } [hidden] { display:none !important; }
+  html, body { height:100%; }
+  body { background:var(--paper); color:var(--ink); font:14px/1.55 var(--font); }
+  button, input, select, textarea { font:inherit; color:var(--ink); background:var(--paper); }
+  button { cursor:pointer; border:1px solid var(--line); padding:3px 10px; }
+  input, select, textarea { border:1px solid var(--line); padding:5px 8px; }
+  summary { cursor:pointer; color:var(--soft); margin:6px 0; }
+  .soft, .none { color:var(--soft); }
+
+  #start { max-width:520px; margin:0 auto; padding:6vh 16px 24px; max-height:100%; overflow-y:auto; display:grid; gap:10px; align-content:start; }
+  #start form { display:grid; gap:10px; }
+  #start .row { display:flex; gap:8px; flex-wrap:wrap; } #start input, #start select { flex:1; min-width:0; } #start label { width:90px; align-self:center; }
+  #start input[type=checkbox] { flex:none; }
+  #qgo { flex:1; padding:10px; background:var(--ink); color:var(--paper); }
+  #recent { display:grid; gap:6px; } #recent button { text-align:left; } #recent small { color:var(--soft); }
+
+  #game { height:100%; display:flex; flex-direction:column; }
+  .top { display:flex; gap:22px; align-items:center; padding:9px 24px; border-bottom:1px solid var(--line); }
+  .top b { margin-right:auto; }
+  .top button, .views button, .name, #menu button { border:0; background:none; padding:0; text-align:left; }
+  .wrap { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) clamp(380px,40%,520px); grid-template-rows:minmax(0,1fr); }
+  main { display:flex; flex-direction:column; min-height:0; min-width:0; }
+  #log { flex:1; overflow-y:auto; padding:22px 24px; }
+  #log p { margin-bottom:1em; white-space:pre-wrap; max-width:68ch; }
+  #log p.you { font-weight:700; }
+  #log p.you::before { content:'> '; }
+  #log p.notice { color:var(--soft); }
+  .bottom { padding:0 24px 18px; max-width:calc(68ch + 48px); width:100%; }
+  #now { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; align-items:center; }
+  .prompt { display:flex; gap:10px; border-bottom:1px solid var(--ink); padding:6px 0; }
+  .prompt input { flex:1; border:0; outline:0; padding:0; background:none; }
+  aside { border-left:1px solid var(--line); padding:18px 24px; overflow-y:auto; min-height:0; }
+  .views { display:flex; gap:18px; margin-bottom:16px; }
+  .views.tabs { border-bottom:1px solid var(--line); padding-bottom:9px; }
+  .views button { color:var(--soft); } .views button.on { color:var(--ink); text-decoration:underline; text-underline-offset:6px; }
+  aside h2 { font-size:14px; margin:18px 0 4px; } aside h2:first-child { margin-top:0; }
+  .name { display:inline; text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px; }
+  .rows .name { display:block; }
+  .entry { margin-bottom:8px; }
+  .gone { text-decoration:line-through; opacity:.6; }
+  #map { width:100%; height:auto; max-height:45vh; display:block; }
+  #map g { cursor:pointer; } #map g.here { cursor:default; }
+  #map text { font:11px var(--font); fill:var(--ink); text-anchor:middle; paint-order:stroke; stroke:var(--paper); stroke-width:4px; }
+  #map line { stroke:var(--ink); stroke-width:1; } #map line.shut { stroke-dasharray:3 4; }
+  #map circle { fill:var(--paper); stroke:var(--ink); stroke-width:1.5; }
+  #map .here circle { fill:var(--ink); } #map .here text { font-weight:700; }
+  #map .unknown circle { stroke-dasharray:3 2; stroke:var(--soft); }
+  #map path { fill:none; stroke:var(--line); stroke-width:.6; }
+  #menu { position:fixed; z-index:2; background:var(--paper); border:1px solid var(--ink); min-width:160px; max-width:320px; max-height:70vh; overflow-y:auto; }
+  #menu p { padding:6px 12px; color:var(--soft); border-bottom:1px solid var(--line); }
+  #menu button { display:block; width:100%; padding:4px 12px; }
+  #menu button:hover, #menu button:focus { background:var(--ink); color:var(--paper); }
+  @media (max-width:760px) {
+    #game { height:auto; min-height:100%; } .wrap { display:block; }
+    #log { max-height:65vh; } aside { border:0; border-top:1px solid var(--line); } .top { gap:14px; padding:9px 14px; flex-wrap:wrap; }
+  }
 </style>
 </head>
 <body>
@@ -67,21 +89,24 @@
 </div>
 
 <div id="game" hidden>
-  <section class="card" id="story">
-    <div id="log"></div>
-    <form id="form"><input id="text" placeholder="What do you do?" autocomplete="off"><button>Do it</button><button id="undo" type="button" title="Take back your last turn">Undo</button></form>
-  </section>
-  <aside class="card">
-    <button id="menu" type="button" style="float:right">Menu</button><b id="place"></b><div class="none" id="time"></div><div class="none" id="usage"></div>
-    <svg id="map" aria-label="Map"></svg>
-    <h2>Ways on</h2><div id="exits"></div>
-    <div id="answers"></div>
-    <h2>People here</h2><div id="people"></div><div class="none" id="crowd"></div><div id="offers"></div>
-    <h2>Things here</h2><div id="items"></div>
-    <h2>Carried</h2><div id="carried"></div>
-    <h2>Character</h2><div id="sheet"></div>
-    <h2>Journal</h2><div id="mystery"></div><div id="journal"></div>
-  </aside>
+  <div class="top"><b id="town-name"></b><span class="soft" id="time"></span><button id="undo" type="button" title="Take back your last turn">Undo</button><button id="leave" type="button">Menu</button></div>
+  <div class="wrap">
+    <main>
+      <div id="log"></div>
+      <div class="bottom">
+        <div id="now"></div>
+        <form class="prompt" id="form">&gt;<input id="text" autocomplete="off" aria-label="What you do"></form>
+      </div>
+    </main>
+    <aside>
+      <div class="views tabs"><button data-view="map" class="on">Map</button><button data-view="journal">Journal</button><button data-view="bag">Bag</button><button data-view="you">You</button></div>
+      <div id="view-map"><svg id="map" aria-label="Map"></svg><div id="exits"></div><h2>Here</h2><div id="here"></div></div>
+      <div id="view-journal" hidden></div>
+      <div id="view-bag" hidden></div>
+      <div id="view-you" hidden><div id="sheet"></div><p class="soft" id="usage"></p></div>
+    </aside>
+  </div>
+  <div id="menu" hidden></div>
 </div>
 
 <script>
@@ -194,30 +219,6 @@ $('#world').onchange = () => fillChars();
 $('#char').onchange = showInputs;
 $('#town').onchange = () => loadTraits();
 $('#qtown').onchange = () => quickTraits().catch(e => { $('#err').textContent = e.message; });
-async function enter() {
-  const scene = await api(`/api/worlds/${world}/scene?character=${cid}`);
-  $('#log').innerHTML = ''; $('#text').value = '';
-  $('#start').hidden = true; $('#game').hidden = false;
-  renderSheet(await api(`/api/worlds/${world}/sheet?character=${cid}`));
-  renderScene(scene); renderJournal(await api(`/api/worlds/${world}/journal?character=${cid}`));
-  localStorage.setItem('game', JSON.stringify({ world, cid }));  // a reload comes straight back here
-  const past = await api(`/api/worlds/${world}/history`);
-  if (!past.length) say(scene.intro);  // the lead-in, for a game not yet begun
-  past.forEach(replay);
-  say('Your journal holds what matters. If it is not in there, it is just talk.', 'notice');
-  say(scene.description);
-  if (scene.opening && !past.length) say(scene.opening);
-  else if (scene.going_on) say(scene.going_on);
-  const names = a => a.map(t => t.name).join(', ');
-  if (scene.people.length) say('Here: ' + names(scene.people), 'notice');
-  if (scene.items.length) say('You can see: ' + names(scene.items), 'notice');
-  $('#text').focus();
-}
-function replay({ typed, shown }) {
-  say(typeof typed === 'string' ? typed : [typed.action, typed.target].filter(Boolean).join(' '), 'you');
-  for (const line of shown.split('\n').map(l => l.trim()).filter(Boolean))
-    say(line, line.startsWith('[') ? 'said' : line.startsWith('(') ? 'notice' : undefined);
-}
 async function once(work) {
   if (busy) return;
   busy = true; $('#err').textContent = '';
@@ -269,99 +270,204 @@ $('#custom').onsubmit = async e => {
   } catch (e) { $('#err').textContent = e.message; }
   finally { busy = false; }
 };
-$('#menu').onclick = async () => {
+$('#leave').onclick = async () => {
   if (busy) return;
   $('#game').hidden = true; $('#start').hidden = false; $('#err').textContent = '';
-  localStorage.removeItem('game');
+  localStorage.removeItem('game'); theme(null);
   try { await refresh(world, cid); } catch (e) { $('#err').textContent = e.message; }
 };
+/* ---- what is on the page is kept here, so that a click knows what it was on ---- */
+let scene = null, leads = [], sheet = null, journalTab = 'Clues', things = {};
+const NAMES = () => Object.values(things).filter(t => t.kind !== 'carried' && t.kind !== 'worn');
+
+function theme(t) {
+  for (const k of ['paper','ink','soft','line','font'])
+    t && t[k] ? document.documentElement.style.setProperty('--' + k, t[k]) : document.documentElement.style.removeProperty('--' + k);
+}
 function say(text, cls = '') {
   const p = document.createElement('p'); p.className = cls; p.textContent = text;
   $('#log').appendChild(p); $('#log').scrollTop = 1e9; return p;
 }
-function list(id, things, buttons) {
-  $(id).innerHTML = things.map(t => `<div class="thing"><span>${esc(t.name)}${t.minutes ? ` <small class="none">${t.minutes} min</small>` : ''}</span>` +
-    buttons.map(([label, action]) => `<button data-a="${action}" data-t="${esc(t.id)}" data-n="${esc(t.name)}" data-l="${label}">${label}</button>`).join('') + (t.description ? `<em>${esc(t.description)}</em>` : '') + '</div>').join('')
-    || '<span class="none">none</span>';
+/* underline, in the story, what is here to be clicked: nothing the list beside it does not already show */
+function linkify(p) {
+  if (p.classList.contains('you')) return;
+  const byName = {};
+  for (const t of NAMES()) for (const n of [t.name, ...(t.kind === 'person' ? [t.name.split(' ')[0]] : [])])
+    if (n.length > 2) byName[n.toLowerCase()] = t.key;
+  const names = Object.keys(byName).sort((a, b) => b.length - a.length);
+  if (!names.length) return;
+  const re = new RegExp('(?<![\\p{L}])(' + names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{L}])', 'giu');
+  const parts = p.textContent.split(re);
+  p.textContent = '';
+  parts.forEach((part, i) => {
+    if (i % 2) { const b = document.createElement('button'); b.className = 'name'; b.dataset.key = byName[part.toLowerCase()]; b.textContent = part; p.appendChild(b); }
+    else p.appendChild(document.createTextNode(part));
+  });
 }
-function renderSheet(s) {
-  const row = (o, hide0) => Object.entries(o).filter(([, v]) => !hide0 || v).map(([k, v]) => `${esc(k)} ${v}`).join(' · ');
-  const r = s.rolls.length ? s.rolls[s.rolls.length - 1] : null, c = s.condition;
-  const open = document.querySelector('#debug')?.open;
-  $('#sheet').innerHTML = `<div class="thing"><span>${c.dead ? 'Dead' : esc(c.name)}${c.penalty ? ' (' + c.penalty + ' to rolls)' : ''}</span></div>`
-    + (s.standing ? `<div class="thing"><em>In town you are ${esc(s.standing)}.</em></div>` : '')
-    + (s.purse != null ? `<div class="thing"><span>Purse: ${s.purse} ${esc(s.coin)}</span></div>` : '')
-    + (s.light != null ? `<div class="thing"><span>Lamp: ${s.light ? s.light + ' minutes' : 'out'}</span></div>` : '')
-    + `<div class="thing"><span><b>Level ${s.level}</b></span></div>`
-    + (s.advances ? `<div class="thing"><span>To spend: ${s.advances}. A skill:</span> ${Object.keys(s.skills).map(k => `<button data-do="improve" data-what="${esc(k)}">+ ${esc(k)}</button>`).join(' ')}</div>
-        <div class="thing"><span>or a talent:</span> ${s.learnable.map(x => `<button data-do="learn" data-what="${x.id}" title="${esc(x.description)}">${esc(x.name)}</button>`).join(' ')}</div>` : '')
-    + `<div class="thing"><span>${row(s.abilities)}</span></div>`
-    + `<div class="thing"><span class="none">${row(s.skills, true) || 'No trained skills'}</span></div>`
-    + s.talents.map(x => `<div class="thing"><span>${esc(x.name)}</span><em>${esc(x.description)}</em></div>`).join('')
-    + s.traits.map(x => `<div class="thing"><span>${esc(x.name)}</span><em>${esc(x.description)}</em></div>`).join('')
-    + [s.looks, s.past, s.aim && 'You want: ' + s.aim, ...s.knows, ...s.history].filter(Boolean).map(x => `<div class="thing"><em>${esc(x)}</em></div>`).join('')
-    + s.wearing.map(x => `<div class="thing"><span><small class="none">${esc(x.slot)}</small> ${esc(x.name)}</span><button data-do="${x.slot === 'Held' ? 'put away' : 'take off'}" data-what="${esc(x.name)}">${x.slot === 'Held' ? 'Put away' : 'Take off'}</button></div>`).join('')
-    + (r ? `<div class="thing"><em>Last roll: ${r.dice[0]}+${r.dice[1]} + ${esc(r.ability)} ${r.ability_value}${r.skill ? ' + ' + esc(r.skill) + ' ' + r.skill_value : ''} = ${r.total} vs ${r.target} (${esc(r.difficulty)}): ${esc(r.tier)}</em></div>` : '')
-    + `<details id="debug" ${open ? 'open' : ''}><summary class="none">Testing</summary>`
-    + [1, 3, 5].map(n => `<button data-do="debug" data-what="level ${n}">Level ${n}</button>`).join('')
-    + ['read them', 'silver tongue', 'good name', 'sharp eyes', 'light fingers', 'quiet feet', 'still breathing'].map(n => `<button data-do="debug" data-what="talent ${n}">${s.talents.some(x => x.name.toLowerCase() === n) ? '✓ ' : ''}${n}</button>`).join('')
-    + '</details>';
+const nameButton = t => `<button type="button" class="name" data-key="${esc(t.key)}">${esc(t.name)}</button>`;
+
+function view(name) {
+  for (const v of ['map','journal','bag','you']) $('#view-' + v).hidden = v !== name;
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name));
 }
-$('#sheet').onclick = e => { const d = e.target.dataset; if (d?.do) turn({ direct: { action: d.do, target: d.what } }, `${d.do}: ${d.what.replace(/_/g, ' ')}`); };
-const STATUS = {claim: 'unverified', true: 'confirmed', partly: 'partly true', disproved: 'disproved'};
-function renderJournal(leads) {
-  $('#journal').hidden = !leads.length;
-  $('#journal').innerHTML = leads.length ? leads.map(l => `<div class="thing"><span><b>${esc(l.name)}</b>${l.kind === 'story' || l.kind === 'who' ? '' : ` <small>(${l.kind})</small>`}${l.go ? ` <button data-go="${esc(l.go)}">go there</button>` : ''}</span>${l.notes.map(n =>
-    `<em${l.kind === 'trouble' && n.note ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(n.text)}${['story', 'agreed', 'message', 'who'].includes(l.kind) ? '' : ` <small>[${l.kind === 'trouble' ? (n.note || 'unsettled') : (STATUS[n.status] || esc(n.status)) + (n.note ? ': ' + esc(n.note) : '')}]</small>`}</em>`).join('')}</div>`).join('')
-    : '';
-  $('#journal').querySelectorAll('button[data-go]').forEach(b => b.onclick = () => turn({ direct: { action: 'move', target: b.dataset.go } }, `Go: ${b.dataset.go}`));
+
+/* a ring of wobbly lines behind the map, the same every time it is drawn */
+function contours(x, y, w, h) {
+  let out = '';
+  const cx = x + w * .25, cy = y + h * .9, step = Math.max(w, h) / 14;
+  for (let n = 1; n < 16; n++) {
+    let d = '';
+    for (let i = 0; i <= 90; i++) {
+      const a = i / 90 * Math.PI * 2, r = n * step * (1 + .05 * Math.sin(3 * a + n / 2) + .025 * Math.sin(5 * a - n));
+      d += (i ? 'L' : 'M') + (cx + r * Math.cos(a) * 1.3).toFixed(1) + ' ' + (cy + r * Math.sin(a) * .8).toFixed(1);
+    }
+    out += `<path d="${d}Z"/>`;
+  }
+  return out;
+}
+/* a place name on two short lines, so that neighbours do not run into each other */
+function label(name, x, y) {
+  const lines = [''];
+  for (const word of name.replace(/^The /, '').replace(/^./, c => c.toUpperCase()).split(' ')) {
+    const last = lines[lines.length - 1];
+    if (!last) lines[lines.length - 1] = word; else if ((last + ' ' + word).length <= 13) lines[lines.length - 1] = last + ' ' + word; else lines.push(word);
+  }
+  return `<text x="${x}" y="${y}">${lines.map((l, i) => `<tspan x="${x}" dy="${i ? 12 : 0}">${esc(l)}</tspan>`).join('')}</text>`;
 }
 function renderMap(map) {
-  if (!map || !map.nodes.length) { $('#map').innerHTML = ''; return; }
-  const S = 30, pad = 22, xs = map.nodes.map(n => n.x * S), ys = map.nodes.map(n => n.y * S);
-  const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad;
-  const w = Math.max(...xs) - x0 + pad, h = Math.max(...ys) - y0 + pad + 8;
+  if (!map || !map.nodes.length) { $('#map').innerHTML = ''; $('#map').style.display = 'none'; return; }
+  $('#map').style.display = '';
+  const SX = 48, SY = 34, pad = 48, xs = map.nodes.map(n => n.x * SX), ys = map.nodes.map(n => n.y * SY);
+  let x0 = Math.min(...xs) - pad, w = Math.max(...xs) - x0 + pad;
+  const y0 = Math.min(...ys) - 18, h = Math.max(...ys) - y0 + 58;
+  if (w < 360) { x0 -= (360 - w) / 2; w = 360; }  // a small town is not blown up to fill the panel
   const at = Object.fromEntries(map.nodes.map(n => [n.id, n]));
+  const shut = (a, b) => scene.shut.some(p => p.includes(a) && p.includes(b));
   $('#map').setAttribute('viewBox', `${x0} ${y0} ${w} ${h}`);
-  $('#map').innerHTML = map.edges.map(([a, b]) => `<line x1="${at[a].x * S}" y1="${at[a].y * S}" x2="${at[b].x * S}" y2="${at[b].y * S}"/>`).join('')
-    + map.nodes.map(n => `<g class="${n.state}" data-id="${esc(n.id)}" data-name="${esc(n.name || 'unexplored place')}"><title>${esc(n.name || 'Unexplored: click to go')}</title>`
-      + `<circle cx="${n.x * S}" cy="${n.y * S}" r="9"/>`
-      + (n.name ? `<text x="${n.x * S}" y="${n.y * S + 20}">${esc(n.name.length > 16 ? n.name.slice(0, 15) + '…' : n.name)}</text>`
-                : `<text x="${n.x * S}" y="${n.y * S + 4}">?</text>`) + '</g>').join('');
-}
-$('#map').onclick = e => {
-  const g = e.target.closest('g'); if (!g || g.classList.contains('here')) return;
-  turn({ direct: { action: 'move', target: g.dataset.id } }, `Go: ${g.dataset.name}`);
-};
-function renderUsage(u) {
-  const cents = c => (c * 100).toFixed(c < 0.01 ? 2 : 1) + '¢', t = u.turn, w = u.world;
-  $('#usage').textContent = `Last turn: ${cents(t.cost_usd)} · ${t.calls} calls · ${t.tokens_in} in / ${t.tokens_out} out. This world: ${cents(w.cost_usd)}`;
+  $('#map').innerHTML = (scene.theme.map === 'contours' ? contours(x0, y0, w, h) : '')
+    + map.edges.map(([a, b]) => `<line class="${shut(a, b) ? 'shut' : ''}" x1="${at[a].x * SX}" y1="${at[a].y * SY}" x2="${at[b].x * SX}" y2="${at[b].y * SY}"/>`).join('')
+    + map.nodes.map(n => `<g class="${n.state}" data-go="${esc(n.id)}" data-name="${esc(n.name || 'unexplored place')}"><title>${esc(n.name || 'Unexplored')}</title>`
+      + `<circle cx="${n.x * SX}" cy="${n.y * SY}" r="${n.state === 'here' ? 7 : 5}"/>`
+      + label(n.name || '?', n.x * SX, n.y * SY + 20) + '</g>').join('');
 }
 function renderScene(s) {
-  const q = s.mystery;
-  const found = c => `<div class="thing"><span${c.truth === 'over' ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(c.text)}</span><em>${c.truth === 'over' ? 'dealt with' : c.truth === 'legend' ? 'a legend' : c.truth === 'partly' ? 'a family story' : 'evidence'} · ${esc(c.from)}</em></div>`;
-  $('#mystery').innerHTML = q ? `<div class="thing"><span><b>${esc(q.title)}</b></span><em>${esc(q.question)}</em><em>${q.days_left} day${q.days_left === 1 ? '' : 's'} until ${esc(q.deadline)}</em></div>` +
-    q.clues.map(found).join('') + (q.also || []).map(x => `<div class="thing"><span><b>${esc(x.title)}</b></span><em>${esc(x.question)}</em></div>` + x.clues.map(found).join('')).join('') : '';
+  scene = s; things = {};
+  theme(s.theme);
+  const add = (list, kind) => list.map(t => (things[`${kind}:${t.id}`] = { ...t, kind, key: `${kind}:${t.id}` }));
+  const people = add(s.people, 'person'), items = add(s.items, 'item');
+  add(s.carried, 'carried');
+  $('#town-name').textContent = s.town;
+  $('#time').textContent = s.time;
   renderMap(s.map);
-  $('#place').textContent = s.place + (s.line ? ' · on the telephone to ' + s.line : ''); $('#time').textContent = s.time;
-  list('#exits', s.exits, [['Go', 'move']]);
-  $('#answers').innerHTML = (s.answers || []).length ? '<h2>Your answer</h2>' + s.answers.map(d => `<div class="thing"><button data-a="change" data-t="${esc(d)}" data-l="Answer" data-n="${esc(d)}">${esc(d[0].toUpperCase() + d.slice(1))}</button></div>`).join('') : '';
-  $('#offers').innerHTML = (s.offers || []).map(o => `<div class="thing"><span>${esc(o.person)} will give <b>${esc(o.item)}</b> for ${esc(o.price)}</span><button data-a="trade" data-t="${esc(o.item)}" data-l="Trade" data-n="${esc(o.item)}">Accept</button></div>`).join('')
-    + (s.studio ? `<div class="thing"><span>${s.live ? '<b>ON AIR</b>' : 'Microphone off'}</span><button data-a="${s.live ? 'off_air' : 'on_air'}" data-t="" data-l="Go" data-n="${s.live ? 'off air' : 'on air'}">${s.live ? 'Go off air' : 'Go on air'}</button></div>` : '')
-    + (s.ringing ? `<div class="thing"><span><b>The telephone is ringing.</b></span><button data-a="answer" data-t="" data-l="Answer" data-n="it">Answer</button></div>` : '')
-    + (s.messages ? `<div class="thing"><span>New messages: <b>${s.messages}</b></span><button data-a="messages" data-t="" data-l="Play" data-n="messages">Play</button></div>` : '')
-    + (s.line ? `<div class="thing"><span>On the line: <b>${esc(s.line)}</b></span><button data-a="talk" data-t="${esc(s.line)}" data-n="${esc(s.line)}">Talk</button><button data-a="hang_up" data-t="" data-l="Hang" data-n="up">Hang up</button></div>` : '')
-    + (s.numbers || []).filter(n => n !== s.line).map(n => `<div class="thing"><span>Number: <b>${esc(n)}</b></span><button data-a="call" data-t="${esc(n)}" data-l="Ring" data-n="${esc(n)}">Ring</button></div>`).join('');
-  list('#people', s.people, [['Talk', 'talk'], ['Look', 'examine']]);
-  (s.busy || []).forEach(id => { const b = document.querySelector(`#people button[data-t="${id}"]`); if (b) b.insertAdjacentHTML('beforebegin', `<button data-a="wait" data-t="${esc(id)}" data-n="${esc(b.dataset.n)}" data-l="Wait for">Wait until free</button>`); });
-  $('#crowd').textContent = s.crowd || '';
-  list('#items', s.items, [['Look', 'examine'], ['Take', 'take']]);
-  list('#carried', s.carried, [['Look', 'examine'], ['Drop', 'drop'], ['Sell', 'sell'], ['Wear', 'wear'], ['Hold', 'hold']]);
+  $('#exits').innerHTML = s.map && s.map.nodes.length ? '' : '<h2>Ways on</h2><div class="rows">' + s.exits.map(x => `<button type="button" class="name" data-go="${esc(x.id)}" data-name="${esc(x.name)}">${esc(x.name)}</button>`).join('') + '</div>';
+  $('#here').innerHTML = `<div class="rows">${[...people, ...items].map(nameButton).join('') || '<span class="none">Nobody and nothing</span>'}</div>`
+    + (s.crowd ? `<p class="soft">${esc(s.crowd)}</p>` : '');
+  renderNow(s); renderBag(); renderJournal(leads);
 }
+/* what is waiting on you, shown only while it is */
+function renderNow(s) {
+  const b = (label, action, target, shown) => `<button type="button" data-do="${action}" data-what="${esc(target)}" data-shown="${esc(shown)}">${esc(label)}</button>`;
+  let out = '';
+  if ((s.answers || []).length) out += '<button type="button" data-answers>Give your answer</button>';
+  out += (s.offers || []).map(o => b(`Trade ${o.price} for the ${o.item} (${o.person})`, 'trade', o.item, `accept the trade for the ${o.item}`)).join('');
+  if (s.ringing) out += b('Answer the telephone', 'answer', '', 'answer the telephone');
+  if (s.messages) out += b(`Play messages (${s.messages})`, 'messages', '', 'play the messages');
+  if (s.studio) out += b(s.live ? 'Go off air' : 'Go on air', s.live ? 'off_air' : 'on_air', '', s.live ? 'go off air' : 'go on air') + (s.live ? '<b>ON AIR</b>' : '');
+  if (s.line) out += `<span>On the telephone to ${esc(s.line)}</span>` + b('Hang up', 'hang_up', '', 'hang up');
+  out += (s.numbers || []).filter(n => n !== s.line).map(n => b(`Ring ${n}`, 'call', n, `ring ${n}`)).join('');
+  $('#now').innerHTML = out;
+}
+function renderBag() {
+  if (!scene || !sheet) return;
+  const carried = Object.values(things).filter(t => t.kind === 'carried');
+  sheet.wearing.forEach(x => { things[`worn:${x.name}`] = { ...x, kind: 'worn', key: `worn:${x.name}` }; });
+  $('#view-bag').innerHTML = `<div class="rows">${carried.map(nameButton).join('') || '<span class="none">Nothing</span>'}</div>`
+    + (sheet.wearing.length ? `<h2>Wearing</h2><div class="rows">${sheet.wearing.map(x => nameButton({ name: x.name, key: `worn:${x.name}` })).join('')}</div>` : '')
+    + (sheet.purse != null ? `<h2>Money</h2><p>${sheet.purse} ${esc(sheet.coin)}</p>` : '')
+    + (sheet.light != null ? `<h2>Lamp</h2><p>${sheet.light ? sheet.light + ' minutes' : 'out'}</p>` : '');
+}
+function renderSheet(s) {
+  sheet = s;
+  const row = (o, hide0) => Object.entries(o).filter(([, v]) => !hide0 || v).map(([k, v]) => `${esc(k)} ${v}`).join(', ');
+  const r = s.rolls.length ? s.rolls[s.rolls.length - 1] : null, c = s.condition;
+  const open = $('#debug')?.open;
+  const part = (title, body) => body ? `<h2>${title}</h2>${body}` : '';
+  const act = (action, what, label) => `<button type="button" data-do="${action}" data-what="${esc(what)}" data-shown="${esc(`${action} ${what.replace(/_/g, ' ')}`)}">${esc(label)}</button>`;
+  $('#sheet').innerHTML = `<h2>Condition</h2><p>${c.dead ? 'Dead' : esc(c.name)}${c.penalty ? ` (${c.penalty} to rolls)` : ''}. Level ${s.level}.</p>`
+    + (s.standing ? `<p>In town you are ${esc(s.standing)}.</p>` : '')
+    + part('To spend', s.advances ? `<p>${Object.keys(s.skills).map(k => act('improve', k, '+ ' + k)).join(' ')}</p><p>${s.learnable.map(x => act('learn', x.id, x.name)).join(' ')}</p>` : '')
+    + part('Abilities', `<p>${row(s.abilities)}</p>`)
+    + part('Skills', `<p>${row(s.skills, true) || '<span class="none">None trained</span>'}</p>`)
+    + part('Talents and traits', [...s.talents, ...s.traits].map(x => `<div class="entry">${esc(x.name)}<div class="soft">${esc(x.description)}</div></div>`).join(''))
+    + part('About you', [s.looks, s.past, s.aim && 'You want: ' + s.aim, ...s.knows, ...s.history].filter(Boolean).map(x => `<div class="entry">${esc(x)}</div>`).join(''))
+    + part('Last roll', r ? `<p class="soft">${r.dice[0]}+${r.dice[1]} + ${esc(r.ability)} ${r.ability_value}${r.skill ? ' + ' + esc(r.skill) + ' ' + r.skill_value : ''} = ${r.total}, needed ${r.target}: ${esc(r.tier)}</p>` : '')
+    + `<details id="debug" ${open ? 'open' : ''}><summary>Testing</summary>`
+    + [1, 3, 5].map(n => act('debug', `level ${n}`, `Level ${n}`)).join(' ')
+    + ['read them', 'silver tongue', 'good name', 'sharp eyes', 'light fingers', 'quiet feet', 'still breathing'].map(n => act('debug', `talent ${n}`, (s.talents.some(x => x.name.toLowerCase() === n) ? '✓ ' : '') + n)).join(' ')
+    + '</details>';
+  renderBag();
+}
+
+/* ---- the journal ---- */
+const STATUS = { claim: 'unverified', true: 'confirmed', partly: 'partly true', disproved: 'disproved' };
+const TAG = { over: 'dealt with', legend: 'a legend', partly: 'a family story' };
+const clue = (c, from = true) => `<div class="entry"><span class="${c.truth === 'over' ? 'gone' : ''}">${esc(c.text)}</span><div class="soft">${from ? 'from ' + esc(c.from) : ''}${TAG[c.truth] ? (from ? ', ' : '') + TAG[c.truth] : ''}</div></div>`;
+const note = n => `<div class="entry">${esc(n.text)}<div class="soft">${[n.from, STATUS[n.status] === 'unverified' ? '' : STATUS[n.status], n.note].filter(Boolean).map(esc).join(', ')}</div></div>`;
+function grouped(list, by) {
+  const out = new Map();
+  for (const x of list) { const k = by(x); if (!out.has(k)) out.set(k, []); out.get(k).push(x); }
+  return [...out];
+}
+const goTo = l => l.go ? ` <button type="button" data-go="${esc(l.go)}" data-name="${esc(l.name)}">go there</button>` : '';
+const PAGES = {
+  Clues() {
+    const q = scene.mystery, found = q ? [...q.clues, ...(q.also || []).flatMap(x => x.clues)] : [];
+    const heard = leads.filter(l => l.kind === 'place' || l.kind === 'thing');
+    return grouped(found, c => c.concerns || (c.from === 'word in town' ? 'Word in town' : 'From ' + c.from))
+        .map(([k, cs]) => `<h2>${esc(k)}</h2>${cs.map(c => clue(c, k !== 'From ' + c.from)).join('')}`).join('')
+      + heard.map(l => `<h2>${esc(l.name)}${goTo(l)}</h2>${l.notes.map(note).join('')}`).join('');
+  },
+  People() {
+    const q = scene.mystery, found = q ? [...q.clues, ...(q.also || []).flatMap(x => x.clues)] : [];
+    const people = new Map();
+    for (const l of leads.filter(l => l.kind === 'who' || l.kind === 'person')) {
+      const p = people.get(l.name) || { name: l.name, go: '', who: [], said: [] };
+      p.go = p.go || l.go;
+      (l.kind === 'who' ? p.who : p.said).push(...l.notes);
+      people.set(l.name, p);
+    }
+    return [...people.values()].map(p => {
+      const told = found.filter(c => c.from === p.name);
+      return `<h2>${esc(p.name)}${goTo(p)}</h2>` + p.who.map(n => `<div class="entry soft">${esc(n.text)}</div>`).join('')
+        + (told.length ? `<div class="soft">Told you:</div>${told.map(c => clue(c, false)).join('')}` : '')
+        + (p.said.length ? `<div class="soft">Said about them:</div>${p.said.map(note).join('')}` : '');
+    }).join('');
+  },
+  'To do'() {
+    const q = scene.mystery;
+    const asked = q ? `<h2>${esc(q.title)}</h2><div class="entry">${esc(q.question)}<div class="soft">${q.days_left} day${q.days_left === 1 ? '' : 's'} until ${esc(q.deadline)}</div></div>`
+      + (q.also || []).map(x => `<h2>${esc(x.title)}</h2><div class="entry">${esc(x.question)}</div>`).join('') : '';
+    return asked + leads.filter(l => !['who', 'person', 'place', 'thing'].includes(l.kind)).map(l =>
+      `<h2>${esc(l.name)}${goTo(l)}</h2>${l.notes.map(n => `<div class="entry ${l.kind === 'trouble' && n.note ? 'gone' : ''}">${esc(n.text)}</div>`).join('')}`).join('');
+  },
+};
+function renderJournal(l) {
+  leads = l;
+  if (!scene) return;
+  $('#view-journal').innerHTML = `<div class="views">${Object.keys(PAGES).map(k => `<button type="button" data-tab="${k}" class="${k === journalTab ? 'on' : ''}">${k}</button>`).join('')}</div>`
+    + (PAGES[journalTab]() || '<p class="none">Nothing yet</p>');
+}
+function renderUsage(u) {
+  const cents = c => (c * 100).toFixed(c < 0.01 ? 2 : 1) + '¢', t = u.turn, w = u.world;
+  $('#usage').textContent = `Last turn: ${cents(t.cost_usd)}, ${t.calls} calls, ${t.tokens_in} in, ${t.tokens_out} out. This world: ${cents(w.cost_usd)}`;
+}
+
+/* ---- turns ---- */
 async function turn(body, shown) {
   if (busy) return; busy = true;
   say(shown, 'you');
   const p = say('…'); let got = '', speech = null;
+  const added = [p];
   try {
     const r = await fetch(`/api/worlds/${world}/turn`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ character: cid, ...body }) });
     if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
@@ -371,19 +477,91 @@ async function turn(body, shown) {
       buf += dec.decode(value, { stream: true });
       let i; while ((i = buf.indexOf('\n')) >= 0) {
         const ev = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);
+        if (ev.open) view(ev.open);
         if (ev.t) { got += ev.t; p.textContent = got; $('#log').scrollTop = 1e9; }
-        if (ev.notice) { p.before(Object.assign(document.createElement('p'), { className:'notice', textContent: ev.notice })); }
-        if (ev.speaker) { speech = say(ev.speaker + ': '); }
-        if (ev.say && speech) { speech.className = 'said'; speech.textContent += ev.say; $('#log').scrollTop = 1e9; }
+        if (ev.notice) { const n = Object.assign(document.createElement('p'), { className:'notice', textContent: ev.notice }); p.before(n); added.push(n); }
+        if (ev.speaker) { speech = say(ev.speaker + ': '); added.push(speech); }
+        if (ev.say && speech) { speech.textContent += ev.say; $('#log').scrollTop = 1e9; }
         if (ev.scene) renderScene(ev.scene);
+        if (ev.sheet) renderSheet({ ...ev.sheet, standing: ev.standing });
         if (ev.journal) renderJournal(ev.journal);
-        if (ev.sheet) renderSheet(ev.sheet);
         if (ev.usage) renderUsage(ev.usage);
       }
     }
     if (!got) p.remove();
+    added.filter(x => x.isConnected).forEach(linkify);  // once what is here is known
   } catch (e) { p.className = 'notice'; p.textContent = 'Error: ' + e.message; }
   busy = false;
+}
+const act = (action, target, shown) => turn({ direct: { action, target }, said: shown }, shown);
+
+/* ---- clicking a name ---- */
+function choices(t) {
+  const n = t.name, look = ['Look', () => act('examine', t.id, `look at ${n}`)];
+  const type = line => () => { $('#text').value = line; $('#text').focus(); };
+  if (t.kind === 'person') {
+    const first = n.split(' ')[0];
+    return [['Say something', type(`say to ${first}: `)], look, ['Give or show', type(`show ${first} the `)], ['Ask for help', type(`say to ${first}: will you `)],
+      ...((scene.busy || []).includes(t.id) ? [['Wait until free', () => act('wait', t.id, `wait for ${first}`)]] : [])];
+  }
+  if (t.kind === 'item') return [look, ['Search', () => turn({ text: `search the ${n}` }, `search the ${n}`)], ['Take', () => act('take', t.id, `take the ${n}`)]];
+  if (t.kind === 'worn') return [t.slot === 'Held' ? ['Put away', () => act('put away', n, `put away the ${n}`)] : ['Take off', () => act('take off', n, `take off the ${n}`)]];
+  return [look, ['Use on', type(`use the ${n} on the `)], ['Drop', () => act('drop', t.id, `drop the ${n}`)], ['Wear', () => act('wear', t.id, `wear the ${n}`)],
+    ['Hold', () => act('hold', t.id, `hold the ${n}`)], ['Sell', () => act('sell', t.id, `sell the ${n}`)]];
+}
+function popup(from, about, list) {
+  const menu = $('#menu');
+  menu.innerHTML = (about ? `<p>${esc(about)}</p>` : '');
+  for (const [label, run] of list) {
+    const b = Object.assign(document.createElement('button'), { type:'button', textContent: label });
+    b.onclick = e => { e.stopPropagation(); menu.hidden = true; if (!busy) run(); };
+    menu.appendChild(b);
+  }
+  menu.hidden = false;
+  const r = from.getBoundingClientRect();
+  menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+  menu.style.top = Math.max(8, Math.min(r.bottom + 2, innerHeight - menu.offsetHeight - 8)) + 'px';
+}
+$('#game').addEventListener('click', e => {
+  const t = e.target.closest('button, g');
+  $('#menu').hidden = true;
+  if (!t) return;
+  const d = t.dataset;
+  if (d.view) return view(d.view);
+  if (d.tab) { journalTab = d.tab; return renderJournal(leads); }
+  if (busy) return;
+  if (d.go) { if (!t.classList.contains('here')) act('move', d.go, `go to ${d.name}`); return; }
+  if (d.do) return act(d.do, d.what, d.shown);
+  if ('answers' in d) return popup(t, '', scene.answers.map(a => [a[0].toUpperCase() + a.slice(1), () => act('change', a, a)]));
+  if (d.key && things[d.key]) return popup(t, things[d.key].description || '', choices(things[d.key]));
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#menu').hidden = true; view('map'); } });
+$('#log').addEventListener('scroll', () => { $('#menu').hidden = true; });
+
+async function enter() {
+  const s = await api(`/api/worlds/${world}/scene?character=${cid}`);
+  $('#log').innerHTML = ''; $('#text').value = ''; leads = []; view('map');
+  $('#start').hidden = true; $('#game').hidden = false;
+  renderScene(s);
+  renderSheet(await api(`/api/worlds/${world}/sheet?character=${cid}`));
+  renderJournal(await api(`/api/worlds/${world}/journal?character=${cid}`));
+  localStorage.setItem('game', JSON.stringify({ world, cid }));  // a reload comes straight back here
+  const past = await api(`/api/worlds/${world}/history`);
+  if (!past.length) say(s.intro);  // the lead-in, for a game not yet begun
+  past.forEach(replay);
+  say(s.description);
+  if (s.opening && !past.length) say(s.opening);
+  else if (s.going_on) say(s.going_on);
+  const names = a => a.map(t => t.name).join(', ');
+  if (s.people.length) say('Here: ' + names(s.people), 'notice');
+  if (s.items.length) say('You can see: ' + names(s.items), 'notice');
+  document.querySelectorAll('#log p').forEach(linkify);
+  $('#text').focus();
+}
+function replay({ typed, shown }) {
+  say(typeof typed === 'string' ? typed : [typed.action, typed.target].filter(Boolean).join(' '), 'you');
+  for (const line of shown.split('\n').map(l => l.trim()).filter(Boolean))
+    /^\(.*\)$/.test(line) ? say(line.slice(1, -1), 'notice') : say(line);
 }
 $('#undo').onclick = async () => {
   if (busy) return; busy = true;
@@ -397,11 +575,6 @@ $('#undo').onclick = async () => {
 $('#form').onsubmit = e => {
   e.preventDefault(); const t = $('#text').value.trim(); if (!t || busy) return;
   $('#text').value = ''; turn({ text: t }, t);
-};
-$('aside').onclick = e => {
-  const b = e.target.closest('button'); if (!b || b.id === 'menu' || !b.dataset.a) return;
-  if (b.dataset.a === 'talk') { $('#text').value = `say to ${b.dataset.n}: `; $('#text').focus(); return; }
-  turn({ direct: { action: b.dataset.a, target: b.dataset.t } }, `${b.dataset.l}: ${b.dataset.n}`);
 };
 api('/api/packs').then(packs => {
   $('#town').innerHTML = packs.map(p => option(p.id, p.name)).join('');

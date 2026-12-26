@@ -170,6 +170,8 @@ arrivals are written as before.
 - Put the ordinary answers in `knows`: what each person would say about the people everyone asks after. Where there is
   nothing to say, they make something up, and it may contradict a clue.
 - A clue's `text` says what was seen or heard and names who it is about. It draws no conclusion.
+- `concerns`: the heading the journal files it under (D-063). Only what the text names, never a conclusion.
+- `theme = { paper, ink, soft, line, font, map }` at the top of a module sets its look. Leave it out for the default.
 
 ## Saying what things are
 

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play page</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; } [hidden] { display:none !important; }
+  html, body { height:100%; }
+  body { background:#111; color:#ddd; font:14px/1.55 Menlo,Consolas,monospace; display:flex; flex-direction:column; }
+  button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; text-align:left; }
+  .top { display:flex; gap:22px; align-items:center; padding:10px 24px; border-bottom:1px solid #383838; }
+  .top b { margin-right:auto; }
+  .top button.on { text-decoration:underline; text-underline-offset:6px; }
+  .wrap { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) clamp(380px,40%,520px); }
+  main { display:flex; flex-direction:column; min-height:0; }
+  .scroll { flex:1; overflow-y:auto; padding:22px 24px; }
+  .scroll > * { max-width:66ch; }
+  .scroll p { margin-bottom:1em; }
+  .you { font-weight:700; } .soft { color:#8a8a8a; }
+  .name { text-decoration:underline; text-decoration-color:#666; text-underline-offset:3px; }
+  .bottom { padding:0 24px 18px; max-width:calc(66ch + 48px); }
+  .now button { border:1px solid #666; padding:2px 10px; margin:0 8px 8px 0; }
+  .prompt { display:flex; gap:10px; border-bottom:1px solid #ddd; padding:6px 0; }
+  .prompt input { flex:1; font:inherit; color:inherit; background:none; border:0; outline:0; }
+  aside { border-left:1px solid #383838; padding:20px 24px; overflow-y:auto; }
+  aside h2, .scroll h2 { font-size:14px; margin:20px 0 4px; } h2:first-child { margin-top:0 !important; }
+  aside .name { display:block; }
+  svg { width:100%; height:auto; display:block; } svg g { cursor:pointer; }
+  #menu { position:fixed; background:#111; border:1px solid #888; min-width:150px; z-index:2; }
+  #menu button { display:block; width:100%; padding:4px 12px; }
+  #menu button:hover, #menu button:focus { background:#ddd; color:#111; }
+  .views { display:flex; gap:18px; margin-bottom:18px; } .views button { color:#8a8a8a; } .views button.on { color:#ddd; text-decoration:underline; text-underline-offset:6px; }
+  .tabs { border-bottom:1px solid #383838; padding-bottom:10px; }
+  .entry { margin-bottom:8px; }
+  @media (max-width:760px) { .wrap { display:block; overflow-y:auto; } aside { border:0; border-top:1px solid #383838; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <b>Sallow</b><span class="soft">Day 1, 11:00</span>
+  <button data-cmd="undo">Undo</button><button>Menu</button>
+</div>
+<div class="wrap">
+  <main>
+    <div class="scroll" id="story">
+      <p><b>Edith's cellar</b></p>
+      <p>A stone cellar with no house left over it. Grey mud covers the floor to the depth of a hand, and daylight comes down the broken steps. <button class="name" data-n="Nell">Nell Sutter</button> and <button class="name" data-n="Colin">Colin Prentice</button> are here. A <button class="name" data-n="skeleton">skeleton</button> lies by the <button class="name" data-n="bricked doorway">bricked doorway</button>.</p>
+    </div>
+    <div class="bottom">
+      <div class="now"><button data-cmd="answer the question">Give your answer</button></div>
+      <form class="prompt" id="form">&gt;<input id="text" autocomplete="off" aria-label="what you do"></form>
+    </div>
+  </main>
+  <aside>
+    <div class="views tabs"><button data-view="map" class="on">Map</button><button data-view="journal">Journal</button><button data-view="bag">Bag</button><button data-view="you">You</button></div>
+    <div id="map-panel">
+    <svg id="map" viewBox="0 0 350 235"></svg>
+    <h2>Here</h2>
+    <button class="name" data-n="Nell">Nell Sutter</button><button class="name" data-n="Colin">Colin Prentice</button>
+    <button class="name" data-n="skeleton">skeleton</button><button class="name" data-n="wristwatch">wristwatch</button>
+    <button class="name" data-n="bricked doorway">bricked doorway</button>
+    </div>
+    <div class="panel" id="journal" hidden></div>
+    <div class="panel" id="bag" hidden><p><button class="name" data-n="penknife" data-held>penknife</button></p><h2>Wearing</h2><p><button class="name" data-n="work boots" data-held>work boots</button></p><h2>Money</h2><p>12 pounds</p></div>
+    <div class="panel" id="you" hidden><h2>Joe</h2><p>Level 1. Unhurt.</p><h2>Abilities</h2><p>Strength 2, Wits 2, Charisma 2</p><h2>Skills</h2><p>Persuasion 1, Search 1</p><h2>Last roll</h2><p class="soft">4+3, Charisma 2 = 9, needed 12: failed</p></div>
+  </aside>
+</div>
+<div id="menu" hidden></div>
+<script>
+const $ = s => document.querySelector(s);
+const PEOPLE = ['Nell','Colin'];
+
+/* journal: the same notes seen three ways */
+const CLUES = [
+  { about:'Edith', text:'Edith told people her lodger had gone away.', from:'Colin' },
+  { about:'Edith', text:'Edith bricked up the doorway herself.', from:'Arthur' },
+  { about:'Nell', text:"Nell has been through the Ashbys' house twice.", from:'Nell' },
+];
+const PLACES = { Nell:'Edith\'s cellar, now', Colin:'Edith\'s cellar, now' };
+const JOURNAL = {
+  Clues: () => ['Edith','Nell'].map(a => `<h2>About ${a}</h2>` + CLUES.filter(c => c.about === a).map(c => `<div class="entry">${c.text}<div class="soft">from ${c.from}</div></div>`).join('')).join(''),
+  People: () => Object.entries(PLACES).map(([n, at]) => `<h2>${n}</h2><div class="entry soft">${at}</div>` + CLUES.filter(c => c.from === n).map(c => `<div class="entry">${c.text}</div>`).join('')).join(''),
+  'To do': () => `<h2>The question</h2><div class="entry">Who is in the cellar, and how did they die?<div class="soft">Answer by Day 3, to Colin</div></div><h2>You said you would</h2><div class="entry">Look for Nell's gran's ring.</div>`,
+};
+let tab = 'Clues';
+function journal() {
+  $('#journal').innerHTML = `<div class="views">${Object.keys(JOURNAL).map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${k}</button>`).join('')}</div>${JOURNAL[tab]()}`;
+}
+
+function view(name) {
+  for (const id of ['map-panel','journal','bag','you']) $('#' + id).hidden = id !== (name === 'map' ? 'map-panel' : name);
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name));
+  if (name === 'journal') journal();
+}
+
+/* every click comes out as a typed line, so the story shows what was done */
+/* asking to see something of your own opens it, and takes no game time */
+const OPENS = { map:/^(look at |check |open )?(the |my )?map$/, journal:/^(look at |check |read |open )?(the |my )?(journal|notes|clues)$/,
+  bag:/^(i|inv|inventory|(look in |look at |check |open )?(the |my )?(inventory|bag|pockets)|what am i (carrying|holding)\??)$/,
+  you:/^(stats|(look at |check )?(my )?(stats|character|sheet))$/ };
+function send(line) {
+  const opened = Object.keys(OPENS).find(k => OPENS[k].test(line.toLowerCase().trim()));
+  if (opened) view(opened);
+  const s = $('#story');
+  s.insertAdjacentHTML('beforeend', `<p class="you">&gt; ${line.replace(/</g,'&lt;')}</p><p class="soft">${opened === 'bag' ? 'You are carrying: penknife. Wearing: work boots. 12 pounds.' : opened ? '' : "The game's reply would come here."}</p>`);
+  s.scrollTop = 1e9;
+}
+
+function actions(el) {
+  const n = el.dataset.n;
+  if (PEOPLE.includes(n)) return [['Say something', 'say to ' + n + ': '], ['Look', 'look at ' + n], ['Give or show', 'show ' + n + ' the '], ['Ask to help', 'ask ' + n + ' to ']];
+  if ('held' in el.dataset) return [['Look', 'look at the ' + n], ['Use on', 'use the ' + n + ' on the '], ['Drop', 'drop the ' + n]];
+  return [['Look', 'look at the ' + n], ['Search', 'search the ' + n], ['Take', 'take the ' + n]];
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, g'), menu = $('#menu');
+  menu.hidden = true;
+  if (!t) return;
+  if (t.dataset.view) return view(t.dataset.view);
+  if (t.dataset.tab) { tab = t.dataset.tab; return journal(); }
+  if (t.dataset.go) return send('go to ' + t.dataset.go);
+  if (t.dataset.cmd) return send(t.dataset.cmd);
+  if (t.dataset.fill !== undefined) {
+    const line = t.dataset.fill;
+    if (!line.endsWith(' ')) return send(line);       // complete: do it
+    $('#text').value = line; return $('#text').focus();   // unfinished: let them finish it
+  }
+  if (t.dataset.n) {
+    menu.innerHTML = actions(t).map(([label, line]) => `<button data-fill="${line}">${label}</button>`).join('');
+    const r = t.getBoundingClientRect();
+    menu.hidden = false;
+    menu.style.left = Math.min(r.left, innerWidth - 170) + 'px';
+    menu.style.top = Math.min(r.bottom + 2, innerHeight - menu.offsetHeight - 8) + 'px';
+  }
+});
+$('#form').onsubmit = e => { e.preventDefault(); const v = $('#text').value.trim(); if (v) send(v); $('#text').value = ''; };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#menu').hidden = true; view('map'); } });
+
+const nodes = { "Edith's cellar":[90,150], "Ashbys'":[90,205], "Lane":[175,110], "Friths' yard":[75,55], "Chapel":[265,155], "Top of bank":[265,45] };
+const links = [["Edith's cellar","Lane"],["Edith's cellar","Ashbys'",1],["Lane","Friths' yard"],["Lane","Chapel"],["Lane","Top of bank"]];
+$('#map').innerHTML = links.map(([a,b,shut]) => `<line x1="${nodes[a][0]}" y1="${nodes[a][1]}" x2="${nodes[b][0]}" y2="${nodes[b][1]}" stroke="#ddd" ${shut ? 'stroke-dasharray="3 4"' : ''}/>`).join('')
+  + Object.entries(nodes).map(([n,[x,y]]) => { const here = n === "Edith's cellar";
+    return `<g ${here ? '' : `data-go="${n}"`}><circle cx="${x}" cy="${y}" r="${here ? 7 : 5}" fill="${here ? '#ddd' : '#111'}" stroke="#ddd" stroke-width="1.5"/><text x="${x}" y="${y+21}" text-anchor="middle" font-size="11.5" fill="#ddd" paint-order="stroke" stroke="#111" stroke-width="4">${n}</text></g>`; }).join('');
+const hash = location.hash.slice(1);
+if (hash === 'journal') view('journal');
+if (hash === 'bag') send('check inventory');
+</script>
+</body>
+</html>

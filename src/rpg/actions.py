@@ -1840,6 +1840,11 @@ def days_left(world: World) -> int:
     return max(0, goal.deadline_day - (world.state.minute // (24 * 60) + 1)) if goal else 0
 
 
+def _noted(world: World, clue, truth: str) -> dict:
+    """A clue as the journal shows it."""
+    return {"text": clue.text, "truth": truth, "from": _source_name(world, clue.source), "concerns": clue.concerns}
+
+
 def _main_question(world: World, cid: str) -> dict | None:
     goal = world.module.goal
     if goal is None:
@@ -1856,7 +1861,7 @@ def _main_question(world: World, cid: str) -> dict | None:
     if s.ending is not None:
         return {"title": goal.title, "question": f"It is over: {world.module.endings[s.ending].title}.",
                 "deadline": goal.deadline, "days_left": 0,
-                "clues": word + [{"text": c.text, "truth": c.truth, "from": _source_name(world, c.source)} for c in reversed(found)
+                "clues": word + [_noted(world, c, c.truth) for c in reversed(found)
                                  if not c.about]}
     at = _deadline(world)
     for hid, (d, t) in s.times.items():  # brought forward counts too
@@ -1865,7 +1870,7 @@ def _main_question(world: World, cid: str) -> dict | None:
     today = at // (24 * 60) == s.minute // (24 * 60)
     return {"title": goal.title, "question": goal.question, "days_left": max(0, at // (24 * 60) - s.minute // (24 * 60)),
             "deadline": goal.deadline + (f", today at {at % (24 * 60) // 60:02d}:{at % 60:02d}" if today else ""),
-            "clues": word + [{"text": c.text, "truth": c.truth, "from": _source_name(world, c.source)} for c in reversed(found)
+            "clues": word + [_noted(world, c, c.truth) for c in reversed(found)
                                  if not c.about]}
 
 
@@ -1881,8 +1886,7 @@ def mystery(world: World, cid: str) -> dict | None:
             continue
         done = bool(q.settled) and holds(world, q.settled)
         also.append({"title": q.title, "question": q.answered if done else q.question,
-                     "clues": [{"text": clues[k].text, "from": _source_name(world, clues[k].source),
-                                "truth": "over" if k in s.characters[cid].caught else clues[k].truth}
+                     "clues": [_noted(world, clues[k], "over" if k in s.characters[cid].caught else clues[k].truth)
                                for k in reversed(known) if clues[k].about == key]})
     return {**main, "also": also}
 

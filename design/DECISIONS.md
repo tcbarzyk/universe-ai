@@ -441,3 +441,14 @@ Accepted.
 - Deciding the final answer stays the player's alone.
 - **Not yet:** combining, burning, reaching and putting are still the player's only. Widen one at a time.
 - **Why:** People answered requests they could not carry out with made-up facts about the obstacle.
+
+## D-063 — The player's page (2026-12-26)
+Accepted.
+- Two panels: the story and the typing line on the left; one right panel that switches between Map, Journal, Bag, You.
+- Typing is the main way to play. Clicking a name or a place is a shortcut and shows in the story as a typed line.
+- Dark and monospace by default. A module may set its own colours, type and map background (`theme`), nothing else.
+- Words on screen are plain and needed to play: no themed headings, taglines or ornaments.
+- The journal has Clues (filed by who or what each concerns), People, and To do. A clue is filed only under what its
+  own text names, never under a conclusion.
+- Asking to see your inventory, journal, map or stats opens it, with no model and no game time.
+- **Why:** The old page was one long side column, and asking for your inventory searched the room and invented things.

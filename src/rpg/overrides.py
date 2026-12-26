@@ -444,3 +444,20 @@ FORCES = re.compile(r"(?i)\b(shoulder|kick|barge|batter|ram|bash|smash|force)(s|
 
 def forces(text: str) -> bool:
     return bool(FORCES.search(text))
+
+
+# Asking to see something of your own is not an act in the story: the reader has no verb for it, and made a search of
+# it, inventing what was found. Whole lines only, so that "read the letter in my bag" still goes to the reader.
+_SHOW = r"(?:(?:check|open|show|see|view|look in|look through)(?: me)? )?(?:(?:the|my) )?"
+OPENS = {
+    "map": re.compile(rf"{_SHOW}map"),
+    "journal": re.compile(rf"(?:read )?{_SHOW}(?:journal|clues)"),
+    "bag": re.compile(rf"i|inv|{_SHOW}(?:inventory|bag|pockets)|what (?:am i|do i have) (?:carrying|holding|on me)"),
+    "you": re.compile(rf"{_SHOW}(?:stats|character sheet)"),
+}
+
+
+def opens(text: str) -> str:
+    """Which of the player's own pages a line asks to see, or ""."""
+    line = " ".join(text.lower().split()).strip(" .?!")
+    return next((page for page, said in OPENS.items() if said.fullmatch(line)), "")

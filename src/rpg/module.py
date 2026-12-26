@@ -89,6 +89,7 @@ class Clue(_Strict):
     truth: str = Field(default="true", pattern="^(legend|partly|true)$")
     supports: str = ""  # the conclusion it points towards
     about: str = ""  # which further question it bears on (see Question); empty means the main one
+    concerns: str = ""  # who or what the journal files it under: only what its text names, never a conclusion
     points: list[str] = []  # where to go next: places, people or things, each named in `text`
     admits: bool = False  # learning it from them is them owning up to what they did
     over: str = ""  # an item: once it has been moved from where the module put it, this is no longer so
@@ -522,6 +523,17 @@ class Call(_Strict):
     when: dict[str, str] = {}
 
 
+class Theme(_Strict):
+    """How this module looks on the player's page. Anything left out keeps the default look."""
+
+    paper: str = Field(default="", pattern="^(#[0-9a-fA-F]{6})?$")
+    ink: str = Field(default="", pattern="^(#[0-9a-fA-F]{6})?$")
+    soft: str = Field(default="", pattern="^(#[0-9a-fA-F]{6})?$")  # quieter text
+    line: str = Field(default="", pattern="^(#[0-9a-fA-F]{6})?$")  # dividing lines
+    font: str = Field(default="", pattern=r"^[\w ,'-]*$")
+    map: str = Field(default="", pattern="^(contours)?$")  # what is drawn behind the map
+
+
 class ModuleDef(_Strict):
     id: str
     name: str
@@ -530,6 +542,7 @@ class ModuleDef(_Strict):
     start: str
     start_minute: int = 480
     setting: Setting = Setting()
+    theme: Theme = Theme()
     rules: Rules = Rules()
     traits: dict[str, Trait] = {}
     backgrounds: dict[str, Background] = {}
