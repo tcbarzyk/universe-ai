@@ -223,6 +223,8 @@ listens = true
 description = "The station's owner: big, and tanned in December."
 wears = { body = "open-necked silk shirt", over = "soaked camel coat", legs = "grey trousers", feet = "loafers", ring1 = "gold ring" }
 post = "in your car in the back lot, out of the rain"
+lies = ["in", "saloon"]
+found = "He is sitting in the driver's seat with the engine running, talking through the open window."
 persona = "Owns the station and wants to sell it. Charming, quick to offer a favour or a little money, and nasty the moment he is crossed. He/him."
 temperament = "Hearty, bargaining, then threatening."
 voice = "Warm and salesmanlike."
@@ -469,6 +471,13 @@ hidden = 6
 lies = ["in", "cart"]
 gives = ["the book"]
 writing = "L.V. Mill Road, the boy, the bike. 80 a month, two years. Friday? Play it. / Dr P. Own scripts. 150 a month. / D.H. The sister's pension. 10 a month. / A.M. Two sets of accounts. No money: he does not sell."
+
+[items.saloon]
+name = "saloon car"
+place = "backlot"
+portable = false
+aliases = ["car", "saloon", "augie's car"]
+description = "A long saloon car parked at the edge of the lamp's light, rain bouncing off its roof, engine running and the driver's window wound down."
 
 [items.carphone]
 name = "car telephone"

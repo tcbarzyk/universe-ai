@@ -98,6 +98,18 @@ def test_what_is_dropped_is_no_longer_worn(tmp_path):
     assert not actions.outfit(w, "character:" + c)
 
 
+def test_having_taken_everything_off_is_said_outright(tmp_path):
+    w = town(tmp_path)
+    c = make(w, wear={"body": "shirt", "legs": "jeans", "feet": "boots"})
+    for name in ("shirt", "jeans", "boots"):
+        actions.dress(w, c, name, "take off")
+    assert "no clothes on at all" in actions.appearance(w, c) and "no clothes" in npc._persona(w, c, "dot")
+    d = make(w, name="Cy", wear={"neck": "pendant", "body": "shirt"})
+    actions.dress(w, d, "shirt", "take off")
+    assert "Wearing: pendant. Apart from that, they have no clothes on." in actions.appearance(w, d)
+    assert not actions.bare(w, make(w, name="Bo"))  # nobody said what Bo wore
+
+
 def test_other_people_wear_real_things(tmp_path):
     for p in PACKS.glob("*/module.toml"):
         assert all(person.wears for person in load_module(p.parent).people.values()), p.parent.name

@@ -239,7 +239,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         f"PEOPLE HERE:\n{people or 'nobody'}",
         "MUST APPEAR:\n" + "\n".join(must) if must else "",
         f"THE PLAYER (\"you\"; people call them {world.state.characters[cid].name}) typed: {text}",
-        "HOW THE PLAYER LOOKS: " + actions.appearance(world, cid) if actions.appearance(world, cid) else "",
+        "HOW THE PLAYER LOOKS NOW (true whatever was said of them before): " + actions.appearance(world, cid) if actions.appearance(world, cid) else "",
         ("They say it to everyone here. " + world.state.things[addressed].name + " answers"
          + "".join(f", and {world.state.things[p].name} may too" for p in room) + "." if room is not None else
          f"They say or do it to {world.state.things[addressed].name}, and it is {world.state.things[addressed].name} "

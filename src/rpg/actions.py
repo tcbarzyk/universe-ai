@@ -445,7 +445,21 @@ def appearance(world: World, cid: str) -> str:
     """What anyone looking at them can see."""
     c = world.state.characters[cid]
     looks = c.looks.rstrip(".")
-    return " ".join(x for x in (looks[:1].upper() + looks[1:] + "." if looks else "", showing(world, CARRIED + cid)) if x)
+    worn = showing(world, CARRIED + cid)
+    return " ".join(x for x in (looks[:1].upper() + looks[1:] + "." if looks else "", worn, bare(world, cid)) if x)
+
+
+def bare(world: World, cid: str) -> str:
+    """What someone who dressed this morning now has nothing on. Unsaid, a model carries on seeing the clothes."""
+    if not any(i.startswith(f"worn_{cid}_") for i in world.state.things):
+        return ""  # never said what they wore
+    on = set(outfit(world, CARRIED + cid))
+    top, legs, feet = not on & {"body", "over"}, "legs" not in on and "body" not in on, "feet" not in on
+    if top and legs and feet:  # a necklace or a hat is not being dressed
+        rest = any(not s.startswith("held") for s in on)
+        return f"{'Apart from that, they' if rest else 'They'} have no clothes on{'' if rest else ' at all'}."
+    missing = [words for gone, words in ((top, "nothing on top"), (legs, "nothing on their legs"), (feet, "bare feet")) if gone]
+    return f"They have {', '.join(missing)}." if missing else ""
 
 
 def known_as(world: World, cid: str, pid: str) -> str:
