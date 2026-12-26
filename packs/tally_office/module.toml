@@ -12,15 +12,8 @@ speech = "Speak plainly and briefly, with a dry wit."
 look = "Plain, muddy, late medieval. No magic."
 
 [rules]
-abilities = ["Might", "Nimble", "Wits"]
-skills = ["Craft", "Persuasion"]
 scene_writer = true
 resolver = true
-
-[traits.handy]
-name = "Handy"
-description = "You can make do with what is lying about."
-bonuses = { Craft = 1 }
 
 [places.yard]
 name = "The office yard"
@@ -51,6 +44,7 @@ name = "Old Wenna"
 place = "yard"
 aliases = ["wenna", "clerk", "old woman"]
 description = "The clerk, very old and very stubborn."
+wears = { body = "long black dress", over = "moth-eaten shawl", face = "wire spectacles" }
 post = "in the office yard"
 lies = ["on", "pail"]
 found = "Sitting on an upturned pail."

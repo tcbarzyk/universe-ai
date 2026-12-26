@@ -12,8 +12,6 @@ speech = "Speak like ordinary people: plain and short. No flowery talk."
 look = "Wet, ordinary, 1990s."
 
 [rules]
-abilities = ["Might", "Nimble", "Wits", "Presence", "Grit"]
-skills = ["Persuasion", "Sneaking"]
 scene_writer = true
 resolver = true
 
@@ -72,6 +70,7 @@ place = "bakery"
 listed = true
 aliases = ["dora", "baker"]
 description = "A broad woman with floury forearms."
+wears = { body = "print dress", over = "kitchen apron" }
 post = "in your own bakery"
 persona = "Practical and curious. Likes to know why before doing anything, then does it properly."
 temperament = "Brisk, kindly, nosy."
@@ -84,7 +83,8 @@ name = "Mr. Lusk"
 listens = true
 place = "flat"
 aliases = ["lusk"]
-description = "A thin man in a cardigan."
+description = "A thin man with a pinched face."
+wears = { over = "grey cardigan", legs = "brown trousers", feet = "slippers" }
 post = "at home in your flat"
 persona = "Guarded and fussy. Says less than he knows and does not like being hurried."
 temperament = "Anxious, polite, evasive."
@@ -99,6 +99,7 @@ listens = true
 place = "yard"
 aliases = ["col", "driver"]
 description = "The van driver, with a flask."
+wears = { body = "work shirt", legs = "overalls trousers", feet = "steel boots" }
 doing = "sheltering under the eaves"
 post = "in the yard with your van"
 persona = "Easygoing. Will run anything anywhere for a decent reason."

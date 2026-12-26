@@ -184,11 +184,11 @@ async def test_first_visit_is_described_in_full_and_return_visits_are_short(worl
 
 
 ATTEMPT = json.dumps({"actions": [{"action": "attempt", "target": "force the barrier pole up",
-                                    "ability": "Might", "skill": "", "difficulty": "hard"}]})
+                                    "ability": "Strength", "skill": "", "difficulty": "hard"}]})
 
 
 async def test_risky_actions_roll_visibly_and_the_outcome_is_stored(world):
-    cid = actions.join(world, "Ada", ["strong_back"])
+    cid = actions.join(world, "Ada", build={"stats": {"Strength": 3}})
     narrator = MockLLM(default="You heave at the pole.")
     events = await run(world, cid, MockLLM().script(ATTEMPT), narrator, text="force the barrier pole up")
     line = next(e["notice"] for e in events if "notice" in e)
@@ -213,15 +213,16 @@ async def test_the_same_history_rolls_the_same_dice(tmp_path):
     w.close()
 
 
-def test_the_sheet_comes_from_traits_and_choices_are_validated(world):
-    cid = actions.join(world, "Ada", ["old_soldier", "silver_tongue"])
+def test_the_sheet_comes_from_the_choices_and_they_are_validated(world):
+    cid = actions.join(world, "Ada", build={"stats": {"Strength": 3, "Charisma": 3, "Wisdom": 1},
+                                            "skills": ["Fighting", "Persuasion"], "talent": "sharp_eyes"})
     s = actions.sheet(world, cid)
-    assert s["abilities"]["Grit"] == 3 and s["skills"]["Fighting"] == 1 and s["skills"]["Persuasion"] == 2
-    assert [t["name"] for t in s["traits"]] == ["Old soldier", "Silver tongue"]
-    with pytest.raises(actions.ActionError):
-        actions.join(world, "Bo", ["old_soldier", "quick", "scholar"])  # too many
-    with pytest.raises(actions.ActionError):
-        actions.join(world, "Cy", ["dragon_blood"])  # not a trait of this module
+    assert s["abilities"]["Strength"] == 3 and s["abilities"]["Dexterity"] == 2 and s["abilities"]["Wisdom"] == 1
+    assert s["skills"]["Fighting"] == 1 and s["skills"]["Lore"] == 0 and [t["id"] for t in s["talents"]] == ["sharp_eyes"]
+    for bad in ({"stats": {"Strength": 3, "Charisma": 3, "Wisdom": 3}}, {"stats": {"Luck": 3}},
+                {"skills": ["Fighting", "Lore", "Healing"]}, {"talent": "flight"}, {"wear": {"tail": "bow"}}):
+        with pytest.raises(actions.ActionError):
+            actions.join(world, "Bo", build=bad)
 
 
 def test_tiers_follow_the_margin():
@@ -265,7 +266,7 @@ def force_roll(world, monkeypatch, tier_total):
 async def test_a_dangerous_failure_hurts_with_a_warning_then_penalises_rolls(world, monkeypatch):
     cid = actions.join(world, "Ada")
     force_roll(world, monkeypatch, 3)  # a bad failure against anything
-    risky = json.dumps({"actions": [{"action": "attempt", "target": "leap the gap", "ability": "Nimble",
+    risky = json.dumps({"actions": [{"action": "attempt", "target": "leap the gap", "ability": "Dexterity",
                                       "difficulty": "hard", "danger": "high"}]})
     seen = []
     for _ in range(3):
@@ -283,12 +284,12 @@ async def test_a_dangerous_failure_hurts_with_a_warning_then_penalises_rolls(wor
 async def test_wounds_penalise_rolls_and_low_danger_failures_barely_hurt(world, monkeypatch):
     cid = actions.join(world, "Ada")
     world.commit(actions.Event(type="harmed", character=cid, data={"from": 0, "to": 2, "dead": False}))
-    r = actions.attempt(world, cid, "lift", "Might", "", "easy")
+    r = actions.attempt(world, cid, "lift", "Strength", "", "easy")
     assert r["modifier"] == -1 and r["total"] == r["dice"][0] + r["dice"][1] + 2 - 1
     force_roll(world, monkeypatch, 5)
-    low = actions.attempt(world, cid, "scramble", "Nimble", "", "hard", "low")
+    low = actions.attempt(world, cid, "scramble", "Dexterity", "", "hard", "low")
     assert low["tier"] == "bad failure" and low["harm"] == 1
-    none = actions.attempt(world, cid, "scramble", "Nimble", "", "hard", "none")
+    none = actions.attempt(world, cid, "scramble", "Dexterity", "", "hard", "none")
     assert none["harm"] == 0
 
 

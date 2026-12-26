@@ -12,8 +12,8 @@ import random
 import re
 from dataclasses import dataclass, replace
 
-from . import rules
-from .module import Person
+from . import creation, rules
+from .module import SLOTS, Person
 from . import fire
 from .record import lately
 from .lint import PLACED
@@ -220,7 +220,7 @@ def _wearing(world: World, person: Thing) -> Thing:
             if spec.found and spec.place == person.id and world.state.things[i].at == person.id]
     # what you have seen go into their hands, so that it can be spoken of and got back
     seen += [f"They have the {e.name} now." for i, e in world.state.things.items()
-             if e.kind == "item" and e.at == person.id and i in world.state.handled
+             if e.kind == "item" and e.at == person.id and i in world.state.handled and not e.slot
              and not ((spec := world.module.items.get(i)) and spec.found and spec.place == person.id)]
     return replace(person, description=" ".join([person.description, *seen])) if seen else person
 
@@ -384,7 +384,8 @@ def refusal(world: World, cid: str, error: ActionError) -> str:
     return str(error)
 
 
-def join(world: World, name: str, traits: list[str] | None = None) -> str:
+def join(world: World, name: str, traits: list[str] | None = None, build: dict | None = None,
+         background: str = "", carried: dict | None = None) -> str:
     """Add a character to the world. Returns the character id."""
     name, traits = name.strip(), list(traits or [])
     for t in traits:
@@ -396,11 +397,151 @@ def join(world: World, name: str, traits: list[str] | None = None) -> str:
         raise ActionError("A character needs a name.")
     if any(c.name.lower() == name.lower() for c in world.state.characters.values()):
         raise ActionError(f"There is already a character called {name}.")
+    made = dict(build or {})
+    if background and background not in world.module.backgrounds:
+        raise ActionError("This town has no such background.")
+    if made and (wrong := creation.check(made)):
+        raise ActionError(wrong)
+    data = {"name": name, "traits": traits}
+    if made or background:
+        data |= {"stats": creation.stats(made.get("stats")), "skills": list(made.get("skills") or []),
+                 "talents": [made["talent"]] if made.get("talent") else [], "background": background,
+                 "appearance": dict(made.get("appearance") or {}), "looks": creation.describe(made.get("appearance") or {}),
+                 "wear": {k: " ".join(str(v).split())[:60] for k, v in (made.get("wear") or {}).items() if str(v).strip()},
+                 **{k: " ".join(str(made.get(k) or "").split())[:500] for k in ("past", "aim")}}
+    data |= carried or {}
     cid = f"pc{len(world.state.characters) + 1}"
-    world.commit(Event(type="character_joined", character=cid, data={"name": name, "traits": traits}))
+    world.commit(Event(type="character_joined", character=cid, data=data))
     if world.module.opening:  # it begins in front of them, before they have typed anything
         unfold(world, cid)
     return cid
+
+
+def carry_over(world: World, cid: str) -> tuple[str, dict]:
+    """What goes with someone to another town: themselves, their clothes and their story. Not money or things."""
+    c = world.state.characters[cid]
+    return c.name, {"stats": c.stats, "skills": c.skills, "talents": c.talents, "looks": c.looks,
+                    "appearance": c.appearance, "past": c.past, "aim": c.aim, "level": c.level, "advances": c.advances,
+                    "wear": {slot: e.name for slot, e in outfit(world, CARRIED + cid).items()},
+                    "history": [*c.history, f"Has been to {world.module.name}."]}
+
+
+def outfit(world: World, holder: str) -> dict:
+    """slot -> the thing there, for a character (CARRIED + id) or a person (their id)."""
+    on = {e.slot: e for e in world.state.things.values() if e.slot and e.at == holder}
+    return {slot: on[slot] for slot in SLOTS if slot in on}
+
+
+def showing(world: World, holder: str) -> str:
+    """What someone looking at them sees on them. What is under a coat does not show."""
+    on = outfit(world, holder)
+    hidden = {"body", "neck"} if "over" in on else set()
+    wears = ", ".join(e.name for s, e in on.items() if s not in hidden and not s.startswith("held"))
+    holds = ", ".join(e.name for s, e in on.items() if s.startswith("held"))
+    return " ".join(x for x in (f"Wearing: {wears}." if wears else "", f"Holding: {holds}." if holds else "") if x)
+
+
+def appearance(world: World, cid: str) -> str:
+    """What anyone looking at them can see."""
+    c = world.state.characters[cid]
+    looks = c.looks.rstrip(".")
+    return " ".join(x for x in (looks[:1].upper() + looks[1:] + "." if looks else "", showing(world, CARRIED + cid)) if x)
+
+
+def known_as(world: World, cid: str, pid: str) -> str:
+    """How this person knows them from before, if the town says so."""
+    back = world.module.backgrounds.get(world.state.characters[cid].background)
+    return back.people[pid].relation if back and pid in back.people else ""
+
+
+def dress(world: World, cid: str, what: str, verb: str) -> str:
+    """Put on or take off something worn, or take something in hand or put it away. One thing to a place."""
+    mine, on = CARRIED + cid, outfit(world, CARRIED + cid)
+    off, held = verb in ("take off", "remove", "put away"), verb in ("hold", "wield")
+    thing = world.state.things.get(what)
+    wanted = norm(thing.name if thing else what)
+    pool = [e for e in (on.values() if off else world.state.things.values()) if e.at == mine]
+    named = [i for i, e in world.state.things.items() if e in pool and e.at == mine
+             and (wanted == norm(e.name) or wanted == norm(e.name).split()[-1])]
+    if not named:
+        raise ActionError(f"You are not {'wearing' if off else 'carrying'} any {what}.")
+    found = next((i for i in named if not world.state.things[i].slot or off), named[0])
+    thing = world.state.things[found]
+    if off:
+        world.commit(Event(type="wore", character=cid, data={"item": found, "slot": ""}))
+        return f"You {'put away' if verb == 'put away' else 'take off'} the {thing.name}."
+    spec = world.module.items.get(found)
+    slot = "held1" if held else creation.slot_for(spec.name if spec else thing.name)
+    if not slot:
+        raise ActionError(f"The {thing.name} is not something you can wear.")
+    if slot in ("held1", "ring1"):  # two of each: fill the free one, else swap out the first
+        slot = next((s for s in (slot, slot[:-1] + "2") if s not in on), slot)
+    swapped = f", taking off the {on[slot].name}" if slot in on and not held else \
+        f", putting away the {on[slot].name}" if slot in on else ""
+    if slot in on:
+        old = next(i for i, e in world.state.things.items() if e is on[slot])
+        world.commit(Event(type="wore", character=cid, data={"item": old, "slot": ""}))
+    world.commit(Event(type="wore", character=cid, data={"item": found, "slot": slot}))
+    return f"You {'take hold of' if held else 'put on'} the {thing.name}{swapped}."
+
+
+def ready(world: World, cid: str, talent: str, key: str = "") -> bool:
+    """Whether they have this talent and have not yet used it today."""
+    c = world.state.characters[cid]
+    return talent in c.talents and c.used.get(key or talent) != world.state.minute // 1440 + 1
+
+
+def spend(world: World, cid: str, key: str) -> None:
+    world.commit(Event(type="talent_used", character=cid, data={"key": key, "day": world.state.minute // 1440 + 1}))
+
+
+def take_talent(world: World, cid: str, talent: str) -> str:
+    c, key = world.state.characters[cid], "_".join(talent.lower().split())
+    if key not in creation.TALENTS:
+        raise ActionError(f"Talents: {', '.join(n for n, _ in creation.TALENTS.values())}.")
+    name = creation.TALENTS[key][0]
+    if key in c.talents:
+        raise ActionError(f"You already have {name}.")
+    if not c.advances:
+        raise ActionError("You learn a talent when you go up a level.")
+    if len(c.talents) >= creation.MOST_TALENTS:
+        raise ActionError(f"Nobody holds more than {creation.MOST_TALENTS} talents.")
+    world.commit(Event(type="learned_talent", character=cid, data={"talent": key, "cost": 1}))
+    return f"You have learned {name}. {creation.TALENTS[key][1]}"
+
+
+def debug(world: World, cid: str, what: str) -> str:
+    """For trying things out: set the level, or take or drop any talent."""
+    c, words = world.state.characters[cid], " ".join(what.lower().replace("_", " ").split())
+    if found := re.fullmatch(r"level (\d+)", words):
+        level = max(1, min(20, int(found[1])))
+        data = {"level": level, "advances": max(0, level - 1)}
+    else:
+        key = words.removeprefix("talent ").replace(" ", "_")
+        if key not in creation.TALENTS:
+            raise ActionError("Try \"debug level 4\" or \"debug talent sharp eyes\".")
+        data = {"talents": [t for t in c.talents if t != key] if key in c.talents else [*c.talents, key]}
+    world.commit(Event(type="debugged", character=cid, data=data))
+    c = world.state.characters[cid]
+    return f"(Debug) Level {c.level}; talents: {', '.join(creation.TALENTS[t][0] for t in c.talents) or 'none'}."
+
+
+def read_person(world: World, cid: str, who: str) -> str:
+    """The Read them talent: whether they hold something back, never what."""
+    near = [p.id for p in observe(world, cid).people] + [world.state.characters[cid].call]
+    wanted = norm(who)
+    pid = next((p for p in near if p and wanted in {norm(world.state.things[p].name),
+                                                     *norm(world.state.things[p].name).split()}), "")
+    if not pid:
+        return ""
+    if not ready(world, cid, "read_them", f"read:{pid}"):
+        return f"You have already read {world.state.things[pid].name} as well as you can today."
+    spec, c = world.module.people.get(pid), world.state.characters[cid]
+    holding = bool(world.state.things[pid].private) or any(
+        k.source == pid and i not in c.clues for i, k in world.module.clues.items()) or bool(spec and spec.account)
+    spend(world, cid, f"read:{pid}")
+    name = world.state.things[pid].name
+    return f"{name} is holding something back." if holding else f"As far as you can tell, {name} is hiding nothing."
 
 
 def opening_words(world: World, cid: str) -> str:
@@ -443,8 +584,8 @@ def growth(world: World, cid: str) -> list[str]:
     new = [x for x in dict.fromkeys(reached) if x not in c.marks]
     for mark in new:
         world.commit(Event(type="milestone", character=cid, data={"mark": mark}))
-    skills = ", ".join(s.lower() for s in m.rules.skills if c.gains.get(s, 0) < CAP)
-    return [f'You have grown from this. Type "improve" and a skill ({skills}) when you like.'] if new else []
+    return [f'You are now level {world.state.characters[cid].level}. When you like, type "learn" and a talent, or '
+            f'"improve" and a skill.'] if new else []
 
 
 def improve(world: World, cid: str, skill: str) -> str:
@@ -456,7 +597,7 @@ def improve(world: World, cid: str, skill: str) -> str:
     if c.gains.get(name, 0) >= CAP:
         raise ActionError(f"Your {name.lower()} is as good as experience alone will make it.")
     world.commit(Event(type="improved", character=cid, data={"skill": name}))
-    return f"Your {name.lower()} improves: {rules.sheet(world.module, c.traits, c.gains)['skills'][name]:+d}."
+    return f"Your {name.lower()} improves: {rules.sheet(world.module, c.traits, c.gains, c.stats, c.skills)['skills'][name]:+d}."
 
 
 def sell(world: World, cid: str, what: str, to: str = "") -> str:
@@ -495,7 +636,14 @@ def condition(world: World, cid: str) -> dict:
 def sheet(world: World, cid: str) -> dict:
     c = world.state.characters[cid]
     r = world.module.rules
-    return {**rules.sheet(world.module, c.traits, c.gains), "condition": condition(world, cid),
+    named = lambda key, table: {"id": key, "name": table[key][0], "description": table[key][1]}
+    return {**rules.sheet(world.module, c.traits, c.gains, c.stats, c.skills), "condition": condition(world, cid),
+            "level": c.level,
+            "learnable": [named(t, creation.TALENTS) for t in creation.TALENTS if t not in c.talents] if c.advances else [],
+            "talents": [named(t, creation.TALENTS) for t in c.talents],
+            "looks": c.looks, "past": c.past, "aim": c.aim, "history": c.history,
+            "wearing": [{"slot": SLOTS[s], "name": e.name} for s, e in outfit(world, CARRIED + cid).items()],
+            "knows": back.knows if (back := world.module.backgrounds.get(c.background)) else [],
             "purse": c.purse if r.purse or r.coin != "coins" else None, "coin": r.coin,
             "light": c.light if r.light else None, "advances": c.advances,
             "rolls": [r for r in world.state.rolls if r["character"] == cid][-5:]}
@@ -510,9 +658,15 @@ def _roll(world: World, cid: str, what: str, ability: str, skill: str, difficult
     alive(world, cid)
     state = world.state
     seed = f"{cid}:{state.minute}:{len(state.rolls)}:{what}"
-    result = rules.roll(world.module, state.characters[cid].traits, ability, skill, difficulty, seed,
-                        condition(world, cid)["penalty"] + (DARK if blind(world, cid) else 0),
-                        **({"gains": g} if (g := state.characters[cid].gains) else {}))
+    c = state.characters[cid]
+    mine = {k: v for k, v in (("gains", c.gains), ("stats", c.stats), ("trained", c.skills)) if v}
+    modifier = condition(world, cid)["penalty"] + (DARK if blind(world, cid) else 0)
+    result = rules.roll(world.module, c.traits, ability, skill, difficulty, seed, modifier, **mine)
+    talent = {"Persuasion": "silver_tongue", "Sneaking": "quiet_feet"}.get(skill)
+    if talent and result["tier"] not in rules.TIERS[2:] and ready(world, cid, talent):
+        spend(world, cid, talent)
+        again = rules.roll(world.module, c.traits, ability, skill, difficulty, seed + ":again", modifier, **mine)
+        result = {**max(result, again, key=lambda r: r["total"]), "again": creation.TALENTS[talent][0]}
     result.update(what=" ".join(what.split())[:120], minutes=minutes)
     world.commit(Event(type="attempted", character=cid, data=result))
     return result
@@ -524,10 +678,15 @@ def harm(world: World, cid: str, steps: int) -> list[str]:
     new, dead = rules.settle(c.wound, steps, len(r.wounds) - 1)
     if new == c.wound and not dead:
         return []
+    saved = []
+    if (dead or new == len(r.wounds) - 1) and ready(world, cid, "still_breathing"):
+        spend(world, cid, "still_breathing")
+        new, dead = len(r.wounds) - 2, False
+        saved = ["You should have gone down. You are still breathing."]
     world.commit(Event(type="harmed", character=cid, data={"from": c.wound, "to": new, "dead": dead}))
     if dead:
         return [f"{c.name} dies."]
-    out = [f"You are now {r.wounds[new].lower()} ({r.wound_penalties[new]:+d} to rolls)."]
+    out = [*saved, f"You are now {r.wounds[new].lower()} ({r.wound_penalties[new]:+d} to rolls)."]
     if new == len(r.wounds) - 2:
         out.append("WARNING: you are badly hurt. One more serious injury will leave you dying.")
     elif new == len(r.wounds) - 1:
@@ -562,7 +721,7 @@ def treat(world: World, cid: str) -> tuple[dict, bool]:
         raise ActionError("You have tended your wounds recently; give it time.")
     levels = len(r.wounds) - 1
     difficulty = "routine" if c.wound < levels - 1 else "hard" if c.wound == levels - 1 else "extreme"
-    ability = "Wits" if "Wits" in r.abilities else r.abilities[0]
+    ability = rules.ability_for(world.module, "Wisdom")
     result = _roll(world, cid, "tend your wounds", ability, "Healing" if "Healing" in r.skills else "", difficulty, 30)
     steps = {"success": 1, "full success": 2}.get(result["tier"], 0)
     healed = heal(world, cid, steps, treated=True) if steps else False
@@ -576,6 +735,10 @@ def attempt(world: World, cid: str, what: str, ability: str, skill: str, difficu
     """Try something risky. Validates the choices against the module's rules, rolls once, stores the result."""
     r = world.module.rules
     ability, skill, difficulty = ability.strip().title(), skill.strip().title(), difficulty.strip().lower()
+    if ability in rules.OLDER:
+        ability = rules.ability_for(world.module, ability)
+    if skill in r.skills:
+        ability = rules.stat_of(world.module, skill, ability)
     if ability not in r.abilities:
         raise ActionError(f"There is no ability called {ability!r}.")
     if skill and skill not in r.skills:
@@ -723,7 +886,7 @@ def search(world: World, cid: str, skill: str = "", holder: str = "") -> tuple[d
     r = world.module.rules
     skill = skill.strip().title()
     skill = skill if skill in r.skills else ""
-    ability = "Wits" if "Wits" in r.abilities else r.abilities[0]
+    ability = rules.ability_for(world.module, "Wisdom")
     result = _roll(world, cid, "search carefully", ability, skill, "routine", SEARCH)
     here = world.state.characters[cid].place
     within = lying_in(world, cid, holder) if holder else None
@@ -979,7 +1142,10 @@ def examine(world: World, cid: str, what: str) -> Thing:
     place_words = tuple(world.module.places[s.place_id].aliases)
     if norm(what).removeprefix("the ") in (norm(s.place_id), norm(s.place), *map(norm, place_words), "here"):
         return place
-    return match(what, s.people + s.items + s.carried, "person or thing")
+    found = match(what, s.people + s.items + s.carried, "person or thing")
+    if found in s.people and (on := showing(world, found.id)):  # outfits are told on a close look, not in every line
+        return replace(found, description=f"{found.description} {on}")
+    return found
 
 
 KNOWN_CHARS = 900

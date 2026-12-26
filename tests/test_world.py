@@ -199,7 +199,7 @@ def test_every_place_has_a_map_position_even_without_authored_ones(world):
     assert set(auto) == set(world.module.places) and len(set(auto.values())) == len(auto)  # no two stacked
 
 
-def hazard_world(world, ability="Nimble", danger="high"):
+def hazard_world(world, ability="Dexterity", danger="high"):
     from rpg.module import Hazard
     paths = [p.model_copy(update={"hazard": Hazard(text="the rotten stair gives way", ability=ability, difficulty="extreme",
                                                     danger=danger)}) if set(p.between) == {"bridge", "market"} else p

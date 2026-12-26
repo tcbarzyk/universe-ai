@@ -106,7 +106,7 @@ def event(*kinds):
 
 def quiet(r):
     """Nothing changes, and the game says so in its own telling: no refusal printed at the player."""
-    return not (r.kinds & CHANGES) and all(n.startswith("Roll") for n in r.notices)
+    return not (r.kinds & CHANGES) and all(n.startswith(("Roll", "You are now level")) for n in r.notices)
 
 
 def both(*checks):

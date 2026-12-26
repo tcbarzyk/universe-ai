@@ -368,6 +368,7 @@ class Person(_Strict):
     def _old_refers(cls, v):
         return {} if isinstance(v, str) else v  # saves carry their module; early ones held a sentence here
     schedule: list[Block] = []  # empty = always where `place` says
+    wears: dict[str, str] = {}  # slot -> what they have on as the story opens; never also in the description
 
 
 class Item(_Strict):
@@ -415,11 +416,39 @@ class Item(_Strict):
     recording: str = ""  # what it says when played
 
 
+STATS = ("Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma")
+SKILL_STAT = {"Fighting": "Strength", "Sneaking": "Dexterity", "Craft": "Dexterity", "Lore": "Intelligence",
+              "Healing": "Wisdom", "Survival": "Wisdom", "Persuasion": "Charisma"}
+
+
+class Tie(_Strict):
+    relation: str  # told to that person: "You have known them since they were small."
+    regard: int = 0
+
+
+# one thing in each
+SLOTS = {"head": "Head", "face": "Face", "neck": "Necklace", "body": "Body", "over": "Over", "hands": "Hands",
+         "ring1": "Ring", "ring2": "Ring", "legs": "Legs", "feet": "Feet", "held1": "Held", "held2": "Held"}
+
+
+class Background(_Strict):
+    """A way of belonging to a town: what someone who starts with it already has."""
+
+    name: str
+    description: str
+    past: str = ""
+    aim: str = ""
+    purse: int = 0  # on top of what everyone starts with
+    knows: list[str] = []  # told to the player at the start
+    items: list[str] = []
+    people: dict[str, Tie] = {}  # person id -> how they know you
+
+
 class Rules(_Strict):
     """The dice rules a module uses. The roll itself (2d6 + ability + skill vs a difficulty) lives in the engine."""
 
-    abilities: list[str] = []
-    skills: list[str] = []
+    abilities: list[str] = list(STATS)
+    skills: list[str] = list(SKILL_STAT)
     base: int = 2  # every ability starts here
     max_traits: int = 2
     difficulties: dict[str, int] = {"easy": 6, "routine": 8, "hard": 10, "extreme": 12}
@@ -429,7 +458,7 @@ class Rules(_Strict):
     coin: str = "coins"
     light: int = 0  # minutes of light a new character starts with
     grope: str = ""  # ability rolled to move about a dark place with no light
-    advances: bool = False  # milestones let the player raise a skill
+    advances: bool = True  # milestones raise the player's level
     resolver: bool = False  # physical acts are read against the whole scene (rpg/resolver.py)
     scene_writer: bool = False  # one writer tells each moment, everyone present reacting together
     rest_minutes: int = 480  # rest this long to recover one level; also the wait between tending attempts
@@ -488,6 +517,7 @@ class ModuleDef(_Strict):
     setting: Setting = Setting()
     rules: Rules = Rules()
     traits: dict[str, Trait] = {}
+    backgrounds: dict[str, Background] = {}
     links: list[Link] = []
     threads: list[str | Known] = []  # troubles everyone has heard of; new people are tied to them
     weighs: list[Weight] = []  # what is on everyone's mind, such as a death or a danger
@@ -700,6 +730,12 @@ class ModuleDef(_Strict):
             for name in trait.bonuses:
                 if name not in known:
                     raise ValueError(f"trait {tid!r} gives a bonus to unknown ability or skill {name!r}")
+        for pid, person in self.people.items():
+            if unknown := set(person.wears) - set(SLOTS):
+                raise ValueError(f"person {pid!r} wears something in no such place: {', '.join(unknown)}")
+        for bid, back in self.backgrounds.items():
+            if missing := [p for p in back.people if p not in self.people] + [i for i in back.items if i not in self.items]:
+                raise ValueError(f"background {bid!r} names unknown people or things: {', '.join(missing)}")
         for p in self.paths:
             h = p.hazard
             if h and (h.ability not in self.rules.abilities or h.difficulty not in self.rules.difficulties

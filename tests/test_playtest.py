@@ -28,6 +28,6 @@ async def test_the_spending_cap_stops_the_run(tmp_path):
 
 
 def test_every_persona_can_be_created():
-    traits = load_module(ROOT / "packs" / "hollin_ford").traits
-    for name, (picked, _) in playtest.PERSONAS.items():
-        assert set(picked) <= set(traits), name
+    from rpg import creation
+    for name, (preset, _) in playtest.PERSONAS.items():
+        assert not creation.check(creation.PRESETS[preset]), name

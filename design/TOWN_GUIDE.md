@@ -68,8 +68,12 @@ hours of work or waiting.
   An offer with `wants = "coin"` has a `price`. A change with `cost` is paid for, with no roll.
 - Light: `dark` places drain `rules.light` minutes. `fuel` on an item refills it; a seller never runs out.
   `rules.grope` is rolled when moving about with no light. Start players short enough that they must get more.
-- Growth: `rules.advances`. Filling a need, changing a stake, and first reaching a `milestone` place or thing each
-  let the player raise one skill (+2 at most per skill).
+- Stats and skills are the same everywhere (D-056): do not list them. A hazard names one of the six stats.
+- Outfits: `wears = { over = "camel coat", ... }` on a person, by slot. The description never names their clothes.
+- Backgrounds: `[backgrounds.x]` with `name`, `description`, `past`, `aim`, `knows`, `items`, `purse` and
+  `[backgrounds.x.people.<id>]` (`relation`, told to that person, and `regard`). Never give away the answer.
+- Levels: on unless `rules.advances = false`. Filling a need, changing a stake, and first reaching a `milestone` place or thing each
+  take the player up a level: one talent or one skill (+2 at most per skill).
 
 ## Writing a town that plays (learned from playtests)
 - A clue from someone with an `account` needs `reveal` (or the account must already say it), or it can never come out.

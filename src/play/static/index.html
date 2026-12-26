@@ -37,6 +37,7 @@
   #map g { cursor:pointer; } #map text { font:10px system-ui, sans-serif; fill:var(--muted); text-anchor:middle; }
   #map line { stroke:var(--line); stroke-width:2; } #map circle { fill:var(--panel); stroke:var(--muted); stroke-width:1.5; }
   #map .visited circle { fill:var(--line); } #map .known circle { fill:var(--panel); } #map .here circle { fill:var(--accent); stroke:var(--accent); }
+  textarea { width:100%; box-sizing:border-box; font:inherit; }
   #map .unknown circle { stroke-dasharray:3 2; } #map .here text { fill:var(--ink); font-weight:600; }
   .none { color:var(--muted); } .thing em { flex-basis:100%; font-style:normal; font-size:12px; color:var(--muted); line-height:1.4; }
 </style>
@@ -47,7 +48,7 @@
   <form id="fresh">
     <div class="row"><label for="qtown">Town</label><select id="qtown"></select></div>
     <div class="row"><label for="qname">You are</label><input id="qname" autocomplete="off"></div>
-    <div class="row" id="qtraitrow"><label>Traits</label><select class="qtrait"></select><select class="qtrait"></select></div>
+    <div id="qmaker"></div>
     <div class="row"><button id="qgo">Start a fresh game</button></div>
   </form>
   <div id="recent"></div>
@@ -58,7 +59,7 @@
   <div class="row" id="townrow"><label for="town">Town</label><select id="town"></select></div>
   <div class="row"><label for="char">Character</label><select id="char"></select></div>
   <div class="row"><input id="newchar" placeholder="name your new character" autocomplete="off"></div>
-  <div class="row" id="traitrow"><label>Traits</label><select class="trait"></select><select class="trait"></select></div>
+  <div id="maker"></div>
   <div class="row"><button id="go">Begin</button></div>
   </form>
   </details>
@@ -86,7 +87,7 @@
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let worlds = [], world = '', cid = '', busy = false, rules = { traits: [], max_traits: 0 };
+let worlds = [], world = '', cid = '', busy = false;
 
 async function api(path, body) {
   const r = await fetch(path, body ? { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) } : {});
@@ -98,7 +99,7 @@ const option = (value, label) => `<option value="${esc(value)}">${esc(label)}</o
 function showInputs() {
   $('#newworld').hidden = $('#townrow').hidden = $('#world').value !== NEW;
   $('#newchar').hidden = $('#char').value !== NEW;
-  $('#traitrow').hidden = $('#char').value !== NEW;
+  $('#maker').hidden = $('#char').value !== NEW;
 }
 function fillChars(selected) {
   const chars = worlds.find(w => w.name === $('#world').value)?.characters || [];
@@ -107,20 +108,80 @@ function fillChars(selected) {
   showInputs();
   loadTraits().catch(e => { $('#err').textContent = e.message; });
 }
-function fillTraits(pickers, r) {
-  document.querySelectorAll(pickers).forEach((sel, i) => {
-    sel.innerHTML = '<option value="">(no trait)</option>' + r.traits.map(t => `<option value="${esc(t.id)}" title="${esc(t.description)}">${esc(t.name)}</option>`).join('');
-    sel.hidden = i >= r.max_traits;
+// the character maker: ready-made, described in your own words, or brought from another game
+const makers = {};
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const rows = (label, inner, cls = '') => `<div class="row ${cls}"><label>${label}</label>${inner}</div>`;
+function makeMaker(box, r, where) {
+  const q = s => box.querySelector(s);
+  const others = worlds.flatMap(w => w.characters.map(c => option(`${w.name}/${c.id}`, `${c.name} · ${w.town} (${w.name})`)));
+  box.innerHTML = rows('Character', `<select class="m-kind">${Object.entries(r.presets).map(([k, p]) => option(k, p.label)).join('')}<option value="custom">Make my own</option>${others.length ? '<option value="bring">Bring one from another game</option>' : ''}</select>`)
+    + rows('From', `<select class="m-back"><option value="">New in town</option>${r.backgrounds.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>`)
+    + `<div class="none m-about"></div>`
+    + `<div class="m-bring">${rows('Who', `<select class="m-who">${others.join('')}</select>`)}</div>`
+    + `<div class="m-own"><textarea class="m-text" rows="3" placeholder="Describe your character in your own words, then fill in the sheet. Or set it all by hand."></textarea><button type="button" class="m-draft">Fill in the sheet</button></div>`
+    + `<details class="m-sheet"><summary>Sheet</summary>`
+    + r.stats.map(s => rows(s, `<select data-stat="${s}"><option value="1">1 weak</option><option value="2" selected>2 ordinary</option><option value="3">3 strong</option></select>`)).join('')
+    + rows('Skills', `<span>${Object.keys(r.skills).map(s => `<label style="display:inline-block;width:auto;margin-right:8px"><input type="checkbox" data-skill="${s}"> ${s}</label>`).join('')}</span>`)
+    + rows('Talent', `<select class="m-talent"><option value="">none</option>${r.talents.map(x => `<option value="${x.id}" title="${esc(x.description)}">${esc(x.name)}</option>`).join('')}</select>`)
+    + '<div class="none">Appearance: pick or write your own</div>'
+    + Object.entries(r.appearance).map(([k, hints]) => rows(cap(k), `<input data-look="${k}" list="${box.id}-${k}" autocomplete="off"><datalist id="${box.id}-${k}">${hints.map(h => `<option value="${esc(h)}">`).join('')}</datalist>`)).join('')
+    + '<div class="none">Wearing and holding</div>'
+    + Object.entries(r.slots).map(([k, label]) => rows(label, `<input data-slot="${k}" autocomplete="off">`)).join('')
+    + rows('Your past', '<input class="m-past" autocomplete="off">') + rows('You want', '<input class="m-aim" autocomplete="off">')
+    + `<div class="none m-points"></div></details>`;
+  const fill = b => {
+    r.stats.forEach(s => q(`[data-stat="${s}"]`).value = b.stats?.[s] || 2);
+    box.querySelectorAll('[data-skill]').forEach(x => x.checked = (b.skills || []).includes(x.dataset.skill));
+    q('.m-talent').value = b.talent || '';
+    box.querySelectorAll('[data-look]').forEach(x => x.value = b.appearance?.[x.dataset.look] || '');
+    box.querySelectorAll('[data-slot]').forEach(x => x.value = b.wear?.[x.dataset.slot] || '');
+    q('.m-past').value = b.past || ''; q('.m-aim').value = b.aim || '';
+    points();
+  };
+  const filled = (sel, key) => Object.fromEntries([...box.querySelectorAll(sel)].filter(x => x.value.trim()).map(x => [x.dataset[key], x.value.trim()]));
+  const build = () => ({
+    stats: Object.fromEntries(r.stats.map(s => [s, +q(`[data-stat="${s}"]`).value])),
+    skills: [...box.querySelectorAll('[data-skill]:checked')].map(x => x.dataset.skill),
+    talent: q('.m-talent').value,
+    appearance: filled('[data-look]', 'look'), wear: filled('[data-slot]', 'slot'),
+    past: q('.m-past').value, aim: q('.m-aim').value });
+  const points = () => {
+    const used = Object.values(build().stats).reduce((a, b) => a + b, 0), n = build().skills.length;
+    q('.m-points').textContent = `Points: ${used} of ${r.points}. Skills: ${n} of ${r.picks}.`;
+  };
+  const kind = () => {
+    const k = q('.m-kind').value;
+    q('.m-own').hidden = k !== 'custom'; q('.m-bring').hidden = k !== 'bring'; q('.m-sheet').hidden = k === 'bring';
+    if (r.presets[k]) fill(r.presets[k]); else if (k === 'custom') { fill({}); q('.m-sheet').open = true; }
+  };
+  q('.m-kind').onchange = kind;
+  q('.m-back').onchange = () => { q('.m-about').textContent = r.backgrounds.find(x => x.id === q('.m-back').value)?.description || ''; };
+  q('.m-sheet').onchange = points;
+  q('.m-draft').onclick = () => once(async () => {
+    q('.m-draft').textContent = 'Thinking…';
+    try {
+      const got = await api('/api/draft', { text: q('.m-text').value, ...where() });
+      fill(got);
+      if (got.name && box.id === 'qmaker') $('#qname').value = got.name;
+    } finally { q('.m-draft').textContent = 'Fill in the sheet'; }
   });
+  kind();
+  return () => {
+    const background = q('.m-back').value;
+    if (q('.m-kind').value !== 'bring') return { build: build(), background };
+    const [w, c] = q('.m-who').value.split('/');
+    return { bring: { world: w, character: c }, background };
+  };
 }
-const picked = pickers => [...new Set([...document.querySelectorAll(pickers)].map(s => s.value).filter(Boolean))];
 async function quickTraits() {
-  fillTraits('.qtrait', await api(`/api/rules?town_id=${encodeURIComponent($('#qtown').value)}`));
+  const town = $('#qtown').value;
+  makers.quick = makeMaker($('#qmaker'), await api(`/api/rules?town_id=${encodeURIComponent(town)}`), () => ({ town_id: town }));
 }
-async function loadTraits() {  // they belong to the town: the one chosen, or the one the world was made from
+async function loadTraits() {  // backgrounds belong to the town: the one chosen, or the one the world was made from
   const w = $('#world').value;
-  rules = await api(w === NEW ? `/api/rules?town_id=${encodeURIComponent($('#town').value)}` : `/api/rules?world=${encodeURIComponent(w)}`);
-  fillTraits('.trait', rules);
+  const where = w === NEW ? { town_id: $('#town').value } : { world: w };
+  makers.other = makeMaker($('#maker'), await api(`/api/rules?${new URLSearchParams(where)}`), () => where);
 }
 async function refresh(selectedWorld, selectedChar) {
   worlds = await api('/api/worlds');
@@ -182,7 +243,7 @@ $('#fresh').onsubmit = e => {
     const name = $('#qname').value.trim() || 'Joe', town = $('#qtown').value;
     const n = Math.max(0, ...worlds.map(w => +(/^w(\d+)$/.exec(w.name)?.[1] || 0))) + 1;
     await api('/api/worlds', { name: `w${n}`, pack: town });
-    cid = (await api(`/api/worlds/w${n}/characters`, { name, traits: picked('.qtrait') })).id;
+    cid = (await api(`/api/worlds/w${n}/characters`, { name, ...makers.quick() })).id;
     world = `w${n}`;
     localStorage.setItem('town', town); localStorage.setItem('name', name);
     await enter();
@@ -196,13 +257,13 @@ $('#custom').onsubmit = async e => {
   const nw = $('#newworld').value.trim().replace(/\s+/g, '-'), nc = $('#newchar').value.trim();
   // check everything before creating anything
   if (newWorld && !/^[\p{L}\p{N}_-]+$/u.test(nw)) { $('#err').textContent = 'Give your world a name (letters, numbers, - and _).'; return; }
-  const traits = picked('.trait');
+  const made = makers.other();
   if (newChar && !nc) { $('#err').textContent = 'Give your character a name.'; return; }
   busy = true;
   try {
     world = newWorld ? nw : $('#world').value;
     if (newWorld) { await api('/api/worlds', { name: nw, pack: $('#town').value }); await refresh(nw); $('#newworld').value = ''; }
-    if (newChar) { cid = (await api(`/api/worlds/${world}/characters`, { name: nc, traits })).id; await refresh(world, cid); $('#newchar').value = ''; }
+    if (newChar) { cid = (await api(`/api/worlds/${world}/characters`, { name: nc, ...made })).id; await refresh(world, cid); $('#newchar').value = ''; }
     else cid = $('#char').value;
     await enter();
   } catch (e) { $('#err').textContent = e.message; }
@@ -226,17 +287,27 @@ function list(id, things, buttons) {
 function renderSheet(s) {
   const row = (o, hide0) => Object.entries(o).filter(([, v]) => !hide0 || v).map(([k, v]) => `${esc(k)} ${v}`).join(' · ');
   const r = s.rolls.length ? s.rolls[s.rolls.length - 1] : null, c = s.condition;
+  const open = document.querySelector('#debug')?.open;
   $('#sheet').innerHTML = `<div class="thing"><span>${c.dead ? 'Dead' : esc(c.name)}${c.penalty ? ' (' + c.penalty + ' to rolls)' : ''}</span></div>`
     + (s.standing ? `<div class="thing"><em>In town you are ${esc(s.standing)}.</em></div>` : '')
     + (s.purse != null ? `<div class="thing"><span>Purse: ${s.purse} ${esc(s.coin)}</span></div>` : '')
     + (s.light != null ? `<div class="thing"><span>Lamp: ${s.light ? s.light + ' minutes' : 'out'}</span></div>` : '')
-    + (s.advances ? `<div class="thing"><span>Growth to spend:</span> ${Object.keys(s.skills).map(k => `<button data-improve="${esc(k)}">+ ${esc(k)}</button>`).join(' ')}</div>` : '')
+    + `<div class="thing"><span><b>Level ${s.level}</b></span></div>`
+    + (s.advances ? `<div class="thing"><span>To spend: ${s.advances}. A skill:</span> ${Object.keys(s.skills).map(k => `<button data-do="improve" data-what="${esc(k)}">+ ${esc(k)}</button>`).join(' ')}</div>
+        <div class="thing"><span>or a talent:</span> ${s.learnable.map(x => `<button data-do="learn" data-what="${x.id}" title="${esc(x.description)}">${esc(x.name)}</button>`).join(' ')}</div>` : '')
     + `<div class="thing"><span>${row(s.abilities)}</span></div>`
     + `<div class="thing"><span class="none">${row(s.skills, true) || 'No trained skills'}</span></div>`
-    + s.traits.map(t => `<div class="thing"><span>${esc(t.name)}</span><em>${esc(t.description)}</em></div>`).join('')
-    + (r ? `<div class="thing"><em>Last roll: ${r.dice[0]}+${r.dice[1]} + ${esc(r.ability)} ${r.ability_value}${r.skill ? ' + ' + esc(r.skill) + ' ' + r.skill_value : ''} = ${r.total} vs ${r.target} (${esc(r.difficulty)}): ${esc(r.tier)}</em></div>` : '');
+    + s.talents.map(x => `<div class="thing"><span>${esc(x.name)}</span><em>${esc(x.description)}</em></div>`).join('')
+    + s.traits.map(x => `<div class="thing"><span>${esc(x.name)}</span><em>${esc(x.description)}</em></div>`).join('')
+    + [s.looks, s.past, s.aim && 'You want: ' + s.aim, ...s.knows, ...s.history].filter(Boolean).map(x => `<div class="thing"><em>${esc(x)}</em></div>`).join('')
+    + s.wearing.map(x => `<div class="thing"><span><small class="none">${esc(x.slot)}</small> ${esc(x.name)}</span><button data-do="${x.slot === 'Held' ? 'put away' : 'take off'}" data-what="${esc(x.name)}">${x.slot === 'Held' ? 'Put away' : 'Take off'}</button></div>`).join('')
+    + (r ? `<div class="thing"><em>Last roll: ${r.dice[0]}+${r.dice[1]} + ${esc(r.ability)} ${r.ability_value}${r.skill ? ' + ' + esc(r.skill) + ' ' + r.skill_value : ''} = ${r.total} vs ${r.target} (${esc(r.difficulty)}): ${esc(r.tier)}</em></div>` : '')
+    + `<details id="debug" ${open ? 'open' : ''}><summary class="none">Testing</summary>`
+    + [1, 3, 5].map(n => `<button data-do="debug" data-what="level ${n}">Level ${n}</button>`).join('')
+    + ['read them', 'silver tongue', 'good name', 'sharp eyes', 'light fingers', 'quiet feet', 'still breathing'].map(n => `<button data-do="debug" data-what="talent ${n}">${s.talents.some(x => x.name.toLowerCase() === n) ? '✓ ' : ''}${n}</button>`).join('')
+    + '</details>';
 }
-$('#sheet').onclick = e => { const k = e.target.dataset?.improve; if (k) turn({ direct: { action: 'improve', target: k } }, `Improve ${k}`); };
+$('#sheet').onclick = e => { const d = e.target.dataset; if (d?.do) turn({ direct: { action: d.do, target: d.what } }, `${d.do}: ${d.what.replace(/_/g, ' ')}`); };
 const STATUS = {claim: 'unverified', true: 'confirmed', partly: 'partly true', disproved: 'disproved'};
 function renderJournal(leads) {
   $('#journal').hidden = !leads.length;
@@ -284,7 +355,7 @@ function renderScene(s) {
   (s.busy || []).forEach(id => { const b = document.querySelector(`#people button[data-t="${id}"]`); if (b) b.insertAdjacentHTML('beforebegin', `<button data-a="wait" data-t="${esc(id)}" data-n="${esc(b.dataset.n)}" data-l="Wait for">Wait until free</button>`); });
   $('#crowd').textContent = s.crowd || '';
   list('#items', s.items, [['Look', 'examine'], ['Take', 'take']]);
-  list('#carried', s.carried, [['Drop', 'drop'], ['Sell', 'sell']]);
+  list('#carried', s.carried, [['Drop', 'drop'], ['Sell', 'sell'], ['Wear', 'wear'], ['Hold', 'hold']]);
 }
 async function turn(body, shown) {
   if (busy) return; busy = true;

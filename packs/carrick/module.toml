@@ -16,31 +16,11 @@ look = "Plain, wet, smoky, late medieval. No magic."
 never_found = ["silver", "nugget", "gold", "coin", "penny", "plan", "book", "lamp", "oil", "key"]
 
 [rules]
-abilities = ["Might", "Nimble", "Wits", "Presence", "Grit"]
-skills = ["Fighting", "Sneaking", "Lore", "Persuasion", "Healing", "Survival", "Craft"]
 purse = 6
 coin = "pennies"
 light = 60
-grope = "Nimble"
-advances = true
+grope = "Dexterity"
 scene_writer = true
-
-[traits.timberman]
-name = "Timberman"
-description = "You have set pit props and know when a roof is talking."
-bonuses = { Craft = 1, Grit = 1 }
-[traits.light_foot]
-name = "Light foot"
-description = "You go where you please and are seldom heard."
-bonuses = { Nimble = 1, Sneaking = 1 }
-[traits.glib]
-name = "Glib"
-description = "You could sell a wet candle."
-bonuses = { Presence = 1, Persuasion = 1 }
-[traits.sharp]
-name = "Sharp"
-description = "You notice what does not add up."
-bonuses = { Wits = 1, Lore = 1 }
 
 [places.yard]
 name = "The mine yard"
@@ -152,19 +132,19 @@ minutes = 10
 between = ["seam", "gallery"]
 minutes = 10
 aliases = ["gap", "squeeze hole", "lintel", "old wall", "walled up way"]
-hazard = { text = "the old wall has a squeeze-hole under a sagging lintel", ability = "Nimble", skill = "Craft", difficulty = "routine", danger = "low" }
+hazard = { text = "the old wall has a squeeze-hole under a sagging lintel", ability = "Dexterity", skill = "Craft", difficulty = "routine", danger = "low" }
 [[paths]]
 between = ["wheel", "adit"]
 minutes = 10
 [[paths]]
 between = ["adit", "deep"]
 minutes = 15
-hazard = { text = "the drain tunnel drops into black water up to the chest", ability = "Grit", skill = "Survival", difficulty = "hard", danger = "high" }
+hazard = { text = "the drain tunnel drops into black water up to the chest", ability = "Constitution", skill = "Survival", difficulty = "hard", danger = "high" }
 [[paths]]
 between = ["gallery", "deep"]
 minutes = 10
 aliases = ["ladder"]
-hazard = { text = "the only way down is a rotten ladder through dripping rock", ability = "Nimble", skill = "", difficulty = "routine", danger = "low" }
+hazard = { text = "the only way down is a rotten ladder through dripping rock", ability = "Dexterity", skill = "", difficulty = "routine", danger = "low" }
 
 [[links]]
 a = "bron"
@@ -187,7 +167,8 @@ text = "Hettie keeps a slate of what Old Dai owes for beer, and it is now on its
 name = "Mallory Crane"
 place = "office"
 aliases = ["crane", "steward", "the steward", "master crane"]
-description = "The steward, who runs the mine for its owner: neat, pink and pleasant, with inky cuffs and very clean boots."
+description = "The steward, who runs the mine for its owner: neat, pink and pleasant, with inky fingers."
+wears = { body = "white shirt", over = "tailored coat", legs = "pressed trousers", feet = "very clean boots", ring1 = "signet ring" }
 post = "in the steward's office, which is yours"
 persona = "He takes the best chair and will not share it. Deeply sorry about everything he refuses. Counts things aloud. Thinks the alehouse beneath him and drinks there anyway."
 temperament = "Endlessly courteous, especially while ruining you."
@@ -204,7 +185,8 @@ feels = { bron = -1, cobb = 1 }
 name = "Cobb Harker"
 place = "office"
 aliases = ["cobb", "harker", "cob"]
-description = "The steward's man, very large and permanently damp at the cuffs, with a ferret called Duchess asleep inside his coat."
+description = "The steward's man, very large, with a ferret called Duchess who sleeps in whatever pocket is nearest."
+wears = { body = "sacking shirt", over = "damp oilskin coat", legs = "mud-caked trousers", feet = "pit boots" }
 persona = "He consults Duchess, his ferret, before answering. Sulks if she is insulted. Loves bacon rind. Falls asleep mid-sentence."
 temperament = "Slow, gentle with the ferret and nobody else."
 voice = "Few words. Talks to the ferret in the middle of answering you."
@@ -226,6 +208,7 @@ name = "Tegwen Quill"
 place = "shop"
 aliases = ["tegwen", "quill", "mistress quill", "shopkeeper"]
 description = "A small round woman wearing three pairs of spectacles, none of them on her eyes."
+wears = { body = "brown wool dress", over = "shopkeeper's apron", feet = "felt slippers" }
 post = "in your own lamp shop"
 persona = "She looks everything over as if to buy it, people included. Proud of stock nobody can identify. Loses whichever pair of spectacles she needs."
 temperament = "Cheerful, nosy and utterly unable to keep a figure to herself."
@@ -242,6 +225,7 @@ name = "Hettie Bowen"
 place = "lamp"
 aliases = ["hettie", "bowen", "alewife", "landlady"]
 description = "The woman who runs the alehouse, forearms like a smith, with a chalk stick behind each ear."
+wears = { body = "rolled-sleeve blouse", over = "leather apron", legs = "heavy skirt", feet = "clogs" }
 post = "in your own alehouse"
 persona = "She insults people she likes. The stuffed rat is called Sergeant and she will hear nothing against him. Chalks every debt on her wall."
 temperament = "Fair, loud and not easily fooled. Protects her own."
@@ -257,7 +241,8 @@ refers = { dai = "the Long Fall", bron = "Aled Price" }
 name = "Old Dai Pugh"
 place = "lamp"
 aliases = ["dai", "pugh", "old dai", "old man"]
-description = "An ancient miner with one real leg, one oak leg called the Bishop's Cousin, and a beard he keeps tucked into his belt."
+description = "An ancient miner with one real leg, one oak leg called the Bishop's Cousin, and a long beard."
+wears = { body = "flannel shirt", over = "patched jerkin coat", legs = "cord trousers" }
 post = "in your usual place at the alehouse"
 persona = "He enjoys an audience and lies hugely about harmless things. Feuds with Sergeant, the stuffed rat. His oak leg is called the Bishop's Cousin."
 temperament = "A shameless liar about small things and dead serious about rock."
@@ -272,6 +257,7 @@ name = "Bron Price"
 place = "yard"
 aliases = ["bron", "widow", "widow price", "mrs price"]
 description = "A lean, silent woman, her hands red to the wrist."
+wears = { body = "grey work dress", legs = "wool stockings", feet = "wooden clogs" }
 doing = "washing lead ore at the trough"
 post = "at your work in the mine yard"
 persona = "Dry, with very little patience, and a deadpan wit that surprises people. She is Pip's mother and watches what he gets up to."
@@ -293,6 +279,7 @@ name = "Pip"
 place = "yard"
 aliases = ["pip", "boy", "lad", "pony boy"]
 description = "A boy of about ten."
+wears = { body = "oversized shirt", legs = "patched shorts" }
 doing = "minding Bishop, the pit pony, and telling anyone what he thinks"
 post = "in the mine yard, where the pony is"
 persona = "He talks in rushes, loves disgusting facts, keeps a list of people Bishop the pony has bitten, and likes to tag along."
@@ -559,7 +546,7 @@ to = "paid"
 deed = "pay the village's rent to the steward"
 at = "office"
 cost = 45
-ability = "Presence"
+ability = "Charisma"
 difficulty = "easy"
 done = "You count forty-five pennies on to the desk, one at a time, because he makes you. Crane writes PAID against every name on the roll and looks as though it has given him toothache."
 news = "Someone has paid the whole village's rent."
@@ -571,7 +558,7 @@ initial = "hidden"
 to = "shown"
 deed = "close the water gate and stop the pump wheel"
 at = "wheel"
-ability = "Might"
+ability = "Strength"
 difficulty = "easy"
 done = "The gate slams home. The wheel groans, slows and stops. For a long while nothing happens. Then from up the stream comes a great splashing and bellowing, and out of the alders bursts Cobb Harker, soaked to the armpits, holding a ferret above his head and a sack that clanks. Half the village has come out to see why the wheel stopped. Cobb looks at them all. 'I was asleep,' he says."
 failed = "The handle is stiff and will not budge."
@@ -586,7 +573,7 @@ deed = "read the captain's plan book out to the village"
 at = "lamp"
 needs = "the plan book"
 knows = ["planbook"]
-ability = "Presence"
+ability = "Charisma"
 skill = "Persuasion"
 difficulty = "routine"
 done = "You read the last page aloud. Nobody moves. Old Dai takes off his cap. Hettie takes the chalk from behind her ear and, very carefully, writes ALED PRICE on the wall above her slates."
@@ -600,7 +587,7 @@ initial = "waiting"
 to = "answered"
 deed = "knock back to the knocking: three, a wait, then one"
 at = "gallery"
-ability = "Grit"
+ability = "Constitution"
 difficulty = "easy"
 done = "You knock three, wait, and knock one. The knocking stops. For the space of ten breaths there is nothing at all. Then, very close, just the other side of the rock, comes one soft knock, the sort a person gives a door when they do not want to wake the house. Grit patters from the roof. You are suddenly and completely sure that you should not stand under the thinnest pillar, and you step aside just as a slab the size of a table drops where you were."
 failed = "Your knuckles will not do it. You stand with your hand raised and the hair up on your arms."

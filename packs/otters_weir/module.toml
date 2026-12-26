@@ -14,30 +14,10 @@ look = "Damp, green, busy with wedding preparations, late medieval. No magic."
 never_found = ["silver", "gold", "coin", "penny", "key", "box", "ring", "letter", "note", "pearl", "comb"]
 
 [rules]
-abilities = ["Might", "Nimble", "Wits", "Presence", "Grit"]
-skills = ["Sneaking", "Persuasion", "Craft", "Lore"]
 purse = 6
 coin = "pennies"
-advances = true
 scene_writer = true
 resolver = true
-
-[traits.light_fingers]
-name = "Light fingers"
-description = "Things come to your hand without their owners noticing."
-bonuses = { Nimble = 1, Sneaking = 1 }
-[traits.honest_face]
-name = "Honest face"
-description = "People believe you, sometimes against their better judgement."
-bonuses = { Presence = 1, Persuasion = 1 }
-[traits.magpie]
-name = "Magpie eye"
-description = "You notice what is out of place."
-bonuses = { Wits = 1, Lore = 1 }
-[traits.porter]
-name = "Porter's arms"
-description = "You have shifted heavier things than this."
-bonuses = { Might = 1, Craft = 1 }
 
 [places.green]
 name = "The green"
@@ -183,6 +163,7 @@ name = "Dame Constance Harcastle"
 place = "parlour"
 aliases = ["constance", "dame", "dame constance", "gran", "grandmother"]
 description = "A small round old woman with a big laugh, rings of pale skin where rings used to be, and a walking stick."
+wears = { body = "mauve dress", over = "fringed shawl", feet = "buckled shoes", neck = "pearl necklace" }
 post = "in your own parlour"
 persona = "Hearty, loud, sentimental and a shameless cheat at cards. Adores her grandson Lambert. Calls the Reeds 'the eel people' and then asks after their health. Will talk about anything except money."
 temperament = "Jolly until cornered, then very sharp."
@@ -200,6 +181,7 @@ name = "Lambert Harcastle"
 place = "stables"
 aliases = ["lambert", "groom", "bridegroom"]
 description = "A tall, pink, anxious young man with straw in his hair."
+wears = { body = "wedding shirt", over = "best blue coat", legs = "fawn breeches", feet = "new shoes" }
 doing = "holding a curry comb you have forgotten about"
 post = "in the stables"
 persona = "Kind, slow and unable to tell a lie. Talks to horses when people are too much. Truly loves Jessamy and is a little jealous of Fenwick, who courted her first."
@@ -218,6 +200,7 @@ name = "Jessamy Reed"
 place = "cottage"
 aliases = ["jessamy", "bride"]
 description = "A brisk young woman with river-chapped hands, ink on her fingers and a tally stick behind one ear."
+wears = { body = "yellow dress", over = "waxed jacket", feet = "river boots" }
 post = "at the ferry cottage, where you live"
 persona = "Does the accounts for the ferry and reads people the same way. Dry, clever and not sentimental. Likes Lambert very much and says so only when pushed. Will not be made a fool of."
 temperament = "Cool, quick and proud."
@@ -235,6 +218,7 @@ name = "Ulf Reed"
 place = "boathouse"
 aliases = ["ulf", "ferryman", "uncle"]
 description = "An enormous, slow, soft-spoken man with forearms like hams and wet eyes."
+wears = { body = "collarless shirt", legs = "rolled trousers", feet = "ferry boots" }
 post = "in your boathouse"
 persona = "Cries at weddings, including ones that have not happened yet. Exact to the farthing about money. Distrusts the Harcastles to a man. Never goes back on a favour."
 temperament = "Mild until wronged, then immovable."
@@ -250,7 +234,8 @@ purse = 12
 name = "Perpetua Vane"
 place = "gatehouse"
 aliases = ["perpetua", "vane", "notary", "clerk"]
-description = "A tiny, exact woman in a black gown gone brown at the seams, who squints."
+description = "A tiny, exact woman who squints."
+wears = { body = "black gown gone brown at the seams", feet = "button boots" }
 post = "at the gatehouse"
 persona = "Dry, precise and scrupulous. Sworn never to repeat what she reads in other people's papers, and it is costing her sleep. Fond of Ulf Reed. Keeps her answers narrow and true."
 temperament = "Careful, anxious, stubborn."
@@ -267,7 +252,8 @@ purse = 2
 name = "Barnaby Stitch"
 place = "kitchen"
 aliases = ["barnaby", "stitch", "cook", "baker"]
-description = "A lean, grizzled man with a soldier's back and a very small, very clean apron."
+description = "A lean, grizzled man with a soldier's back."
+wears = { body = "striped shirt", over = "very small, very clean apron", legs = "old uniform trousers", feet = "polished boots" }
 post = "in the wedding kitchen, where you are cooking the feast"
 persona = "Cooked for an army and runs a kitchen like one. Counts everything. Has not been paid by the Harcastles since Easter and is too proud to bring it up unasked. Protective of the cake."
 temperament = "Clipped, fair, wound tight."
@@ -283,7 +269,8 @@ purse = 5
 name = "Fenwick Tallow"
 place = "chandlery"
 aliases = ["fenwick", "tallow", "chandler"]
-description = "A neat, plump young man with a waxed moustache and burn marks on his cuffs."
+description = "A neat, plump young man with a waxed moustache."
+wears = { body = "frilled shirt", over = "plum coat with burn marks on the cuffs", legs = "tight breeches", feet = "pointed shoes" }
 post = "in the chandlery"
 persona = "Courted Jessamy one summer and is thoroughly over it, which nobody will believe, and it wears him out. Practical, gossipy, proud of his dipping."
 temperament = "Cheerful, put-upon, talkative."
@@ -298,6 +285,7 @@ name = "Wren"
 place = "green"
 aliases = ["wren", "girl", "child"]
 description = "A girl of ten with scabbed knees."
+wears = { body = "grass-stained dress" }
 doing = "sitting on an upturned pail, seeing what everyone does"
 post = "on the green"
 persona = "Lambert's little sister. Trades in secrets and always names a price. Climbs everything, forgets nothing, and is bored beyond bearing by weddings."
@@ -597,7 +585,7 @@ at = "jetty"
 needs = "an oar"
 present = ["jessamy", "lambert"]
 gone = ["jessamy", "lambert"]
-ability = "Might"
+ability = "Strength"
 skill = "Craft"
 difficulty = "easy"
 done = "Lambert steps in as though the boat might bite. Jessamy brings a ledger and nothing else. You lean on the oar, the current takes you, and behind you two families discover they are at last agreed on something: they are both furious."

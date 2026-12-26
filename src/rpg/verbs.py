@@ -24,7 +24,8 @@ OUTCOME = {
 
 def roll_line(r: dict) -> str:
     skill = f" + {r['skill']} {r['skill_value']}" if r["skill"] else ""
-    hurt = f" - {abs(r['modifier'])} wounds" if r.get("modifier", 0) < 0 else ""
+    hurt = f" - {abs(r['modifier'])} against you" if r.get("modifier", 0) < 0 else ""
+    hurt += f" (rolled twice: {r['again']})" if r.get("again") else ""
     return (f"Roll: {r['dice'][0]} + {r['dice'][1]} + {r['ability']} {r['ability_value']}{skill}{hurt} = {r['total']} "
             f"vs {r['target']} ({r['difficulty']}): {r['tier']}.")
 
@@ -202,7 +203,7 @@ async def _move(t: Doing) -> None:
         except actions.Barred as shut:
             if not SLIP.search(t.text):
                 raise
-            got = actions.attempt(world, cid, "slip past", "Nimble", "Sneaking", "routine", "none")
+            got = actions.attempt(world, cid, "slip past", "Dexterity", "Sneaking", "routine", "none")
             t.notices.append(roll_line(got))
             if got["tier"] not in actions.rules.TIERS[2:]:
                 raise shut from None

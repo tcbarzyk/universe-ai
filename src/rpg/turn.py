@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on, phones, onair
+from . import actions, creation, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on, phones, onair
 from . import tasks, word
 from .grounding import Checked
 from .resolve import _detailed, _names, find
@@ -78,7 +78,9 @@ or for "another" or "other" someone, the target is the player's own words ("anot
 listed person.
 - attempt: try something risky or uncertain that could fail or hurt, such as scaling a wall, forcing, sneaking, lifting, \
 persuading under pressure (target = short summary; ability = one of: {abilities}; skill = one of: {skills}, or ""; \
-difficulty = one of: {difficulties}; danger = what a failure could cost you physically: none, low (bruises, \
+difficulty = one of: {difficulties}. Say what they are doing: a skill, when one fits, is what counts; with no skill, \
+Strength is forcing and lifting, Dexterity moving carefully, Constitution holding out, Intelligence working something \
+out, Wisdom noticing, Charisma getting round people; danger = what a failure could cost you physically: none, low (bruises, \
 scrapes), high (a fall, a blade, fire, drowning)). Things that cannot fail are not attempts.
 - search: look carefully for hidden or overlooked things in the place you are standing in ("search this room", "look for anything hidden"); not a move (skill = one of: {skills}, or "")
 - sell: sell something carried for money (target = the thing; to = who, if named)
@@ -185,6 +187,31 @@ def _at_the_door(world: World, cid: str, text: str) -> tuple[str, str] | None:
     return None
 
 
+SELF = re.compile(r"(?i)^\s*(?:i )?(learn|debug|read|put on|wear|take off|remove|put away|hold|wield)\s+(?:my\s+|the\s+)?(.+?)\.?\s*$")
+
+
+def _about_self(world: World, cid: str, text: str, direct: dict | None) -> str:
+    """Talents, clothes and testing switches: exact commands, no model needed. "" hands the line on."""
+    if direct is not None:
+        verb, what = str(direct.get("action")), str(direct.get("target") or "")
+    elif found := SELF.match(text):
+        verb, what = found[1].lower(), found[2]
+    else:
+        return ""
+    try:
+        if verb == "debug":
+            return actions.debug(world, cid, what)
+        if verb == "learn" and (direct is not None or what.lower().replace(" ", "_") in creation.TALENTS):
+            return actions.take_talent(world, cid, what)
+        if verb == "read" and "read_them" in world.state.characters[cid].talents:
+            return actions.read_person(world, cid, what)
+        if verb in ("put on", "wear", "take off", "remove", "put away", "hold", "wield"):
+            return actions.dress(world, cid, what, verb)
+    except actions.ActionError as e:  # "take off the lid" is not about clothes: typed lines go on to the reader
+        return str(e) if direct is not None or verb in ("debug", "learn") else ""
+    return ""
+
+
 def _absent(world: World, cid: str, text: str) -> str:
     """The name of someone the words call on who is not here, so that nobody else answers for them."""
     opening = re.match(r"(?i)\s*(?:say to |tell |ask )?([\w' ]{2,30}?)\s*[,:]", text)
@@ -275,6 +302,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         return
     if direct is None and (gone := _absent(world, cid, text)):
         yield {"notice": f"{gone} isn't here."}
+        return
+    if said := _about_self(world, cid, text, direct):
+        yield {"notice": said}
         return
     skill = (direct or {}).get("target") if (direct or {}).get("action") == "improve" else None
     if direct is None and world.module.rules.advances:
@@ -890,6 +920,10 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     if world.state.characters[cid].place == arrived_at:
         for note in _came_and_went(world, cid, before if arrived_at == place else found_there, found_there, left):
             yield {"notice": note}
+    if arrived_at != place and world.state.characters[cid].place == arrived_at \
+            and "sharp_eyes" in world.state.characters[cid].talents \
+            and any(e.kind == "item" and e.at == arrived_at and e.hidden is not None for e in world.state.things.values()):
+        yield {"notice": "Sharp eyes: something here is worth searching for."}
     if said:  # kept, so that what was spoken of can be acted on
         place = world.state.characters[cid].place
         world.commit(actions.Event(type="told", character=cid, data={"place": place, "text": said[:1500]}))

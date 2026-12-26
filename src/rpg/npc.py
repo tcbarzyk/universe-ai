@@ -277,7 +277,7 @@ def _teller(world: World, cid: str, pid: str, history: int) -> str:
                      "Do not hint at what it is.\n")
     carried = ", ".join(t.name for t in scene.carried)
     return TELLER.format(
-        name=person.name, setting=m.setting.description, description=person.description,
+        name=person.name, setting=m.setting.description, description=f"{person.description} {actions.showing(world, pid)}".strip(),
         character=f" {mine.character}" if mine.character else "", temperament=mine.temperament, voice=mine.voice,
         lines="\n".join(f'- "{l}"' for l in mine.samples) or "- (none)",
         background=mine.background or "nothing remarkable", account=mine.account,
@@ -285,8 +285,16 @@ def _teller(world: World, cid: str, pid: str, history: int) -> str:
         secret=_secret(world, pid, KEPT_BACK, "nothing in particular."),
         ties=mine.ties, regard=_regard(world, cid, pid), directory=directory(world), deals=mine.deals,
         now=now_lines(world, pid), place=_where(world, cid, pid, scene), time=scene.time, speaker=world.state.characters[cid].name,
-        carrying=f", who is carrying: {carried}" if carried and not _phoned(world, cid, pid) else "", speech=m.setting.speech,
+        carrying=(f", who is carrying: {carried}" if carried and not _phoned(world, cid, pid) else "")
+        + seen_of(world, cid, pid, _phoned(world, cid, pid)), speech=m.setting.speech,
         memories="\n".join(f"- {x}" for x in recalled(mine)) or "- You have not met them before.")
+
+
+def seen_of(world: World, cid: str, pid: str, phoned: bool) -> str:
+    """Who this person is speaking with, as far as they can tell: how they know them, and what they can see."""
+    name, known = world.state.characters[cid].name, actions.known_as(world, cid, pid)
+    see = "" if phoned else actions.appearance(world, cid)
+    return "".join((f" About {name}: {known}" if known else "", f" How {name} looks now: {see}" if see else ""))
 
 
 def has_account(world: World, pid: str) -> bool:
@@ -431,7 +439,7 @@ def _right_now(world: World, pid: str) -> str:
     beside = [s.things[p].name for p in s.people_at(here) if p != pid] + \
              [c.name for c in s.characters.values() if c.place == here]
     out = f"\n\nIn the same place as you right now: {', '.join(beside) or 'nobody you know'}."
-    mine = [e.name for e in s.things.values() if e.kind == "item" and e.at == pid and e.hidden is None]
+    mine = [e.name for e in s.things.values() if e.kind == "item" and e.at == pid and e.hidden is None and not e.slot]
     if mine:
         out += f" You have with you: {', '.join(mine)}."
     out += whose(world, pid)
@@ -513,7 +521,7 @@ def _persona(world: World, cid: str, pid: str) -> str:
     mine = sheet(world, cid, pid, shown)
     beliefs = mine.beliefs + actions.common_talk(world)
     return PERSONA.format(
-        setting=world.module.setting.description, speech=world.module.setting.speech, name=person.name, description=person.description,
+        setting=world.module.setting.description, speech=world.module.setting.speech, name=person.name, description=f"{person.description} {actions.showing(world, pid)}".strip(),
         character=f" {mine.character}" if mine.character else "",
         ties=mine.ties, directory=directory(world), deals=mine.deals, now=now_lines(world, pid), refers=_refers(world, cid, pid),
         background=mine.background or "Nothing remarkable; say little about where you came from.", want=mine.want or "to get by",
@@ -522,7 +530,9 @@ def _persona(world: World, cid: str, pid: str) -> str:
         lines="\n".join(f'- "{l}"' for l in mine.samples) or "- (none)",
         regard=_regard(world, cid, pid), time=scene.time,
         knows="\n".join(f"- {k}" for k in beliefs) or "- Nothing much.",
-        speaker=world.state.characters[cid].name, carrying=f", who is carrying: {carried}" if carried and not _phoned(world, cid, pid) else "",
+        speaker=world.state.characters[cid].name,
+        carrying=(f", who is carrying: {carried}" if carried and not _phoned(world, cid, pid) else "")
+        + seen_of(world, cid, pid, _phoned(world, cid, pid)),
         memories="\n".join(f"- {x}" for x in recalled(mine)) or "- You have not met them before.")
 
 

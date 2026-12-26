@@ -184,8 +184,11 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
     mending = [x for x in plans if x[0]["kind"] == "mend"]
     stealing = any(e["kind"] == "take" and p for e, _, p in plans)
     won, full = True, False
-    if got.get("risky") and any(e["kind"] != "handle" for e, _, _ in plans) or stealing or mending:  # a repair can always be botched
-        ability = "Nimble" if stealing else str(step.get("ability") or "") or world.module.rules.abilities[0]
+    if stealing and not mending and actions.ready(world, cid, "light_fingers"):
+        actions.spend(world, cid, "light_fingers")
+        out.notices.append("Light fingers: no roll needed.")
+    elif got.get("risky") and any(e["kind"] != "handle" for e, _, _ in plans) or stealing or mending:  # a repair can always be botched
+        ability = "Dexterity" if stealing else str(step.get("ability") or "") or world.module.rules.abilities[0]
         skill = "Sneaking" if stealing else str(step.get("skill") or "")
         roll = actions.attempt(world, cid, text, ability, skill, str(step.get("difficulty") or ""),
                                str(step.get("danger") or "none"))

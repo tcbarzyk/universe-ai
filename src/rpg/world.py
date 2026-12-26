@@ -33,6 +33,17 @@ class Character(BaseModel):
     crossed: list[str] = []  # hazards already faced ("a|b"); you learn the way
     clues: list[str] = []  # clue ids, in the order learned
     traits: list[str] = []  # chosen at creation; abilities and skills are derived from these and the module's rules
+    stats: dict[str, int] = {}  # the six, as chosen
+    skills: list[str] = []  # trained at creation
+    looks: str = ""
+    past: str = ""
+    aim: str = ""
+    appearance: dict[str, str] = {}
+    talents: list[str] = []
+    used: dict[str, int] = {}  # talent used -> the day it was last used
+    level: int = 1
+    background: str = ""  # one of the town's
+    history: list[str] = []  # what they bring from other towns
     visited: list[str] = []  # places this character has been to (the first visit gets the full description)
     purse: int = 0
     light: int = 0  # minutes of lamp left
@@ -59,6 +70,8 @@ class Entity(BaseModel):
     voice: str = ""
     lines: list[str] = []
     origin: str = "authored"  # "authored" | "improvised" (came into being in play)
+    slot: str = ""  # where it is worn or held, while whoever put it there still has it
+    wearer: str = ""  # the `at` that slot belongs to
 
 
 class Statement(BaseModel):
@@ -196,6 +209,9 @@ class WorldState(BaseModel):
                 state.shut[iid] = i.shut
         state.stakes = {k: [v.initial, 0] for k, v in module.stakes.items()}
         state.regard = {f"{pid}|{other}": n for pid, p in module.people.items() for other, n in p.feels.items()}
+        for pid, p in module.people.items():
+            for slot, name in p.wears.items():
+                state.things[f"wears_{pid}_{slot}"] = Entity(kind="item", name=name, at=pid, slot=slot, wearer=pid)
         _place_people(state, module)
         return state
 
@@ -335,7 +351,33 @@ def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             if module.places[c.place].dark or module.places[were.get(cid, c.place)].dark:
                 c.light = max(0, c.light - spent)
     _place_people(state, module)
+    for e in state.things.values():  # whatever leaves someone's hands is no longer on them
+        if e.slot and e.at != e.wearer:
+            e.slot = e.wearer = ""
     record.note(state, module, event)
+
+
+def _made(state: WorldState, module: ModuleDef, cid: str, d: dict) -> None:
+    """What a new character brings with them, and what a town's background gives them."""
+    c = state.characters[cid]
+    for key in ("stats", "skills", "looks", "appearance", "past", "aim", "talents", "level", "history", "background"):
+        if d.get(key):
+            setattr(c, key, d[key])
+    c.advances = d.get("advances", 0)
+    for slot, name in d.get("wear", {}).items():
+        state.things[f"worn_{cid}_{slot}"] = Entity(kind="item", name=name, at=CARRIED + cid, slot=slot, wearer=CARRIED + cid)
+    ties = {}
+    if back := module.backgrounds.get(c.background):
+        ties = {pid: tie.regard for pid, tie in back.people.items()}
+        c.purse += back.purse
+        c.past, c.aim = c.past or back.past, c.aim or back.aim
+        for iid in back.items:
+            state.things[iid].at, state.things[iid].hidden = CARRIED + cid, None
+    for pid in module.people:
+        warmth = ties.get(pid, int("good_name" in c.talents))
+        if warmth:
+            key = f"{pid}|{cid}"
+            state.regard[key] = max(-3, min(3, state.regard.get(key, 0) + warmth))
 
 
 def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
@@ -343,6 +385,20 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     if event.type == "character_joined":
         state.characters[cid] = Character(name=d["name"], place=module.start, visited=[module.start],
                                           traits=d.get("traits", []), purse=module.rules.purse, light=module.rules.light)
+        _made(state, module, cid, d)
+    elif event.type == "talent_used":
+        state.characters[cid].used[d["key"]] = d["day"]
+    elif event.type == "learned_talent":
+        state.characters[cid].talents.append(d["talent"])
+        state.characters[cid].advances -= d["cost"]
+    elif event.type == "debugged":
+        c = state.characters[cid]
+        c.level = d.get("level", c.level)
+        c.advances = d.get("advances", c.advances)
+        c.talents = d.get("talents", c.talents)
+    elif event.type == "wore":
+        item = state.things[d["item"]]
+        item.slot, item.wearer = d.get("slot", ""), item.at if d.get("slot") else ""
     elif event.type == "moved":
         if d.get("door"):
             state.doors[cid] = d["to"]
@@ -382,6 +438,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "milestone":
         state.characters[cid].marks.append(d["mark"])
         state.characters[cid].advances += 1
+        state.characters[cid].level += 1
     elif event.type == "improved":
         c = state.characters[cid]
         c.gains[d["skill"]] = c.gains.get(d["skill"], 0) + 1

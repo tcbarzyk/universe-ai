@@ -51,31 +51,11 @@ look = "1990s local radio: carpet tiles, egg-box foam, mugs, cables, a red light
 never_found = ["tape", "book", "page", "key", "keys", "envelope", "glasses", "cardigan", "award", "telephone", "phone", "money", "letter", "note", "knife", "gun"]
 
 [rules]
-abilities = ["Might", "Nimble", "Wits", "Presence", "Grit"]
-skills = ["Sneaking", "Persuasion", "Craft", "Lore"]
 scene_writer = true
 records_claims = true
 hang_ups = true
 ends = true
 resolver = true
-advances = true
-
-[traits.night_owl]
-name = "Night owl"
-description = "You notice what others are too tired to."
-bonuses = { Wits = 1, Lore = 1 }
-[traits.good_voice]
-name = "A good voice"
-description = "People tell you things down a telephone."
-bonuses = { Presence = 1, Persuasion = 1 }
-[traits.soft_step]
-name = "Soft step"
-description = "Nobody hears you coming."
-bonuses = { Nimble = 1, Sneaking = 1 }
-[traits.handy]
-name = "Handy"
-description = "Doors and machines give way to you."
-bonuses = { Might = 1, Craft = 1 }
 
 # ---------------------------------------------------------------- places
 [places.lobby]
@@ -178,7 +158,8 @@ name = "Ines Ferreira"
 place = "booth"
 aliases = ["ines", "producer"]
 listens = true
-description = "The producer: headphones round her neck, sleeves pushed up."
+description = "The producer: sleeves pushed up, a pencil through her hair."
+wears = { neck = "headphones", body = "black shirt", legs = "jeans", feet = "trainers" }
 doing = "making a list of what has to be done"
 post = "at your desk in the control booth, where you run the programme"
 persona = "Runs the programme and takes charge of anything that happens. Fair to people, short with time-wasters, and fiercely protective of Sunil. She/her."
@@ -198,6 +179,7 @@ place = "booth"
 aliases = ["sunil", "engineer"]
 listens = true
 description = "The engineer: thin and unshaven."
+wears = { body = "faded band t-shirt", legs = "cargo trousers", feet = "work boots" }
 doing = "winding and unwinding the same length of cable"
 post = "in the control booth, where you work the desk"
 persona = "Quiet, precise, and slow to anger. His younger brother lost a leg two years ago to a driver who never stopped, and he rarely speaks of it. Devoted to Ines. He/him."
@@ -216,7 +198,8 @@ name = "Dot Hibbert"
 place = "closet"
 aliases = ["dot", "cleaner"]
 listens = true
-description = "The night cleaner, small and square in a blue overall."
+description = "The night cleaner, small and square."
+wears = { over = "blue overall", legs = "black slacks", feet = "soft-soled shoes" }
 doing = "holding a mug of tea you have not touched"
 post = "in the cleaner's room, which is yours"
 persona = "Has cleaned here twenty years and sees everything. Gives nothing away free and trades what she knows a piece at a time, without malice. She/her."
@@ -237,7 +220,8 @@ aliases = ["augie", "owner", "marsh"]
 poses = "at home, in your study"
 poses_until = "a_car"
 listens = true
-description = "The station's owner: big, tanned in December, in a camel coat that has got soaked."
+description = "The station's owner: big, and tanned in December."
+wears = { body = "open-necked silk shirt", over = "soaked camel coat", legs = "grey trousers", feet = "loafers", ring1 = "gold ring" }
 post = "in your car in the back lot, out of the rain"
 persona = "Owns the station and wants to sell it. Charming, quick to offer a favour or a little money, and nasty the moment he is crossed. He/him."
 temperament = "Hearty, bargaining, then threatening."
@@ -260,6 +244,7 @@ poses_until = "l_not_home"
 poses_then = "somewhere you will not name"
 listens = true
 description = "A woman in her forties, soaked at the hem."
+wears = { body = "floral blouse", legs = "long skirt", feet = "wet slippers", ring1 = "wedding ring" }
 doing = "hugging yourself to get warm"
 post = "shut in Studio B, where you have hidden yourself"
 persona = "A regular caller: warm, sensible, the sort who remembers your name and asks whether you have eaten. She offers help before she is asked for it and steers talk gently towards what has been found. She/her."
@@ -277,7 +262,8 @@ name = "Benny Voss"
 place = "voss_house"
 aliases = ["benny"]
 listens = true
-description = "Eighteen, long-wristed, in yesterday's sweatshirt."
+description = "Eighteen and long-wristed."
+wears = { body = "yesterday's sweatshirt", legs = "tracksuit bottoms", feet = "unlaced trainers" }
 post = "at home, where you have been waiting up"
 persona = "Lorraine's son. Frightened for his mum and truthful about almost everything. He will not talk about driving, and has not driven in two years. He/him."
 temperament = "Jumpy, open, easily steered by kindness."
@@ -296,7 +282,8 @@ name = "Dr. Pell"
 place = "pell_flat"
 aliases = ["pell", "doctor", "chemist"]
 listens = true
-description = "A round, pink pharmacist in a silk dressing gown."
+description = "A round, pink pharmacist."
+wears = { body = "striped pyjamas", over = "silk dressing gown", feet = "carpet slippers", face = "half-moon spectacles" }
 doing = "sitting with a glass in your hand"
 post = "at home in your flat"
 persona = "A pharmacist, lonely, drunk at this hour and fond of the sound of himself. Will try money first and unpleasantness second. He/him."
@@ -760,7 +747,7 @@ deed = "tell the police that Lorraine Voss killed Rex"
 at = "lobby"
 during = "police"
 knows = ["l_not_home", "l_knew", "in_b", "l_page", "tape_confession", "a_car"]
-ability = "Presence"
+ability = "Charisma"
 skill = "Persuasion"
 difficulty = "easy"
 done = "You set it out in order, and they write all of it down."
@@ -771,7 +758,7 @@ to = "augie"
 deed = "tell the police that Augie Marsh killed Rex"
 at = "lobby"
 during = "police"
-ability = "Presence"
+ability = "Charisma"
 difficulty = "easy"
 done = "You name the owner. A constable looks at the camel coat."
 news = "The police have been told that Augie Marsh killed Rex Calloway."
@@ -781,7 +768,7 @@ to = "ines"
 deed = "tell the police that Ines killed Rex"
 at = "lobby"
 during = "police"
-ability = "Presence"
+ability = "Charisma"
 difficulty = "easy"
 done = "You name the producer. She does not look at you."
 news = "The police have been told that Ines killed Rex Calloway."
@@ -791,7 +778,7 @@ to = "sunil"
 deed = "tell the police that Sunil killed Rex"
 at = "lobby"
 during = "police"
-ability = "Presence"
+ability = "Charisma"
 difficulty = "easy"
 done = "You name the engineer. The cable stops moving in his hands."
 news = "The police have been told that Sunil killed Rex Calloway."
@@ -801,7 +788,7 @@ to = "dot"
 deed = "tell the police that Dot killed Rex"
 at = "lobby"
 during = "police"
-ability = "Presence"
+ability = "Charisma"
 difficulty = "easy"
 done = "You name the cleaner. She sets down her mug."
 news = "The police have been told that Dot killed Rex Calloway."
@@ -816,7 +803,7 @@ deed = "tear out Lorraine's page and burn it"
 at = "lobby"
 needs = "the book"
 knows = ["l_page"]
-ability = "Nimble"
+ability = "Dexterity"
 difficulty = "easy"
 done = "The page curls and blackens in the ashtray until no word of it is left."
 confirm = "The page cannot be got back."
@@ -827,7 +814,7 @@ deed = "tear out Lorraine's page and burn it"
 at = "studio_b"
 needs = "the book"
 knows = ["l_page"]
-ability = "Nimble"
+ability = "Dexterity"
 difficulty = "easy"
 done = "You put a match to the page in front of her. She watches until no word of it is left."
 confirm = "The page cannot be got back."
@@ -840,7 +827,7 @@ to = "aired"
 deed = "read the whole black book out on air"
 at = "studio"
 needs = "the book"
-ability = "Grit"
+ability = "Constitution"
 difficulty = "easy"
 done = "You read it from the first page to the last, names and sums, into the live microphone. Every light on the switchboard comes on."
 news = "Rex Calloway's black book has been read out on Radio Kestrel."
@@ -866,7 +853,7 @@ to = "dead"
 deed = "announce on air that Rex Calloway is dead"
 at = "studio"
 during = "bulletin"
-ability = "Grit"
+ability = "Constitution"
 difficulty = "easy"
 done = "You say it into the microphone, once, clearly."
 news = "Radio Kestrel has announced that Rex Calloway is dead."
@@ -875,7 +862,7 @@ to = "ill"
 deed = "announce on air that Rex has been taken ill"
 at = "studio"
 during = "bulletin"
-ability = "Presence"
+ability = "Charisma"
 difficulty = "easy"
 done = "You tell the town that Rex has been taken poorly and that music follows."
 news = "Radio Kestrel has said that Rex Calloway has been taken ill."
@@ -1108,3 +1095,30 @@ text = "People remember that Radio Kestrel told them a dead man was only poorly,
 who = "benny"
 when = { benny = "home" }
 text = "Benny sat by his own telephone till it was light, as he had promised."
+
+# ---------------------------------------------------------------- where you might come from
+[backgrounds.local]
+name = "Grew up here"
+description = "You know the streets, and some of the callers know you."
+past = "You grew up a few streets from the station and have been away for some years."
+aim = "Find a reason to stay."
+knows = ["Lorraine Voss rings the programme most nights."]
+
+[backgrounds.local.people.lorraine]
+relation = "They lived on your street when you were a child, and you remember their kindness."
+regard = 1
+
+[backgrounds.local.people.dot]
+relation = "You have known them by sight since you were a child."
+regard = 1
+
+[backgrounds.hospital_radio]
+name = "From hospital radio"
+description = "You have worked a small studio before, and Sunil remembers you."
+past = "You read requests on hospital radio for a year."
+aim = "Get a programme of your own one day."
+knows = ["A tape or a reel only plays when somebody starts it by hand."]
+
+[backgrounds.hospital_radio.people.sunil]
+relation = "You met at the hospital radio, where they showed you the desk; they thought you asked good questions."
+regard = 1

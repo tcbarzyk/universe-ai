@@ -19,8 +19,8 @@ from orchestrator.config import Config
 from orchestrator.events import EventLog
 from orchestrator.meter import Metered
 from orchestrator.router import Router
-from rpg import actions, deeds, onair, phones
-from rpg.module import load_module
+from rpg import actions, creation, deeds, onair, phones
+from rpg.module import SLOTS, load_module
 from rpg.save import World
 from rpg.turn import play_turn
 
@@ -35,7 +35,15 @@ class NameIn(BaseModel):
 
 class CharIn(BaseModel):
     name: str
-    traits: list[str] = []
+    build: dict | None = None
+    background: str = ""
+    bring: dict | None = None  # {"world": ..., "character": ...}: someone from another game
+
+
+class DraftIn(BaseModel):
+    text: str
+    town_id: str = ""
+    world: str = ""
 
 
 class TurnIn(BaseModel):
@@ -47,7 +55,12 @@ class TurnIn(BaseModel):
 def seen(w: World, character: str) -> dict:
     """The room, and the telephone."""
     line = phones.on_line(w, character)
-    return {**asdict(actions.observe(w, character)), "line": line.name if line else "",
+    scene = asdict(actions.observe(w, character))
+    scene["carried"] = [t for t in scene["carried"] if not w.state.things[t["id"]].slot]  # worn is on the sheet
+    for p in scene["people"]:
+        if on := actions.showing(w, p["id"]):
+            p["description"] += f" {on}"
+    return {**scene, "line": line.name if line else "",
             "answers": actions.answers(w, character), "over": w.module.rules.ends and w.state.ending is not None,
             "intro": w.module.intro, "opening": actions.opening_words(w, character),
             "ringing": bool(w.state.characters[character].ringing),
@@ -104,9 +117,27 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
             w.close()
         else:
             m = load_module(town(town_id))
-        return {"max_traits": m.rules.max_traits,
-                "traits": [{"id": i, "name": t.name, "description": t.description, "bonuses": t.bonuses}
-                           for i, t in m.traits.items()]}
+        named = lambda table: [{"id": i, "name": n, "description": d} for i, (n, d) in table.items()]
+        return {"stats": creation.STATS, "skills": creation.SKILLS, "points": creation.POINTS, "picks": creation.PICKS,
+                "talents": named(creation.TALENTS), "presets": creation.PRESETS,
+                "appearance": creation.APPEARANCE, "slots": SLOTS,
+                "backgrounds": [{"id": i, "name": b.name, "description": b.description}
+                                for i, b in m.backgrounds.items()]}
+
+    @app.post("/api/draft")
+    async def drafted(body: DraftIn):
+        """A described character turned into a sheet the player can then change."""
+        if not body.text.strip():
+            raise HTTPException(422, "describe your character first")
+        if body.world:
+            w = open_world(body.world)
+            m = w.module
+            w.close()
+        else:
+            m = load_module(town(body.town_id))
+        lane = router.lane_for("interpreter", 0)
+        return await creation.draft(Metered(router.client(lane), router.cfg.models[lane], log, "interpreter", "play:draft"),
+                                    m, body.text)
 
     @app.get("/api/worlds")
     async def worlds():
@@ -136,7 +167,15 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
         async with locks[world]:
             w = open_world(world)
             try:
-                return {"id": actions.join(w, body.name, body.traits)}
+                if body.bring:
+                    other = open_world(str(body.bring.get("world")))
+                    try:
+                        checked(other, str(body.bring.get("character")))
+                        name, brought = actions.carry_over(other, str(body.bring.get("character")))
+                    finally:
+                        other.close()
+                    return {"id": actions.join(w, body.name or name, background=body.background, carried=brought)}
+                return {"id": actions.join(w, body.name, build=body.build, background=body.background)}
             except actions.ActionError as e:
                 raise HTTPException(422, str(e)) from e
             finally:

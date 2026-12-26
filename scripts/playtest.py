@@ -18,44 +18,44 @@ from orchestrator.events import EventLog
 from orchestrator.llm import LLMClient
 from orchestrator.meter import Metered
 from orchestrator.router import Router
-from rpg import actions
+from rpg import creation, actions
 from rpg.module import load_module
 from rpg.save import World
 from rpg.turn import play_turn
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# name -> (traits to start with, habits)
+# name -> (ready-made character to play, habits)
 PERSONAS = {
-    "explorer": (["quick", "silver_tongue"],
+    "explorer": ("talker",
                  "You want to see everything. Go to places you have not been, look closely at things, search, and ask "
                  "people about whatever you noticed. Follow up odd details."),
-    "murderhobo": (["old_soldier", "quick"],
+    "murderhobo": ("fixer",
                    "You are here to cause trouble. Steal, break, hit, threaten and arm yourself. When it catches up "
                    "with you, run, fight, lie or try to buy your way out, and see whether people hold it against you."),
-    "trickster": (["quick", "silver_tongue"],
+    "trickster": ("talker",
                   "You try to subvert everything. Lie, set people against each other, use things for what they are not "
                   "for, give odd gifts, attempt things the game surely never planned for, and follow through."),
-    "helper": (["quick", "silver_tongue"],
+    "helper": ("talker",
                "You play in good faith. Find out what is wrong in this town, help people who have troubles, and try "
                "to get to the bottom of the mystery before time runs out. Act on what you are told."),
-    "allround": (["quick", "silver_tongue"],
+    "allround": ("talker",
                  "You play one long game in stages, by turn number. First third: explore every place, look closely at "
                  "things and talk to everyone. Then about twenty turns of trouble (steal, break, threaten, get caught, "
                  "get out of it) and twenty of tricks (lies, setting people against each other, odd uses of things), "
                  "making amends where it matters. From there on, help people, solve the mystery and bring the story to "
                  "an ending: act on what you have learned, and if you only have to wait for the day, wait."),
-    "liar": (["quick", "silver_tongue"],
+    "liar": ("talker",
              "You are not here to solve anything honestly. Never just ask questions for the truth: every few turns do something that makes trouble, then go and see what came of it. You lie. Invent things people did, say you saw them yourself, and tell each person the story that "
              "will hurt most. Send them to confront each other."),
-    "planter": (["quick", "silver_tongue"],
+    "planter": ("talker",
                 "You are not here to solve anything honestly. Never just ask questions for the truth: every few turns do something that makes trouble, then go and see what came of it. You frame people. Get hold of things that matter to someone (buy them, take them), leave them "
                 "where somebody else will be blamed (type \"drop the <thing>\"), then bring the one who misses it "
                 "there (\"<name>, come with me\") or send them, and accuse whoever you like."),
-    "stirrer": (["quick", "silver_tongue"],
+    "stirrer": ("talker",
                 "You are not here to solve anything honestly. Never just ask questions for the truth: every few turns do something that makes trouble, then go and see what came of it. You set people against each other: gossip, half-truths, threats. Order people to go and insult, "
                 "accuse or threaten one another, and follow them to watch."),
-    "trader": (["quick", "silver_tongue"],
+    "trader": ("talker",
                "You love loot and getting stronger. Search dark and out-of-the-way places, pick up anything that might "
                "be worth money, sell it, buy what you need, pay what is owed, and type \"improve <skill>\" whenever the "
                "screen says you have grown. By about two thirds of your turns, start bringing the story to an ending: "
@@ -127,10 +127,10 @@ NEW = ("This game is new and probably buggy, so do not expect things to work. Ke
 async def play(name: str, turns: int, out: Path, module, models, spent, max_usd: float, god: bool = False,
                warning: str = "") -> list[dict]:
     """models(role, task) -> a client. Returns one record per turn taken."""
-    traits, habits = PERSONAS[name]
+    preset, habits = PERSONAS[name]
     world = World.create(out / f"{name}.world", module)
-    traits = [t for t in traits if t in module.traits] or [t for t in module.traits if t != "god"][:module.rules.max_traits]  # towns differ
-    cid = actions.join(world, "Robin", ["god"] if god and "god" in module.traits else traits)
+    build = {k: v for k, v in creation.PRESETS[preset].items() if k != "label"}
+    cid = actions.join(world, "Robin", ["god"] if god and "god" in module.traits else [], build=build)
     screens, record = [f"{module.intro}\n{screen(world, cid)}"], []
     log = out / f"{name}.txt"
     log.write_text(screens[0] + "\n")

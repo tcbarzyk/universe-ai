@@ -62,7 +62,7 @@ happen around what the player did."""
 def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] = frozenset()) -> str:
     """One person's sheet. Whoever is spoken to gets all of it; an onlooker only how things are with them."""
     thing, mine = world.state.things[pid], npc.sheet(world, cid, pid, fresh=fresh)
-    out = [f"### {thing.name}: {thing.description} {actions.posture(world, pid)}".rstrip(),
+    out = [f"### {thing.name}: {thing.description} {actions.showing(world, pid)} {actions.posture(world, pid)}".rstrip(),
            f"Manner: {mine.temperament} Talks: {mine.voice}"]
     if mine.character:
         out.append(mine.character)
@@ -71,6 +71,8 @@ def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] =
                f"Told to them, about themselves: {why}" if (why := actions.why_here(world, pid)) else "")
     player = world.state.characters[cid].name
     out.append(f"Towards {player}: {actions.regard_label(world.state.regard_of(pid, cid))}.")
+    if known := actions.known_as(world, cid, pid):
+        out.append(f"About {player}: {known}")
     out += [x for x in (mine.trouble, mine.hurt, mine.meaning.strip()) if x]
     out.append((npc.whose(world, pid) + npc.left_word(world, cid, pid) + npc.known_spots(world, pid)).strip())
     memories = npc.recalled(mine)
@@ -237,6 +239,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         f"PEOPLE HERE:\n{people or 'nobody'}",
         "MUST APPEAR:\n" + "\n".join(must) if must else "",
         f"THE PLAYER (\"you\"; people call them {world.state.characters[cid].name}) typed: {text}",
+        "HOW THE PLAYER LOOKS: " + actions.appearance(world, cid) if actions.appearance(world, cid) else "",
         ("They say it to everyone here. " + world.state.things[addressed].name + " answers"
          + "".join(f", and {world.state.things[p].name} may too" for p in room) + "." if room is not None else
          f"They say or do it to {world.state.things[addressed].name}, and it is {world.state.things[addressed].name} "

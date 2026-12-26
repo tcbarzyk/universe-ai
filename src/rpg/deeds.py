@@ -211,7 +211,7 @@ async def smash(world: World, cid: str, what: str, judge: LLMClient, using: str 
         raise actions.ActionError(f"You can do nothing to harm the {thing.name}.")
     if thing.id in world.state.broken:
         raise actions.ActionError(f"The {thing.name} is already broken.")
-    got = actions.attempt(world, cid, f"break the {thing.name}", "Might", "", "easy", "low")
+    got = actions.attempt(world, cid, f"break the {thing.name}", "Strength", "", "easy", "low")
     if got["tier"] not in rules.TIERS[2:]:
         return f"You go at the {thing.name}, and it holds.", [], got
     world.commit(Event(type="broke", character=cid, data={"item": thing.id}))
@@ -284,7 +284,7 @@ def strike(world: World, cid: str, pid: str, using: str = "",
     if weapon and thrown:
         actions.drop(world, cid, weapon.name)
         how = f" by throwing the {weapon.name}"
-    got = actions.attempt(world, cid, f"strike {name}", "Might", "Fighting", "routine", "none")
+    got = actions.attempt(world, cid, f"strike {name}", "Strength", "Fighting", "routine", "none")
     hurts: list[str] = []
     landed = got["tier"] in rules.TIERS[2:]
     world.commit(Event(type="assaulted", character=cid, data={"person": pid, "landed": landed,

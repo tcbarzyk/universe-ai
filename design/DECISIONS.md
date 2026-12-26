@@ -367,3 +367,20 @@ New entries are appended by the Control Room when you click Accept on a proposal
   - Every hidden thing is recorded as in, on, under or behind something real. A town that leaves one nowhere fails its check.
   - Whoever knows where a thing was put is told so from that record. It may since have moved.
 - **Why:** Where things are matters, and anything left unsaid gets made up.
+
+## D-056: What a character is
+- **Status:** accepted
+- **Date:** 2026-12-25
+- **Decision:**
+  - Every town uses the same six stats (Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma) and one list
+    of skills. A skill settles which stat is rolled; the reader only says what is being done.
+  - A character is made, not picked from traits: stats, two skills, a talent, physical appearance, what they wear,
+    past and aim. They can be ready-made, described in words, or brought from another game.
+  - There are no flaws. A penalty to rolls is not interesting; complications that add things to do (a debt, a record)
+    wait until backstories are designed. Personality is whatever the player does.
+  - Appearance is only what can be seen: age, height, build, skin, hair, eyes, face, marks.
+  - Clothes and held things are real and go in slots, one to each: head, face, necklace, body, over, hands, legs, feet,
+    two rings, two held. Other characters use the same slots, so their descriptions never name their clothes.
+  - A town may offer backgrounds: who already knows you and how, and what you already know.
+  - Characters have a level. Each level buys a talent or a skill. Talents are fixed rules the game carries out.
+- **Why:** A character should be something the world can act on, and mean the same thing wherever it goes.

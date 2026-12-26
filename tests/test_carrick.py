@@ -52,7 +52,7 @@ def test_the_lamp_burns_only_in_the_dark_and_the_dark_makes_everything_harder(wo
     go(world, cid, "seam")
     assert world.state.characters[cid].light == 50
     actions.wait(world, cid, 50)
-    got = actions.attempt(world, cid, "look about", "Wits", "", "routine")
+    got = actions.attempt(world, cid, "look about", "Wisdom", "", "routine")
     assert world.state.characters[cid].light == 0 and got["modifier"] == actions.DARK
 
 

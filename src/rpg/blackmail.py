@@ -6,7 +6,7 @@ they can show for it, who would hear and how much nerve the person has. Telling 
 
 from __future__ import annotations
 
-from . import actions, agency, favours, sway, phones
+from . import rules, actions, agency, favours, sway, phones
 from .save import World
 from .world import Event
 
@@ -69,7 +69,7 @@ def weigh(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     deal = world.module.deals[what] if ask == "deal" else None
     need = sway.BELIEVES + (deal.hard if deal else COST[ask])
     sheet = actions.sheet(world, cid)
-    mine = sheet["skills"].get("Persuasion", 0) + sheet["abilities"].get("Presence", 0)
+    mine = sheet["skills"].get("Persuasion", 0) + sheet["abilities"].get(rules.ability_for(world.module, "Charisma"), 0)
     dice = sway._dice(f"{cid}:{pid}:hold:{secret}:{ask}")  # saying it again with nothing new gets the same answer
     total = dice + mine + sum(mods.values())
     if total >= need:

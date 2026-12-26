@@ -272,7 +272,7 @@ def reclaim(world: World, cid: str) -> str:
 def plead(world: World, cid: str, who: str) -> tuple[dict, bool]:
     """Apologise, explain or argue someone out of acting against you."""
     harder = "hard" if world.state.standing.get(cid, 0) >= KNOWN_FOR else "routine"
-    got = actions.attempt(world, cid, f"talk {world.state.things[who].name} round", "Presence", "Persuasion",
+    got = actions.attempt(world, cid, f"talk {world.state.things[who].name} round", "Charisma", "Persuasion",
                           harder, "none")
     won = got["tier"] in rules.TIERS[2:]
     if won:
@@ -284,7 +284,7 @@ def plead(world: World, cid: str, who: str) -> tuple[dict, bool]:
 
 def slip_away(world: World, cid: str, roll_name: str, difficulty: str) -> tuple[dict, bool]:
     """Run from a demand, or break out of the lockup. Success leaves you wanted."""
-    got = actions.attempt(world, cid, roll_name, "Nimble", "", difficulty, "none")
+    got = actions.attempt(world, cid, roll_name, "Dexterity", "", difficulty, "none")
     ran = got["tier"] in rules.TIERS[2:]
     if ran:
         demand = world.state.demands.get(cid)

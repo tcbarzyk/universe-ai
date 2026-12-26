@@ -39,7 +39,7 @@ SILENT = {
     "mounted unseated struck gifted revealed pardoned charged released warned demanded confiscated reclaimed deferred settled",
     "the player's own affair, seen by nobody in particular": "on_air rang_in caught_out brushed ringing answered unanswered listened ordered readied numbered rang hung_up crossed cut_off came_out character_joined moved waited took paid "
     "fuelled milestone improved attempted harmed healed met found detailed judged made ruled joined cautioned woken "
-    "missed lapsed heard_of told",
+    "missed lapsed heard_of told talent_used learned_talent debugged wore",
     "kept with the word that is going about": "word_out passed raised sought",
     "told when it is played out": "noticed called scene staged unmasked beat hastened hurried planned carried "
     "overtaken",

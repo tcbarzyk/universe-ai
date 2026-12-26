@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import random
 
-from .module import ModuleDef
+from .module import SKILL_STAT, ModuleDef
 
+OLDER = {"Strength": "Might", "Dexterity": "Nimble", "Constitution": "Grit", "Intelligence": "Wits", "Wisdom": "Wits",
+         "Charisma": "Presence"}
 TIERS = ("bad failure", "failure with a cost", "success", "full success")
 
 
@@ -38,11 +40,23 @@ def settle(wound: int, steps: int, last: int) -> tuple[int, bool]:
     return min(wound + steps, last - 1) if wound < last - 1 else last, False
 
 
-def sheet(module: ModuleDef, traits: list[str], gains: dict[str, int] | None = None) -> dict:
+def ability_for(module: ModuleDef, name: str) -> str:
+    """What a stat is called in this game. Saves made before the six stats still use the older names."""
+    have = module.rules.abilities
+    return name if name in have else OLDER[name] if OLDER.get(name) in have else have[0]
+
+
+def stat_of(module: ModuleDef, skill: str, ability: str) -> str:
+    """A skill settles which stat is rolled; the reader only has to say what is being done."""
+    return ability_for(module, SKILL_STAT[skill]) if skill in SKILL_STAT else ability
+
+
+def sheet(module: ModuleDef, traits: list[str], gains: dict[str, int] | None = None,
+          stats: dict[str, int] | None = None, trained: list[str] | None = None) -> dict:
     """Abilities, skills and the traits behind them. Everything is derived, nothing is stored but the traits."""
     r = module.rules
-    abilities = {a: r.base for a in r.abilities}
-    skills = {s: 0 for s in r.skills}
+    abilities = {a: (stats or {}).get(a, r.base) for a in r.abilities}
+    skills = {s: int(s in (trained or [])) for s in r.skills}
     for tid in traits:
         for name, bonus in module.traits[tid].bonuses.items():
             if name in abilities:
@@ -57,9 +71,10 @@ def sheet(module: ModuleDef, traits: list[str], gains: dict[str, int] | None = N
 
 
 def roll(module: ModuleDef, traits: list[str], ability: str, skill: str, difficulty: str, seed: str,
-         modifier: int = 0, gains: dict[str, int] | None = None) -> dict:
+         modifier: int = 0, gains: dict[str, int] | None = None, stats: dict[str, int] | None = None,
+         trained: list[str] | None = None) -> dict:
     """Make one roll. Returns the full breakdown to store in the event."""
-    s = sheet(module, traits, gains)
+    s = sheet(module, traits, gains, stats, trained)
     dice = random.Random(seed)
     d1, d2 = dice.randint(1, 6), dice.randint(1, 6)
     a, k = s["abilities"][ability], s["skills"].get(skill, 0) if skill else 0

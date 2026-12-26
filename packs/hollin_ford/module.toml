@@ -51,43 +51,6 @@ b = "benet"
 text = "Old Hawise and Prior Benet quarrel over whose cures work."
 
 [rules]
-abilities = ["Might", "Nimble", "Wits", "Presence", "Grit"]
-skills = ["Fighting", "Sneaking", "Lore", "Persuasion", "Healing", "Survival", "Craft"]
-
-[traits.old_soldier]
-name = "Old soldier"
-description = "Years in the lord's wars: hard to rattle and good with a blade."
-bonuses = { Fighting = 1, Grit = 1 }
-
-[traits.silver_tongue]
-name = "Silver tongue"
-description = "People tend to listen to you, and to believe you."
-bonuses = { Persuasion = 2 }
-
-[traits.woodsman]
-name = "Woodsman"
-description = "You grew up in forests and know how to move and live in them."
-bonuses = { Survival = 1, Sneaking = 1 }
-
-[traits.herbwise]
-name = "Herb-wise"
-description = "You were taught which roots and leaves heal and which harm."
-bonuses = { Healing = 2 }
-
-[traits.scholar]
-name = "Scholar"
-description = "You can read and write and remember what you read."
-bonuses = { Lore = 2, Wits = 1 }
-
-[traits.strong_back]
-name = "Strong back"
-description = "Built for heavy labour."
-bonuses = { Might = 1, Craft = 1 }
-
-[traits.quick]
-name = "Quick"
-description = "Light on your feet, quick to react."
-bonuses = { Nimble = 2 }
 
 [setting]
 rumours = false
@@ -245,12 +208,12 @@ minutes = 20
 [[paths]]
 between = ["tower", "tower_top"]
 minutes = 6
-hazard = { text = "the broken stair crumbles underfoot", ability = "Nimble", difficulty = "hard", danger = "high" }
+hazard = { text = "the broken stair crumbles underfoot", ability = "Dexterity", difficulty = "hard", danger = "high" }
 
 [[paths]]
 between = ["tower", "tower_cellar"]
 minutes = 3
-hazard = { text = "foul air hangs in the sealed cellar", ability = "Grit", difficulty = "routine", danger = "low" }
+hazard = { text = "foul air hangs in the sealed cellar", ability = "Constitution", difficulty = "routine", danger = "low" }
 
 # --- people -----------------------------------------------------------------
 # `private` is never shown to the player; later the Director and NPC voices use it.
@@ -277,6 +240,7 @@ aliases = ["reeve"]
 name = "Margery Cole"
 place = "hall"
 description = "The reeve, a brisk woman of middle years with inky fingers and her keys on her belt."
+wears = { body = "blue wool gown", feet = "leather shoes" }
 doing = "bent over a ledger, counting under your breath and starting again"
 want = "Order until harvest."
 private = "You have been holding back part of the toll before you write it down, to buy grain for the town this winter."
@@ -303,6 +267,7 @@ aliases = ["miller"]
 name = "Aldous Fenn"
 place = "mill"
 description = "The miller, broad and careful, floured to the elbows, with his thumbs in his belt."
+wears = { body = "linen shirt", over = "dusty apron", legs = "wool breeches", feet = "thick boots" }
 doing = "by the scale, seeing each sack weighed"
 want = "To keep the lord's favour."
 private = "He has been hoarding grain."
@@ -333,7 +298,8 @@ lines = ["Sit if you like. What troubles you?", "I'll pray on it. Tell me more."
 aliases = ["prior"]
 name = "Prior Benet"
 place = "priory"
-description = "The prior, thin and soft-spoken, in a patched black habit."
+description = "The prior, thin and soft-spoken."
+wears = { body = "patched black habit", feet = "rope sandals" }
 doing = "tying up bundles of herbs"
 want = "The mill land back."
 private = "One of his charters is forged."
@@ -359,7 +325,8 @@ knows = ["The toll clerk at the bridge is Ede Marsh, who counts every cart and s
 aliases = ["sergeant"]
 name = "Sergeant Rooke"
 place = "camp"
-description = "A grizzled sergeant with a broken nose and a soldier's faded coat."
+description = "A grizzled sergeant with a broken nose."
+wears = { over = "faded soldier's coat", legs = "mended breeches", feet = "marching boots" }
 doing = "on an upturned cask, mending a sword strap with an eye on the road"
 want = "Back pay for the company."
 private = "He can't hold them much longer."
@@ -391,6 +358,7 @@ aliases = ["innkeeper"]
 name = "Isa Tanner"
 place = "kettle"
 description = "The innkeeper, sleeves rolled, a jug on her hip."
+wears = { body = "green blouse", over = "tavern apron", legs = "brown skirt", feet = "flat shoes" }
 want = "Her brother home safe."
 private = "You fear your brother has gone to join the poachers, and have told nobody."
 
@@ -414,6 +382,7 @@ aliases = ["apprentice"]
 name = "Wat"
 place = "smithy"
 description = "The smith's apprentice, a lanky youth with burn-scarred forearms."
+wears = { body = "singed shirt", legs = "leather breeches", feet = "heavy shoes" }
 doing = "at the bellows, with half an eye down the lane"
 want = "To leave town."
 private = "He owes money to the wrong man."
@@ -436,7 +405,8 @@ knows = ["Isa's brother Rafe was a lean lad who left two winters ago. Drovers sa
 aliases = ["smith", "the smith", "blacksmith", "master smith"]
 name = "Osric"
 place = "smithy"
-description = "The smith, a thick-armed man in a scorched leather apron."
+description = "The smith, a thick-armed man."
+wears = { over = "scorched leather apron", legs = "wool breeches", feet = "iron-capped boots", hands = "thick gloves" }
 doing = "hammering at the forge"
 want = "Reliable hands, and to be paid for the soldiers' repairs."
 private = "He is going deaf in one ear and hides it."
@@ -466,7 +436,8 @@ lines = ["Don't hover. Say what you want or let me get on.", "Bark's no good gre
 aliases = ["healer", "old woman"]
 name = "Old Hawise"
 place = "woods"
-description = "A small, weathered old woman in a sacking apron, a basket of roots on her arm."
+description = "A small, weathered old woman with a basket of roots on her arm."
+wears = { body = "grey shift", over = "sacking apron", head = "headcloth" }
 want = "To be left alone."
 private = "Some of her remedies work when they shouldn't."
 
@@ -487,6 +458,7 @@ aliases = ["pedlar", "peddler"]
 name = "Piers"
 place = "market"
 description = "A pedlar with an easy grin and a pack taller than his head. Ribbons, needles and tin trinkets hang from its straps."
+wears = { head = "feathered cap", over = "patchwork coat", legs = "striped breeches", feet = "walking boots" }
 want = "Profit."
 private = "He carries messages for whoever pays."
 
@@ -497,6 +469,7 @@ name = "Rafe Tanner"
 place = ""                # off-stage: part of the world, not yet anywhere you can walk to
 aliases = ["rafe", "isa's brother"]
 description = "Isa's younger brother, lean and quick, last seen heading for the woods."
+wears = { body = "undyed shirt", over = "brown hooded cloak", legs = "dark breeches", feet = "soft boots" }
 background = "Isa's younger brother. He left the Kettle two winters ago after a row over the toll and has not been home since."
 want = "To keep out of the lord's reach."
 private = "He has joined the poachers in Ashwell."
@@ -883,7 +856,7 @@ to = "destroyed"
 deed = "set the grain on fire"
 at = "tower_cellar"
 needs = "fire"
-ability = "Wits"
+ability = "Wisdom"
 skill = "Survival"
 difficulty = "routine"
 danger = "high"
@@ -903,7 +876,7 @@ to = "lit"
 deed = "light the beacon"
 at = "tower_top"
 needs = "fire"
-ability = "Wits"
+ability = "Wisdom"
 skill = "Survival"
 difficulty = "easy"
 done = "The old brushwood takes all at once, and then the pitch. For the first time in ninety harvests the beacon of Hollin Ford is burning. Far below, small figures are coming out of doors to stare up at you."
@@ -991,7 +964,7 @@ deed = "tell the town who shut the Watchman in"
 at = "market"
 during = "harvest"
 knows = ["threemen", "margin"]
-ability = "Presence"
+ability = "Charisma"
 skill = "Persuasion"
 difficulty = "routine"
 done = "You say it: a reeve, a miller and a prior stood on the hatch while the far bank burned. Nobody in the square laughs. Heads turn, one by one, toward Aldous Fenn."
@@ -1007,7 +980,7 @@ deed = "lead the captain to the grain under the tower"
 at = "market"
 during = "harvest"
 knows = ["sacks", "seencart", "sack"]
-ability = "Presence"
+ability = "Charisma"
 skill = "Persuasion"
 difficulty = "routine"
 done = "You tell Rooke there is grain under the tower and you have stood among it. He weighs you up for a long moment, then sends two men to look. They come back nodding."
@@ -1226,7 +1199,8 @@ heard = "you can barely keep the house going for thinking your brother is dead"
 name = "Ede Marsh"
 place = "bridge"
 aliases = ["clerk", "toll clerk", "the clerk", "toll-keeper", "tollkeeper", "tollman", "ede"]
-description = "The toll clerk, a careful, tired woman with inked cuffs, who speaks to the queue through the shutter."
+description = "The toll clerk, a careful, tired woman with inked fingers, who speaks to the queue through the shutter."
+wears = { body = "grey gown", over = "knitted shawl" }
 background = "Took over the shutter from her father, and counts as he did, with a notch for every cart."
 temperament = "Careful and civil. Says little, and nothing she could be blamed for."
 voice = "Dry and exact."
@@ -1289,7 +1263,7 @@ to = "exposed"
 deed = "read the two toll counts out in the square"
 at = "market"
 knows = ["shortbooks"]
-ability = "Presence"
+ability = "Charisma"
 skill = "Persuasion"
 difficulty = "routine"
 done = "You read the two counts, the clerk's and the reeve's, one after the other. It takes the square a moment to subtract. Then every face turns toward the Reeve's hall."

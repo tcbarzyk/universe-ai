@@ -16,11 +16,8 @@ look = "Plain, muddy, smoky, late medieval. No magic."
 never_found = ["silver", "gold", "coin", "penny", "key", "candlestick", "plate", "cup", "letter", "book"]
 
 [rules]
-abilities = ["Might", "Nimble", "Wits", "Presence", "Grit"]
-skills = ["Sneaking", "Persuasion", "Craft", "Lore"]
 purse = 8
 coin = "pennies"
-advances = true
 scene_writer = true
 resolver = true
 
@@ -28,23 +25,6 @@ resolver = true
 name = "God tongue"
 description = "Testing only. Anyone believes anything you say."
 bonuses = { Persuasion = 20 }
-[traits.light_fingers]
-name = "Light fingers"
-description = "Things come to your hand without their owners noticing."
-bonuses = { Nimble = 1, Sneaking = 1 }
-[traits.honest_face]
-name = "Honest face"
-description = "People believe you, sometimes against their better judgement."
-bonuses = { Presence = 1, Persuasion = 1 }
-[traits.magpie]
-name = "Magpie eye"
-description = "You notice what is out of place."
-bonuses = { Wits = 1, Lore = 1 }
-[traits.carter]
-name = "Carter's back"
-description = "You have shifted heavier things than this."
-bonuses = { Might = 1, Craft = 1 }
-
 [places.square]
 name = "The market square"
 aliases = ["square", "market", "crossroads"]
@@ -174,6 +154,7 @@ name = "Nye Fletcher"
 place = "gaol"
 aliases = ["nye", "fletcher", "prisoner", "thief"]
 description = "A skinny, cheerful, frightened man with ears like jug handles."
+wears = { body = "green tunic", legs = "patched hose", feet = "soft shoes" }
 doing = "chewing a straw"
 post = "held in the gaol"
 lies = ["behind", "cellgate"]
@@ -190,6 +171,7 @@ name = "Joan Harbin"
 place = "hall"
 aliases = ["reeve", "harbin", "joan", "mistress harbin"]
 description = "The reeve: broad, grey and tidy, with ink on one thumb and the look of someone who has not slept."
+wears = { body = "dark wool gown", neck = "chain of office", feet = "sturdy shoes" }
 habit = "You square things up while you talk."
 persona = "Takes no pleasure in the gallows and will not be seen to dodge it. Believes what is put on the table in front of her and nothing else."
 temperament = "Fair, stubborn and literal."
@@ -210,6 +192,7 @@ name = "Bram Stott"
 place = "gaol"
 aliases = ["bram", "stott", "gaoler", "jailer"]
 description = "The gaoler, large and soft, with crumbs in his beard."
+wears = { body = "leather jerkin", legs = "baggy breeches", feet = "old boots" }
 habit = "Food is on your mind and you say so."
 persona = "Has grown fond of his prisoner and resents it. Goes for a jug at the Wet Week at ten every night and tells nobody, though everybody knows."
 temperament = "Lazy, kindly and short-tempered."
@@ -231,7 +214,8 @@ schedule = [
 name = "Father Odo"
 place = "church"
 aliases = ["odo", "priest", "father"]
-description = "A thin young-old priest with chilblains and a patched gown."
+description = "A thin young-old priest with chilblains."
+wears = { body = "patched gown", feet = "split sandals" }
 post = "in your own church"
 habit = "You fiddle with a pressed barley ear kept in your sleeve, or apologise to a bit of furniture."
 persona = "Gives away whatever is in his hand. Answers plainly about most things. He cannot lie well: only when the church silver or how the barley was paid for comes up does he dodge, answer something else and blush. Is dreading the Bishop."
@@ -248,7 +232,8 @@ feels = { aveline = 2 }
 name = "Aveline Crouch"
 place = "house"
 aliases = ["aveline", "crouch", "widow crouch", "churchwarden", "mistress crouch"]
-description = "A comfortable, smiling widow in a spotless apron, who smells of beeswax and baking."
+description = "A comfortable, smiling widow who smells of beeswax and baking."
+wears = { body = "black widow's dress", over = "spotless apron", feet = "neat shoes", ring1 = "wedding band" }
 persona = "Organises everyone and is thanked for it. Feeds people whether they ask or not; her honey cakes are famous and she carries them in a lidded basket. Speaks of Nye with real pity. Looks after Father Odo as if he were hers."
 temperament = "Warm, capable, and quite immovable."
 voice = "Motherly and brisk. 'Sit down, you look peaky.'"
@@ -270,6 +255,7 @@ name = "Marged Pugh"
 place = "alehouse"
 aliases = ["marged", "pugh", "alewife", "landlady"]
 description = "The alewife, small and fierce, with flour to the elbows and a slate on a string."
+wears = { body = "brown blouse", over = "floury apron", legs = "wool skirt", feet = "clogs" }
 post = "in your own alehouse"
 persona = "Runs the hanging sweepstake and hates herself for it. Sells the best pies in town and will tell you. Knows what everyone owes and where their money came from."
 temperament = "Sharp, nosy, secretly soft."
@@ -284,6 +270,7 @@ name = "Gyles Pardew"
 place = "shop"
 aliases = ["gyles", "pardew", "shopkeeper", "pawnbroker"]
 description = "A long, dusty man with a jeweller's glass screwed into one eye."
+wears = { body = "shabby black tunic", legs = "thin hose", feet = "down-at-heel shoes" }
 post = "in your own shop"
 persona = "Prices everything, including compliments. Talks to the stuffed pike, whose name is Mother. Still sore that Nye stole the same kettle from him twice and sold it back to him."
 temperament = "Mean, exact and easily flattered."
@@ -299,6 +286,7 @@ name = "Tib"
 place = "lane"
 aliases = ["tib", "child", "kid"]
 description = "A child of about eight with a muddy face."
+wears = { body = "grubby smock" }
 doing = "minding a very large goose called Alderman"
 post = "in the lane where you live"
 persona = "Gives everything in careful detail and gets the order wrong. Believes Alderman is a great judge of character and lists who has been bitten. Has not been told that Nye is really going to die."
@@ -319,6 +307,7 @@ name = "Wat Sorrel"
 place = "shed"
 aliases = ["wat", "sorrel", "tinker"]
 description = "A wiry tinker with burnt fingers and singed eyebrows."
+wears = { body = "scorched shirt", over = "many-pocketed jerkin coat", legs = "canvas breeches", feet = "road boots" }
 post = "in your own shed"
 persona = "Proud of his work to the point of danger: praise a casting and he cannot stop. Wants no trouble and has a bag half packed. Calls his furnace Old Bess."
 temperament = "Nervous, vain about his craft."
@@ -644,7 +633,7 @@ deed = "lay the proof before the reeve that Nye was framed"
 at = "hall"
 present = ["reeve"]
 knows = ["confession", "caught"]
-ability = "Presence"
+ability = "Charisma"
 skill = "Persuasion"
 difficulty = "routine"
 done = "You set it out on her clean table, piece by piece. Joan Harbin squares each piece to the next, reads them over twice, and is silent a long time. Then she takes the death warrant, folds it once, exactly, and puts it in the stove."
@@ -657,7 +646,7 @@ at = "square"
 during = "dawn"
 present = ["reeve", "nye"]
 knows = ["confession", "caught"]
-ability = "Presence"
+ability = "Charisma"
 skill = "Persuasion"
 difficulty = "routine"
 done = "You say it in front of the whole square. The reeve listens without moving, then walks to Nye and cuts the cord on his wrists herself."
@@ -672,7 +661,7 @@ at = "gaol"
 after = ["cellgate"]
 unwatched = ["bram"]
 gone = ["nye"]
-ability = "Nimble"
+ability = "Dexterity"
 skill = "Sneaking"
 difficulty = "easy"
 done = "Nye needs no telling twice. He is through the door, over a wall and away between the cottages, pausing only to take Bram's hat."
@@ -697,7 +686,7 @@ when = { nye = "condemned" }
 confirm = "There is no putting it back up."
 at = "square"
 needs = "an axe"
-ability = "Might"
+ability = "Strength"
 skill = "Craft"
 difficulty = "routine"
 done = "The axe bites, and bites, and the whole frame leans and goes over with a crash that opens every shutter in the square. Green pine, the carpenter says later: there is no more of it seasoned."
@@ -710,7 +699,7 @@ when = { nye = "condemned" }
 confirm = "There is no putting it back up."
 at = "square"
 needs = "fire"
-ability = "Wits"
+ability = "Wisdom"
 skill = "Craft"
 difficulty = "routine"
 done = "You bank straw and a broken stall round the feet and coax it until the sap spits. It burns for an hour, and most of the town comes out to warm their hands."

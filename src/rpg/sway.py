@@ -11,7 +11,7 @@ import random
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, favours, needs, overrides, phones, wants
+from . import rules, actions, agency, favours, needs, overrides, phones, wants
 from . import tasks, word
 from .save import World
 from .record import TOLD
@@ -378,7 +378,10 @@ def bargain(world: World, cid: str, pid: str, key: str) -> tuple[list[str], str]
     mods |= {e.why: e.by for e in deal.eases if actions.holds(world, e.when)
              and (not e.who or e.who in s.things and s.things[e.who].at in e.at)}
     dice = _dice(f"{cid}:{pid}:deal:{key}")
-    mine = sheet["skills"].get("Persuasion", 0) + sheet["abilities"].get("Presence", 0)
+    mine = sheet["skills"].get("Persuasion", 0) + sheet["abilities"].get(rules.ability_for(world.module, "Charisma"), 0)
+    if dice + mine + sum(mods.values()) < BELIEVES + deal.hard and actions.ready(world, cid, "silver_tongue"):
+        actions.spend(world, cid, "silver_tongue")
+        dice = max(dice, _dice(f"{cid}:{pid}:deal:{key}:again"))
     total, need = dice + mine + sum(mods.values()), BELIEVES + deal.hard
     against = ", ".join(f"{k} {v:+d}" for k, v in mods.items() if v)
     notices = [f"Roll: {dice} + {mine}{'; ' + against if against else ''} = {total} (needs {need}): "
@@ -469,7 +472,7 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
 
     sheet = actions.sheet(world, cid)
     skill = sheet["skills"].get("Persuasion", 0)
-    ability = sheet["abilities"].get("Might" if threat else "Presence", 0)
+    ability = sheet["abilities"].get(rules.ability_for(world.module, "Strength" if threat else "Charisma"), 0)
     loyalty = -feeling(world, pid, about) if about and about != pid and harms else 0
     mods = {"what they know": 0 if owns[0] else FITS.get(got.get("fits"), 0),
             "what suits them": 0 if owns[0] else SUITS.get(got.get("suits"), 0),
@@ -490,6 +493,10 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
         cause = got.get("reason")
         settled = True if cause == "eager" else False if cause == "none" or (cause == "against" and not backing) else None
     dice = _dice(f"{cid}:{pid}:{deed}:{what}" if deed else f"{cid}:{pid}:{s.minute}:{claim}:{act}")
+    if settled is None and not threat and dice + ability + skill + sum(mods.values()) < BELIEVES \
+            and actions.ready(world, cid, "silver_tongue"):
+        actions.spend(world, cid, "silver_tongue")
+        dice = max(dice, _dice(f"{cid}:{pid}:{deed}:{what}:{s.minute}:again"))
     total = dice + ability + skill + sum(mods.values())
     held_as = "believe" if total >= BELIEVES else "are not sure about" if total >= UNSURE else "do not believe"
     against = ", ".join(f"{k} {v:+d}" for k, v in mods.items() if v)
