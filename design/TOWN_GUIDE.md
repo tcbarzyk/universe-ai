@@ -1,4 +1,4 @@
-# What a town or scenario needs (DRAFT, grows as Hollin Ford does)
+# What a town or scenario needs (DRAFT, grows with each town)
 
 For writing new modules by hand now, and for generating them later. Generation itself is not designed yet.
 
@@ -92,8 +92,7 @@ hours of work or waiting.
 ## Doing things to things
 
 A new town turns this on. It is on when any item has `props`, `abilities` or `high`; also set
-`[rules] resolver = true` and `scene_writer = true`. So far only the two-place test room (`packs/tally_office`) uses it,
-so expect trouble in a whole town.
+`[rules] resolver = true` and `scene_writer = true`. Most towns use it now; `packs/tally_office` is the small test room.
 
 | To get | Write |
 |---|---|
@@ -146,7 +145,7 @@ Write `facts` and personas so that they have something to say when a claim canno
    action, then run it (real model, a few cents).
 3. Play it through without reading your own notes: once carefully, once breaking things.
 
-## Characters who react (optional, being tried in Carrick)
+## Characters who react (`scene_writer`)
 
 `[rules] scene_writer = true` has one small model tell each moment: what the player did and how everyone there takes
 it, together. It replaces the separate narrator and speaker for actions and talk. Scenes, arrests, close looks and first

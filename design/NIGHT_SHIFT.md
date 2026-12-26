@@ -2,7 +2,7 @@
 
 Built as `packs/night_shift`. The pack is now the source; this draft is kept for the story behind it.
 
-Nothing here is built. It needs phones (`PHONES_BLACKMAIL.md`), being heard on air, and catching someone out in what
+When this was drafted nothing was built. It needed phones (`PHONES_BLACKMAIL.md`), being heard on air, and catching someone out in what
 they said.
 
 ## Premise

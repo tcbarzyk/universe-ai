@@ -1,4 +1,4 @@
-# Draft plan: blackmail and phones
+# Blackmail and phones (the plan as drafted; now built)
 
 Status: **blackmail is built (D-043, `src/rpg/blackmail.py`). Phones, on air and catching people out are built (D-045),
 tried only in `packs/switchboard`.**

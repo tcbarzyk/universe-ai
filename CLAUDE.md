@@ -1,6 +1,6 @@
 # Project notes for Claude (and any agent working here)
 
-Text-RPG engine (`src/rpg`) with data-only game modules (`packs/`), plus an agent orchestrator and Control Room. Read `ARCHITECTURE.md` first.
+Text-RPG engine (`src/rpg`) with data-only game modules (`packs/`), plus an agent orchestrator and Control Room. Read `ARCHITECTURE.md` first; `README.md` is the way in for people.
 
 ## Commands
 - Env: `uv sync`. Run tests: `uv run pytest -q`. Python 3.12, pydantic v2.
@@ -8,7 +8,7 @@ Text-RPG engine (`src/rpg`) with data-only game modules (`packs/`), plus an agen
 - Control Room (web UI): `./controlroom` -> http://127.0.0.1:8090. Design chat + decision proposals live in `src/controlroom/`; the shared "brain" is `design/` (VISION, OPEN_QUESTIONS, DECISIONS). **Agents may only build from accepted entries in `design/DECISIONS.md`.**
 - Data files (all gitignored): `control.db` (chats, proposals), `tasks.db` (task board, shared with `./orch`), `events.db` (every model call/event).
 - Models per role are set in `orchestrator.toml` (`designer`, `master`, `worker`, `judge`); swap local -> Claude by editing that file + `ANTHROPIC_API_KEY`.
-- Play (terminal): `./play [world-name]`. Browser: `./play-web` -> http://127.0.0.1:8095 (`src/play/`; turn loop in `rpg/turn.py`).
+- Play (terminal, no model): `./play [world-name]`. Browser: `./play-web` -> http://127.0.0.1:8095 (`src/play/`; turn loop in `rpg/turn.py`).
 - Local models: Ollama at `http://127.0.0.1:11434` (`dolphin3` pulled). Open WebUI via `./start.sh`.
 
 ## Rules

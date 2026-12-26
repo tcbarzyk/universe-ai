@@ -16,7 +16,7 @@ where-to-look hints. Not built: statuses
 changing, where-to-look hints, merging near-duplicate claims, thin things created on mention. Still not built: links between things, thin things made on
 mention, lazy catch-up, journal, extraction of statements from conversation.
 
-How the world represents people, objects, places, knowledge and change as play adds more. Nothing here is built.
+How the world represents people, objects, places, knowledge and change as play adds more. The proposal below was written before anything was built; see above for what is.
 Grounded in D-002 (stories grow in play), D-011 (hidden rules), D-013 (people can be wrong or lie), D-014 (the world changes, lazily).
 
 ## Why

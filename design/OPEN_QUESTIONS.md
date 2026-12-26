@@ -42,7 +42,8 @@ Nothing below is decided. Work through them with Claude Code (or the Design chat
 - How free-form is use: does "use the rope on the well" work for any item and any target, with the model judging, or only for uses the module defines?
 - Do improvised things (a found branch, a rock) have any use, and who decides what it does?
 - Can people take, give, trade or steal items, and what do they notice?
-- Today: items can only be taken, dropped and examined. `design/RPG_RULES.md` suggests weapons, armour and tools modify rolls; that is a sketch, not a decision.
+- Since answered in part: items can be opened, broken, burned, tied and used on one another (D-030, D-034).
+  `design/RPG_RULES.md` suggests weapons, armour and tools modify rolls; that is a sketch, not a decision.
 
 ## Answered 2026-12-22 (see DECISIONS.md D-021 onward)
 - Ignored needs have consequences, but the player is never the only person who can meet a need. Settled.

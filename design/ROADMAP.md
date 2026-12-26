@@ -1,6 +1,6 @@
 # Roadmap and architecture
 
-A record of the discussion so far, as of 2026-12-23. `DECISIONS.md` is what agents may build from. Nothing here adds to
+A record of the discussion so far. "Where it stands" is as of 2026-12-26; the rest dates from 2026-12-23. `DECISIONS.md` is what agents may build from. Nothing here adds to
 it: items marked **proposed** or **flagged** are not decided.
 
 ## What we are building
@@ -53,29 +53,25 @@ typed words -> turn.py (model reads them as actions)
 
 ## Where it stands
 
-**Working:** free-text play with a map and journal, schedules and movement, persuasion, consequences for violence and
-theft, arrest and escape, the beacon mystery with several endings, needs and grudges.
-
-**Just built, not committed:** needs, grudges and ways to make amends. Seen live: paying the smith through the sergeant,
-an apology, a repair. Lies, blame and the herbs need are covered by tests only. Needs appear only in new worlds.
+**Working:** six story towns and two test towns; free-text play with a map and journal; persuasion, blackmail, catching
+people out, telephones, errands and wants; character creation and levels; doing things to things; looking and searching
+with no dice (D-058); clues that have to be asked for (D-059).
 
 **Known weak spots**
-- Characters sometimes narrate their own actions, speak in the third person or get facts wrong.
-- The player gets little direction.
-- The harvest night ending feels thin, and lighting the beacon draws little reaction.
-- Ignored needs only worsen in description; nobody else steps in (D-021 expects someone can).
-- Damage leaves a grudge, but does not create a need such as restocking a stall.
-- A repair cannot be faked, nor junk passed off as payment.
+- The journal is hard to use, and the whole play page is due to be redesigned.
+- People make up small details that the town does not hold, and sometimes speak as if something happened that did not.
+- A question is sometimes read as an attempt to persuade.
+- Not every town has been reworked for D-059: only Sallow says what each clue has to be asked.
+- Some clues draw conclusions where they should only say what was seen.
 
 ## Roadmap
 
-### Next (proposed order)
-1. **Playtest needs and grudges** in a fresh world: wrong someone, then try to win them back.
-2. **Direction and payoff:** clearer goal text, and a harvest night scene that always plays.
-3. **A second town**, to test that the engine is setting-neutral and that `TOWN_GUIDE.md` is enough to build one.
+### Next (proposed, not decided)
+1. Finish playing Sallow and take what it teaches.
+2. Redesign the journal and play page.
+3. Carry the clue rules to the other towns.
 
 ### Flagged for later
-- People acting on their own needs, and using take, break and give themselves.
 - Character tiers, and promoting a crowd stranger to a central character.
 - Memory summaries, so long play stays affordable.
 - Combat (parked) and currency (D-025; how it works is open).
@@ -140,7 +136,7 @@ Direction for the player, NPCs' own lives, money and progression, pacing, long-t
 - **Killing:** D-032 says nothing is unforgivable until killing exists, so combat would reopen that.
 
 ## Models and cost
-- Live play has used Claude Haiku for reading and most speech, with Sonnet for narration. The terminal and browser
+- Live play uses Claude Haiku for reading and most speech, with Sonnet for the people with a lot to tell. The terminal and browser
   take other model settings, including local ones.
 - A playtest of about 75 turns has cost roughly 3 to 5 cents.
 - Before paid runs: say how many calls and the expected cost, then report real usage.

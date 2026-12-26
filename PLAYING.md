@@ -30,7 +30,7 @@ PLAY_LANE=haiku PLAY_TELLER=sonnet ./play-web
 ```
 
 Then open <http://127.0.0.1:8095> in your browser. Pick a town, type your name and press **Start a fresh game**.
-"The Wedding at Otter's Weir" is a good first one. Your game saves itself; to go back to it, choose it from the list
+"The Wedding at Otter's Weir" is a good first one, and "Sallow" is the newest. Your game saves itself; to go back to it, choose it from the list
 on the start page. To stop the game, press `Ctrl+C` in the terminal.
 
 "Night Shift" is a night in a small radio station, built around telephones, lies and who you believe. The police arrive at 06:00; `wait until 6` if you are ready for them sooner. In this town a line that names nobody is heard by the whole room, what people say about themselves is noted in the journal, and when the police ask, the answers appear as buttons. Do not open its files before you have played it.
@@ -59,7 +59,10 @@ out. You can click most of it instead of typing.
 - **Send people on errands:** ask them to fetch or deliver a thing, bring somebody, open something or pass on a
   message, several steps at once if you like. They say no at once if they cannot; if they agree, it takes time, and you
   can follow. What someone says they will do, they do.
-- **Look closely** at anything that seems odd, and search when you think something is hidden.
+- **Ask for what you want to know.** Saying somebody's name gets you an ordinary answer. Ask what happened, when they
+  last saw someone or what they were doing that night, and follow up on what they say.
+- **Look closely** at things. Looking at something (or searching it) finds everything in, on or under it. Searching a
+  room only turns up what is lying loose, out of sight. There is no luck in it: if there is nothing more, you are told.
 - **Your journal holds what matters.** If something is not in there, it is just talk.
 - **Undo** takes back your last turn, and puts what you typed back in the box so you can change it.
 - **Time passes.** Things happen whether or not you are there to see them.

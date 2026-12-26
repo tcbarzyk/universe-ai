@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status (2026-12-23):** playable in the browser with three modules. Design decisions live in
+> **Status (2026-12-26):** playable in the browser with six story towns and two test towns. Design decisions live in
 > `design/DECISIONS.md`; the lines the engine is checked against are in `design/REPLAY_CASES.md`.
 
 Two systems live in this repo:
@@ -45,7 +45,7 @@ if there is more than one choice, and the next line answers. Destroying somethin
 
 | Route | For | Decides by |
 |---|---|---|
-| `resolver.py` then `craft.py` | acting on things in a module with labelled items (only `tally_office` today) | rules: reach, locks, loose and sealed, fire, sharp, sewn in; a referee model only for uses nobody labelled |
+| `resolver.py` then `craft.py` | acting on things in a town that sets `resolver = true` (all but `carrick` and `hollin_ford`) | rules: reach, locks, loose and sealed, fire, sharp, sewn in; a referee model only for uses nobody labelled |
 | `deeds.py` | taking, breaking, giving, hitting elsewhere | ownership, witnesses, dice |
 | `improv.py` | anything without a handler | a judge model proposes effects from a short list; code checks each |
 
@@ -63,6 +63,18 @@ All in one file, each with tests of lines it changes and lines it leaves alone:
 - going through a named opening is moving
 - giving what somebody wants, to nobody in particular, gives it to them
 - handing over the thing somebody trades for makes the trade; a question or an "if" hands over nothing
+
+### Looking and searching (D-058)
+
+No dice and no model. Looking at a thing gives everything in, on or under it; searching a room gives only what lies
+loose out of sight. The text printed is the town's own.
+
+### Getting a clue out of someone (D-059)
+
+Code limits which clues a person can give now (`actions.clues_on_offer`). A judge model reads whether the line asks for
+one, going by the clue's `asks`; word matching is used only if no model answers. The speaker is told to get it across,
+and the journal notes it in the town's exact words. Once told, a clue is only named to the speaker, so it is not
+repeated unasked. Cover stories are the exception: they are held word for word so they do not drift.
 
 ### Positions and properties are data
 
@@ -83,7 +95,11 @@ Words are written from these records; `lint.py` fails a module that says them on
 | `resolver.py`, `craft.py`, `fire.py` | Acting on things |
 | `deeds.py`, `improv.py`, `resolve.py` | Older routes, and working out what a name means |
 | `writer.py`, `npc.py`, `check.py`, `grounding.py` | What is told and said, and checking it against what is known |
-| `sway.py`, `agency.py`, `needs.py` | Persuasion, what people then do, what they lack and hold against you |
+| `sway.py`, `agency.py`, `needs.py`, `favours.py`, `wants.py` | Persuasion, what people then do, what they lack, want and hold against you |
+| `tasks.py`, `orders.py` | Errands of several steps; ordinary things made to order |
+| `phones.py`, `onair.py`, `catching.py`, `blackmail.py` | Telephones, broadcasting, catching someone out, "do this or I tell" |
+| `record.py`, `word.py`, `telling.py` | What each person has been through, how news travels, trimming what did not happen |
+| `use_on.py`, `creation.py` | Using one thing on another; who your character is |
 | `rules.py`, `cli.py` | Dice; terminal play |
 
 World state is two stores (see `design/WORLD_MODEL.md`): `things` and `statements`. `src/play/` serves the browser page.
@@ -96,7 +112,7 @@ handled once it was known about, not that new phrasings will be.
 
 ## Orchestrator (`src/orchestrator/`)
 
-**Phase 1 is built and tested** (`uv run pytest -q`, 30 tests, no live models needed):
+**Phase 1 is built and tested** (no live models needed):
 
 - `board.py`: SQLite task DAG (pending → running → done/failed), dependency-gated, atomic claim, per-task prompt/schema/cost.
 - `llm.py`: `LLMClient` interface, `MockLLM`, `OllamaClient` (schema-constrained JSON).
@@ -106,7 +122,7 @@ handled once it was known about, not that new phrasings will be.
 - `runner.py`: async worker pool (semaphore concurrency), validate → done/retry/fail; budget hit stops cleanly and leaves tasks pending.
 - CLI: `./orch add|status|run [--dry-run]` (`--dry-run` prints the plan and worst-case cost, makes no calls).
 
-Not built yet: `anthropic` / `gemini` providers (waiting on API credits), Batch API path, worktree-per-builder integration, Claude Code agent charters, cost dashboard.
+Ollama and Anthropic providers are built. Not built yet: a `gemini` provider, a Batch API path, worktree-per-builder integration, Claude Code agent charters, cost dashboard.
 
 ### Model lanes
 
