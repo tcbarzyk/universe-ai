@@ -63,6 +63,8 @@ out. You can click most of it instead of typing.
   last saw someone or what they were doing that night, and follow up on what they say.
 - **Look closely** at things. Looking at something (or searching it) finds everything in, on or under it. Searching a
   room only turns up what is lying loose, out of sight. There is no luck in it: if there is nothing more, you are told.
+- **If somebody is waiting for your answer,** you do not have to wait for the appointment. Tell them when you are sure.
+  You only get to answer once.
 - **Your journal holds what matters.** If something is not in there, it is just talk.
 - **Undo** takes back your last turn, and puts what you typed back in the box so you can change it.
 - **Time passes.** Things happen whether or not you are there to see them.

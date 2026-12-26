@@ -17,7 +17,7 @@ from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
 from .world import CARRIED
-from .verbs import WHERE_AM_I, perform, roll_line
+from .verbs import WHERE_AM_I, perform, roll_line, told_in_words
 
 MAX_STEPS = 4
 SCENE_TURNS = 2  # how often the player can speak or act before a scene moves on anyway
@@ -336,6 +336,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             return
     if direct is None:
         steps = overrides.apply(world, cid, text, steps)
+        steps = await told_in_words(world, cid, text, steps, interpreter)
     if not steps:
         yield {"notice": "I couldn't tell what you meant to do."}
         return

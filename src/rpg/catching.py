@@ -28,7 +28,11 @@ The player has found out, or is carrying:
 The player now says to {name}: "{said}"
 
 Is the player saying that one of those claims is not true, challenging it, or putting to {name} something that goes \
-against it? Asking about the matter, or asking them to repeat it, is not. An accusation or a question about some other matter disputes none of the claims, even if it names the same people.
+against it? Test it this way: if what the player says were so, would that claim have to be false? If both could be so \
+at once, it disputes nothing. So telling {name} news or a theory about what happened to somebody else, however much of \
+the same people and places it names, disputes nothing unless it puts {name} somewhere, or has {name} doing or knowing \
+something, that the claim rules out. Asking about the matter, or asking them to repeat it, is not a challenge. An \
+accusation or a question about some other matter disputes none of the claims.
 Reply as JSON: disputes = the id of the claim challenged, or "" for none; points = ids of the found things that the \
 player's words mention or plainly refer to in making the challenge (empty if they give nothing)."""
 
@@ -75,11 +79,15 @@ async def put(world: World, cid: str, pid: str, said: str, judge: LLMClient) -> 
             return [f"You have caught {name} out.", notice], (
                 f"They have caught you in it and you cannot shrug it off. Give up what you claimed, and in your own words "
                 f"and manner: {clues[truth].say or clues[truth].text}")
-    # proof is always heard; only the same point pressed again with nothing is not
+    # proof is always heard, and so is anything new; only the same point pressed again with nothing more is not
+    shown = points & set(found)
     if world.state.minute < c.brushed.get(lie, 0):
+        if shown - set(c.offered.get(lie, [])):
+            return None  # not proof, but not the same again either: answer it as anything else said
         return [f"{name} has had enough of that point for now."], \
             "You have just been over this. Refuse, shortly, to go into it again."
-    world.commit(Event(type="brushed", character=cid, data={"lie": lie, "until": world.state.minute + SORE}))
+    world.commit(Event(type="brushed", character=cid, data={"lie": lie, "until": world.state.minute + SORE,
+                                                      "points": sorted(shown)}))
     world.commit(Event(type="regarded", character=cid, data={"person": pid, "delta": -1}))
     return [f"{name} brushes it off."], \
         "They have shown you nothing that counts. Stand by what you said, offended or amused as you are, and give nothing away. \

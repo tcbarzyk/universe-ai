@@ -539,6 +539,9 @@ async def _change(t: Doing) -> None:
     try:
         got, happened = actions.change(world, cid, target)
     except actions.Unargued:  # only a claim so far: whoever hears it makes of it what they will
+        if any(actions.norm(c.deed) == actions.norm(target) and actions.told_early(world, cid, k, c)
+               for k, s in world.module.stakes.items() for c in s.changes):
+            t.notices.append("You have nothing that shows that, so it is not taken down as your answer.")
         if actions.answers(world, cid):  # an answer that does not count must say that it does not
             t.notices.append("You have nothing that shows that, so it is not taken down as your answer.")
             return
@@ -850,6 +853,30 @@ If what they typed is an attempt to do one of these, even in quite different wor
 worked (the handle, lever or gate that does it), give its number. Looking, asking or talking about it is not doing it, \
 and nor is doing something else to the same thing. Reply as JSON with number, 0 if none."""
 DEED_SCHEMA = {"type": "object", "properties": {"number": {"type": "integer"}}, "required": ["number"]}
+
+
+TELLING = """Somebody is waiting to be told what happened, and the player is speaking to them. The player says:
+"{text}"
+The answers that can be given:
+{deeds}
+Is the player now stating, as what they have concluded, what happened? A question, a guess they are asking about, news \
+of one thing they have found, or asking whether they may tell it, is not. If they are, give the number of the answer \
+their account comes to. Go by what the account says brought the thing about: who did it, or that nobody did and it was \
+an accident. Somebody who only found, moved, hid, lied or wrote afterwards is not who did it. Reply as JSON with number, 0 if none."""
+
+
+async def told_in_words(world: World, cid: str, text: str, steps: list[dict], judge: LLMClient) -> list[dict]:
+    """An answer given before the appointment is given in talk: hear it as the answer it is."""
+    deeds = [c.deed for k, c in actions._possible(world, cid) if actions.told_early(world, cid, k, c)]
+    if not deeds or not any(s["action"] in ("talk", "other", "change", "attempt") for s in steps):
+        return steps
+    try:
+        resp = await judge.complete(TELLING.format(text=text, deeds="\n".join(f"{i}. {d}" for i, d in enumerate(deeds, 1))),
+                                    schema=DEED_SCHEMA, max_tokens=20)
+        n = int(resp.parsed.get("number") or 0)
+    except Exception:
+        return steps
+    return [{"action": "change", "target": deeds[n - 1]}] if 0 < n <= len(deeds) else steps
 
 
 async def _as_deed(world: World, cid: str, text: str, judge: LLMClient) -> str:

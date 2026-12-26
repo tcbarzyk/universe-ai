@@ -49,6 +49,15 @@ def test_with_nothing_or_without_having_it_they_brush_it_off(town):
     assert "caught" in put(w, c, points=["seen"])[0][0]  # proof is heard at once
 
 
+def test_something_new_is_heard_after_a_brush_off(town):
+    w, c = town
+    actions.learn(w, c, "stayed_in")
+    assert "brushes" in put(w, c)[0][0]
+    assert put(w, c, points=["seen"]) is not None  # not found out yet, so there is nothing new in it
+    w.state.things["card"].at = f"character:{c}"
+    assert put(w, c, points=["card"]) is None  # new to them: it gets an ordinary answer
+
+
 def test_talk_that_challenges_nothing_is_left_alone(town):
     w, c = town
     actions.learn(w, c, "stayed_in")

@@ -413,3 +413,18 @@ Accepted.
 - What someone has already told is not put in front of the model in full again, so that it is not said again unasked.
   A cover story they are still keeping up is, so that it does not drift.
 - **Why:** One name in a question handed over the biggest secret, and then it came up in every reply.
+
+## D-060 — Something new is always heard (2026-12-26)
+Accepted.
+- Telling somebody news, or a theory, does not challenge what they have claimed unless both cannot be so.
+- After a challenge is brushed off, only the same point pressed with nothing more is refused. A line that brings a
+  thing or clue not yet put to them is answered like anything else.
+- **Why:** A player laying out what they had worked out was refused twice while showing new things.
+
+## D-061 — An answer can be given early (2026-12-26)
+Accepted.
+- Where someone is waiting at an appointment for an answer, they can be told it before then, wherever they are.
+- It is still one answer, right or wrong. Before it counts, the game says which answer it heard and asks y/n.
+- Without enough to back it up, the answer is not used.
+- The appointment is then the deadline.
+- **Why:** Someone who has waited fifty years would not say "come back on Friday".

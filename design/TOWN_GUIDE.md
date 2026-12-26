@@ -298,6 +298,8 @@ Module-level `[[aftermath]]` lines say what became of each person, by `when`, `b
 - Handing over that amounts to owning up says so: the need's `tells` records the admission.
 - Every object a description mentions is an item or an alias of one, down to the sack on a cart.
 - A last scene that waits for an answer names its stake in `closes`, so the ending follows the answer at once.
+- If a person is the one waiting, name them in `early`: they can then be told before the scene, anywhere (D-061). Write
+  those deeds, their `done` text and the endings so that they make sense away from the scene's place and weather.
 
 ## The opening
 

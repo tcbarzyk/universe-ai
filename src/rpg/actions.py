@@ -1356,8 +1356,20 @@ def stake_state(world: World, stake: str) -> str:
 def _possible(world: World, cid: str) -> list:
     here, running = world.state.characters[cid].place, world.state.running
     return [(k, c) for k, s in world.module.stakes.items() for c in s.changes
-            if c.at == here and c.to != stake_state(world, k) and holds(world, c.when)
-            and (not c.during or running and running["id"] == c.during)]
+            if c.to != stake_state(world, k) and holds(world, c.when)
+            and (c.at == here and (not c.during or running and running["id"] == c.during)
+                 or told_early(world, cid, k, c))]
+
+
+def told_early(world: World, cid: str, stake: str, c) -> bool:
+    """An answer somebody is waiting for can be given to them before the appointment, wherever they are. Only once."""
+    h = world.module.happenings.get(c.during)
+    if not h or not h.early or h.closes != stake or world.state.ending is not None:
+        return False
+    if world.state.running and world.state.running["id"] == c.during:
+        return False  # the appointment itself: it is given there in the usual way
+    return (world.state.things[h.early].at == world.state.characters[cid].place
+            and stake_state(world, stake) == world.module.stakes[stake].initial)
 
 
 def ways(world: World) -> str:
@@ -1496,7 +1508,7 @@ def change(world: World, cid: str, deed: str) -> tuple[dict | None, str]:
     if c.confirm and f"deed:{c.deed}" not in world.state.warned_of:
         world.commit(Event(type="cautioned", character=cid,
                            data={"item": f"deed:{c.deed}", "step": {"action": "change", "target": c.deed}}))
-        raise ActionError(f"{c.confirm} Go ahead? (y/n)")
+        raise ActionError(f"You would {c.deed}. {c.confirm} Go ahead? (y/n)")
     if c.cost:
         purse = world.state.characters[cid].purse
         if purse < c.cost:
@@ -1761,7 +1773,9 @@ def end_due(world: World) -> str:
     m, s = world.module, world.state
     if s.ending is not None or not m.goal or not m.endings:
         return ""
-    finale = any(m.happenings[k.split("@")[0]].final for k in s.over)
+    finale = any(m.happenings[k.split("@")[0]].final for k in s.over) or any(  # or answered before it
+        h.final and h.closes and stake_state(world, h.closes) != m.stakes[h.closes].initial
+        for h in m.happenings.values())
     if not finale and s.minute < _deadline(world):
         return ""
     due_now = due(world)

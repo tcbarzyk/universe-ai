@@ -163,6 +163,7 @@ knows = [
   "Daniel was twenty-four, worked on the farms round Sallow, and was quick to laugh and quick to argue.",
   "After he went, picture postcards came from him from the city for five years, then stopped. You still have them in a tin on your dresser.",
   "People said he left because of Edith Marr. Edith moved away within the month.",
+  "The brass ship buttons were on the blue cardigan Mrs Ashby knitted you for your eighteenth birthday. Daniel had nothing with buttons like that.",
 ]
 feels = { arthur = 2 }
 bold = 1
@@ -614,7 +615,7 @@ text = "At the foot of the pump in the Friths' yard a square iron pin sticks out
 [clues.pin_fits]
 source = "pin"
 needs = ["wound"]
-text = "The pump pin matches the dent in the skull: square, narrow, and low enough that a man falling backward in the Friths' yard would strike it with the back of his head."
+text = "The square iron pin on the Friths' yard pump is about the size of the square dent low on the back of Daniel's skull."
 supports = "iris"
 
 [clues.cards_read]
@@ -785,7 +786,7 @@ skill = "Persuasion"
 difficulty = "easy"
 done = "You tell her all of it, in order, and put each thing on the table as you come to it. She does not interrupt once."
 news = "Iris Frith has been told that she pushed her brother, and that he died of it."
-confirm = "You can only tell her once, and it cannot be taken back."
+confirm = "Is that what you are telling Iris happened? You can only tell her once, and it cannot be taken back."
 [[stakes.verdict.changes]]
 to = "fall"
 deed = "tell Iris that her brother fell by accident with nobody there"
@@ -796,7 +797,7 @@ ability = "Charisma"
 difficulty = "easy"
 done = "You tell her he slipped on the step by the pump, alone, in the dusk."
 news = "Iris Frith has been told that her brother died in an accident."
-confirm = "You can only tell her once."
+confirm = "Is that what you are telling Iris happened? You can only tell her once, and it cannot be taken back."
 [[stakes.verdict.changes]]
 to = "arthur"
 deed = "tell Iris that Arthur killed her brother"
@@ -806,9 +807,9 @@ present = ["iris"]
 knows = ["a_bus", "a_truth"]
 ability = "Charisma"
 difficulty = "easy"
-done = "You name him. Behind the bar, Arthur sets down the glass."
+done = "You name him. She goes very still."
 news = "Iris Frith has been told that Arthur Keel killed her brother."
-confirm = "You can only tell her once."
+confirm = "Is that what you are telling Iris happened? You can only tell her once, and it cannot be taken back."
 [[stakes.verdict.changes]]
 to = "silas"
 deed = "tell Iris that Silas Ashby killed her brother"
@@ -820,7 +821,7 @@ ability = "Charisma"
 difficulty = "easy"
 done = "You name the mason, who has been dead sixteen years and cannot answer."
 news = "Iris Frith has been told that Silas Ashby killed her brother."
-confirm = "You can only tell her once."
+confirm = "Is that what you are telling Iris happened? You can only tell her once, and it cannot be taken back."
 [[stakes.verdict.changes]]
 to = "edith"
 deed = "tell Iris that Edith killed her brother"
@@ -832,7 +833,7 @@ ability = "Charisma"
 difficulty = "easy"
 done = "You say your own grandmother's name."
 news = "Iris Frith has been told that Edith Marr killed her brother."
-confirm = "You can only tell her once."
+confirm = "Is that what you are telling Iris happened? You can only tell her once, and it cannot be taken back."
 
 [stakes.digger]
 name = "whether Arthur knows you know"
@@ -916,7 +917,8 @@ text = "The person with the lamp at the chapel is Arthur Keel."
 [happenings.reckoning]
 title = "The third evening"
 closes = "verdict"
-warn = "Iris will be at The Water's Edge {when} to hear what you found. The rain is due then."
+early = "iris"
+warn = "Iris will be at The Water's Edge {when} to hear what you found, if you have not told her before then. The rain is due then."
 at = "pub"
 days = [3]
 minute = 1080
@@ -955,17 +957,17 @@ answered = "It was Arthur Keel, taking away what he thought should be left to th
 title = "The truth, at her own table"
 news = "Iris Frith knows how her brother died."
 when = { verdict = "iris" }
-text = "For a long time there is only the rain. 'He got up,' she says. 'I've had him getting up for fifty years.' Then she asks to see the postcards again, and reads the one that says she did nothing to keep him away, and holds it to the front of her coat. She asks you to stay until morning."
+text = "For a long time she says nothing. 'He got up,' she says. 'I've had him getting up for fifty years.' Then she asks to see the postcards again, and reads the one that says she did nothing to keep him away, and holds it to the front of her coat. She asks you to stay until morning."
 [[endings]]
 title = "A kindness, like your grandmother's"
 news = "Iris Frith has been told her brother died by accident."
 when = { verdict = "fall" }
-text = "She takes it in slowly. 'So he never left me.' She cries for the first time, and Arthur watches you over her head and does not correct a word. The water is over the yard by morning."
+text = "She takes it in slowly. 'So he never left me.' She cries for the first time. Arthur, when he hears it, does not correct a word. The rain comes, and the water is over the yard again soon after."
 [[endings]]
 title = "Arthur"
 news = "Iris Frith believes Arthur Keel killed her brother."
 when = { verdict = "arthur" }
-text = "Arthur does not deny it. He looks at Iris, then at you, and says if that is what you have found. She walks home through the rain and never sets foot in his pub again."
+text = "Arthur does not deny it. He looks at Iris, then at you, and says if that is what you have found. She never sets foot in his pub again."
 [[endings]]
 title = "The mason"
 news = "Iris Frith believes Silas Ashby killed her brother."
@@ -975,7 +977,7 @@ text = "It is a tidy answer. Iris thanks you politely, and at the door asks why,
 title = "Edith's name"
 news = "Iris Frith believes Edith Marr killed her brother."
 when = { verdict = "edith" }
-text = "'I always said she was the reason,' says Iris. The rain covers your grandmother's house by morning, and that is what Sallow remembers of her."
+text = "'I always said she was the reason,' says Iris. The water covers your grandmother's house again, and that is what Sallow remembers of her."
 [[endings]]
 title = "Under the water"
 news = "The reservoir has covered Sallow again and nobody has said how Daniel Frith died."

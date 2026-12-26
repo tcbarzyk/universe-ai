@@ -205,6 +205,7 @@ class Happening(_Strict):
     clue: str = ""  # learned by being there
     closes: str = ""  # a stake: once it is decided there is nothing left to wait for, and the scene ends
     final: bool = False  # the story's ending is decided when it is over
+    early: str = ""  # a person who may be told what `closes` settles before then, wherever they are
     shifts: list[Shift] = []
     outcomes: list[Outcome] = []
     blames: bool = False  # it ends with whoever the company believes ill of carrying the blame
@@ -676,6 +677,9 @@ class ModuleDef(_Strict):
                     raise ValueError(f"deed {c.deed!r} names an unknown item or person")
                 if (c.during and c.during not in self.happenings) or set(c.knows) - set(self.clues):
                     raise ValueError(f"deed {c.deed!r} names an unknown happening or clue")
+        for hid, h in self.happenings.items():
+            if h.early and (h.early not in self.people or h.closes not in self.stakes):
+                raise ValueError(f"happening {hid!r} can be answered early by a known person, and only if it closes a stake")
         for e in self.endings:
             if set(e.gone) - set(self.people):
                 raise ValueError(f"ending {e.title!r} sends away unknown people")

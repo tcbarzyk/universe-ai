@@ -24,6 +24,7 @@ class Character(BaseModel):
     numbers: list[str] = []  # people they can ring, beyond the listed ones
     caught: list[str] = []  # lies they have caught people in
     brushed: dict[str, int] = {}  # lie -> when it can be raised again
+    offered: dict[str, list[str]] = {}  # lie -> what has been put to them about it and did not count
     ringing: dict = {}  # the call coming in to them
     calls_had: list[str] = []  # calls that have already been made to them
     call: str = ""  # who is on the line, and where that person is speaking from
@@ -517,6 +518,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.characters[cid].caught.append(d["lie"])
     elif event.type == "brushed":
         state.characters[cid].brushed[d["lie"]] = d["until"]
+        seen = state.characters[cid].offered.setdefault(d["lie"], [])
+        seen += [p for p in d.get("points", []) if p not in seen]
     elif event.type == "on_air":
         state.on_air = d["place"]
     elif event.type == "rang_in":
