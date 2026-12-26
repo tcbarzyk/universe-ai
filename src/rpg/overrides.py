@@ -437,3 +437,10 @@ def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     steps = _naming_them(world, cid, text, _knocking(world, cid, text, steps))
     steps = _said_down_the_line(world, cid, text, _no_tool_chosen_for_you(world, text, steps))
     return _threatened(world, cid, text, _take_first(world, cid, text, _as_typed(text, _examine_named(world, cid, text, steps))))
+
+# Going at a thing to make it give way, which a reader may take for a gesture and so change nothing
+FORCES = re.compile(r"(?i)\b(shoulder|kick|barge|batter|ram|bash|smash|force)(s|es|d|ed|ing)?\b|\bweight (against|into)\b")
+
+
+def forces(text: str) -> bool:
+    return bool(FORCES.search(text))

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 
 from orchestrator.llm import LLMClient
 
-from . import actions, deeds, needs, rules, resolver, use_on
+from . import actions, deeds, needs, overrides, rules, resolver, use_on
 from .save import World
 from .world import Event
 
@@ -101,6 +101,52 @@ def _new_thing(world: World, cid: str, name: str, of: str) -> str:
     return iid
 
 
+def _forced(world: World, cid: str, text: str, step: dict) -> str:
+    """The name of a locked or breakable-open thing here that they are going at, or ""."""
+    if not overrides.forces(text):
+        return ""
+    for t in actions.observe(world, cid).items:
+        spec = world.module.items.get(t.id)
+        if spec and {"locked", "breaks"} & set(spec.props) and not craft_done(world, t.id):
+            names = [actions.norm(n) for n in (t.name, *spec.aliases)]
+            said = actions.norm(f"{text} {step.get('target') or ''} {step.get('uses') or ''}")
+            if any(n in said for n in names):
+                return t.name
+    return ""
+
+
+def craft_done(world: World, iid: str) -> bool:
+    return iid in world.state.broken or iid in world.state.opened
+
+
+async def _can_happen(world: World, cid: str, plans: list, judge: LLMClient, out: Result) -> list:
+    """Settle what cannot be done before any dice are thrown: a roll that succeeds has to change something.
+    Forcing what is locked or made to give way follows the same rules as breaking it any other way."""
+    from . import craft  # it builds on this
+    keep = []
+    for e, thing, person in plans:
+        kind = e["kind"]
+        if kind == "mend" and (thing.id not in world.state.broken or thing.id in world.state.burnt):
+            out.notices.append(f"There is no mending the {thing.name}." if thing.id in world.state.burnt
+                               else f"The {thing.name} is not broken.")
+            continue
+        if kind == "break" and (spec := world.module.items.get(thing.id)) and {"locked", "breaks"} & set(spec.props):
+            try:
+                rolls: list = []
+                said = await craft.use(world, cid, thing.name, "strikes", "", judge, rolls)
+                out.notices += [_roll_text(r) for r in rolls]
+                out.facts += said
+            except actions.ActionError as e_:
+                out.notices.append(str(e_))
+            continue
+        if kind in ("break", "burn") and (thing.id in world.state.broken
+                                          or not (await deeds.traits(world, thing.id, judge))[0]):
+            out.notices.append(f"The {thing.name} will not {'burn' if kind == 'burn' else 'break'}.")
+            continue
+        keep.append((e, thing, person))
+    return keep
+
+
 async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClient,
                   line: str = "") -> Result | None:
     """Carry out a free-form action. None if the model gave nothing usable."""
@@ -109,6 +155,9 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
         return None
     effects = [e for e in got["effects"] if isinstance(e, dict) and e.get("kind") in KINDS][:MAX_EFFECTS]
     out = Result()
+    if (forced := _forced(world, cid, line or text, step)) and not any(e["kind"] in ("break", "burn", "take")
+                                                                      for e in effects):
+        got, effects = {**got, "possible": True, "risky": False}, [{"kind": "break", "thing": forced}]
     if not got.get("possible") or not effects:
         out.notices.append(str(got.get("why_not") or "").strip() or "That would change nothing.")
         return out
@@ -178,6 +227,7 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
             out.notices.append(f"You have no {name}.")
             continue
         plans.append((e, thing, person))
+    plans = await _can_happen(world, cid, plans, judge, out)
     if not plans:
         return out
 
@@ -272,10 +322,6 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
             if theirs and to == "gone":
                 _wrong(world, cid, "damage", f"made away with the {thing.name}", theirs, quiet, out)
         elif kind in ("break", "burn"):
-            able, _ = await deeds.traits(world, thing.id, judge)
-            if not able or thing.id in world.state.broken:
-                out.notices.append(f"The {thing.name} will not {'burn' if kind == 'burn' else 'break'}.")
-                continue
             keeper = world.module.places[world.state.characters[cid].place].keeper
             theirs = deeds.owner(world, thing.id) or keeper
             world.commit(Event(type="broke", character=cid, data={"item": thing.id, "burnt": kind == "burn"}))

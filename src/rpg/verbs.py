@@ -800,6 +800,9 @@ async def _physical(t: Doing) -> None:
 def _by_craft(plain):
     """Where things can be worked, the one set of rules for doing so; elsewhere, what it has always been."""
     async def handle(t: Doing) -> None:
+        if t.verb == "open" and not t.step.get("uses") and overrides.forces(t.line):  # kicked in is not unlocked
+            t.verb = "break"
+            return await HANDLERS["break"](t)
         opening = t.verb in ("open", "pry") and _workable(t.world, t.cid, t.target) in t.world.state.shut
         await (_physical if craft.active(t.world.module) or opening else plain)(t)
     return handle
