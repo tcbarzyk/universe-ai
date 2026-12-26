@@ -239,6 +239,7 @@ async def _move(t: Doing) -> None:
         t.stop = True
         return
     t.arrivals.append(dest)
+    t.notices += [f"{who} waits outside for you." for who in dest.waits]
     if world.module.places[dest.id].wild:
         t.notices += [f"{world.state.things[p['who']].name} will not follow you out here. You are safe from them "
                       "until you go back into town." for p in world.state.plans
@@ -966,7 +967,8 @@ async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, t
         if t.verb == "break" and _workable(world, cid, t.target):
             t.verb, step["how"] = "use", "strikes"
         try:
-            if t.verb != "talk" and len(steps) == 1 and (early := overrides.not_yet(world, cid, t.text)):
+            if t.verb != "talk" and len(steps) == 1 and (
+                    early := overrides.not_yet(world, cid, t.text) or t.verb != "change" and overrides.elsewhere(world, cid, t.text)):
                 raise actions.ActionError(early)
             _fill_or_ask(world, cid, t)
             if t.verb == "hit":  # "hit the straw man": if it is a thing and not somebody, that is breaking it

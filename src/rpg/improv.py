@@ -309,6 +309,9 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
             if thing not in scene.carried and not actions.portable(world, thing.id):
                 out.notices.append(f"The {thing.name} will not be shifted.")
                 continue
+            if thing in scene.carried and not holder and to != "gone" and not overrides.lets_go(text):
+                out.facts.append(f"You still have the {thing.name}.")  # using a thing is not putting it down
+                continue
             theirs = deeds.owner(world, thing.id)
             if holder and thing in scene.carried and HANDING.search(line or text):  # that is a present, however read
                 said, who, how = await deeds.give(world, cid, thing.name, holder.name, judge)

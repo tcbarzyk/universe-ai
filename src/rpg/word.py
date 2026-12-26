@@ -63,16 +63,24 @@ def said(world: World, cid: str, speakers: set[str], text: str) -> None:
                 world.commit(Event(type="raised", character=cid, data={"id": word.id, "who": pid}))
 
 
+def _kept_from(world: World, pid: str, word) -> bool:
+    """Is this about them, and something nobody is to let them hear?"""
+    said = actions.norm(word.text).split()
+    names = {n for full in (_name(world, pid), *world.state.things[pid].aliases) for n in actions.norm(full).split() if len(n) > 3}
+    return any(s.kept_from == pid and actions.stake_state(world, k) == s.initial for k, s in world.module.stakes.items()) \
+        and (pid in word.about or bool(names & set(said)))
+
+
 def travel(world: World, cid: str) -> list[str]:
     """Those standing together pass on what one of them has not heard. Returns what the player sees of it."""
-    s, here, seen, told = world.state, world.state.characters[cid].place, [], set()
+    s, here, seen, told = world.state, world.state.characters[cid].place, [], actions.hidden_away(world)
     for word in list(s.words):
         for teller, had in sorted(word.heard.items()):
             if teller in told or had["hops"] >= HOPS or s.minute - had["minute"] < LAG or teller in word.about or not _up(world, teller):
                 continue
             for pid in sorted(world.module.people):
                 if (pid in word.heard or pid in told or s.things[pid].at != s.things[teller].at
-                        or s.regard.get(f"{teller}|{pid}", 0) < 0 or not _up(world, pid)):
+                        or s.regard.get(f"{teller}|{pid}", 0) < 0 or not _up(world, pid) or _kept_from(world, pid, word)):
                     continue
                 told |= {pid, teller}
                 world.commit(Event(type="passed", character=cid, data={"id": word.id, "from": teller, "to": pid}))

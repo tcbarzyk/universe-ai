@@ -436,8 +436,10 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             if not any("calls" in i.abilities and state.things[k].at == CARRIED + cid for k, i in module.items.items()):
                 state.characters[cid].call = ""  # the telephone stays behind
         state.characters[cid].place = d["to"]
+        for who in d.get("waits", ()):
+            _send(state, who, state.things[who].at, state.company[who]["until"], f"waiting for {state.characters[cid].name}")
         for who, with_ in state.company.items():
-            if with_["with"] == cid and state.minute < with_["until"]:
+            if with_["with"] == cid and state.minute < with_["until"] and who not in d.get("waits", ()):
                 _send(state, who, d["to"], with_["until"],
                       f"with {state.characters[cid].name}, who asked you to come")
         state.characters[cid].crossed += [p for p in d.get("crossed", []) if p not in state.characters[cid].crossed]
@@ -742,6 +744,13 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         else:
             state.company.pop(who, None)
             _send(state, who, d["place"], d["until"], f"because {state.characters[cid].name} asked you to")
+    elif event.type == "parted":  # no longer keeping the player company
+        who = d["who"]
+        state.company.pop(who, None)
+        if d["stay"]:
+            _send(state, who, state.things[who].at, d["until"], f"because {state.characters[cid].name} asked you to wait here")
+        elif who in state.errands:
+            state.errands[who][1] = min(state.errands[who][1], d["until"])
     elif event.type == "came_upon":
         state.things[d["item"]].at = d["who"]
         state.placed.pop(d["item"], None)

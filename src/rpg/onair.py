@@ -109,4 +109,4 @@ def play(world: World, cid: str, target: str) -> list[str]:
     parts = [("", f"A recording was played ({thing.name}). It said", spec.recording)]
     out = [f"You play the {thing.name}: \u201c{spec.recording}\u201d", *heard(world, cid, parts)]
     actions.overhear(world, cid, parts)
-    return out + actions.study(world, cid, thing.id)
+    return out + actions.study(world, cid, thing.id, played=True)

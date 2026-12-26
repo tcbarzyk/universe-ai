@@ -316,6 +316,10 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
             pressed = True
             for note in notices:
                 yield {"notice": note}
+            if tried.get("act") == "part":  # a set line: left to a model, they repeat whatever they said to it last time
+                stays = "nods, and stays put" if tried["stay"] else "nods, and lets you go on alone"
+                yield {"t": f"{world.state.things[addressed].name} {stays}."}
+                return
             here = world.state.things[addressed].at == world.state.characters[cid].place  # not if they have gone off
             if here and (other := sway.turns_to(world, addressed)):  # what they do next is the answer: it is told once
                 yield {"t": f"{world.state.things[addressed].name} hears you out, and turns to {other}."}

@@ -182,6 +182,28 @@ def consumes(text: str) -> bool:
     return bool(CONSUMING.search(text))
 
 
+LETS_GO = re.compile(r"(?i)\b(put|set|lay|laid|place|drop|leave|throw|toss|chuck|fling|hurl|hide|roll|slide|stand|hang|stick|plant|prop|"
+                     r"rest|bury|stash|tip|pour|dump|let go|get rid|abandon|discard|lean|kick|push|shove|empty|spread|scatter)\w*\b")
+
+
+def lets_go(text: str) -> bool:
+    """Could these words leave a thing somewhere, and not only use it?"""
+    return bool(LETS_GO.search(text))
+
+
+PLAYS = re.compile(r"(?i)^\s*(?:i )?(?:play|listen to|rewind|use|start|turn on|switch on|press play on)\s+(.+?)[\s.!]*$")
+
+
+def _plays(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Play the tape", "use the recorder": a thing with something recorded on it is played, if nothing else is named."""
+    m, scene = PLAYS.match(text), actions.observe(world, cid)
+    if not m or len(actions.norm(m[1]).split()) > 4 or any(s.get("action") == "talk" for s in steps):
+        return steps
+    iid = use_on._named(world, [t.id for t in (*scene.carried, *scene.items)], m[1])[0]
+    spec = world.module.items.get(iid)
+    return [{"action": "play", "target": spec.name}] if spec and spec.recording else steps
+
+
 def _put_down(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """"Put the rope down", "set down the lamp": letting go of something carried, with nowhere else named."""
     m = PUTTING_DOWN.match(text)
@@ -257,8 +279,43 @@ def offers_help(said: str) -> bool:
     return bool(OFFERS.search(said)) and not IN_RETURN.search(said)
 
 
+FOLLOWED = r"(?:follow(?:ing)?|tail(?:ing)?|com(?:e|ing) (?:along )?with|tag(?:ging)? along(?: with)?|walk(?:ing)? (?:with|behind|after))"
+STOP_FOLLOWING = re.compile(rf"(?i)\b(?:stop|quit|no need to(?: keep)?|(?:don't|do not|dont|needn't|no longer)(?: have to| need to)?(?: keep)?)\s+(?:\w+ly\s+)?{FOLLOWED}\b")
+SENT_OFF = re.compile(r"(?i)\b(?:go away|get lost|leave me(?: alone| be)?|(?:go|be) (?:on )?(?:by myself|alone)|go (?:back|home)|"
+                      r"you (?:can|may|should|could) (?:go|leave|head (?:back|off|home))(?: back| home)?(?: now)?)\s*(?:,?\s*(?:please|now)|,\s*\w+)?\s*(?:[.!?]|$)")
+STAY_PUT = re.compile(r"(?i)\b(?:stay|wait|remain) (?:right )?(?:here|there|put|behind)\b")
+COMING = re.compile(r"(?i)\b(?:come|coming|follow|join|with me|along|accompany|walk|lead|let'?s|after me|this way|show you|take you|bring you)\b")
+
+
+def dismisses(said: str) -> str:
+    """"Stop following me", "you can go now", "wait here": what someone keeping the player company is told. "leave",
+    "stay", or "" when it is neither."""
+    if re.search(r"(?i)\b(?:don't|do not|dont|never) (?:stop|quit|leave|go)\b|\bwhy\b", said):
+        return ""
+    return "leave" if STOP_FOLLOWING.search(said) or SENT_OFF.search(said) else "stay" if STAY_PUT.search(said) else ""
+
+
+def _given_not_done(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Give the ring to Ned" is handing it over, never some other deed here that happens to name Ned."""
+    if len(steps) != 1 or steps[0].get("action") != "change" or not HANDING_OVER.match(text) or text.rstrip().endswith("?"):
+        return steps
+    scene, deed = actions.observe(world, cid), str(steps[0].get("target") or "")
+    thing = use_on._named(world, [t.id for t in scene.carried], text)[0]
+    to = [p for p in scene.people if any(re.search(rf"\b{re.escape(actions.norm(n))}\b", actions.norm(text))
+                                         for n in (p.name, *p.aliases))]
+    if not thing or len(to) != 1 or _said(world, thing, actions.norm(deed)):
+        return steps
+    gives = world.module.items[thing].gives if thing in world.module.items else []
+    if any(c.deed == deed and c.needs and c.needs in gives for _, c in actions._possible(world, cid)):
+        return steps
+    return [{"action": "give", "target": world.state.things[thing].name, "to": to[0].name}]
+
+
 def giving_not_asking(said: str, got: dict) -> dict:
-    """"Give Wren the mouse and ask what she saw" is a present and a question, never a request for the mouse."""
+    """"Give Wren the mouse and ask what she saw" is a present and a question, never a request for the mouse. Nor is
+    showing somebody a thing asking them to come along."""
+    if got.get("act") == "come" and not COMING.search(said):
+        return {**got, "act": "none", "target": ""}
     return {**got, "act": "none", "target": ""} if got.get("act") == "give" and HANDING_OVER.match(said) else got
 
 
@@ -485,14 +542,64 @@ def _works_it(world: World, cid: str, text: str, steps: list[dict]) -> list[dict
     return [{"action": "change", "target": fits[0]}] if len(fits) == 1 and plain else steps
 
 
-def not_yet(world: World, cid: str, text: str) -> str:
-    """What is seen when they work the right thing before it can do anything, or "". """
-    if not WORKED.search(text) or use_on.HARM.search(text) or text.rstrip().endswith("?"):
+NOT_DOING = re.compile(r"(?i)^\s*(?:i )?(?:look|examine|inspect|read|search|check|study|ask|say|tell|show|talk|go|wait|think)\b")
+
+
+def _names_both(world: World, cid: str, text: str, changes: list) -> list:
+    """The deeds that would be asked about first, and that work two different things this line names."""
+    if NOT_DOING.search(text) or use_on.HARM.search(text) or text.rstrip().endswith("?"):
+        return []
+    said = actions.norm(text)
+    named = [i for i in world.module.items if _said(world, i, said)]
+    fits = [c for c in changes if c.confirm and sum(_said(world, i, actions.norm(c.deed)) for i in named) > 1]
+    with_them = [c for c in fits if any(set(actions.norm(world.state.things[p].name).split()) & set(said.split())
+                                        for p in c.present)]
+    return with_them or [c for c in fits if not c.present] or fits
+
+
+def _done_already(world: World, cid: str, text: str) -> str:
+    target = use_on._named(world, [t.id for t in actions.observe(world, cid).items], text)[0]
+    return next((c.already for k, s in world.module.stakes.items() for c in s.changes
+                 if target and c.already and c.at == world.state.characters[cid].place
+                 and c.to == actions.stake_state(world, k) and _said(world, target, actions.norm(c.deed))), "")
+
+
+def _two_things_of_a_deed(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Hook the bell to the winch" is the deed that lifts the bell with the winch, though the bell is out of sight below.
+    Only a deed that asks "go ahead?" first, so a wrong guess costs nothing."""
+    if any(s.get("action") in ("talk", "change") for s in steps):
+        return steps
+    fits = _names_both(world, cid, text, [c for _, c in actions._possible(world, cid)])
+    return [{"action": "change", "target": fits[0].deed}] if len(fits) == 1 else steps
+
+
+def elsewhere(world: World, cid: str, text: str) -> str:
+    """Where to stand for a deed whose two things they name from the wrong place, or ""."""
+    here = world.state.characters[cid].place
+    fits = _names_both(world, cid, text, [c for k, s in world.module.stakes.items() for c in s.changes
+                                          if c.at and c.at != here and c.to != actions.stake_state(world, k)
+                                          and actions.holds(world, c.when)])
+    if len({c.at for c in fits}) != 1:
         return ""
+    place = world.module.places[fits[0].at].name
+    return f"You would have to do that from {place[:1].lower()}{place[1:]}."
+
+
+SHUTS = re.compile(r"(?i)^\s*(?:i )?(?:close|shut|tighten|fix|fit|put|attach)\b")
+
+
+def not_yet(world: World, cid: str, text: str) -> str:
+    """What is seen when they work the right thing before it can do anything, or when it is done already, or "". """
+    if use_on.HARM.search(text) or text.rstrip().endswith("?"):
+        return ""
+    if not WORKED.search(text) and not SHUTS.search(text):
+        return ""
+    if done := _done_already(world, cid, text):
+        return done
     target = use_on._named(world, [t.id for t in actions.observe(world, cid).items], text)[0]
     here = world.state.characters[cid].place
     return next((c.not_yet for k, s in world.module.stakes.items() for c in s.changes
-                 if target and c.not_yet and c.at == here and c.to != actions.stake_state(world, k)
+                 if target and c.not_yet and (c.already or WORKED.search(text)) and c.at == here and c.to != actions.stake_state(world, k)
                  and not actions.holds(world, c.when) and _said(world, target, actions.norm(c.deed))), "")
 
 
@@ -504,8 +611,9 @@ def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     steps = _only_blows_that_were_typed(steps, text, actions.observe(world, cid).people)
     steps = _by_way_of(world, cid, text, _to_whom(world, cid, steps))
     steps = _put_down(world, cid, text, _called_by_name(world, cid, text, _swap(world, cid, text, steps)))
+    steps = _plays(world, cid, text, _two_things_of_a_deed(world, cid, text, steps))
     steps = _works_it(world, cid, text, _does_the_job(world, cid, text, _following(world, text, steps)))
-    steps = use_on.one_way(world, cid, text, _shown_not_given(text, steps))
+    steps = use_on.one_way(world, cid, text, _shown_not_given(text, _given_not_done(world, cid, text, steps)))
     steps = _words_with_the_call(text, _take_what_is_read(world, cid, text, steps))
     steps = _naming_them(world, cid, text, _knocking(world, cid, text, steps))
     steps = _said_down_the_line(world, cid, text, _no_tool_chosen_for_you(world, text, steps))

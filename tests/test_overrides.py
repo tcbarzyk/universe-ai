@@ -81,3 +81,20 @@ def test_the_name_a_line_opens_with_is_who_it_is_said_to(world):
     ("go and mend the gate", False)])
 def test_offering_help_is_not_asking_for_it(line, offer):
     assert overrides.offers_help(line) is offer
+
+
+@pytest.mark.parametrize("said,means", [
+    ("Stop following me", "leave"), ("Okay please stop following me", "leave"), ("can you stop following me?", "leave"),
+    ("stop endlessly following me", "leave"), ("you don't have to come with me", "leave"), ("go away", "leave"),
+    ("leave me alone please", "leave"), ("you can go now", "leave"), ("I want to be alone", "leave"),
+    ("wait here", "stay"), ("stay there until I'm back", "stay"),
+    ("don't stop following me", ""), ("why are you following me", ""), ("follow me", ""), ("come with me", ""),
+    ("go back to the shop and get the rope", ""), ("don't leave me alone", ""), ("did he leave me anything", "")])
+def test_telling_company_to_go_is_not_asking_it_to_come(said, means):
+    assert overrides.dismisses(said) == means
+
+
+def test_showing_a_thing_is_not_asking_them_along():
+    come = {"act": "come", "target": ""}
+    assert overrides.giving_not_asking("show wren the ring", come)["act"] == "none"
+    assert overrides.giving_not_asking("come with me", come)["act"] == "come"

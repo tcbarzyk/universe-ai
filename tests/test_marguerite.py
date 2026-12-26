@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from orchestrator.llm import MockLLM
-from rpg import actions, craft, needs, overrides, resolver, verbs, wants
+from rpg import actions, craft, needs, onair, overrides, resolver, verbs, wants, word
 from rpg.module import load_module
 from rpg.save import World
 from rpg.world import Event
@@ -353,3 +353,160 @@ async def test_a_made_up_handle_can_be_what_a_deed_is_done_with(tmp_path):
     actions.add_found(w, c, "brass handle", "A brass handle on the engine.", portable=False)
     await verbs.perform(w, c, [{"action": "use", "target": "brass handle"}], MockLLM(default='{"number": 1}'), "use the brass handle")
     assert actions.stake_state(w, "engine") == "running"
+
+
+async def test_company_told_to_stop_following_stops_without_a_roll(tmp_path):
+    from orchestrator.llm import MockLLM
+    from rpg import favours, sway
+
+    w, c = game(tmp_path)
+    clock(w, c, 1, 14)
+    at(w, c, "captain_cabin")
+    w.state.things["vivian"].at = "captain_cabin"
+    favours.do(w, c, "vivian", {"act": "come"})
+    w.commit(Event(type="moved", character=c, data={"to": "saloon", "minutes": 5}))
+    assert w.state.things["vivian"].at == "saloon"
+    assert "asked you to come" in actions.why_here(w, "vivian") and actions.current_block(w, "vivian") is None
+    got = await sway.read(w, c, "vivian", "say to Vivian Garrow: Okay please stop following me", MockLLM(default="{}"))
+    notices, _ = sway.sway(w, c, "vivian", got)
+    assert notices == ["Vivian Garrow will stop following you."] and "vivian" not in w.state.company
+    w.commit(Event(type="moved", character=c, data={"to": "deck", "minutes": 5}))
+    assert w.state.things["vivian"].at != "deck"
+    assert await sway.read(w, c, "vivian", "stop following me", MockLLM(default="{}")) is None
+
+
+def test_giving_the_captain_his_ring_is_only_that(tmp_path):
+    w, c = game(tmp_path)
+    clock(w, c, 1, 14)
+    at(w, c, "deck")
+    w.state.opened.append("strainer")
+    w.commit(Event(type="revealed", character=c, data={"items": ["wedding_ring"], "minutes": 1}))
+    carry(w, c, "wedding_ring")
+    w.state.things["captain"].at = "deck"
+    step = [{"action": "change", "target": "go into the sea yourself, in the captain's place, to pay the debt"}]
+    assert overrides.apply(w, c, "give ring to captain", step)[0]["action"] == "give"
+    assert overrides.apply(w, c, "go into the sea for the captain", step)[0]["action"] == "change"
+
+
+def test_a_shared_surname_does_not_answer_from_behind_a_door(tmp_path):
+    from rpg import turn
+
+    w, c = game(tmp_path)
+    at(w, c, "hold")
+    w.state.things["vivian"].at, w.state.things["captain"].at = "hold", "deck"
+    assert "captain" in actions.through_door(w, c)
+    assert turn._at_the_door(w, c, "say to Vivian Garrow: Stop following me") is None
+    assert turn._at_the_door(w, c, "say to Captain Garrow: hello")[0] == "captain"
+
+
+LIFT = "lift the bell out of the hold with the winch and drop it into the sea"
+
+
+@pytest.mark.parametrize("line,lifts", [
+    ("attach bell to winch", True), ("use the winch to lift the bell", True), ("grab bell with winch", True),
+    ("throw the bell into the sea", True), ("operate winch", False), ("look at the bell and the winch", False),
+    ("should I lift the bell with the winch?", False)])
+async def test_the_bell_and_the_winch_go_together_in_any_words(tmp_path, line, lifts):
+    w, c = game(tmp_path)
+    await engines(w, c)
+    step = [{"action": "attempt", "target": line}]
+    at(w, c, "hold")
+    assert bool(overrides.elsewhere(w, c, line)) is lifts
+    assert overrides.apply(w, c, line, step)[0]["action"] != "change"
+    at(w, c, "deck")
+    assert not overrides.elsewhere(w, c, line)
+    assert (overrides.apply(w, c, line, step)[0] == {"action": "change", "target": LIFT}) is lifts
+
+
+async def test_the_bell_with_the_captain_is_the_other_deed_and_both_ask_first(tmp_path):
+    w, c = game(tmp_path)
+    await engines(w, c)
+    at(w, c, "deck")
+    w.state.stakes["captain"] = ("told", 0)
+    step = [{"action": "attempt", "target": "winch"}]
+    assert "with Captain Garrow" in overrides.apply(w, c, "crank the bell up on the winch with the captain", step)[0]["target"]
+    assert overrides.apply(w, c, "lift the bell with the winch", step)[0]["target"] == LIFT
+    w.state.opened.append("hatch")
+    with pytest.raises(actions.ActionError, match="Go ahead"):
+        actions.change(w, c, LIFT)
+    assert w.state.stakes["debt"][0] == "owing"
+
+
+def test_teague_owns_up_at_the_end_only_if_he_shut_the_valve_himself(tmp_path):
+    w, c = game(tmp_path)
+    w.state.stakes.update(flood=("stopped", 0), debt=("bell", 0))
+    assert "wrote it all down" not in actions._afterwards(w)
+    w.state.made.append("teague_shuts")
+    assert "wrote it all down" in actions._afterwards(w)
+
+
+def test_nobody_tells_the_captain_what_is_said_of_him_until_he_knows(tmp_path):
+    w, c = game(tmp_path)
+    w.state.running = None
+    for p in w.module.people:
+        w.state.things[p].at = "engine_room"
+    for p in ("nico", "captain"):
+        w.state.things[p].at = "deck"
+    at(w, c, "bridge")
+    clock_on = lambda: w.commit(Event(type="waited", character=c, data={"minutes": 60}))  # noqa: E731
+    w.commit(Event(type="word_out", character=c, data={"text": "Jo said that Captain Garrow is dead.", "holders": ["nico"]}))
+    w.commit(Event(type="word_out", character=c, data={"text": "Jo fixed the aerial.", "holders": ["nico"]}))
+    clock_on()
+    for p in ("nico", "captain"):
+        w.state.things[p].at = "deck"
+    word.travel(w, c), word.travel(w, c)
+    dead, wire = w.state.words
+    assert "captain" in wire.heard and "captain" not in dead.heard
+    w.state.stakes["captain"] = ("told", 0)
+    word.travel(w, c)
+    assert "captain" in dead.heard
+
+
+def test_company_waits_outside_while_zofia_is_hiding(tmp_path):
+    w, c = game(tmp_path)
+    clock(w, c, 1, 12)
+    at(w, c, "deck")
+    w.state.opened.append("hatch")
+    w.state.things["nico"].at = "deck"
+    w.state.company["nico"] = {"with": c, "until": w.state.minute + 600}
+    assert actions.move(w, c, "hold").waits == ("Nico Sand",) and w.state.things["nico"].at == "deck"
+    assert actions.move(w, c, "deck").waits == ()
+    assert actions.move(w, c, "saloon").waits == () and w.state.things["nico"].at == "saloon"
+    actions.move(w, c, "deck")
+    w.state.stakes["stowaway"] = ("found", 0)
+    assert actions.move(w, c, "hold").waits == () and w.state.things["nico"].at == "hold"
+
+
+@pytest.mark.parametrize("line", ["use the iron hand wheel on the stern sea valve", "fix sea valve", "close the valve",
+                                  "put the hand wheel on the valve"])
+def test_the_shut_valve_says_that_it_is_shut(tmp_path, line):
+    w, c = game(tmp_path)
+    at(w, c, "tunnel")
+    carry(w, c, "hand_wheel")
+    w.state.things["hand_wheel"].hidden = None
+    for state, shut in (("dry", True), ("stopped", True), ("rising", False)):
+        w.state.stakes["flood"] = (state, 0)
+        assert ("shut already" in overrides.not_yet(w, c, line)) is shut, state
+    w.state.stakes["flood"] = ("rising", 0)
+    if "wheel" in line:
+        assert overrides.apply(w, c, line, [{"action": "use", "target": "stern sea valve"}])[0]["action"] == "change"
+
+
+@pytest.mark.parametrize("line,plays", [("play tape recorder", True), ("play the tape", True), ("listen to the tape", True),
+                                        ("use the tape recorder", True), ("look at the tape recorder", False),
+                                        ("use the tape recorder valve on the radio", False)])
+def test_the_tape_can_be_played_and_only_playing_it_tells_you_anything(tmp_path, line, plays):
+    w, c = game(tmp_path)
+    at(w, c, "lunt_cabin")
+    carry(w, c, "recorder")
+    actions.study(w, c, "recorder")
+    assert "tape_heard" not in w.state.characters[c].clues
+    step = overrides.apply(w, c, line, [{"action": "use", "target": "tape recorder"}])[0]
+    assert (step["action"] == "play") is plays
+    if plays:
+        assert "Jonas Aske" in onair.play(w, c, step["target"])[0] and "tape_heard" in w.state.characters[c].clues
+
+
+def test_using_a_thing_does_not_put_it_down():
+    assert not overrides.lets_go("use the iron hand wheel on the valve")
+    assert overrides.lets_go("leave the lamp on the step") and overrides.lets_go("throw the rope over the wall")

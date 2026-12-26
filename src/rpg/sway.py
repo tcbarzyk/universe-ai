@@ -292,6 +292,7 @@ def feeling(world: World, pid: str, other: str) -> int:
     return world.state.regard_of(pid, other)
 
 
+PARTING = 3  # minutes before somebody told to stop following has gone: long enough to say so
 TURNS_READ = 4  # exchanges the reader is shown, enough to follow "him" and a correction
 
 
@@ -312,6 +313,11 @@ def _found(world: World, cid: str) -> list[str]:
 async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) -> dict | None:
     """What the player is trying to do to this person, or None for ordinary talk or if the model fails."""
     said = re.sub(r"(?i)^\s*(?:say to|tell) [^:]{1,40}:\s*", "", said) or said  # who it is said to is known already
+    if gone := overrides.dismisses(said):
+        if world.state.company.get(pid, {}).get("with") == cid:
+            return {"act": "part", "stay": gone == "stay", "said": said}
+        if overrides.STOP_FOLLOWING.search(said):
+            return None  # they are not with the player: there is nothing to talk them into
     held = world.state.beliefs.get(pid, [])
     person = world.state.things[pid]
     prompt = READ.format(listener=person.name, knows=_knowledge(world, pid), want=person.want or "to get by",
@@ -436,6 +442,14 @@ def turned_down(show: str) -> bool:
 def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     """Weigh one attempt and record what came of it. Returns (notices, what the person is now to show)."""
     from . import blackmail  # it builds on what is here
+    if got.get("act") == "part":  # they came because they were asked to, so being asked to stop is enough
+        world.commit(Event(type="parted", character=cid, data={"who": pid, "stay": got["stay"], "until": world.state.minute
+                                                               + (favours.THERE if got["stay"] else PARTING)}))
+        name = world.state.things[pid].name
+        return [f"{name} {'will wait here' if got['stay'] else 'will stop following you'}."], (
+            "You have been going about with them because they asked you to, and now they ask you to "
+            + ("wait here. You agree to." if got["stay"] else "stop. You do, and go back to your own business.")
+            + " Say so in a sentence, in your own way. Do not deny that you were with them.")
     if blackmail.is_one(got):
         return blackmail.weigh(world, cid, pid, got)
     if (key := str(got.get("deal") or "")) in _open_deals(world, pid):  # whatever else was said is weighed first

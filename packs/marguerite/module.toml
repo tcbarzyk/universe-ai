@@ -304,7 +304,7 @@ knows = [
   "This is your last voyage. You and Vivian have bought a house outside Halifax with an apple tree.",
   "Your cabin desk is locked and the key is on your watch chain. You lend it to anyone in the crew who gives a sensible reason.",
   "Pilar has cooked for you for twenty-two years and is the best friend you have.",
-  "Mr Aske is the best seaman you have ever sailed with. He has never talked about himself. You know he lost a brother.",
+  "Mr Aske is the best seaman you have ever sailed with. He has never talked about himself. He lost his younger brother Jonas off this ship nine years ago. You told Miss Lunt so for her tape recorder on Monday.",
   "Nico is a clever boy who thinks he is stupid. He brings your cocoa at ten every night.",
   "The owners have bought nothing new for this ship for two years.",
   "Your pipe has gone missing and so has your wedding ring, and you do not like to tell Vivian about the ring.",
@@ -386,6 +386,8 @@ knows = [
   "If nothing changes you will put everyone in the two lifeboats at six on Sunday morning, before the water runs out.",
   "You were on the bridge from eight until midnight on Monday. The captain put his head in at nine and said good night.",
   "The owners refused your last three orders for spare parts and told you to manage.",
+  "Your first name is Robert. Jonas Aske was your younger brother, never you: a deck boy on this ship, lost overboard here on 11 October 1953 at nineteen, on your watch. He had nothing to do with the Orrin, which sank in 1891, long before either of you was born. Asked about Jonas, you say he was your brother and that he was lost, and that you do not talk about it.",
+  "You do not smoke. Teague is the only one aboard who smokes filter tips.",
   "Teague joined the ship in March. The owners sent him themselves.",
   { text = "You have owned up to ringing the bell. You called for Jonas, your younger brother, and the captain came.", when = { ringer = "named" } },
   { text = "You have locked Teague up. You trusted him, and it was under your nose.", when = { killer = "teague" } },
@@ -529,7 +531,7 @@ name = "Corin Teague"
 place = "saloon"
 aliases = ["teague", "corin", "radio operator", "radio man", "sparks"]
 known_as = "The radio operator. Good company, and free with his cigarettes."
-description = "A quick, freckled man of thirty-four with sandy hair and ink on his fingers."
+description = "A quick, freckled man of thirty-four with sandy hair, ink on his fingers and a filter-tipped cigarette behind his ear."
 wears = { body = "checked shirt", over = "green pullover", legs = "grey flannels", feet = "suede shoes" }
 doing = "lighting one cigarette from another"
 post = "in the radio room, with a set that does not work"
@@ -543,6 +545,7 @@ knows = [
   { text = "Captain Garrow does not know that he died, and nobody is to tell him. While he is in the room you do not mention his death, the burial or the certificate: asked about them, you break off or talk of something else. When he is not there you can speak of it.", when = { captain = "untold" } },
   "Until you are caught out over it, you say that no telegram came on Monday and that you did not see the captain after dinner. If he says otherwise, he is mixing up his days.",
   "You joined the ship in March. You have a wife, Jean, and a baby boy, in Bristol.",
+  "You smoke filter-tipped cigarettes and nobody else aboard does. You promised Jean to cut down, so you put each one out halfway. Asked about them you say so at once, and say that you leave ends all over the ship.",
   "The radio went dead on Tuesday. You say a valve has burned out and there is no spare aboard. A valve is a glass tube the size of a thumb that the radio cannot work without.",
   { text = "The aerial wire has come down from the mast as well.", when = { aerial = "down" } },
   "You think the doctor made a mistake on Tuesday: the captain was in a very deep sleep, and somehow got out of the canvas and climbed back up the side. You know how that sounds.",
@@ -583,7 +586,7 @@ knows = [
   "This morning at breakfast you shook his hand and felt for a pulse, and there was not one.",
   "You carry sleeping drops for yourself. You do not bring them up unless somebody asks about them.",
   "You do not lock your cabin. Nobody on the ship does, except the captain, who locks his desk.",
-  "You play cards with Teague each night after dinner.",
+  "You play cards with Teague each night after dinner. He is the only one aboard who smokes filter tips, and he puts them out half smoked. You smoke a pipe.",
   { text = "You know the captain was given your sleeping drops. You should have said that a bottle was missing.", when = { killer = "teague" } },
 ]
 feels = { teague = 1, lunt = 1 }
@@ -621,7 +624,7 @@ knows = [
   "The bell weighs four hundred pounds. It sits in a wooden cradle in the forward hold. You check it every other day.",
   "You did not ring it. You wish you had been there.",
   "Two people have a key to the forward hatch: Mr Aske, and the captain. When you want to go down, Mr Aske opens it for you.",
-  "You have a tape recorder, for interviews. It has the same sort of glass valve in it as any radio.",
+  "You have a tape recorder, for interviews. It has the same sort of glass valve in it as any radio. The tape on it is Captain Garrow, on Monday at six, talking about people lost from this ship. Anyone may play it.",
   "You would give a great deal for the canvas the captain was buried in, if it could be found: it would prove he was in the sea.",
 ]
 feels = { hesketh = 1 }
@@ -641,6 +644,7 @@ schedule = [
 [people.zofia]
 name = "Zofia"
 place = "hold"
+hiding = { stowaway = "hidden" }
 aliases = ["zofia", "girl", "stowaway"]
 description = "A thin young woman of twenty with a long dark plait and cork dust all over her."
 wears = { body = "two jerseys", over = "man's overcoat", legs = "wool trousers", feet = "cracked shoes" }
@@ -748,7 +752,7 @@ aliases = ["winch", "crane", "cargo winch", "hook", "brake", "crank"]
 description = "A drum of steel cable with an arm that swings out over the side and a hook as big as a hand."
 portable = false
 breakable = false
-facts = "It runs off the engines. There is a folding crank on each side for working it by hand, which takes two strong people."
+facts = "With the engines running, one person can work it. With the engines stopped, it has to be worked by hand with the folding crank on each side, which takes two strong people. The arm swings over the forward hatch, and the cable is long enough to reach the bottom of the hold."
 
 [items.old_davit]
 name = "old lifeboat crane"
@@ -864,6 +868,7 @@ name = "iron hand wheel"
 place = "radio_room"
 aliases = ["hand wheel", "iron wheel", "wheel"]
 description = "A red iron wheel the size of a dinner plate with a square hole in the middle. Stamped on the rim: STERN SEA VALVE."
+facts = "It is the stern sea valve's own wheel, and it fits the stub on the valve exactly."
 hidden = 99
 lies = ["in", "locker"]
 gives = ["a grip on the valve"]
@@ -1013,7 +1018,8 @@ shows = "The back cover is twice as thick as the front, and its lining has been 
 [items.recorder]
 name = "tape recorder"
 place = "lunt_cabin"
-aliases = ["recorder", "tape recorder", "tape machine"]
+aliases = ["recorder", "tape recorder", "tape machine", "tape"]
+recording = "Miss Lunt's voice: Monday the eighth, six o'clock. Captain, have you lost anybody off this ship? Then Captain Garrow's: One. Jonas Aske, our deck boy, Mr Aske's young brother. Nine years ago this week, and not far from where we are going. Do not ask Mr Aske about it, he never speaks of it. Now you can tell me something, Miss Lunt. Who sends a ship a telegram that is not meant for her captain? I shall have to go and ask Teague."
 description = "A tape recorder the size of a small suitcase, with a glass valve the size of a thumb behind its grille."
 owner = "lunt"
 gives = ["a radio valve"]
@@ -1491,6 +1497,14 @@ source = "last_page"
 supports = "held"
 text = "The page cut out of Tull's account says they put a living man over the side and the ship did not move. He was back at the table next morning. When they dropped the bell into the sea the wind came, and the ones it had sent back lay down as if asleep."
 
+[clues.tape_heard]
+concerns = "Captain Garrow"
+source = "recorder"
+about = "death"
+supports = "teague"
+played = true
+text = "On Miss Lunt's tape, made at six on Monday, Captain Garrow says that Jonas Aske was Mr Aske's young brother, lost off this ship nine years ago. He also says that he means to ask Teague about a telegram that was not meant for him."
+
 [clues.crumbs]
 concerns = "The missing food"
 source = "grille"
@@ -1542,6 +1556,16 @@ asks = "whether he saw or spoke to the captain on Monday, or about a telegram th
 topics = ["monday", "telegram", "last saw", "speak to the captain", "message", "owners"]
 say = "Monday was dead quiet. No telegrams, nothing. I never saw the captain after dinner. If he says so, he's mixing up his days, and who'd blame him?"
 text = "Teague says there were no telegrams on Monday and that he did not see Captain Garrow after dinner."
+
+[clues.t_smokes]
+concerns = "Teague"
+source = "teague"
+about = "death"
+supports = "teague"
+asks = "what he smokes, or whose the filter-tipped cigarette ends are"
+topics = ["smoke", "cigarette", "cigarettes", "filter", "stub", "stubs"]
+say = "Filter tips. Nobody else aboard will touch them. Jean wants me to cut down, so I put them out halfway. You will find my ends all over the ship."
+text = "Teague says he is the only one aboard who smokes filter-tipped cigarettes, and that he puts each one out halfway."
 
 [clues.t_owns]
 concerns = "Teague"
@@ -1763,6 +1787,7 @@ news = "The odd-job hand has gone into the sea in the captain's place."
 
 [stakes.captain]
 name = "whether Captain Garrow knows that he died"
+kept_from = "captain"
 initial = "untold"
 [[stakes.captain.changes]]
 to = "told"
@@ -1879,6 +1904,8 @@ when = { flood = "rising" }
 needs = "a grip on the valve"
 done = "You brace your back against the shaft casing and heave. The stub turns an inch, then another, with the water up to your chest and so cold that you cannot feel your hands. The roar drops to a hiss, and then to nothing."
 news = "The water coming in at the stern has been stopped."
+not_yet = "The valve is shut already, as tight as it will go."
+already = "The valve is shut already, as tight as it will go."
 
 [stakes.killer]
 name = "who is named for Captain Garrow's death"
@@ -2274,12 +2301,12 @@ when = { killer = "teague" }
 text = "Teague was handed to the police at the end of it, and told them everything about the owners before he had sat down."
 [[aftermath]]
 who = "teague"
-when = { flood = "stopped" }
+did = "teague_shuts"
 text = "Teague did not wait to be asked. He wrote it all down, the owners, the telegram and the cocoa, and gave it to Mr Aske with his cigarettes."
 [[aftermath]]
 who = "teague"
 when = { debt = "bell" }
-text = "Teague went ashore with everybody else. He shook your hand and told you to look him up if you were ever in Bristol. A month later you read that the owners had been paid for a ship, and you wondered about him."
+text = "Teague went ashore with everybody else. He shook your hand and told you to look him up if you were ever in Bristol. A month later you read that the same owners had been paid for another ship, lost with nobody hurt, and you wondered about him."
 [[aftermath]]
 who = "aske"
 when = { killer = "aske" }

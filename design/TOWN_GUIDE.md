@@ -403,3 +403,17 @@ Module-level `[[aftermath]]` lines say what became of each person, by `when`, `b
 - `hang_ups` switches it on. Give callers who want something a `rings_back` line.
 - A deal with `opens` (the barred way) and `to` lets someone be talked out. `knows` is the evidence that gets a
   hearing; `eases` are things that have happened which make it likelier, each with a few words shown beside the roll.
+
+## What playing the Marguerite taught (2026-12-26)
+
+- Every lead goes somewhere: whoever a found thing points to has a true answer about it in `knows`, or a clue, and so
+  do the people who would know them (who smokes what). With no answer written, they deny it and the lead dies.
+- A person's own plain past (first name, brother, dates) goes in their `knows`, not only in `private`, when papers or
+  other people mention it. Two people with one surname each need it said which is which.
+- A stake with `kept_from = "<person>"`: while it stands as it began, nobody passes on to them what is said about them.
+- `hiding = { stake = "state" }` on a person: only the player finds them. Company waits outside, and no news reaches them.
+- A deed with `already`: what is seen when it is tried again after it is done. `not_yet` is for too soon.
+- A thing with a tape in it has a `recording`; a clue learned by hearing it has `played = true`.
+- An `[[aftermath]]` line that rests on what a person did themselves has `did = "<move>"`, so the player's doing the
+  same thing does not set it off.
+- Name two things a deed uses ("attach bell to winch") and it is that deed, if it has a `confirm`.

@@ -85,6 +85,7 @@ class Clue(_Strict):
     reveal: str = ""  # for a person with an account: added to it only while the gates above are open
     regard: int = -3  # the least this person must think of the player
     free: bool = False  # only when they are not busy
+    played: bool = False  # from a recording: only by playing it, never by looking at it
     afar: bool = False  # only ever said down a telephone, by someone who cannot be seen
     truth: str = Field(default="true", pattern="^(legend|partly|true)$")
     supports: str = ""  # the conclusion it points towards
@@ -122,6 +123,7 @@ class Change(_Strict):
     gone: list[str] = []  # people who leave for good once it is done
     confirm: str = ""  # it cannot be undone: said, with (y/n), before it is tried
     not_yet: str = ""  # what is seen when it is tried while `when` does not hold
+    already: str = ""  # what is seen when it is tried and is done already
     settles: list[str] = []  # matters its news closes: what anyone had been told about them no longer stands
 
 
@@ -135,6 +137,7 @@ class Stake(_Strict):
     looks: dict[str, str] = {}  # ...state -> description
     lasts: int = 0  # minutes after which it falls back to its initial state (0 = it stays)
     others: list[str] = []  # states only an ending leaves it in
+    kept_from: str = ""  # while it stands as it began, nobody passes on to this person what is being said of them
 
 
 class Line(_Strict):
@@ -190,6 +193,7 @@ class After(_Strict):
     when: dict[str, str] = {}
     blamed: str = ""  # only if this person had the blame
     met: str = ""  # only if this need was filled
+    did: str = ""  # only if this move was carried out: it came about by their doing, not the player's
 
 
 class Happening(_Strict):
@@ -378,6 +382,7 @@ class Person(_Strict):
     seeks: str = ""  # a person or thing they are looking for: told where, they go
     shaken: str = ""  # how what has happened has taken them, and what it makes them do
     rings_back: str = ""  # what they say on ringing again after putting the telephone down
+    hiding: dict[str, str] = {}  # stake -> state: while it stands so only the player finds them, and company waits outside
     known_as: str = ""  # what the player already knows of them going in: their line in the journal's who's who
     poses: str = ""  # where they let on to be, to anyone who cannot see them
     poses_until: str = ""  # the clue that ends the pretence
@@ -687,8 +692,12 @@ class ModuleDef(_Strict):
                 raise ValueError(f"happening {k!r} names an unknown need or person")
         conditions += [("an aftermath line", a.when) for a in self.aftermath]
         for a in self.aftermath:
-            if {a.who, a.blamed} - set(self.people) - {""} or a.met and a.met not in self.needs:
-                raise ValueError("an aftermath line names an unknown person or need")
+            if {a.who, a.blamed} - set(self.people) - {""} or a.met and a.met not in self.needs or a.did and a.did not in self.moves:
+                raise ValueError("an aftermath line names an unknown person, need or move")
+        for k, s in self.stakes.items():
+            if s.kept_from and s.kept_from not in self.people:
+                raise ValueError(f"stake {k!r} is kept from an unknown person {s.kept_from!r}")
+        conditions += [(f"{p.name}'s hiding", p.hiding) for p in self.people.values()]
         for what, when in conditions:
             for k, v in when.items():
                 if v not in states.get(k, ()):

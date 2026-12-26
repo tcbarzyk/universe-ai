@@ -15,6 +15,7 @@ from .world import CARRIED, Event
 DO = ["take", "drop", "put", "open", "pry", "break", "burn", "light", "knock_down", "join", "use_up", "put_out", "climb"]
 WHERE = ["on", "under", "against", "in", "beside", "behind"]
 MAX_CHANGES = 3
+CLIMBING = re.compile(r"(?i)\b(climb|stand|get up|clamber|scramble|hop|jump)\w*\b")
 TAKING = re.compile(r"(?i)\b(take|grab|get|pick|carry|pull|lift|pocket|steal)\b")
 # what anyone has about them: never a thing in its own right
 BODY = {"hand", "hands", "fist", "fists", "boot", "boots", "foot", "feet", "finger", "fingers", "shoulder", "body",
@@ -158,7 +159,8 @@ async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClie
             out.facts += await use("raises" if "raises" in craft.abilities(world, means.id) else "reaches", means.name)
             return
         if not actions.portable(world, thing.id) and not TAKING.search(text):  # climbing about, with nothing left up there
-            raise actions.ActionError("That gets you nothing you could not already reach.")
+            raise actions.ActionError("That gets you nothing you could not already reach." if CLIMBING.search(text)
+                                      else f"The {thing.name} isn't something you can carry off.")
         said, reactions = await wrongs.take(world, cid, thing.name, judge)
         out.facts.append(said)
         out.reactions += reactions

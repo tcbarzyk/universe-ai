@@ -146,6 +146,12 @@ def _favour(state, module, event):
     _add(state, d["who"], f"Because {asker} asked, you {what}. That is done.{said}", weight=2, about=[event.character])
 
 
+def _parted(state, module, event):
+    asker = _player(state, event)
+    _add(state, event.data["who"], f"You had been going about with {asker}. They asked you to "
+         + ("wait here, and you agreed." if event.data["stay"] else "stop, and you did."), weight=2, about=[event.character])
+
+
 def _looked(state, module, event):
     d = event.data
     names = lambda ids: " and ".join(f"the {_name(state, i)}" for i in ids)  # noqa: E731
@@ -328,7 +334,7 @@ def _rescheduled(state, module, event):
 
 
 WRITERS = {"rescheduled": _rescheduled, "believed": _believed, "intends": _intends, "unintended": _unintended,
-           "acted": _acted, "resolves": _resolves, "resolved": _resolved, "favour": _favour, "refused": _refused, "looked": _looked, "came_upon": _came_upon, "traded": _traded, "dropped": _put_down,
+           "acted": _acted, "resolves": _resolves, "resolved": _resolved, "favour": _favour, "parted": _parted, "refused": _refused, "looked": _looked, "came_upon": _came_upon, "traded": _traded, "dropped": _put_down,
            "placed": _put_down, "doubted": _doubted,
            "departed": _departed, "forgone": _forgone, "detained": _detained, "gave": _gave, "sold": _sold,
            "agreed": _agreed, "changed": _changed, "stood": _stood, "ended": _ended,

@@ -158,8 +158,8 @@ KNOCK = re.compile(r"(?i)^\s*(?:i )?(?:knock|bang|tap)\b.*?\b(?:say|call|shout|a
 
 def _at_the_door(world: World, cid: str, text: str) -> tuple[str, str] | None:
     """Words for someone shut away within earshot, when the player has worked out who it is and names them."""
-    if not (near := actions.through_door(world, cid)):
-        return None
+    if not (near := actions.through_door(world, cid)) or overrides.addressed(world, cid, text):
+        return None  # nobody there, or they are speaking to somebody in the room, who may share a surname
     knocked = KNOCK.match(text)
     words = knocked[1] if knocked else text
     opening = text if knocked else text.split(",")[0].split(":")[0]

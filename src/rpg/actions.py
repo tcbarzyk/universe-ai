@@ -77,6 +77,7 @@ class Exit(Thing):
     mishaps: tuple = ()  # hazards faced on the way: (hazard text, roll, notices)
     stopped: bool = False  # the character died on the way and never arrived
     door: str = ""  # why they got no further than the doorstep
+    waits: tuple[str, ...] = ()  # company who would not come in, by name
 
 
 @dataclass
@@ -846,8 +847,11 @@ def move(world: World, cid: str, where: str, slip: bool = False) -> Exit:
     if any(n.endswith("dies.") for _, _, notes in mishaps for n in notes):
         dest.stopped = True  # they never get there
         return dest
+    waits = [who for who, c in world.state.company.items() if c["with"] == cid and world.state.minute < c["until"]
+             and who not in hidden_away(world)] if any(world.state.things[p].at == dest.id for p in hidden_away(world)) else []
     world.commit(Event(type="moved", character=cid, data={"to": dest.id, "minutes": dest.minutes, "via": via,
-                                                          "crossed": crossed, "door": bool(door)}))
+                                                          "crossed": crossed, "door": bool(door)} | ({"waits": waits} if waits else {})))
+    dest.waits = tuple(world.state.things[p].name for p in waits)
     dest.door = door
     return dest
 
@@ -1569,6 +1573,8 @@ def current_block(world: World, person: str):
     run = world.state.running
     if run and person in seated_in(world, run):
         return None
+    if (along := world.state.company.get(person)) and world.state.minute < along["until"]:
+        return None  # walking about with someone, even through the place their day would have them in
     block = world.module.block_at(person, world.state.minute)
     if block and world.state.things[person].at != block.place:
         return None  # they have gone somewhere: what they had been doing is not what they are doing
@@ -1586,6 +1592,11 @@ def changed_for(world: World, pid: str) -> list[str]:
     person, stakes = world.module.people.get(pid), world.module.stakes
     return [k.text for k in (person.knows if person else []) if not isinstance(k, str) and still_so(world, k)
             and (k.after or any(stakes[i].initial != state for i, state in k.when.items()))]
+
+
+def hidden_away(world: World) -> set[str]:
+    """Who is in hiding: only the player has found them."""
+    return {p for p, spec in world.module.people.items() if spec.hiding and holds(world, spec.hiding)}
 
 
 def holds(world: World, when: dict[str, str]) -> bool:
@@ -1857,7 +1868,8 @@ def _afterwards(world: World) -> str:
     """A line each for what became of people, chosen from what is on record."""
     s, lines = world.state, {}
     for a in world.module.aftermath:
-        if a.who not in lines and holds(world, a.when) and a.blamed in ("", s.blamed) and (not a.met or a.met in s.needs_met):
+        if a.who not in lines and holds(world, a.when) and a.blamed in ("", s.blamed) \
+                and (not a.met or a.met in s.needs_met) and (not a.did or a.did in s.made):
             lines[a.who] = a.text
     return "\n".join(lines.values())
 
@@ -2066,10 +2078,11 @@ def exhausted(world: World, cid: str, item: str) -> str:
     return f"There is nothing more to learn from {name if item in world.module.people else 'the ' + name}."
 
 
-def study(world: World, cid: str, item: str) -> list[str]:
+def study(world: World, cid: str, item: str, played: bool = False) -> list[str]:
     """Looking closely at a thing gives up whatever it has to tell. Returns notices."""
     from . import phones  # it builds on this
-    return [learn(world, cid, k) for k in _open(world, cid, item)] + phones.noted(world, cid, item)
+    return [learn(world, cid, k) for k in _open(world, cid, item)
+            if played or not world.module.clues[k].played] + phones.noted(world, cid, item)
 
 
 def next_free(world: World, person: str) -> tuple[int, str]:
