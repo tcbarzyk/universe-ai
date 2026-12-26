@@ -364,9 +364,10 @@ def _perform(world: World, cid: str, p: dict, step: dict) -> tuple[str, list[str
             if handed:
                 return "", [f"You hand {name} the {thing.name}."]
             return "", [f"{name} takes the {thing.name}."] if here else []
-        world.commit(Event(type="opened", character=cid, data={"item": step["thing"]}))
         spec = world.module.items.get(step["thing"])
-        if inside := [i for i in (spec.inside if spec else []) if world.state.things[i].hidden is not None]:
+        inside = [i for i in (spec.inside if spec else []) if world.state.things[i].hidden is not None]
+        world.commit(Event(type="opened", character=cid, data={"item": step["thing"]}))
+        if inside:
             world.commit(Event(type="revealed", character=cid, data={"items": inside, "minutes": 0}))
         return "", [f"{name} opens the {thing.name}."] if here else []
     to = step["to"]

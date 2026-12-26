@@ -310,7 +310,7 @@ def _observe(world: World, cid: str) -> Scene:
         people=[Thing(p.id, (m_ := masks(world)[p.id]).name, m_.description, (*m_.aliases, "figure", "stranger"))
                 if p.id in masks(world) else _at_work(world, _wearing(world, p)) for p in things("person", here)],
         items=[t for t in things("item", here) if s.things[t.id].hidden is None] + _far_side(here, things),
-        carried=things("item", CARRIED + cid),
+        carried=[t for t in things("item", CARRIED + cid) if not sealed_away(world, t.id)],
         mystery=mystery(world, cid),
         busy=[p.id for p in things("person", here) if (b := current_block(world, p.id)) and b.state != "free"],
         offers=[{"person": p.name, "item": s.things[o.item].name, "price": _price(world, o)}
@@ -856,6 +856,12 @@ def overlooked(world: World, cid: str) -> bool:
     here, top = world.state.characters[cid].place, max(world.module.rules.difficulties.values())
     return any(e.kind == "item" and e.at == here and e.hidden is not None and e.hidden <= top
                for e in world.state.things.values())
+
+
+def sealed_away(world: World, iid: str) -> bool:
+    """Is it unseen inside something nobody has got open yet? Carrying the container does not show it."""
+    return world.state.things[iid].hidden is not None and any(
+        iid in spec.inside for spec in world.module.items.values())
 
 
 def lying_in(world: World, cid: str, holder: str) -> list[str]:

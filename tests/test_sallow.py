@@ -7,6 +7,7 @@ from orchestrator.llm import MockLLM
 from rpg import actions, craft, npc, verbs, writer
 from rpg.module import load_module
 from rpg.save import World
+from rpg.world import Event
 
 PACK = Path(__file__).resolve().parents[1] / "packs" / "sallow"
 JUDGE = MockLLM(default=json.dumps({"have": True, "works": True, "weak": False, "why": "It gives.", "breakable": True, "portion": ""}))
@@ -99,3 +100,18 @@ def test_what_you_saw_at_the_chapel_catches_him(tmp_path):
 def test_one_name_is_never_two_things():
     m = load_module(PACK)
     assert not set(m.places) & (set(m.people) | set(m.items))
+
+
+async def test_what_is_in_a_thing_goes_with_it_and_shows_when_it_is_opened(tmp_path):
+    w, c = game(tmp_path)
+    at(w, c, "cellar")
+    w.commit(Event(type="revealed", character=c, data={"items": ["tin"], "minutes": 0}))
+    actions.take(w, c, "tobacco tin")
+    assert "two train tickets" not in [t.name for t in actions.observe(w, c).carried]  # still shut
+    ruled = MockLLM(default=json.dumps({"have": True, "works": True, "weak": False, "why": "It lifts.", "outcome": "opens"}))
+    w.commit(Event(type="took", character=c, data={"item": "penknife"}))
+    said = await craft.use(w, c, "tobacco tin", "pries", "penknife", ruled, [])
+    assert any("two train tickets" in s for s in said)
+    assert "two train tickets" in [t.name for t in actions.observe(w, c).carried]
+    actions.study(w, c, "tickets")
+    assert "two_tickets" in w.state.characters[c].clues

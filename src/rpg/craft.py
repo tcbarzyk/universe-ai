@@ -186,6 +186,7 @@ def _settle(world: World, cid: str, target, how: str) -> list[str]:
     """It worked: change the thing, and whatever hangs on it."""
     spec = world.module.items.get(target.id)
     out = []
+    unseen = shut_away(world, target.id)
     if how == "flame" and world.module.rules.resolver and target.id not in world.state.fires:
         return ignite(world, cid, target.id)
     if how == "flame":
@@ -203,9 +204,7 @@ def _settle(world: World, cid: str, target, how: str) -> list[str]:
         out.append(f"The {target.name} comes open.")
     if spec.worked:
         out.append(spec.worked)
-    if found := [i for i in spec.inside if world.state.things[i].hidden is not None]:
-        world.commit(Event(type="revealed", character=cid, data={"items": found, "minutes": 0}))
-        out.append("You can now see: " + ", ".join(world.state.things[i].name for i in found) + ".")
+    out += show(world, cid, unseen)
     if how != "opens":
         for iid in spec.drops:
             if out_of_reach(world, iid, cid):
@@ -258,10 +257,24 @@ async def _unplanned(world: World, cid: str, target, how: str, tool_name: str, j
     if outcome == "burns" and world.module.rules.resolver:
         return ignite(world, cid, target.id)
     kind = {"burns": "broke", "breaks": "broke", "opens": "opened", "lights": "lit"}[outcome]
+    unseen = [] if outcome == "burns" else shut_away(world, target.id) if kind != "lit" else []
     world.commit(Event(type=kind, character=cid,
                        data={"item": target.id, **({"burnt": True} if outcome == "burns" else {})}))
     lit = fed(world, cid, target.id) if kind == "lit" and world.module.rules.resolver else []
-    return [f"The {target.name} {RESULTS[outcome]}.", *lit]
+    return [f"The {target.name} {RESULTS[outcome]}.", *show(world, cid, unseen), *lit]
+
+
+def shut_away(world: World, iid: str) -> list[str]:
+    """What is still unseen inside this thing."""
+    spec = world.module.items.get(iid)
+    return [i for i in (spec.inside if spec else []) if world.state.things[i].hidden is not None]
+
+
+def show(world: World, cid: str, found: list[str]) -> list[str]:
+    if not found:
+        return []
+    world.commit(Event(type="revealed", character=cid, data={"items": found, "minutes": 0}))
+    return ["You can now see: " + ", ".join(world.state.things[i].name for i in found) + "."]
 
 
 def ignite(world: World, cid: str, iid: str) -> list[str]:
@@ -417,8 +430,9 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
             # nothing shuts it: opening it is looking into it
             return [x for x in (f"The {target.name} is open already.", spec.facts) if x] + actions.study(world, cid, target.id)
         if closed == "loose":
+            unseen = shut_away(world, target.id)
             world.commit(Event(type="opened", character=cid, data={"item": target.id}))
-            return [f"The {target.name} comes open."]
+            return [f"The {target.name} comes open.", *show(world, cid, unseen)]
         if closed == "sealed" and not tool_name:
             raise actions.ActionError(f"The {target.name} is sealed tight. You would need something to break the seal.")
         if needed not in props and not (how == "pries" and "locked" in props and "breaks" in props):

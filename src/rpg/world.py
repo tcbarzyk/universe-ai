@@ -327,10 +327,10 @@ def _forgo(state: WorldState, person: str) -> None:
     state.plans = [p for p in state.plans if not (p["who"] == person and p["do"] in DOING)]
 
 
-def _unsupport(state: WorldState, iid: str) -> None:
+def _unsupport(state: WorldState, iid: str, keep: tuple[str, ...] = ()) -> None:
     """It is going: whatever rested on, in or against it no longer does."""
     for other, link in list(state.placed.items()):
-        if link[1] == iid:
+        if link[1] == iid and link[0] not in keep:
             del state.placed[other]
 
 
@@ -342,16 +342,36 @@ def _moved(state: WorldState, event) -> None:
     ids = [d[k] for k in gone if d.get(k)] if gone else d.get("items", []) if event.type == "lost" else []
     for iid in ids:
         state.placed.pop(iid, None)
-        _unsupport(state, iid)
+        _unsupport(state, iid, keep=("in",))
     if event.type == "broke":
         state.fires.pop(d["item"], None)
         _unsupport(state, d["item"])
 
 
+def _packed(state: WorldState) -> list[tuple[str, str, str]]:
+    """(thing, what it is in, where the two of them are), for whatever is in something."""
+    return [(iid, holder, state.things[iid].at) for iid, (how, holder) in state.placed.items()
+            if how == "in" and iid in state.things and holder in state.things
+            and state.things[iid].at == state.things[holder].at]
+
+
+def _contents(state: WorldState, module: ModuleDef, event: Event, packed: list[tuple[str, str, str]]) -> None:
+    """What is in a thing goes where the thing goes, and is seen once the thing is got open."""
+    for iid, holder, where in packed:
+        if state.things[holder].at != where and state.things[iid].at == where:
+            state.things[iid].at = state.things[holder].at
+    got_past = event.type == "opened" or event.type == "broke" and not event.data.get("burnt")
+    if got_past and (spec := module.items.get(event.data["item"])):
+        for iid in spec.inside:
+            state.things[iid].hidden = None
+
+
 def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     _moved(state, event)
     before, were = state.minute, {cid: c.place for cid, c in state.characters.items()}
+    packed = _packed(state)
     _apply(state, module, event)
+    _contents(state, module, event, packed)
     if spent := state.minute - before:  # lamps burn wherever it is dark
         for cid, c in state.characters.items():
             if module.places[c.place].dark or module.places[were.get(cid, c.place)].dark:

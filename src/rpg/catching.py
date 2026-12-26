@@ -49,7 +49,7 @@ async def put(world: World, cid: str, pid: str, said: str, judge: LLMClient) -> 
         return None
     clues, c = world.module.clues, world.state.characters[cid]
     found = {k: clues[k].text for k in c.clues if k not in lies}
-    found |= {i: f"the {t.name}, in their hand" for i, t in world.state.things.items() if t.at == CARRIED + cid}
+    found |= {i: f"the {t.name}, in their hand" for i, t in world.state.things.items() if t.at == CARRIED + cid and not actions.sealed_away(world, i)}
     async def ask(listed: dict) -> tuple[str, set[str]]:
         got = (await judge.complete(PROMPT.format(
             name=world.state.things[pid].name, said=said[:400],
