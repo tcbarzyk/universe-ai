@@ -222,11 +222,9 @@ def test_the_grass_can_be_looked_at_and_searching_a_box_searches_only_the_box(tm
     assert actions.lying_in(w, c, "longgrass") == ["knife"]
     put(w, c, "dowrybox", "green")
     assert actions.lying_in(w, c, "dowrybox") == []
-    _, found = actions.search(w, c, holder="dowrybox")
+    found = actions.search(w, c, holder="dowrybox")
     assert not found and w.state.things["knife"].hidden is not None
-    for _ in range(8):
-        if actions.rummage(w, c, "longgrass")[1]:
-            break
+    actions.search(w, c, holder="longgrass")
     assert w.state.things["knife"].hidden is None
 
 

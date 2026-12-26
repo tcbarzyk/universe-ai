@@ -1,4 +1,4 @@
-"""Any deliberate look is a search (D-054)."""
+"""Looking at a thing and searching a room: no dice, and only the town's own words (D-058)."""
 
 import json
 from pathlib import Path
@@ -9,7 +9,7 @@ from orchestrator.llm import MockLLM
 from rpg import actions, npc, writer
 from rpg.module import load_module
 from rpg.save import World
-from rpg.turn import CLOSEUP, play_turn
+from rpg.turn import play_turn
 
 PACKS = Path(__file__).parent.parent / "packs"
 
@@ -29,32 +29,31 @@ async def say(w, c, line, action, target=""):
 
 @pytest.mark.parametrize("line,action,target", [
     ("look around", "look", ""), ("I look at the room", "examine", "the room"), ("look at studio a", "examine", "Studio A"),
-    ("look for blood on the window frame", "examine", "window frame"), ("search", "search", "")])
-async def test_every_deliberate_look_searches_and_takes_ten_minutes(studio, line, action, target):
+    ("look for blood on the window frame", "examine", "window frame"), ("search", "search", ""),
+    ("search the room", "search", "the room"), ("search this room", "examine", "this room")])
+async def test_every_deliberate_look_round_takes_ten_minutes_and_no_roll(studio, line, action, target):
     w, c = studio
     before = w.state.minute
-    await say(w, c, line, action, target)
-    assert any(r["what"] == "search carefully" for r in w.state.rolls), line
+    events = await say(w, c, line, action, target)
+    assert not w.state.rolls, events
     assert w.state.minute - before >= actions.SEARCH
 
 
 async def test_asking_where_you_are_is_only_looking(studio):
     w, c = studio
+    before = w.state.minute
     await say(w, c, "where am I?", "look")
-    assert not w.state.rolls
+    assert w.state.minute == before
 
 
-def test_something_tucked_away_needs_its_place_looked_in(studio, monkeypatch):
+def test_what_is_in_something_takes_looking_at_it(studio):
     w, c = studio
     w.state.characters[c].place = "lobby"
-    monkeypatch.setattr(w.module.items["cardigan"], "tucked", True)
-    monkeypatch.setattr(actions, "_roll", lambda *a, **k: {"total": 12})
-    assert "cardigan" not in [t.id for t in actions.search(w, c)[1]] and actions.overlooked(w, c)
-    assert "cardigan" in [t.id for t in actions.search(w, c, holder="lost_box")[1]]
-
-
-def test_a_description_never_claims_there_is_nothing_left():
-    assert "Never say or suggest that there is nothing more to find" in CLOSEUP
+    assert "cardigan" not in [t.id for t in actions.search(w, c)]
+    text, _ = actions.look_at(w, c, actions.examine(w, c, "lost property box"))
+    assert "You find: " in text and w.state.things["cardigan"].hidden is None
+    again, _ = actions.look_at(w, c, actions.examine(w, c, "lost property box"))
+    assert again.endswith(actions.NOTHING_MORE)
 
 
 @pytest.mark.parametrize("town", sorted(p.name for p in PACKS.iterdir() if (p / "module.toml").exists()))
@@ -72,8 +71,25 @@ def test_who_knows_a_spot_is_told_it(studio):
     assert "tape rack" in writer._person(w, c, "ines", True)
 
 
-def test_the_tape_takes_looking_in_the_rack(studio, monkeypatch):
+def test_the_tape_takes_looking_in_the_rack(studio):
     w, c = studio
-    monkeypatch.setattr(actions, "_roll", lambda *a, **k: {"total": 12})
-    assert "tape_l" not in [t.id for t in actions.search(w, c)[1]] and actions.overlooked(w, c)
-    assert "tape_l" in [t.id for t in actions.search(w, c, holder="taperack")[1]]
+    assert "tape_l" not in [t.id for t in actions.search(w, c)]
+    assert "tape_l" in [t.id for t in actions.search(w, c, holder="taperack")]
+
+
+def test_a_closed_thing_says_so_and_does_not_claim_to_be_empty(tmp_path):
+    w = World.create(tmp_path / "s.world", load_module(PACKS / "sallow"), seed="s")
+    c = actions.join(w, "Jo", [])
+    w.state.things["tin"].hidden = None
+    text, _ = actions.look_at(w, c, actions.examine(w, c, "tobacco tin"))
+    assert text.endswith(actions.SHUT_AWAY["sealed"]) and actions.NOTHING_MORE not in text
+    assert actions.look_round(w, c)[0] == "You find nothing lying hidden."
+
+
+async def test_searching_a_thing_is_looking_at_it_and_no_model_writes_it(studio):
+    w, c = studio
+    w.state.characters[c].place = "lobby"
+    reader = MockLLM(default=json.dumps({"actions": [{"action": "search", "target": "lost property box"}]}))
+    teller = MockLLM()
+    events = [e async for e in play_turn(w, c, text="search the box", interpreter=reader, narrator=teller, speaker=teller)]
+    assert any("You find: " in e.get("t", "") for e in events) and not teller.calls

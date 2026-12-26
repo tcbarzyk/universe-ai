@@ -420,17 +420,12 @@ async def _examine(t: Doing) -> None:
         if not found:
             raise
         seen = actions.examine(world, cid, found)
-    t.facts.append(f"You look closely at {seen.name}: {seen.description}")
-    if said := actions.writing(world, seen.id):
-        t.authored.append(said)
-    t.notices += actions.study(world, cid, seen.id)
-    if up := actions.look_from_above(world, cid, seen.id):
-        t.facts.append(up)
-    line, found = actions.rummage(world, cid, seen.id)
-    if line:
-        t.facts.append(line)
-        for i in found:
-            t.notices += actions.study(world, cid, i)
+    _seen(t, seen)
+
+def _seen(t: Doing, thing) -> None:
+    text, notes = actions.look_at(t.world, t.cid, thing)
+    t.authored.append(text)
+    t.notices += notes
 
 async def _sell(t: Doing) -> None:
     t.facts.append(actions.sell(t.world, t.cid, t.target, str(t.step.get("to") or "")))
@@ -500,25 +495,16 @@ async def _wait(t: Doing) -> None:
         t.facts.append("The rest does you good.")
 
 async def _search(t: Doing) -> None:
-    world = t.world
-    cid = t.cid
-    named = actions.norm(str(t.target or "")).removeprefix("the ")
-    scene = actions.observe(world, cid)
-    for thing in [*scene.items, *scene.carried]:  # going through a thing that has something to tell needs no roll
-        if named and named in map(actions.norm, (thing.name, *thing.aliases)) and (notes := actions.study(world, cid, thing.id)):
-            t.notices += notes
-            t.facts.append(f"You go through the {thing.name}. {thing.description}")
-            return
-    # going through one of the town's own things turns up what is in it, not whatever else is hidden about the place
-    holder = next((x.id for x in [*actions.observe(world, cid).items, *actions.observe(world, cid).carried]
-                   if x.id in world.module.items and named in map(actions.norm, (x.name, *x.aliases))), "")
-    _looked(t, str(t.step.get("skill") or ""), holder)
+    if actions.whole_room(t.world, t.cid, str(t.target or "")):
+        _looked(t)
+    else:  # searching a thing is looking at it
+        await _examine(t)
 
 
-def _looked(t: Doing, skill: str = "", holder: str = "") -> None:
-    got, notes, fact = actions.look_round(t.world, t.cid, skill, holder)
-    t.notices += [roll_line(got), *notes]
-    t.facts.append(fact)
+def _looked(t: Doing) -> None:
+    result, notes = actions.look_round(t.world, t.cid)
+    t.authored.append(f"{actions.surroundings(t.world, t.cid)}\n{result}")
+    t.notices += notes
 
 
 async def _trade(t: Doing) -> None:
@@ -699,9 +685,10 @@ WHERE_AM_I = re.compile(r"(?i)\bwhere(?:'s| is| am i| are we)\b")
 
 
 async def _look(t: Doing) -> None:
-    t.facts.append("You look around.")
     # asking where you are is not looking for anything, and nobody searches with someone come to take them
-    if not WHERE_AM_I.search(t.line) and not t.world.state.demands.get(t.cid):
+    if WHERE_AM_I.search(t.line) or t.world.state.demands.get(t.cid):
+        t.authored.append(actions.surroundings(t.world, t.cid))
+    else:
         _looked(t)
 
 async def _talk(t: Doing) -> None:

@@ -574,12 +574,12 @@ text = "The skull has one injury: a square dent, less than an inch across, low a
 
 [clues.no_iron]
 source = "bones"
-text = "He lies straight, arms folded. There is nothing square and iron in the cellar, and no sign of anything falling on him. He was brought here and laid out."
+text = "The skeleton lies straight, arms folded. There is nothing square and iron in the cellar, and no sign of anything falling on him. He was brought here and laid out."
 supports = "laid"
 
 [clues.quilted]
 source = "quilt"
-text = "Somebody wrapped his legs in a quilt and tucked it in carefully, the way you would cover someone you cared about."
+text = "Somebody wrapped the skeleton's legs in a quilt and tucked it in carefully, the way you would cover someone you cared about."
 supports = "laid"
 
 [clues.watch_time]

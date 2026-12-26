@@ -662,7 +662,7 @@ text = "Sunil says Rex was alive and talking on air at five past one."
 source = "ines"
 topics = ["studio", "go", "went", "in", "rex", "found", "when", "happened"]
 say = "I did not set foot in Studio A until the new screener found him."
-text = "Ines says she never went into Studio A before you found him."
+text = "Ines says she never went into Studio A before you found Rex."
 
 [clues.d_never]
 source = "dot"

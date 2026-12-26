@@ -356,7 +356,7 @@ function renderScene(s) {
   (s.busy || []).forEach(id => { const b = document.querySelector(`#people button[data-t="${id}"]`); if (b) b.insertAdjacentHTML('beforebegin', `<button data-a="wait" data-t="${esc(id)}" data-n="${esc(b.dataset.n)}" data-l="Wait for">Wait until free</button>`); });
   $('#crowd').textContent = s.crowd || '';
   list('#items', s.items, [['Look', 'examine'], ['Take', 'take']]);
-  list('#carried', s.carried, [['Drop', 'drop'], ['Sell', 'sell'], ['Wear', 'wear'], ['Hold', 'hold']]);
+  list('#carried', s.carried, [['Look', 'examine'], ['Drop', 'drop'], ['Sell', 'sell'], ['Wear', 'wear'], ['Hold', 'hold']]);
 }
 async function turn(body, shown) {
   if (busy) return; busy = true;

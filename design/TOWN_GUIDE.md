@@ -106,7 +106,7 @@ so expect trouble in a whole town.
 | fire | `flammable = true`, `lies` to say what touches what, `lose` for what goes with a thing |
 | somebody on something | on the person: `lies = ["on", "<item>"]`, `found = "Sitting on a barrel."` |
 | a way through a window or hole | a path with `barred = [...]` and `aliases` naming the opening |
-| what it is like | `facts`: what the models need that the description does not say |
+| what a close look shows | `facts`: printed after the description, and read by the models |
 
 - Every tool a puzzle needs should have a second, worse substitute somewhere (a nail for a knife).
 - Nothing the player fails at may close the only way to something important (D-033).
@@ -170,10 +170,15 @@ arrivals are written as before.
 Name a thing in full the first time anyone mentions it, to someone who has not seen it: "my page in Rex's black book",
 not "my page". A clue found on an object says what the object is, then what it shows.
 
-## Looking (D-054)
+## Looking (D-058)
 
-A deliberate look searches the room, so `hidden` things turn up to anyone who looks. For something that should take
-knowing where to look, add `tucked = true`: only looking in or at what holds it will find it.
+There are no dice for finding things. Searching a room finds what lies loose out of sight: `hidden` with `lies` saying
+`behind`, `beside` or `against`. Anything `in`, `on` or `under` a thing is found only by looking at that thing. What is
+`within`, `inside` or `high` has to be cut out, got open or climbed to. The number given to `hidden` no longer matters.
+
+- What hides something must be listed in plain sight (or be found itself the same way), with some reason to look at it.
+- A look prints `description`, then `facts`, then `writing`, exactly as written. No model adds to it, so put anything
+  the player should notice in one of those, and write `facts` as something the player may read.
 
 Every hidden thing needs `lies` (or `within`, or a place in another thing's `inside`). If somebody knows where it was put,
 list them in `spot_known_to`; never write the spot into what they know as prose.

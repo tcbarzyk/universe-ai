@@ -233,20 +233,14 @@ def test_dying_on_a_hazard_means_never_arriving(world, monkeypatch):
     assert dest.stopped and world.state.characters[cid].dead and world.state.characters[cid].place == "bridge"
 
 
-def test_search_reveals_hidden_things_only_when_the_roll_is_high_enough(world, monkeypatch):
+def test_searching_a_room_reveals_what_lies_loose_with_no_roll(world):
     cid = actions.join(world, "Ada")
     world.state.things["lantern"].at = "bridge"  # put a hidden thing where we stand
     world.state.things["lantern"].hidden = 9
     assert "tin lantern" not in [t.name for t in actions.observe(world, cid).items]
-    from rpg import rules
-    real = rules.roll
-    monkeypatch.setattr(rules, "roll", lambda *a, **k: {**real(*a, **k), "total": 8, "tier": "failure with a cost"})
-    assert actions.search(world, cid)[1] == []
-    monkeypatch.setattr(rules, "roll", lambda *a, **k: {**real(*a, **k), "total": 9, "tier": "success"})
-    result, found = actions.search(world, cid)
-    assert [t.name for t in found] == ["tin lantern"] and "tin lantern" in [t.name for t in actions.observe(world, cid).items]
-    assert actions.search(world, cid)[1] == []  # already found
-    assert world.history()[-2].type == "revealed" or world.history()[-1].type == "attempted"
+    assert [t.name for t in actions.search(world, cid)] == ["tin lantern"] and not world.state.rolls
+    assert "tin lantern" in [t.name for t in actions.observe(world, cid).items]
+    assert actions.search(world, cid) == []  # already found
 
 
 def test_a_module_cannot_put_a_hazard_the_rules_do_not_know():

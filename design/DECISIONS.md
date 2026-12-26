@@ -350,7 +350,7 @@ New entries are appended by the Control Room when you click Accept on a proposal
 - **Why:** People should not only run to a clock or wait on the player.
 
 ## D-054: Looking
-- **Status:** accepted
+- **Status:** replaced by D-058
 - **Date:** 2026-12-25
 - **Decision:**
   - There is what you see without trying: walking in, or asking where you are.
@@ -391,3 +391,16 @@ Accepted.
 - People deny things only when asked about that very thing or accused of it.
 - Someone looking for a person or a thing goes when told where it is. No roll is needed to tell them.
 - Dice are thrown only when something can come of it.
+
+## D-058 — Looking and searching, with no dice (2026-12-26)
+Accepted. Replaces D-054.
+- There are two things to do: look at one thing, or search the room. "Search", "look in" and "check" a thing are the same
+  as looking at it, and so is the Look button.
+- A look at a thing gives everything in, on or under it at once. Searching a room finds only what lies loose out of
+  sight. It never goes into or under anything.
+- What has to be got open, cut out or climbed to says so or stays unseen. A closed thing with something in it says it
+  is closed. "There is nothing more to find" is said only when that is true.
+- Both print the town's own writing and what was found. No roll, no model text, and nobody remarks on it.
+- Finding a thing does not take it.
+- **Why:** Rolls that found nothing looked like failure, "worth another look" was often false, and models padded looks
+  or said things were taken when they were not.

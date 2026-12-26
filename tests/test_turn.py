@@ -96,25 +96,21 @@ def test_places_answer_to_common_names(world):
     assert world.state.characters[cid].place == "kettle"
 
 
-async def test_close_up_is_focused_remembered_and_fed_back(world):
+async def test_a_look_prints_the_authors_words_every_time(world):
     cid = actions.join(world, "Ada")
-    narr = MockLLM().script("A notch is cut near the pivot.", "The paint is flaking.")
-    look = MockLLM().script(intent(("examine", "pole")), intent(("examine", "pole")), intent(("look", "pole")))
+    narr = MockLLM(default="SHOULD NOT BE CALLED")
+    look = MockLLM().script(intent(("examine", "pole")), intent(("examine", "pole")))
     written = world.state.things["barrier"].description
-    events = await run(world, cid, look, narr, text="look at pole")
-    assert {"t": written} in events and not narr.calls  # the first look is the author's own words
-    await run(world, cid, look, narr, text="look at pole")
-    await run(world, cid, look, narr, text="what colour is it?")
-    assert world.state.details("barrier") == [written, "A notch is cut near the pivot.", "The paint is flaking."]
-    second = narr.calls[1]["messages"][0]["content"]
-    assert "A notch is cut near the pivot." in second and "what colour is it?" in second
-    assert "toll notice" not in second  # only the thing asked about, not the whole scene
+    for line in ("look at pole", "what colour is it?"):
+        events = await run(world, cid, look, narr, text=line)
+        assert events[0]["t"].startswith(written)
+    assert not narr.calls
 
 
 async def test_the_place_itself_can_be_examined(world):
     cid = actions.join(world, "Ada")
-    await run(world, cid, MockLLM().script(intent(("examine", "toll house"))), MockLLM(), text="the toll house?")
-    assert [r["what"] for r in world.state.rolls] == ["search carefully"]  # looking at a place is searching it
+    events = await run(world, cid, MockLLM().script(intent(("examine", "toll house"))), MockLLM(), text="the toll house?")
+    assert not world.state.rolls and "You find" in events[0]["t"]  # looking at a place is searching it
 
 
 def found(name="forked branch", plausible=True) -> str:
@@ -178,7 +174,7 @@ async def test_first_visit_is_described_in_full_and_return_visits_are_short(worl
     text = "".join(e.get("t", "") for e in again)
     assert narrator.calls == [] and text.startswith("You head back to Market square (3 minutes).") and "Piers is here." in text
     looked = await run(world, cid, MockLLM().script(intent(("look", ""))), MockLLM(default="Full again."), text="look around")
-    assert "Full again." in "".join(e.get("t", "") for e in looked)  # asking to look still gives everything
+    assert "Here: " in "".join(e.get("t", "") for e in looked)  # asking to look still gives everything
     mixed = await run(world, cid, MockLLM().script(intent(("move", "bridge"), ("take", "notice"))), MockLLM(default="Short."), text="go and grab the notice")
     assert "Short." in "".join(e.get("t", "") for e in mixed)  # a revisit with other business goes to the narrator
 
@@ -353,4 +349,4 @@ async def test_examining_as_one_of_several_actions(tmp_path):
     cid = actions.join(w, "Ada")
     done = await perform(w, cid, [{"action": "examine", "target": "toll notice"}, {"action": "look"}],
                          MockLLM(default=json.dumps({})))
-    assert any("toll" in f.lower() for f in done.facts) and not any("here" in n for n in done.notices)
+    assert any("toll" in f.lower() for f in done.authored) and not any("here" in n for n in done.notices)

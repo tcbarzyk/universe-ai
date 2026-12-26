@@ -852,10 +852,10 @@ def _hazards(world: World, cid: str, route: list[str]) -> tuple[list[str], list[
 
 
 def overlooked(world: World, cid: str) -> bool:
-    """Is something here still hidden that a better search could turn up?"""
-    here, top = world.state.characters[cid].place, max(world.module.rules.difficulties.values())
-    return any(e.kind == "item" and e.at == here and e.hidden is not None and e.hidden <= top
-               for e in world.state.things.values())
+    """Is something lying hidden here that searching the room would turn up?"""
+    here = world.state.characters[cid].place
+    return any(e.kind == "item" and e.at == here and e.hidden is not None and loose(world, i)
+               for i, e in world.state.things.items())
 
 
 def sealed_away(world: World, iid: str) -> bool:
@@ -866,62 +866,115 @@ def sealed_away(world: World, iid: str) -> bool:
 
 def lying_in(world: World, cid: str, holder: str) -> list[str]:
     """Hidden things here that are in, on or under this one."""
-    s, here = world.state, world.state.characters[cid].place
+    s = world.state
+    where = s.things[holder].at if holder in s.things else s.characters[cid].place  # it may be in your hands
     return [i for i, e in s.things.items()
-            if e.kind == "item" and e.at == here and e.hidden is not None
+            if e.kind == "item" and e.at == where and e.hidden is not None
             and (s.placed.get(i, ["", ""])[1] == holder
                  or (i in world.module.items and world.module.items[i].within == holder))]
 
 
-def rummage(world: World, cid: str, holder: str) -> tuple[str, list[str]]:
-    """A close look at a thing with something hidden in it is a search of it. ("", []) when there is nothing to look for.
-    What is high up is only felt for from up there, or found by searching."""
-    s = world.state
-    hidden = [i for i in lying_in(world, cid, holder)
-              if not (i in world.module.items and world.module.items[i].high)]
-    if not hidden:
-        return "", []
-    got, found = search(world, cid, holder=holder)
-    line = (f"You go through it and find: {', '.join(f.name for f in found)}." if found
-            else "Something about it makes you think it is worth another look.")
-    return line, [f.id for f in found]
-
-
 SEARCH = 10  # minutes a proper look takes
+NOTHING_MORE = "There is nothing more to find."
+SHUT_AWAY = {"sealed": "It is sealed tight. You would need something to break the seal.",
+             "loose": "It is shut. A hand will open it.", "locked": "It is locked.",
+             "breaks": "You can get no further into it without breaking it."}
+LOOSE = {"behind", "beside", "against"}  # out of sight, but not in or under anything
 WHOLE_ROOM = {"", "room", "the room", "this room", "area", "the area", "around", "place", "the place", "here"}
 
 
-def is_here(world: World, cid: str, what: str) -> bool:
-    """Is it the room as a whole that is named, and no one thing in it?"""
+def whole_room(world: World, cid: str, what: str) -> bool:
+    """Is it the room as a whole that is to be searched, and no one thing in it?"""
     s = observe(world, cid)
     names = (s.place_id, s.place, *world.module.places[s.place_id].aliases)
-    return norm(what).removeprefix("the ") in {*WHOLE_ROOM, *(norm(n).removeprefix("the ") for n in names)}
+    return norm(what).removeprefix("the ") in {norm(n).removeprefix("the ") for n in (*WHOLE_ROOM, *names)}
 
 
-def look_round(world: World, cid: str, skill: str = "", holder: str = "") -> tuple[dict, list[str], str]:
-    """Any deliberate look is a search (D-054). Returns (the roll, what it taught, what to tell the writer)."""
-    got, found = search(world, cid, skill, holder=holder)
+def loose(world: World, iid: str) -> bool:
+    """Hidden, but turned up by searching the room: not in, under or fixed into a thing, and not up out of reach."""
+    spec = world.module.items.get(iid)
+    if spec and (spec.tucked or spec.within or spec.high) or sealed_away(world, iid):
+        return False
+    link = world.state.placed.get(iid)
+    return not link or link[0] in LOOSE
+
+
+def search(world: World, cid: str, holder: str = "") -> list[Thing]:
+    """What looking turns up, with no roll (D-058). Of the room: what lies loose out of sight. Of a thing: what is
+    in, on or under it, short of what has to be got open, cut out or climbed to."""
+    here, items = world.state.characters[cid].place, world.module.items
+    if holder:
+        found = [i for i in lying_in(world, cid, holder) if not sealed_away(world, i)
+                 and not (i in items and (items[i].within or items[i].high))]
+    else:
+        found = [i for i, e in world.state.things.items()
+                 if e.kind == "item" and e.at == here and e.hidden is not None and loose(world, i)]
+    if found or not holder:  # a room takes a while to go over; a thing does only when there is something to take out
+        world.commit(Event(type="revealed", character=cid, data={"items": found, "minutes": SEARCH}))
+    return [Thing(i, world.state.things[i].name, world.state.things[i].description) for i in found]
+
+
+def _named(found: list[Thing]) -> str:
+    return f"You find: {', '.join(f.name for f in found)}."
+
+
+def surroundings(world: World, cid: str) -> str:
+    """The room as written, and who and what is in plain sight."""
+    s = observe(world, cid)
+    lines = [s.description] if not s.people else [s.description, *(f"{p.name} is here." for p in s.people)]
+    if s.items:
+        lines.append(f"Here: {', '.join(t.name for t in s.items)}.")
+    return "\n".join(lines)
+
+
+def look_round(world: World, cid: str) -> tuple[str, list[str]]:
+    """Searching the room. Returns (what came of it, what it taught)."""
+    found = search(world, cid)
     notes = [n for f in found for n in study(world, cid, f.id)]
-    nothing = ("You have not found it yet, though you have not turned over everything: it is worth another look."
-               if overlooked(world, cid) else "You find nothing you had not already seen.")
-    return got, notes, "You search carefully. " + (f"You find: {', '.join(f.name for f in found)}." if found else nothing)
+    return _named(found) if found else "You find nothing lying hidden.", notes
 
 
-def search(world: World, cid: str, skill: str = "", holder: str = "") -> tuple[dict, list[Thing]]:
-    """Look carefully for what is hidden here. One roll; everything whose number it reaches is noticed."""
-    r = world.module.rules
-    skill = skill.strip().title()
-    skill = skill if skill in r.skills else ""
-    ability = rules.ability_for(world.module, "Wisdom")
-    result = _roll(world, cid, "search carefully", ability, skill, "routine", SEARCH)
-    here = world.state.characters[cid].place
-    within = lying_in(world, cid, holder) if holder else None
-    found = [i for i, e in world.state.things.items()
-             if e.kind == "item" and e.at == here and e.hidden is not None and e.hidden <= result["total"]
-             and (i in within if within is not None else not (i in world.module.items and world.module.items[i].tucked))]
+def _still_shut(world: World, tid: str) -> str:
+    """What stops a look going further into a thing, or "" if nothing does."""
+    spec = world.module.items.get(tid)
+    if not spec or not any(world.state.things[i].hidden is not None for i in spec.inside):
+        return ""
+    how = world.state.shut.get(tid) or ("locked" if "locked" in spec.props else "breaks")
+    return SHUT_AWAY[how]
+
+
+def _had_something(world: World, tid: str) -> bool:
+    spec = world.module.items.get(tid)
+    return bool(spec and spec.inside) or any(c.source == tid for c in world.module.clues.values()) or any(
+        i.within == tid or i.lies and i.lies[1] == tid for i in world.module.items.values())
+
+
+def look_at(world: World, cid: str, thing: Thing) -> tuple[str, list[str]]:
+    """A look at one person or thing, however it was asked for. Returns (what is printed, what it taught).
+    Everything printed is the town's own writing: no model has a say."""
+    s, tid = world.state, thing.id
+    spec = world.module.items.get(tid)
+    lines = [thing.description]
+    if spec and spec.facts and tid not in (*s.opened, *s.broken, *s.burnt, *s.alight):
+        lines.append(spec.facts)
+    if said := writing(world, tid):
+        lines.append(said)
+    if tid not in s.things or s.things[tid].kind != "item":
+        return "\n".join(lines), study(world, cid, tid) if tid in s.things else []
+    found = search(world, cid, holder=tid)
+    notes = [n for f in found for n in study(world, cid, f.id)]
+    notes += study(world, cid, tid)
+    if up := look_from_above(world, cid, tid):
+        lines.append(up)
     if found:
-        world.commit(Event(type="revealed", character=cid, data={"items": found, "minutes": 0}))
-    return result, [Thing(i, world.state.things[i].name, world.state.things[i].description) for i in found]
+        lines.append(_named(found))
+    if shut := _still_shut(world, tid):
+        lines.append(shut)
+    known = s.characters[cid].clues
+    spent = all(k in known or c.catches for k, c in world.module.clues.items() if c.source == tid)
+    if not (found or notes or shut or up) and spent and not lying_in(world, cid, tid) and _had_something(world, tid):
+        lines.append(NOTHING_MORE)
+    return "\n".join(lines), notes
 
 
 CLOCK_WORDS = {"dawn": 6 * 60, "morning": 8 * 60, "noon": 12 * 60, "midday": 12 * 60, "afternoon": 14 * 60,

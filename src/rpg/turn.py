@@ -21,21 +21,6 @@ from .verbs import WHERE_AM_I, perform, roll_line
 
 MAX_STEPS = 4
 SCENE_TURNS = 2  # how often the player can speak or act before a scene moves on anyway
-KEEP_DETAILS = 8  # most recent close-up details per thing fed back to the model
-
-CLOSEUP = """You describe one thing up close in a text adventure, second person, present tense, 3 to 5 sentences.
-Answer what the player actually asked. Add plain sensory detail about THIS thing only: material, shape, weight, \
-ordinary wear, smell. {look}
-Never add a mark, stain, symbol, writing, damage, trace or sign that someone has used it, unless it is in KNOWN: the \
-player would take it for a clue. Do not say what it might mean.
-Rules: stay consistent with KNOWN details and do not repeat them back. Do not describe the rest of the scene. \
-Do not introduce any new person, creature or object that could be picked up or talked to. Nobody speaks. \
-Never say where the thing is, what it rests on or what holds it: things get moved. \
-The player has not moved or touched anything: describe only what can be perceived from where they stand (no touching, entering or wading). \
-Nothing happens or changes. Never suggest that something might be hidden, inside or underneath, or that looking or \
-reaching another way would show more. Never say or suggest that there is nothing more to find, or that they have seen \
-all there is: only a proper search can know that. If they ask for what is not in KNOWN, describe what can be seen and \
-leave it at that."""
 
 VERBS = ["move", "take", "drop", "examine", "look", "wait", "talk", "attempt", "treat", "search", "trade", "sell", "change", "give", "pay", "break", "hit", "use", "yield", "plead", "flee", "follow", "put", "open", "pry", "light", "burn", "put_out", "knock_down", "join",
          "use_up", "climb", "use_on", "call", "hang_up", "answer", "messages", "on_air", "off_air", "play", "nothing", "other"]
@@ -237,7 +222,6 @@ YES = re.compile(r"(?i)^\s*(?:y\b|yes|yeah|yep|do it|i mean it|go on|go ahead|bu
 
 
 # wanting more than the printed line: a question, or a look that is meant to be a good one
-MORE = re.compile(r"(?i)\?|^\s*(?:what|how|is|are|does|do|can)\b|\b(closely|carefully|inside|smell|sniff|feel|listen)\b")
 
 
 def _demander(world: World, cid: str) -> str:
@@ -368,13 +352,13 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
 
     if len(steps) == 1:
         step = steps[0]
-        if step["action"] in ("look", "examine") and str(step.get("target") or "").strip():
-            whole = actions.is_here(world, cid, str(step["target"]))  # "look at the room" is a look round it
+        if step["action"] in ("look", "examine", "search") and str(step.get("target") or "").strip():
+            whole = actions.whole_room(world, cid, str(step["target"]))  # "look at the room" is a look round it
             step = {**step, "action": "look", "target": ""} if whole else {**step, "action": "examine"}
             steps = [step]
         if step["action"] == "examine":
             said = ""
-            async for ev in close_up(world, cid, str(step.get("target") or ""), text, narrator, interpreter):
+            async for ev in close_up(world, cid, str(step.get("target") or ""), interpreter):
                 said += ev.get("t", "")
                 yield ev
             if said:
@@ -395,8 +379,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
                    and actions.still_to_come(world) for step in steps):
         if any(step["action"] == "look" for step in steps):  # the everyday description of the place would be wrong now
             if not WHERE_AM_I.search(text):
-                got, notes, _ = actions.look_round(world, cid)
-                for note in [roll_line(got), *notes]:
+                result, notes = actions.look_round(world, cid)
+                yield {"t": f"{result}\n"}
+                for note in notes:
                     yield {"notice": note}
             yield {"t": actions.going_on(world, cid)}
             return
@@ -596,7 +581,7 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
         actions.wait(world, cid, 3)  # the evening goes on while you talk; only the last scene stands still
     for step in steps:
         if step["action"] == "examine":
-            async for event in close_up(world, cid, str(step.get("target") or ""), text, teller or speaker, judge):
+            async for event in close_up(world, cid, str(step.get("target") or ""), judge):
                 yield event
     if any(step["action"] == "look" for step in steps):
         yield {"t": actions.going_on(world, cid)}
@@ -932,7 +917,7 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
             yield {"notice": note}
     if arrived_at != place and world.state.characters[cid].place == arrived_at \
             and "sharp_eyes" in world.state.characters[cid].talents \
-            and any(e.kind == "item" and e.at == arrived_at and e.hidden is not None for e in world.state.things.values()):
+            and actions.overlooked(world, cid):
         yield {"notice": "Sharp eyes: something here is worth searching for."}
     if said:  # kept, so that what was spoken of can be acted on
         place = world.state.characters[cid].place
@@ -979,15 +964,14 @@ async def narrate(world: World, cid: str, facts: list[str], narrator: LLMClient,
         yield {"t": " ".join(facts)}  # the facts still reach the player
 
 
-async def close_up(world: World, cid: str, target: str, asked: str,
-                   narrator: LLMClient, judge: LLMClient) -> AsyncIterator[dict]:
-    """Elaborate on one thing, then save what was said so it stays consistent."""
+async def close_up(world: World, cid: str, target: str, judge: LLMClient) -> AsyncIterator[dict]:
+    """A look at one thing, in the town's own words."""
     try:
         try:
             thing = actions.examine(world, cid, target)
         except actions.NotHere:  # looking for something not in plain view is a search
-            got, notes, _ = actions.look_round(world, cid)
-            for note in [roll_line(got), *notes]:
+            _, notes = actions.look_round(world, cid)
+            for note in notes:
                 yield {"notice": note}
             found = await find(world, cid, target, judge)
             if found is None:
@@ -996,53 +980,9 @@ async def close_up(world: World, cid: str, target: str, asked: str,
     except actions.ActionError as e:
         yield {"notice": str(e)}
         return
-    if up := actions.look_from_above(world, cid, thing.id):
-        yield {"notice": up}
-    line, found = actions.rummage(world, cid, thing.id)
-    if line:
-        yield {"notice": line}
-        for i in found:
-            for note in actions.study(world, cid, i):
-                yield {"notice": note}
-    if said := actions.writing(world, thing.id):  # the words themselves, not a description of the page
-        for note in actions.study(world, cid, thing.id):
-            yield {"notice": note}
-        yield {"t": said}
-        actions.record(world, said)
-        return
-    facts = [c.text for c in world.module.clues.values() if c.source == thing.id]  # a close-up may not contradict these
-    spec = world.module.items.get(thing.id) or world.module.places.get(thing.id)
-    more = [spec.facts] if spec and spec.facts and thing.id not in world.state.broken else []
-    known = list(dict.fromkeys([thing.description, *more, *facts, *world.state.details(thing.id)[-KEEP_DETAILS:]]))
-    prompt = (f"PLAYER IS AT: {actions.observe(world, cid).place}\nTHING: {thing.name}\nKNOWN:\n" + "\n".join(f"- {k}" for k in known)
-              + f"\n\nPLAYER ASKED: {asked or 'look closely at ' + thing.name}")
-    done = actions.exhausted(world, cid, thing.id)
-    for note in actions.study(world, cid, thing.id):
+    text, notes = actions.look_at(world, cid, thing)
+    yield {"t": text}
+    actions.record(world, text)
+    for note in notes:
         yield {"notice": note}
-    if done:
-        yield {"notice": done}
-    item = world.module.items.get(thing.id)
-    changed = any(s.item == thing.id and actions.stake_state(world, k) in s.looks for k, s in world.module.stakes.items())
-    if changed or thing.id in [*world.state.broken, *world.state.opened, *world.state.burnt, *world.state.alight] or item and "{days_left}" in item.description:  # it changes by the day: never embroidered or remembered
-        yield {"t": thing.description}
-        return
-    # A first look gets what the author wrote; the narrator only adds to it on later looks, and is told not to repeat it
-    known_thing = world.state.things.get(thing.id)  # None for the place itself, described on arrival
-    if known_thing and known_thing.origin == "authored" and not world.state.details(thing.id) and not (more and MORE.search(asked)):
-        actions.add_detail(world, cid, thing.id, known_thing.description)  # the thing itself, not where it lies
-        yield {"t": thing.description}
-        return
-    said = ""
-    try:
-        async for chunk in narrator.stream([{"role": "user", "content": prompt}],
-                                           system=CLOSEUP.format(look=world.module.setting.look), max_tokens=350):
-            said += chunk
-            yield {"t": chunk}
-    except Exception as e:
-        yield {"notice": f"Narrator unavailable ({type(e).__name__})."}
-        said = ""  # never save a half-finished detail
-    else:
-        if said.strip():
-            actions.add_detail(world, cid, thing.id, said)
-    if not said:
-        yield {"t": thing.description}
+

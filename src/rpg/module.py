@@ -389,8 +389,8 @@ class Item(_Strict):
     place: str
     description: str
     portable: bool = True
-    hidden: int | None = None  # unseen until a search roll reaches this number
-    tucked: bool = False  # found only by looking in or at what holds it: a search of the whole room misses it
+    hidden: int | None = None  # unseen until looked for (D-058); the number is no longer read
+    tucked: bool = False  # never found by searching the room, whatever it `lies` against
     spot_known_to: list[str] = []  # who knows where it was put
     gives: list[str] = []  # what carrying it lets you do, as named by Change.needs
     owner: str = ""  # person whose it is; taking or breaking it wrongs them

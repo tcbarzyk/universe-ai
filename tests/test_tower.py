@@ -82,13 +82,12 @@ def test_secrets_need_searching(world, monkeypatch):
     cid = at_tower(world)
     names = lambda: [t.name for t in actions.observe(world, cid).items]
     assert "snare wire" not in names() and "blanket roll" not in names()
-    force(monkeypatch, 7)
-    found = [t.name for t in actions.search(world, cid)[1]]
-    assert sorted(found) == ["blanket roll", "snare wire"] and "snare wire" in names()
-    force(monkeypatch, 12)
+    found = [t.name for t in actions.search(world, cid)]
+    assert sorted(found) == ["blanket roll", "snare wire"] and "snare wire" in names()  # loose, out of sight
     actions.move(world, cid, "cellar")
     assert "grain sacks" in [t.name for t in actions.observe(world, cid).items]  # in plain view
-    assert [t.name for t in actions.search(world, cid)[1]] == ["marked sack"]
+    assert actions.search(world, cid) == []  # what is in a thing is not found by searching the room
+    assert [t.name for t in actions.search(world, cid, holder="grainsacks")] == ["marked sack"]
 
 
 def smith_deals(world):

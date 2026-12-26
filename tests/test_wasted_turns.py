@@ -43,10 +43,10 @@ def test_waiting_until_tomorrow_reaches_the_next_day(world):
 
 async def test_a_thing_that_has_told_all_says_so(world):
     cid = actions.join(world, "Ada")
-    first = [e async for e in close_up(world, cid, "tally stick", "", MockLLM(), MockLLM())]
-    again = [e async for e in close_up(world, cid, "tally stick", "", MockLLM(), MockLLM())]
-    said = lambda events: " ".join(e.get("notice", "") for e in events)
-    assert "nothing more" not in said(first) and "nothing more to learn from the tally stick" in said(again)
+    first = [e async for e in close_up(world, cid, "tally stick", MockLLM())]
+    again = [e async for e in close_up(world, cid, "tally stick", MockLLM())]
+    said = lambda events: " ".join(e.get("t", "") for e in events)
+    assert actions.NOTHING_MORE not in said(first) and actions.NOTHING_MORE in said(again)
 
 
 async def test_a_piece_shows_what_it_came_from_and_is_the_same_piece_again(world):
