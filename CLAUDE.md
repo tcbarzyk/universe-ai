@@ -11,6 +11,9 @@ Text-RPG engine (`src/rpg`) with data-only game modules (`packs/`), plus an agen
 - Play (terminal, no model): `./play [world-name]`. Browser: `./play-web` -> http://127.0.0.1:8095 (`src/play/`; turn loop in `rpg/turn.py`).
 - Local models: Ollama at `http://127.0.0.1:11434` (`dolphin3` pulled). Open WebUI via `./start.sh`.
 
+## Making a town
+Follow "How to make one" in `design/TOWN_GUIDE.md`: ask the person first, and meet "The bar".
+
 ## Rules
 - **Only `rpg/world.py:apply` changes world state.** New behaviour = validate in `rpg/actions.py`, emit an `Event`, handle it in `apply`.
 - **Nothing setting-specific in `src/rpg/`.** Content goes in `packs/`.

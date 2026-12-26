@@ -32,7 +32,7 @@ def test_you_can_leave_supper_rob_the_empty_parlour_and_come_back_to_it(tmp_path
     w.state.characters[c].place = "green"
     do(w, c, "wait", minutes=1)
     assert w.state.running["id"] == "supper"
-    assert "goes on without you" in do(w, c, "move", target="parlour")
+    assert "carry on at the green without you" in do(w, c, "move", target="parlour")
     assert w.state.running and w.state.things["constance"].at == "green"  # still at the table
     back = do(w, c, "move", target="green")
     now = w.module.happenings["supper"].stages[w.state.running["stage"]].now

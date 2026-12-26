@@ -1020,6 +1020,13 @@ def _claim_heard(state: WorldState, module: ModuleDef, event: Event) -> None:
             word.heard[d["person"]] = {"from": teller, "minute": state.minute, "hops": word.heard[teller]["hops"] + 1}
 
 
+def time_of_day(minute: int) -> str:
+    """A time as people say it, so that it agrees with "half past nine" in what is written."""
+    rest = minute % (24 * 60)
+    if rest in (0, 12 * 60):
+        return "noon" if rest else "midnight"
+    return f"{(rest // 60) % 12 or 12}:{rest % 60:02d} {'am' if rest < 12 * 60 else 'pm'}"
+
+
 def clock_text(minute: int) -> str:
-    days, rest = divmod(minute, 24 * 60)
-    return f"Day {days + 1}, {rest // 60:02d}:{rest % 60:02d}"
+    return f"Day {minute // (24 * 60) + 1}, {time_of_day(minute)}"

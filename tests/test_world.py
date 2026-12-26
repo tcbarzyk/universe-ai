@@ -130,7 +130,7 @@ def test_terminal_session_and_resume(tmp_path):
     first = play("Ada", "go market", "x piers", "dance", "wait 30", "quit")
     assert "Market square" in first and "pedlar" in first and "milestone 2" in first
     second = play("Ada", "look")
-    assert "Characters in this world: Ada" in second and "Market square" in second and "08:33" in second
+    assert "Characters in this world: Ada" in second and "Market square" in second and "8:33 am" in second
 
 
 def test_links_must_point_at_real_things():

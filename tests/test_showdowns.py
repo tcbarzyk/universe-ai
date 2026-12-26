@@ -43,8 +43,8 @@ def journal(w, c, name="What is coming"):
 
 def test_the_journal_says_what_is_coming_and_when(tmp_path):
     w, c = start(tmp_path)
-    assert journal(w, c) == ["The wedding is to be held on the green tomorrow at 12:00.",
-                             "Supper for both families is on the green today at 19:00. What is said there will stick."][::-1]
+    assert journal(w, c) == ["The wedding is to be held on the green tomorrow at noon.",
+                             "Supper for both families is on the green today at 7:00 pm. What is said there will stick."][::-1]
 
 
 def test_talk_of_trouble_puts_the_wedding_off_to_the_evening_once(tmp_path):
@@ -52,7 +52,7 @@ def test_talk_of_trouble_puts_the_wedding_off_to_the_evening_once(tmp_path):
     believes(w, "jessamy", "lambert", "faithless")
     notices = to(w, c, 2, 8)[0]
     assert any("put the wedding off until six" in n for n in notices)
-    assert any("18:00" in n for n in journal(w, c))
+    assert any("6:00 pm" in n for n in journal(w, c))
     to(w, c, 2, 12, 30)
     assert actions.end_due(w) == "" and w.state.ending is None and not actions.reschedule(w, c)
     to(w, c, 2, 18)

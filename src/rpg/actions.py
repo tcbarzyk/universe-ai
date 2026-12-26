@@ -18,7 +18,7 @@ from . import fire
 from .record import lately
 from .lint import PLACED
 from .save import World
-from .world import cast, CARRIED, Event, clock_text
+from .world import cast, CARRIED, Event, clock_text, time_of_day
 
 BARRED = 2  # a grudge this heavy and they will not have you, or deal with you
 MAX_WAIT = 14 * 24 * 60
@@ -1753,10 +1753,13 @@ def _unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
         kept = {k: run[k] for k in ("id", "key", "stage")}
         if not present:
             notices = []
-            if not run.get("away"):
+            # said only of something worth coming back to: not of a few words you walked out on. A scene's title is
+            # not put in a sentence, as it may be one already ("The heron is gone")
+            if not run.get("away") and (h.stays or h.final or h.closes):
                 by = _span(world, hid, run["key"])[1] % (24 * 60)
-                notices = [f"{h.title} goes on without you." + (f" If you are not back by {by // 60:02d}:{by % 60:02d} "
-                                                                  "it will be settled without you." if h.final else "")]
+                notices = [f"Things carry on at {re.sub('^The ', 'the ', m.places[h.at].name)} without you."
+                           + (f" If you are not back by {time_of_day(by)} it will be settled without you."
+                              if h.final else "")]
             stage = max(run["stage"], _by_clock(world, hid, run["key"]))
             if not run.get("away") or stage != run["stage"]:
                 world.commit(Event(type="staged", data={**kept, "stage": stage, "away": True}))
@@ -1887,7 +1890,7 @@ def _main_question(world: World, cid: str) -> dict | None:
             at = (d - 1) * 24 * 60 + t
     today = at // (24 * 60) == s.minute // (24 * 60)
     return {"title": goal.title, "question": goal.question, "days_left": max(0, at // (24 * 60) - s.minute // (24 * 60)),
-            "deadline": goal.deadline + (f", today at {at % (24 * 60) // 60:02d}:{at % 60:02d}" if today else ""),
+            "deadline": goal.deadline + (f", today at {time_of_day(at)}" if today else ""),
             "clues": word + [_noted(world, c, c.truth) for c in reversed(found)
                                  if not c.about]}
 
@@ -2127,7 +2130,7 @@ def _coming(world: World) -> list[str]:
         if not h.warn or not ahead or unheard or h.unless_met in s.needs_met or not holds(world, h.when):
             continue
         day = "today" if ahead[0] == today else "tomorrow" if ahead[0] == today + 1 else f"on day {ahead[0]}"
-        text = told_of(world, hid, h.warn.replace("{when}", f"{day} at {minute // 60:02d}:{minute % 60:02d}"))
+        text = told_of(world, hid, h.warn.replace("{when}", f"{day} at {time_of_day(minute)}"))
         out.append(((ahead[0], minute), text))
     return [text for _, text in sorted(out)]
 

@@ -1,6 +1,60 @@
-# What a town or scenario needs (DRAFT, grows with each town)
+# Making a town (DRAFT, grows with each town)
 
-For writing new modules by hand now, and for generating them later. Generation itself is not designed yet.
+For a person or an agent. Read "How to make one" and "The bar" before writing anything; the rest is reference.
+
+## How to make one
+
+It is done together. The person has the taste; the agent does the work and shows it at the points marked **stop**.
+
+1. **Ask first**, in one go, and no more than five things: where and when; what has gone wrong (a death, a theft, a
+   legend, something else); the mood; how long it should take; what they liked or were tired of last time.
+   If they say "you choose", choose, and say what you chose. **Stop.**
+2. **Offer three pitches** of three or four lines each, unlike one another, giving nothing away: the place, the
+   trouble, what you would be doing with your hands, and who you would be dealing with. **Stop.**
+3. **Plan before writing** in `design/towns/<id>.md`, headed SPOILERS: what really happened, minute by minute; what
+   each person knows, wants, hides and does next, and why; then how the player could learn each link, and what stands
+   in the way. Read it back asking of everyone "why did they not just...?" until there are answers.
+4. **Build** `packs/<id>/module.toml` from the plan.
+5. **Check** it against the bar below, then do "Before handing a town over".
+6. **Have it played blind** by someone (an agent will do) who has read neither the pack nor the plan. They report
+   where they were stuck or bored, what they solved too soon, and anything a character made up. Say what it will cost
+   first. Fix, and say what changed without giving away the answer. **Stop.**
+7. **After the person has played**, tell them the whole answer and ask what they liked. Add what carries over to
+   this file.
+
+Never tell the person the answer before they have played.
+
+## The bar
+
+A town that loads and passes its checks is not yet a good one. Meet each of these, or say which you did not and why.
+
+**Hard enough**
+- The answer takes at least three links, learned in at least three places. It cannot be given from the first room, or
+  backed by one clue.
+- No trail leads straight to the answer (footprints, then the matching boots next door).
+- At least one thing on the way is shut, locked, stuck, high or buried. Not every place matters from the start.
+- Somebody lies and can be caught, and there is a second reasonable suspect or explanation.
+
+**Things to do**
+- At least three jobs done with hands (break, open, climb, combine, burn, carry), two of them with more than one way.
+- Somebody else can help with at least one, and it is clear who.
+- Two to four people want something from you, and ask for it where you will hear.
+- Things happen whether or not you are there.
+
+**People**
+- Each can be told apart at a glance: name, manner, what they are after. No stock figure for their trade.
+- Whatever a player is likely to ask them about has an answer in `knows`. What is not written gets made up.
+- They talk as people do: short, plain, no polished sayings.
+
+**Words**
+- Times agree everywhere: the opening, the warnings, the schedules, the deadline.
+- `goal.deadline` is a few words ("the parade"), because it is put into sentences ("the day of ... has come").
+- Clues say what was seen or heard and draw no conclusion. Plain modern words.
+- A right answer given with its evidence is not rolled for: leave `ability` and `difficulty` off those changes.
+
+Size that has worked: about eight to ten places, six people, two or three days.
+
+# Reference
 
 ## Checked automatically
 `src/rpg/lint.py`, run over every pack by `tests/test_packs.py`. A generated module would have to pass the same checks.
