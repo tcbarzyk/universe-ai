@@ -316,9 +316,9 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         offered = actions.clues_on_offer(world, cid, addressed)
         if not npc.has_account(world, addressed) and not faced and not going:
             if clue := await npc.asked_about(world, cid, addressed, text, judge):
-                c = world.module.clues[clue]
-                musts.append("gets this across in their own words, as part of what they are saying; they know what they "
-                             f"mean by it and can say so if asked: {c.say or c.text}")
+                musts.append(npc.clue_note(world, cid, clue))
+                if clue in world.state.characters[cid].clues:
+                    clue = None  # said before: nothing new to learn
     system = SYSTEM.format(setting=world.module.setting.description, speech=world.module.setting.speech)
     prompt = brief(world, cid, text, facts, wronged, addressed, musts, room)
     if in_scene and (so_far := world.state.scene_log[-SO_FAR:]):

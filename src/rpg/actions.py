@@ -1404,8 +1404,15 @@ def stands(world: World, pid: str) -> list[str]:
         if other in s.things and pid in s.things and s.things[pid].at and s.things[other].at == s.things[pid].at:
             out.append(f"{s.things[other].name} is here with you now, face to face: nothing stands between you.")
     for c in s.characters.values():  # what they have admitted or told stays told
-        out += [f"You have already told {c.name} this, and you do not deny it or forget it: {x.say or x.text}"
-                for k, x in world.module.clues.items() if x.source == pid and k in c.clues and k not in c.caught]
+        lies = {k for k in c.clues if any(o.catches == k for o in world.module.clues.values())}
+        mine = [(k, x) for k, x in world.module.clues.items() if x.source == pid and k in c.clues and k not in c.caught]
+        # a cover story is held word for word, so that it does not drift; what is true is only named, because what
+        # is shown in full every turn gets said every turn
+        out += [f"You have told {c.name} this, and stand by it if it comes up, without bringing it up yourself: "
+                f"{x.say or x.text}" for k, x in mine if k in lies]
+        if named := [x.asks or ", ".join(x.topics[:3]) or x.text for k, x in mine if k not in lies]:
+            out.append(f"You have already told {c.name} what you know on this: {'; '.join(named)}. Do not bring it up "
+                       "again unless they ask about it, and do not deny it.")
         out += [f"{c.name} has caught you out. You no longer claim this: {world.module.clues[k].text}"
                 for k in c.caught if world.module.clues[k].source == pid]
     from . import orders  # it builds on this

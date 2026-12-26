@@ -160,6 +160,7 @@ shaken = "You have spent fifty years angry at Daniel for leaving, and now you ar
 private = "On the night of the chapel supper you found Daniel in your yard, quarrelled with him about his leaving you with your mother, and pushed him. He fell back by the pump and you ran without looking. You believe he got up, because postcards came from him afterwards. A small fear that you have never looked at is waking."
 knows = [
   "You were eighteen. Your mother could not get out of bed, and Daniel was the one who earned.",
+  "Daniel was twenty-four, worked on the farms round Sallow, and was quick to laugh and quick to argue.",
   "After he went, picture postcards came from him from the city for five years, then stopped. You still have them in a tin on your dresser.",
   "People said he left because of Edith Marr. Edith moved away within the month.",
 ]
@@ -182,6 +183,7 @@ want = "To keep what Edith asked him to keep, and to see Iris is not hurt by it.
 private = "You did not see Daniel get on any bus. Edith asked you to say so. You do not know what happened, but you have guessed who she was protecting. You have been down to the village at night and took the supper photograph from the chapel."
 knows = [
   "You and Daniel and Edith went about together that summer.",
+  "Daniel was twenty-four, a farm worker with a big laugh, who never walked when he could run.",
   "You bought this pub in 1948, with what the water company paid for your family's land. Your father died before the village was cleared.",
   "The ash stick by the back door is yours. You take it when you have any distance to walk.",
   "Iris nursed her mother until 1968.",
@@ -212,6 +214,7 @@ knows = [
   "Silas was a mason. He died in 1981. His tool chest was left behind in your old cellar, because the lorry was full. You still have the key, here with you in your knitting bag.",
   "The only way into your old cellar now is through the bricked doorway from Edith's cellar. It has no other door.",
   "The farewell supper in the chapel was on the thirteenth of September.",
+  "Daniel Frith was a young farm worker of twenty-four who lived along the lane with his mother and sister. He was quick to laugh and quick to argue. You knew him to speak to, not well.",
   "You knitted and sewed for half the village.",
 ]
 bold = -1
@@ -232,8 +235,8 @@ want = "Her gran's wedding ring, lost in this village in 1947."
 seeks = "ring"
 private = "You have been taking lead and brass off the village, which the water company forbids."
 knows = [
-  "You have camped on the bank since the water dropped, and at night you can hear sounds carry up from the village.",
-  "Your gran was in service with the Ashbys and lost her wedding ring in their house the week they left.",
+  "You have camped on the bank since the water dropped.",
+  "Your gran, Ruth Sutter, who was Ruth Cole before she married, was in service with the Ashbys and lost her wedding ring in their house the week they left.",
   "The soft mud is between the lane and the chapel.",
 ]
 bold = 1
@@ -675,18 +678,21 @@ text = "Arthur's walking stick has a round tip caked in grey village mud."
 [clues.n_light]
 source = "nell"
 about = "digger"
+asks = "whether anyone has been about at night, or has been down in the village or the chapel lately"
 topics = ["night", "light", "lamp", "anyone", "somebody", "seen", "heard", "chapel", "photograph", "prints"]
 say = "Somebody's been down there at night with a lamp. Two nights running. An old cough, and a slow walk, stopping a lot."
 text = "Nell has seen a lamp in the village two nights running: somebody with a cough who walks slowly."
 
 [clues.i_letters]
 source = "iris"
+asks = "how they know Daniel left, whether they ever heard from him again, or about letters or postcards from him"
 topics = ["daniel", "brother", "left", "heard", "wrote", "letter", "postcard", "gone", "after"]
 say = "He did write. Postcards, from the city, for five years. That is how I know he walked off and left us. They are in the tin on the dresser, if you want to look."
 text = "Iris says Daniel sent her postcards from the city for five years, and that she still has them."
 
 [clues.i_supper]
 source = "iris"
+asks = "where they were on the evening of the chapel supper, whether they were at it, or when they last saw Daniel"
 topics = ["supper", "chapel", "thirteenth", "that night", "last saw", "where were you", "evening"]
 say = "I was at the chapel supper from grace to the last hymn, sitting with my mother. I never saw him that evening."
 text = "Iris says she sat at the chapel supper from grace to the last hymn and did not see Daniel that evening."
@@ -701,6 +707,7 @@ supports = "iris"
 
 [clues.a_bus]
 source = "arthur"
+asks = "when they last saw Daniel, how or when he left, or what happened to him"
 topics = ["daniel", "bus", "left", "last saw", "go", "gone", "went", "happened"]
 say = "I saw him off myself. Stood at the post and watched him get on the bus on the Sunday morning with his case, and he never looked back."
 text = "Arthur says he watched Daniel get on the bus on the Sunday morning, 14 September."
@@ -716,6 +723,7 @@ supports = "laid"
 [clues.a_never]
 source = "arthur"
 about = "digger"
+asks = "whether they have been down to the village or the chapel, or whether the boots, the prints or the lamp are theirs"
 topics = ["been down", "village at night", "gone down", "your boots", "photograph", "lamp", "chapel"]
 say = "With my hip? I've not set foot down there since 1947."
 text = "Arthur says he has not set foot in the village since 1947."
@@ -730,6 +738,7 @@ text = "Arthur admits he has been going down at night, and that he took the supp
 
 [clues.m_early]
 source = "ashby"
+asks = "what happened at the chapel supper, who left it early, or where Iris was that evening"
 topics = ["supper", "iris", "frith girl", "thirteenth", "who left", "early"]
 say = "Little Iris Frith? She slipped out before the recitations were done and wasn't back for the hymn. I remember because her poor mother kept turning round."
 text = "Mrs Ashby says Iris left the supper early and was not back for the closing hymn."
@@ -738,6 +747,7 @@ supports = "iris"
 [clues.m_button]
 source = "ashby"
 needs = ["has_button"]
+asks = "whose the brass button is, or about the buttons or the blue cardigan"
 topics = ["button", "cardigan", "blue", "ship", "knitted", "knit", "wool"]
 say = "Brass with a little ship on? Those were off my husband's old sea coat. I knitted a blue cardigan and put them on it for Iris Frith's eighteenth birthday. There wasn't another like it."
 text = "Mrs Ashby says she sewed those ship buttons onto a blue cardigan she knitted for Iris Frith's eighteenth birthday."
@@ -745,6 +755,7 @@ supports = "iris"
 
 [clues.m_cart]
 source = "ashby"
+asks = "what they saw that night or that September, whether anyone saw Edith out, or how a body could have been taken to the cellar"
 topics = ["edith", "cart", "handcart", "quilt", "saw", "that night", "daniel", "carried", "moved"]
 regard = 0
 say = "I saw Edith after dark, pushing her handcart with her good quilt over something long. Coming from the Friths' end. She looked at me and shook her head, and I went in."
@@ -753,6 +764,7 @@ supports = "laid"
 
 [clues.m_quarrel]
 source = "ashby"
+asks = "whether anyone quarrelled with Daniel or wished him harm, or how their husband got on with Daniel"
 topics = ["silas", "husband", "quarrel", "row", "daniel", "wall", "hammer"]
 say = "Silas and young Daniel had a shouting match that week about money owed for a wall. Silas said he'd break his head. He said that about the dog too."
 text = "Mrs Ashby says her husband Silas quarrelled with Daniel over money for a wall and said he would break his head."

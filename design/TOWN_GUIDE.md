@@ -165,6 +165,13 @@ arrivals are written as before.
 - Write the pack in plain words. An unexplained trade word reaches the player unexplained.
 - Known fault: asked for something that does not exist, people often make up who has it.
 
+## Getting a clue out of someone (D-059)
+
+- `asks`: what has to be asked, in plain words ("when they last saw him, or how he left"). `topics` is only the backup.
+- Put the ordinary answers in `knows`: what each person would say about the people everyone asks after. Where there is
+  nothing to say, they make something up, and it may contradict a clue.
+- A clue's `text` says what was seen or heard and names who it is about. It draws no conclusion.
+
 ## Saying what things are
 
 Name a thing in full the first time anyone mentions it, to someone who has not seen it: "my page in Rex's black book",

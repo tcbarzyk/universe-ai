@@ -78,7 +78,8 @@ class Clue(_Strict):
     source: str  # a person id (learned by asking) or an item id (learned by examining or finding it)
     text: str  # what goes in the player's notes
     say: str = ""  # what a person is told to convey; defaults to `text`
-    topics: list[str] = []  # words in the player's question that draw it out of a person
+    topics: list[str] = []  # words that go with it: they choose it only when no model can be asked
+    asks: str = ""  # what has to be asked to be told it, as the judge and the person are given it
     needs: list[str] = []  # clue ids that must be known first
     needs_any: list[str] = []  # at least one of these must be known first
     reveal: str = ""  # for a person with an account: added to it only while the gates above are open

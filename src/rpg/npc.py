@@ -538,13 +538,14 @@ def _persona(world: World, cid: str, pid: str) -> str:
 
 ASKED_SCHEMA = {"type": "object", "properties": {"subject": {"type": "string"}}, "required": ["subject"]}
 
-ASKED = """In a conversation, decide whether the player's latest line is asking about one of these subjects, so that \
-the answer given would be a natural reply to it. Read past spelling mistakes, and use the earlier lines to work out \
-what "it", "there" or "that" mean. Asking about a place, building or ruin, in any words, is asking about the story \
-attached to it. But do not match a subject whose answer would sound like a change of subject. \
-Greetings, trade and unrelated chat match nothing.
+ASKED = """In a conversation, decide whether the player's latest line asks for one of these subjects. Each is \
+described by what has to be asked to earn it. Match only a line that asks that, in any wording, or presses on it after \
+what was just said. Naming a person, place or thing that the subject is about is not enough: asking whether they know \
+someone, what someone was like, or about something in general is answered without any of these. Read past spelling \
+mistakes, and use the earlier lines to work out what "it", "there", "he" or "that" mean. Greetings, trade and \
+unrelated chat match nothing.
 
-Subjects (id: words that belong to it -> the answer):
+Subjects (id: what has to be asked -> the answer):
 {subjects}
 
 Earlier: {earlier}
@@ -563,26 +564,40 @@ def _denial(world: World, clue: str) -> bool:
     return bool(DENIES.search(c.say or c.text)) and any(o.catches == clue for o in world.module.clues.values())
 
 
+def clue_note(world: World, cid: str, clue: str) -> str:
+    """What the one answering is to get across, the first time or when asked about it again."""
+    c = world.module.clues[clue]
+    if clue in world.state.characters[cid].clues:
+        return (f"is being asked again about what they have already said: \"{c.say or c.text}\" They do not recite it. "
+                "They answer what is asked about it, in other words, adding what they honestly can, such as when, where "
+                "or why they think so")
+    return ("gets this across in their own words, as part of what they are saying; they know what they mean by it and "
+            f"can say so if asked: {c.say or c.text}")
+
+
 async def asked_about(world: World, cid: str, pid: str, said: str, judge: LLMClient | None) -> str | None:
-    """Which clue, if any, this line draws out. Code limits the choice; the model only reads the question."""
+    """Which clue, new or already told, this line is asking for. Code limits the choice; the model only reads the
+    question. A word on its own draws nothing out unless there is no model to ask."""
     offered = actions.clues_on_offer(world, cid, pid)
-    if not offered:
+    known = world.state.characters[cid]
+    told = [k for k, c in world.module.clues.items() if c.source == pid and k in known.clues and k not in known.caught]
+    if not offered and not told:
         return None
     pressed = [k for k in offered if _denial(world, k)]  # never drawn out by a passing word
-    if named := actions.clue_named(world, [k for k in offered if k not in pressed], said):
-        return named
+    by_word = [k for k in offered if k not in pressed]
     if judge is None:
-        return None
+        return actions.clue_named(world, by_word, said)
     earlier = " / ".join(f"Player: {e.said} Reply: {e.reply}" for e in recent_exchanges(world, cid, pid)) or "(nothing)"
-    subjects = "\n".join(f"{k}: {', '.join(world.module.clues[k].topics)} -> {world.module.clues[k].text}"
-                         + (PRESSED if k in pressed else "") for k in offered)
+    clues = world.module.clues
+    subjects = "\n".join(f"{k}: {clues[k].asks or ', '.join(clues[k].topics)} -> {clues[k].text}"
+                         + (PRESSED if k in pressed else "") for k in [*offered, *told])
     try:
         resp = await judge.complete(ASKED.format(subjects=subjects, earlier=earlier, said=said),
                                     schema=ASKED_SCHEMA, max_tokens=60)
         found = resp.parsed.get("subject") if isinstance(resp.parsed, dict) else None
     except Exception:
-        return None
-    return found if found in offered else None
+        return actions.clue_named(world, by_word, said)  # no answer at all: do not leave them unable to get it
+    return found if found in offered or found in told else None
 
 
 async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient,
@@ -628,11 +643,14 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
     if pid in actions.through_door(world, cid):
         turns[-1] = {"role": "user", "content": f"{turns[-1]['content']}\n\n[Note to you, not spoken aloud: this comes "
                      f"to you through the shut {actions.through_door(world, cid)[pid]}. You cannot see who is there.]"}
+    again = clue and clue in world.state.characters[cid].clues
     if clue:  # placed beside the question: further up, in the persona, it gets skipped
         c = world.module.clues[clue]
-        turns[-1] = {"role": "user", "content": f"{turns[-1]['content']}\n\n[Note to you, not spoken aloud: answer them, and your answer MUST "
-                     "include the following, in your own words and manner, adding nothing to it. You do know it, whatever "
-                     f"else you have been told: {c.say or c.text}]"}
+        note = (f"they are asking again about this, which you have told them: {c.say or c.text} Do not recite it. Answer "
+                "what they ask about it, in other words, adding only what you honestly can" if again else
+                "answer them, and your answer MUST include the following, in your own words and manner, adding nothing to "
+                f"it. You do know it, whatever else you have been told: {c.say or c.text}")
+        turns[-1] = {"role": "user", "content": f"{turns[-1]['content']}\n\n[Note to you, not spoken aloud: {note}]"}
     if show:  # the outcome is settled: the reply has to match it
         turns[-1] = {"role": "user", "content": f"{turns[-1]['content']}\n\n[Note to you, not spoken aloud. This is "
                      f"settled, so make your reply show it in your own words and manner: {show}]"}
@@ -660,7 +678,7 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
                                           (pid, f"{person.name} answered", reply)], but=(pid,), weighty=bool(show))
         if note:
             yield {"notice": note}
-        if clue:
+        if clue and not again:
             yield {"notice": actions.learn(world, cid, clue)}
         if judge is not None:
             from . import tasks  # it builds on what imports this

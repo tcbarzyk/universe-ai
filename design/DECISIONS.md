@@ -404,3 +404,12 @@ Accepted. Replaces D-054.
 - Finding a thing does not take it.
 - **Why:** Rolls that found nothing looked like failure, "worth another look" was often false, and models padded looks
   or said things were taken when they were not.
+
+## D-059 — A clue has to be asked for (2026-12-26)
+Accepted.
+- A word on its own draws nothing out. The judge decides whether the line asks what would earn the clue; word matching
+  is used only if no model can be asked.
+- A broad question gets an ordinary answer. Following up on a told clue gets more about it.
+- What someone has already told is not put in front of the model in full again, so that it is not said again unasked.
+  A cover story they are still keeping up is, so that it does not drift.
+- **Why:** One name in a question handed over the biggest secret, and then it came up in every reply.
