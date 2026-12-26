@@ -42,7 +42,7 @@ SILENT = {
     "missed lapsed heard_of told talent_used learned_talent debugged wore",
     "kept with the word that is going about": "word_out passed raised sought",
     "told when it is played out": "noticed called scene staged unmasked beat hastened hurried planned carried "
-    "overtaken",
+    "overtaken found_way",
 }
 
 
@@ -92,7 +92,7 @@ def _believed(state, module, event):
 
 def _intends(state, module, event):
     d = event.data
-    doing = {"confront": "have it out with {}", "tell": "take something to {}", "visit": "go and see {}", "shun": "have no more to do with {}"}
+    doing = {"confront": "have it out with {}", "tell": "take something to {}", "visit": "go and see {}", "shun": "have no more to do with {}", "find": "go and find {}"}
     about = f" ({d['text']})" if d.get("text") else ""
     _done_with(state, f"{d['person']}:{d['target']}", "they changed their mind")
     _add(state, d["person"], f"You made up your mind to {doing[d['act']].format(_name(state, d['target']))}{about}, "

@@ -765,6 +765,8 @@ async def deeds_of_others(world: World, cid: str, speaker: LLMClient,
         yield {"notice": line}
     if agency.release(world, cid):
         yield {"notice": "Morning comes. You are let out."}
+    for line in agency.arrive(world, cid):
+        yield {"notice": line}
     for done in agency.run_against_you(world):
         if not done["seen"]:
             continue

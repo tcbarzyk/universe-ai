@@ -909,6 +909,9 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.lies = [x for x in state.lies if x["id"] != d["id"]]
     elif event.type == "planned":
         state.plans.append(d)
+    elif event.type == "found_way":  # there, and staying: they have what they came for
+        state.plans = [p for p in state.plans if not (p["who"] == d["who"] and p["do"] == "find")]
+        _send(state, d["who"], d["at"], d["until"], "looking for what you were told was here")
     elif event.type == "departed":  # said their piece, and gone
         _send(state, d["who"], "", d["until"], "")
         for p in state.plans:

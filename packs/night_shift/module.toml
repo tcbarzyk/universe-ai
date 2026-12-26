@@ -196,6 +196,7 @@ feels = { ines = 3 }
 shaken = "Twenty years of emptying Rex's ashtrays. You did not much like him, and some part of you still expects him to want his tea. You are dry because that is how you manage, but you are badly shaken and easily startled."
 known_as = "The night cleaner. Has been here longer than the carpet."
 name = "Dot Hibbert"
+seeks = "glasses"
 place = "closet"
 aliases = ["dot", "cleaner"]
 listens = true
@@ -262,6 +263,7 @@ bold = -1
 rings_back = "It's Benny. Sorry I hung up. Please, is there any word of my mum?"
 shaken = "You know of no death unless somebody tells you. You are frightened for your mum, and hearing that someone is dead where she might be makes it far worse."
 name = "Benny Voss"
+seeks = "lorraine"
 place = "voss_house"
 aliases = ["benny"]
 listens = true

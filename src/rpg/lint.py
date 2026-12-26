@@ -77,6 +77,8 @@ def stale(m: ModuleDef) -> list[str]:
 def problems(m: ModuleDef) -> list[str]:
     """What is wrong, in plain words. Empty when nothing is."""
     found = stale(m)
+    found += [f"Person {k!r} seeks {p.seeks!r}, which is neither a person nor a thing here."
+              for k, p in m.people.items() if p.seeks and p.seeks not in m.people and p.seeks not in m.items]
     if m.intro and m.people and not m.about_player:
         found.append("No `about_player` line: nobody would know who the player is, and would make it up.")
     found += [f"Happening {k!r} moves people away with no `parting` line: they would leave without a word."

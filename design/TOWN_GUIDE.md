@@ -72,6 +72,7 @@ hours of work or waiting.
 - `about_player` (top level, `{name}` filled in): what people here know of the player, such as when they arrived and
   where they were when it began. Required. `strangers = false` if people already know them.
 - Every happening that `leaves` people somewhere needs a `parting` line: why they break up.
+- `seeks = "<person or thing>"` on someone looking for it: told where it is, they go, and take up a thing.
 - `shaken` names whoever it is about; "him" gets read as the player.
 - Outfits: `wears = { over = "camel coat", ... }` on a person, by slot. The description never names their clothes.
 - Backgrounds: `[backgrounds.x]` with `name`, `description`, `past`, `aim`, `knows`, `items`, `purse` and

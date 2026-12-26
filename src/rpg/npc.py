@@ -553,17 +553,29 @@ Player now says: {said}
 Reply as JSON: {{"subject": "<id, or empty>"}}"""
 
 
+PRESSED = (" [a denial: match it only if the player asks them outright whether they did, saw or touched that very "
+           "thing, or accuses them of it. A question about the night in general does not]")
+
+
+def _denial(world: World, clue: str) -> bool:
+    """A cover story that says something is not so: it can be caught out, and it says "no" or "never"."""
+    c = world.module.clues[clue]
+    return bool(DENIES.search(c.say or c.text)) and any(o.catches == clue for o in world.module.clues.values())
+
+
 async def asked_about(world: World, cid: str, pid: str, said: str, judge: LLMClient | None) -> str | None:
     """Which clue, if any, this line draws out. Code limits the choice; the model only reads the question."""
     offered = actions.clues_on_offer(world, cid, pid)
     if not offered:
         return None
-    if named := actions.clue_named(world, offered, said):
+    pressed = [k for k in offered if _denial(world, k)]  # never drawn out by a passing word
+    if named := actions.clue_named(world, [k for k in offered if k not in pressed], said):
         return named
     if judge is None:
         return None
     earlier = " / ".join(f"Player: {e.said} Reply: {e.reply}" for e in recent_exchanges(world, cid, pid)) or "(nothing)"
-    subjects = "\n".join(f"{k}: {', '.join(world.module.clues[k].topics)} -> {world.module.clues[k].text}" for k in offered)
+    subjects = "\n".join(f"{k}: {', '.join(world.module.clues[k].topics)} -> {world.module.clues[k].text}"
+                         + (PRESSED if k in pressed else "") for k in offered)
     try:
         resp = await judge.complete(ASKED.format(subjects=subjects, earlier=earlier, said=said),
                                     schema=ASKED_SCHEMA, max_tokens=60)
@@ -581,6 +593,8 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
     said = re.sub(r"^\s*say to [^:]{1,40}:\s*", "", said, flags=re.I).strip() or "(says nothing)"
     turns = []
     teller = has_account(world, pid)
+    if judge is not None:  # before they answer, so that what they say and do agree
+        await agency.told_where(world, cid, pid, said, judge)
     for ex in recent_exchanges(world, cid, pid, ACCOUNT_TURNS if teller else TURNS):
         turns += [{"role": "user", "content": ex.said}, {"role": "assistant", "content": ex.reply}]
     turns.append({"role": "user", "content": said})

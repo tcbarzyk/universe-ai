@@ -79,6 +79,80 @@ def with_power(world: World, power: str) -> str:
                  if power in p.powers and pid not in world.state.gone), "")
 
 
+WHERE_IS = """{teller} said this to {name}: {said}
+{name} is looking for {sought}. Does it tell {name} where {sought} is, or that {sought} is here?
+place: the one of these places it says, or "here" for where {teller} is, or "" if it does not say. If it only names \
+something it is in, on or by, give that thing's name.
+Places: {places}
+Reply as JSON: {{"place": ""}}"""
+WHERE_SCHEMA = {"type": "object", "properties": {"place": {"type": "string"}}, "required": ["place"]}
+
+
+async def told_where(world: World, cid: str, who: str, said: str, judge: LLMClient) -> str:
+    """Someone looking for a person has been spoken to. If that told them where, they set off.
+    Returns what they should get across in their reply, or ""."""
+    spec = world.module.people.get(who)
+    sought = spec.seeks if spec else ""
+    if not sought or sought in world.state.gone or who in world.state.gone or actions.confined(world, who):
+        return ""
+    s = world.state
+    thing = s.things[sought].kind == "item"
+    have = s.things[sought].at == who if thing else s.things[who].at == s.things[sought].at
+    if have or any(p["who"] == who and p["do"] == "find" for p in s.plans):
+        return ""
+    name, lost = s.things[who].name, s.things[sought].name
+    places = world.module.places
+    try:
+        resp = await judge.complete(WHERE_IS.format(teller=s.characters[cid].name, name=name, sought=lost, said=said,
+                                                    places="; ".join(p.name for p in places.values())),
+                                    schema=WHERE_SCHEMA, max_tokens=60)
+        told = actions.norm(str(resp.parsed["place"]))
+    except Exception:
+        return ""
+    at = s.characters[cid].place if told == "here" else next(
+        (k for k, p in places.items() if told and told in map(actions.norm, (p.name, *p.aliases))), "")
+    if not at:  # "in the lost property box" is wherever the box is
+        at = next((i.place for i in world.module.items.values()
+                   if i.place in places and told in map(actions.norm, (i.name, *i.aliases))), "")
+    for path in world.module.paths:  # a way still shut: as far as the other side of it
+        if at in path.between and path.barred and not {*path.barred} & {*s.opened, *s.broken}:
+            at = next(x for x in path.between if x != at)
+    if not at or at == s.things[who].at and not thing:
+        return ""
+    world.commit(Event(type="planned", character=cid, data={
+        "who": who, "do": "find", "target": sought, "to": sought, "at": at, "tries": 0, "now": True,
+        "text": "you have been told where they are", "due": s.minute + hurry(world, who, at)}))
+    return f"takes this as true without arguing, and says they are going to {lost} this moment"
+
+
+def arrive(world: World, cid: str) -> list[str]:
+    """Whoever set off to find somebody gets there."""
+    out = []
+    for p in [x for x in world.state.plans if x["do"] == "find" and x["due"] <= world.state.minute]:
+        who, sought, at = p["who"], world.state.things[p["target"]], p["at"]
+        name, here = world.state.things[who].name, at == world.state.characters[cid].place
+        came = world.state.things[who].at != at
+        # a thing is not something to stay beside: they are free again once they have looked
+        world.commit(Event(type="found_way", character=cid, data={
+            "who": who, "at": at, "until": world.state.minute + 30 if sought.kind == "item" else 10**9}))
+        if here and came:
+            out.append(f"{name} arrives, looking for {sought.name}.")
+        if sought.kind != "item":
+            continue
+        if sought.at == at and sought.portable:  # told where it is, they know where to put their hand
+            need = next((k for k, n in world.module.needs.items()
+                         if n.who == who and n.gift == p["target"] and k not in world.state.needs_met), "")
+            if sought.hidden is not None:
+                world.commit(Event(type="revealed", character=cid, data={"items": [p["target"]], "minutes": 0}))
+            world.commit(Event(type="came_upon", character=cid, data={
+                "who": who, "item": p["target"], "place": at, "culprit": "", "need": need}))
+            if here:
+                out.append(f"{name} takes up the {sought.name}.")
+        elif here:
+            out.append(f"{name} looks for the {sought.name} and does not find it.")
+    return out
+
+
 def law(world: World) -> str:
     who = world.module.law
     return who if who and who not in world.state.gone else ""
@@ -343,6 +417,8 @@ def intention(world: World, p: dict) -> str:
     s = world.state
     if p["do"] == "move":
         return f"go to {world.module.places[world.module.moves[p['move']].at].name}"
+    if p["do"] == "find":
+        return f"go and find {s.things[p['target']].name}"
     if p["do"] in SOCIAL:
         return f"take it up with {s.things[p['target']].name}"
     name = s.characters[p["target"]].name

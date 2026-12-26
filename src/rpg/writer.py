@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, deeds, grounding, npc, sway, catching, onair
+from . import actions, agency, deeds, grounding, npc, sway, catching, onair
 from . import tasks, telling
 from .save import World
 
@@ -35,7 +35,8 @@ Write plain, everyday English that anyone can follow. Explain any unusual word b
 people say and do; never remark on somebody's tone, and no clever figures of speech. At most 80 words, ending on a \
 finished sentence. Start a new paragraph for each person who speaks or acts, and put speech in quotation marks with \
 the speaker named. Only the one or two people it concerns react. A habit or pet subject shows only now and then, never \
-if it shows in what they remember. Nobody makes the same speech twice or denies having said what they are shown to have said. Only PEOPLE HERE can be seen or heard: nobody else speaks, moves or calls out. Never say \
+if it shows in what they remember. Nobody makes the same speech twice or denies having said what they are shown to have said. Nobody denies, excuses or \
+defends themselves over something they have not been asked about or accused of. Only PEOPLE HERE can be seen or heard: nobody else speaks, moves or calls out. Never say \
 that nobody is there or that no one noticed; if nobody reacts, just tell what happened.
 
 What is true, and you may not change it:
@@ -285,7 +286,10 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         writer = teller
     musts, clue, offered, pressed, faced = [], None, [], False, None
     if addressed:
-        if unknown(world, cid, text):
+        going = judge is not None and await agency.told_where(world, cid, addressed, text, judge)
+        if going:  # news they were after, not something to be talked into
+            musts.append(going)
+        if going or unknown(world, cid, text):
             pass  # nothing said about someone who does not exist is weighed
         elif judge is not None and (faced := await catching.put(world, cid, addressed, text, judge)):
             notices, show = faced
@@ -305,7 +309,7 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
             if show:
                 musts.append(f"shows this outcome: {show}")
         offered = actions.clues_on_offer(world, cid, addressed)
-        if not npc.has_account(world, addressed) and not faced:
+        if not npc.has_account(world, addressed) and not faced and not going:
             if clue := await npc.asked_about(world, cid, addressed, text, judge):
                 c = world.module.clues[clue]
                 musts.append("gets this across in their own words, as part of what they are saying; they know what they "

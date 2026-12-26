@@ -357,6 +357,7 @@ class Person(_Strict):
     refers: dict[str, str] = {}  # person id -> what they would send you to that person for
     listed: bool = False  # anyone can ring them
     listens: bool = False  # has the radio on
+    seeks: str = ""  # a person or thing they are looking for: told where, they go
     shaken: str = ""  # how what has happened has taken them, and what it makes them do
     rings_back: str = ""  # what they say on ringing again after putting the telephone down
     known_as: str = ""  # what the player already knows of them going in: their line in the journal's who's who
