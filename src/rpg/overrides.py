@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from . import actions, deeds as wrongs, needs, phones, use_on
+from . import actions, craft, deeds as wrongs, needs, phones, use_on
 from .save import World
 
 # what anyone has about them: never a thing in its own right
@@ -109,6 +109,43 @@ def _only_blows_that_were_typed(steps: list[dict], text: str, people: list[actio
 # going yourself, as against reaching, throwing or calling through: a line with none of these is left as it was read
 GOING = re.compile(r"(?i)\b(climb|squeeze|crawl|slip|wriggle|clamber|scramble|duck|dive|jump|hop|step|walk|go|get|head|"
                    r"sneak|creep|vault|swing|myself|luck)\b")
+
+
+CUTTING = re.compile(r"(?i)\b(cut|slit|rip|tear|unpick|slice)(s|ting|ping|ing)?\b")
+ON_YOURSELF = re.compile(r"(?i)\b(?:on|against) (?:me|myself|my own \w+)\b")
+
+
+def _cuts_open(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """Cutting into what has something sewn in it is one act, by one rule: never a feat of strength, nor two acts."""
+    if not CUTTING.search(text) or not steps or any(s.get("action") in ("talk", "change", "move") for s in steps):
+        return steps
+    holder = next((h for _, h in craft.sewn(world, cid) if _said(world, h, actions.norm(text))), "")
+    tool = next((s["uses"] for s in steps if s.get("uses")), "")
+    return [{"action": "open", "target": world.state.things[holder].name, "uses": tool}] if holder else steps
+
+
+def _tried_on_yourself(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Test the card on myself" is the listed deed that does that, however the reader took it."""
+    if not ON_YOURSELF.search(text) or any(s.get("action") in ("talk", "change") for s in steps):
+        return steps
+    said = [i for i in world.module.items if _said(world, i, actions.norm(text))]
+    fits = [c.deed for _, c in actions._possible(world, cid)
+            if "on yourself" in c.deed and any(_said(world, i, actions.norm(c.deed)) for i in said)]
+    return [{"action": "change", "target": fits[0]}] if len(fits) == 1 else steps
+
+
+def _climbs_to_a_place(world: World, cid: str, steps: list[dict]) -> list[dict]:
+    """Climbing what is a place of its own is going there."""
+    scene = actions.observe(world, cid)
+    things = {actions.norm(t.name) for t in [*scene.items, *scene.carried]}
+    out = []
+    for s in steps:
+        if s.get("action") == "climb" and (said := actions.norm(str(s.get("target") or ""))) and said not in things:
+            there = next((e for e in scene.exits if said.removeprefix("the ") in
+                          {actions.norm(n).removeprefix("the ") for n in (e.name, *world.module.places[e.id].aliases)}), None)
+            s = {"action": "move", "target": there.name} if there else s
+        out.append(s)
+    return out
 
 
 def _by_way_of(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
@@ -669,11 +706,12 @@ def _not_that_one(world: World, cid: str, text: str, steps: list[dict]) -> list[
 
 def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """The reader's steps, as the game will carry them out."""
+    steps = _tried_on_yourself(world, cid, text, _cuts_open(world, cid, text, steps))
     steps = _whole_things(world, text, _eaten_not_broken(text, steps))
     steps = _own_words_on_air(world, cid, text, _bare_time(world, text, steps))
     steps = _said_aloud(world, cid, text, _no_unasked_fire(steps, text))
     steps = _only_blows_that_were_typed(steps, text, actions.observe(world, cid).people)
-    steps = _by_way_of(world, cid, text, _to_whom(world, cid, steps))
+    steps = _by_way_of(world, cid, text, _climbs_to_a_place(world, cid, _to_whom(world, cid, steps)))
     steps = _put_down(world, cid, text, _called_by_name(world, cid, text, _swap(world, cid, text, steps)))
     steps = _plays(world, cid, text, _two_things_of_a_deed(world, cid, text, steps))
     steps = _not_that_one(world, cid, text, _mends(world, cid, text, steps))

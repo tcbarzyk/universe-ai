@@ -1,0 +1,2258 @@
+# SPOILERS. Station Nine is to be played blind: do not read this if you mean to play it. The plan is in design/towns/station_nine.md.
+id = "station_nine"
+name = "Station Nine"
+about_player = "{name} looks after the stores at Station Nine and does the general repairs. They have wintered here since February with everyone else, and everyone counts them a friend. They keep the count of everything on the station."
+strangers = false
+intro = """
+June 1979. Station Nine is a weather station on the Antarctic ice. The sun set in April and will not be back until August. You look after the stores and mend what breaks. You know how many of everything there ought to be.
+
+You have wintered here since February, and you like these people. Lorna Cade runs the station by asking everyone what they think. Halvard Moe keeps the generator going and cheats at cards so badly that it must be on purpose. Desmond Achebe is the doctor, and is bored, because nobody has been ill since March. Yusuf Rahmani works the radio and cannot keep a secret. Priya Sen takes the weather readings and corrects your stories. Tully Brandt cooks, takes bets on anything, and has been planning Thursday's midwinter dinner for weeks.
+
+At six this morning, Tuesday the nineteenth, Halvard went out to look at the tractor and found somebody lying in the snow behind the garage, frozen solid, in one of the station's own red jackets. Nobody knows the face. All seven of you were indoors.
+
+Yusuf got through to Station Eight, the next station along. They are sending a snow tractor. It will be here at six on Friday morning. Then the radio went dead.
+
+You carried the stranger into the garage with Halvard. After that, because counting is what you do, you went and counted the bunks.
+"""
+opening = "breakfast"
+start = "mess"
+start_minute = 480
+first_day = "Tuesday"
+law = "lorna"
+lockup = "storeroom"
+theme = { paper = "#0f1720", ink = "#e6ebef", soft = "#8b9bab", line = "#2f3f4e" }
+threads = [
+  "At six on Tuesday morning a stranger was found frozen to death behind the garage, in one of the station's red jackets. The body is in the garage.",
+  "There are seven people at Station Nine and six bunks. Everyone remembers all seven arriving on the same plane on the nineteenth of February, and that it was very loud and Desmond was sick.",
+  "Somebody is always up on night watch, so one bunk is always free, and nobody had ever counted them before Tuesday. This week the night watch is Priya's.",
+  "The next station, Station Eight, is sending a snow tractor. It arrives at six on Friday morning, and whoever is here can leave on it.",
+  "Midwinter dinner is on Thursday at seven in the evening.",
+  { text = "The radio has been dead since Tuesday morning, so nobody can be asked for help.", when = { radio = "dead" } },
+  { text = "The radio is working. Station Eight calls at nine each evening.", when = { radio = "working" } },
+  { text = "The generator is choking, and the lights keep dipping.", when = { generator = "failing" } },
+  { text = "The generator has a clean filter and runs smoothly.", when = { generator = "steady" } },
+  { text = "The storeroom was turned over on Wednesday. Tins were pulled off every shelf.", when = { stores = "turned" } },
+  { text = "Somebody hit Halvard over the head in the garage. He did not see who.", when = { halvard = "hurt" } },
+  { text = "The six from February are Lorna, Halvard, Desmond, Yusuf, Priya and the storekeeper. Tully is the one who was never here, and has owned to it. Tully is still in the kitchen, because nobody could think where else to put it.", when = { impostor = "tully" } },
+  { text = "Priya has been named as the one who was never here. She is locked in the storeroom, and Tully takes her meals to her.", when = { impostor = "priya" } },
+  { text = "Tully has been sent out on the ice.", when = { fate = "gone" } },
+  { text = "Tully has been shut in the old hut.", when = { fate = "shut_in" } },
+  { text = "Tully is staying at Station Nine.", when = { fate = "kept" } },
+  { text = "Tully held the colour card in the cold garage and it stayed black.", when = { test_tully = "yes" } },
+  { text = "Priya held the colour card in the cold garage and it turned red.", when = { test_priya = "yes" } },
+  { text = "Halvard held the colour card in the cold garage and it turned red.", when = { test_halvard = "yes" } },
+  { text = "Lorna held the colour card in the cold garage and it turned red.", when = { test_lorna = "yes" } },
+  { text = "Desmond held the colour card in the cold garage and it turned red.", when = { test_desmond = "yes" } },
+  { text = "Yusuf held the colour card in the cold garage and it turned red.", when = { test_yusuf = "yes" } },
+]
+
+[setting]
+rumours = false
+description = "a small weather station on the Antarctic ice in the dark of June 1979"
+speech = "Speak like ordinary people who have lived on top of each other for four months: plain, short, joking, sometimes cross. Say what you mean in whole sentences. Nobody speaks in riddles, sayings or hints."
+look = "Plywood walls, oil heaters, tins, parkas on hooks, frost on the inside of the windows. 1979. Outside it is dark at every hour and far below freezing. One person here is not a person, and looks and talks just like one. Nothing else is strange."
+never_found = ["fuse", "filter", "photograph", "photo", "tape", "recorder", "rota", "list", "card", "letter", "post", "mail", "diary", "gun", "rifle", "pistol", "key", "keys", "explosives", "dynamite", "sledge", "footprints", "blood"]
+
+[rules]
+confront = true
+scene_writer = true
+ends = true
+resolver = true
+light = 120
+grope = "Dexterity"
+
+[[weighs]]
+text = "One of the seven of you was never on the plane, whatever everyone remembers, and there is a dead stranger in the garage. You like all of them, and it is one of them."
+when = { impostor = "unknown" }
+[[weighs]]
+text = "It was Tully all along. You ate at its table for a week and remember four months of it."
+when = { impostor = "tully" }
+who = ["lorna", "halvard", "desmond", "yusuf", "priya"]
+[[weighs]]
+text = "Priya is locked in the storeroom. It is over, and nobody feels any better."
+when = { impostor = "priya" }
+who = ["lorna", "halvard", "desmond", "yusuf", "tully"]
+
+# ---------------------------------------------------------------- places
+[places.mess]
+name = "The mess"
+aliases = ["mess", "mess room", "dining room", "common room"]
+known = true
+x = 4.0
+y = 2.8
+description = "The room where everyone eats and sits: one long table with a bench down each side, an oil heater, and a wall of pictures. There is a hatch through to the kitchen."
+facts = "Breakfast is at half past seven, lunch at half past twelve, supper at seven."
+
+[places.kitchen]
+name = "The kitchen"
+aliases = ["kitchen", "galley", "cookhouse"]
+known = true
+keeper = "tully"
+x = 2.0
+y = 2.8
+description = "A narrow, very warm kitchen where the cooking has steamed the paint off the ceiling. Every pan is clean. A back door leads straight out to the yard."
+
+[places.bunkroom]
+name = "The bunkroom"
+aliases = ["bunkroom", "bunk room", "bunks room", "dormitory"]
+known = true
+x = 4.0
+y = 1.2
+description = "A long low room with three double bunks down one wall and a row of coat hooks down the other."
+facts = "People sleep in whichever bunk is free."
+
+[places.radio_room]
+name = "The radio room"
+aliases = ["radio room", "radio shack"]
+known = true
+keeper = "yusuf"
+x = 6.0
+y = 1.2
+description = "A room like a cupboard, with one swivel chair and postcards from home on every inch of wall."
+
+[places.weather_room]
+name = "The weather room"
+aliases = ["weather room", "weather office", "priya's room", "met office"]
+known = true
+keeper = "priya"
+x = 6.0
+y = 2.8
+description = "A desk, a clock, a row of dials and one window with a view of the dark. Everything is at right angles to everything else."
+
+[places.surgery]
+name = "The surgery"
+aliases = ["surgery", "doctor's room", "sick bay", "infirmary"]
+known = true
+keeper = "desmond"
+x = 2.0
+y = 1.2
+description = "A small white room with an examination couch and a glass-fronted cabinet, much cleaner than it needs to be."
+
+[places.storeroom]
+name = "The storeroom"
+aliases = ["storeroom", "stores", "store room", "store"]
+known = true
+x = 2.0
+y = 4.4
+description = "Your own domain: a long room dug down below the ground and lined with plywood, with shelves up to the roof. The far end goes on into the dark."
+
+[places.old_hut]
+name = "The old hut"
+aliases = ["old hut", "buried hut", "first hut", "hut"]
+known = true
+dark = true
+milestone = true
+x = 0.4
+y = 5.8
+description = "The hut you all lived in for your first three weeks, before the main one was finished. The snow has bent the roof down. Your breath hangs in the air and does not go anywhere."
+
+[places.yard]
+name = "The yard"
+aliases = ["yard", "outside", "outdoors", "the snow", "rope line"]
+known = true
+x = 4.0
+y = 4.6
+description = "Black sky, blue-white snow under one lamp on a pole, and rope lines running off to the other buildings. The cold gets into your teeth."
+facts = "It is dark all day at this time of year. You do not stay out here longer than you have to."
+
+[places.garage]
+name = "The garage"
+aliases = ["garage", "tractor shed", "shed"]
+known = true
+keeper = "halvard"
+x = 6.0
+y = 4.6
+description = "A tin shed as cold as the air outside, with an oil-stained floor, a workbench and a double door."
+facts = "There is no heating in here. It is about thirty below."
+
+[places.generator_shed]
+name = "The generator shed"
+aliases = ["generator shed", "power house", "generator room", "engine shed"]
+known = true
+keeper = "halvard"
+x = 7.6
+y = 4.6
+description = "A hot, loud little building that smells of diesel. All the station's light and heat comes from here."
+
+[places.flags]
+name = "The marker flags"
+aliases = ["flags", "marker flags", "flag line", "markers", "the route to station eight"]
+known = true
+dark = true
+milestone = true
+x = 6.0
+y = 6.4
+description = "A line of black flags on canes, marking the way to Station Eight. Behind you the lamp in the yard is a small yellow dot."
+
+[places.mast]
+name = "The radio mast"
+aliases = ["mast", "radio mast", "aerial mast", "top of the mast"]
+known = true
+x = 3.0
+y = 6.4
+description = "A steel lattice tower thirty feet high, furred with frost, with a small platform at the top."
+
+[[paths]]
+between = ["mess", "kitchen"]
+minutes = 1
+[[paths]]
+between = ["mess", "bunkroom"]
+minutes = 1
+[[paths]]
+between = ["mess", "radio_room"]
+minutes = 1
+[[paths]]
+between = ["mess", "weather_room"]
+minutes = 1
+[[paths]]
+between = ["mess", "surgery"]
+minutes = 1
+[[paths]]
+between = ["mess", "storeroom"]
+minutes = 2
+[[paths]]
+between = ["mess", "yard"]
+minutes = 3
+[[paths]]
+between = ["kitchen", "yard"]
+minutes = 3
+[[paths]]
+between = ["yard", "garage"]
+minutes = 3
+[[paths]]
+between = ["garage", "generator_shed"]
+minutes = 2
+[[paths]]
+between = ["yard", "flags"]
+minutes = 12
+[[paths]]
+between = ["yard", "mast"]
+minutes = 6
+aliases = ["mast ladder", "ladder up the mast"]
+hazard = { text = "thirty feet of frosted steel rungs in the dark", ability = "Dexterity", difficulty = "routine", danger = "low" }
+[[paths]]
+between = ["storeroom", "old_hut"]
+minutes = 5
+barred = ["snow_wall"]
+aliases = ["tunnel", "snow tunnel", "wall of snow"]
+
+[[links]]
+a = "yusuf"
+b = "tully"
+text = "Yusuf Rahmani and Tully Brandt have a standing bet on everything, and Yusuf always loses."
+[[links]]
+a = "halvard"
+b = "lorna"
+text = "Halvard Moe and Lorna Cade have worked together on three stations before this one."
+
+# ---------------------------------------------------------------- people
+[people.lorna]
+name = "Lorna Cade"
+place = "mess"
+aliases = ["lorna", "cade", "boss"]
+known_as = "Runs the station. Asks everyone, then decides slowly."
+description = "A lean woman in her fifties with cropped grey hair and reading glasses mended with wire."
+wears = { body = "navy jersey", legs = "padded trousers", feet = "felt boots" }
+doing = "writing a list and crossing it out"
+post = "in the mess with the station papers"
+persona = "Fair, dry and slow to decide. Never pulls rank and never blames anybody first. Hates sending people outside, because on another station she once sent a man out who lost his fingers. Wants proof before she shuts anyone away. She/her."
+habit = "You take your glasses off to think, and put them on again to answer."
+temperament = "Steady, dry and careful."
+voice = "Level and plain. Thinks aloud."
+lines = ["I don't like it. I didn't like the other idea either. Give me a minute.", "Say it again, slowly, as if I'm the one who has to write it down."]
+background = "Born in Aberdeen. A surveyor, then a station leader. This is her fourth winter in the south. Divorced, with a grown son called Neil who builds boats."
+want = "To get everyone through to Friday without shutting away the wrong person."
+shaken = "You are responsible for six people, and it turns out that you cannot count them. You are frightened and you are keeping it out of your voice."
+knows = [
+  "Your son Neil builds boats in Oban. He sends you photographs of hulls and nothing else.",
+  "You are in charge. If somebody can be shown not to belong here, it is you who has to be told, and you will act on it. You want to see how you know that somebody was added, and how you know who.",
+  "You will not lock anybody up on a feeling.",
+  "It was the storekeeper who counted the bunks, on Tuesday morning. Nobody else has.",
+  "Halvard has wintered with you on three stations before this. You would trust him with anything except a pack of cards.",
+  "Priya is the most careful person here, and people mistake it for coldness.",
+  "Desmond is a good doctor with nothing to do. Yusuf is homesick and it is his first winter.",
+  { text = "Tully keeps this place cheerful, and you have been grateful for it.", when = { impostor = "unknown" } },
+  { text = "Tully is not a person and never was. You are ashamed of how much you still like it.", when = { impostor = "tully" } },
+  "You do not know who the stranger is. The jacket is one of ours, but the stores have lent jackets out before.",
+  "On Monday night you went to bed at half past ten and slept through.",
+  "The storekeeper told you last week that the food was going down too fast. You said that they must have miscounted. You are sorry about that now.",
+  "The station's papers from the start of the winter are in the storeroom with the stores.",
+]
+feels = { halvard = 3, priya = 2, desmond = 1, yusuf = 1, tully = 2 }
+bold = 1
+powers = ["order"]
+schedule = [
+  { at = "00:00", place = "bunkroom", doing = "asleep", state = "asleep" },
+  { at = "06:30", place = "mess", doing = "going through the station papers" },
+  { at = "14:00", place = "radio_room", doing = "asking whether there is any news" },
+  { at = "15:00", place = "mess", doing = "writing the day's report" },
+  { at = "22:30", place = "bunkroom", doing = "asleep", state = "asleep" },
+]
+
+[people.halvard]
+name = "Halvard Moe"
+place = "mess"
+aliases = ["halvard", "moe", "mechanic"]
+known_as = "Generator and tractor. He found the stranger."
+description = "An enormous man of forty-four with a red beard and old burn scars on both hands."
+wears = { body = "oily boiler suit", over = "sheepskin waistcoat", feet = "rubber boots" }
+doing = "looking at your hands"
+post = "with your machines"
+persona = "Gentle, slow-spoken and easily hurt. Cheats at cards badly because he likes being caught. Talks to engines more easily than to people. Carried the stranger in himself and spoke to him while he did it. He/him."
+habit = "You wipe your hands on a rag that is dirtier than they are."
+temperament = "Gentle and gloomy."
+voice = "Slow and careful, Norwegian, with short sentences."
+lines = ["You saw that card. You did. Why did you say nothing?", "She is not broken. She is only unhappy."]
+background = "From Tromso. A ship's engineer, then on polar stations. A wife, Inger, and two girls of nine and twelve. The scars are from an engine fire."
+want = "To go home to his girls."
+shaken = "You found a dead man in the snow and you picked him up as if he were asleep. You keep thinking that he was only a few steps from the door."
+private = "On Sunday you tried to start the tractor, to see whether you could simply go home. You flattened the battery and told nobody."
+knows = [
+  "Your wife is called Inger. Your girls are nine and twelve, and the younger one has asked for a penguin.",
+  "The scars on your hands are from an engine fire on a ship, years ago. They do not hurt.",
+  "You found the stranger at six on Tuesday, on his face in the snow behind the garage. There was frost all over him. He had been there for hours.",
+  { text = "The generator is choking because its fuel filter is full of wax and dirt. It needs a new filter. There ought to be one in the stores, and a clean coffee cloth would do. It is one person's job, done in one go.", when = { generator = "failing" } },
+  { text = "The generator has a clean filter and is running well. That job is finished: do not ask for it again.", when = { generator = "steady" } },
+  "You have wintered with Lorna on three stations before this one, and you would follow her anywhere.",
+  "Priya once told you that your logbook was a disgrace, and then stayed up all night copying it out properly for you.",
+  "Yusuf misses home and so do you, and you sit together sometimes and do not talk about it.",
+  "Desmond did a neat job on your thumb in March. That was his last patient.",
+  { text = "Tully always loses to you at cards on purpose. It is kind, but you would sooner be caught cheating.", when = { impostor = "unknown" } },
+  { text = "You played cards every night with that thing. You had thought that it was kindness.", when = { impostor = "tully" } },
+  { text = "Somebody hit you from behind in the garage on Wednesday night. You heard nothing and saw nobody. Desmond has sewn you up.", when = { halvard = "hurt" } },
+  "The radio takes the same size of fuse as the tractor.",
+]
+feels = { lorna = 3, yusuf = 2, priya = 1, desmond = 1, tully = 1 }
+bold = 0
+powers = ["detain"]
+schedule = [
+  { at = "00:00", place = "bunkroom", doing = "asleep", state = "asleep" },
+  { at = "06:00", place = "generator_shed", doing = "listening to the generator" },
+  { at = "07:30", place = "mess", doing = "having breakfast" },
+  { at = "08:30", place = "generator_shed", doing = "nursing the generator" },
+  { at = "12:30", place = "mess", doing = "having lunch" },
+  { at = "13:15", place = "garage", doing = "working on the tractor" },
+  { at = "16:00", place = "generator_shed", doing = "nursing the generator" },
+  { at = "19:00", place = "mess", doing = "having supper, and then dealing cards" },
+  { at = "22:00", place = "garage", doing = "sitting with the tractor" },
+  { at = "23:30", place = "bunkroom", doing = "asleep", state = "asleep" },
+]
+
+[people.desmond]
+name = "Desmond Achebe"
+place = "mess"
+aliases = ["desmond", "achebe", "doctor", "doc"]
+known_as = "The doctor. Nobody has been ill since March, and he reads other people's post."
+description = "A thin, neat man of fifty with a narrow moustache and a very straight back."
+wears = { neck = "striped tie", body = "white shirt", over = "tweed jacket", legs = "wool trousers", feet = "polished brogues" }
+doing = "stirring a cup of tea that has gone cold"
+post = "in the surgery"
+persona = "Curious, vain about his manners and honest about his faults, except when he is afraid. Reads anything left lying about. Loves crosswords and other people's family quarrels. Very good in a real emergency, and there has not been one. He/him."
+habit = "You straighten your tie."
+temperament = "Courteous, amused and inquisitive."
+voice = "Precise and rather grand, then suddenly blunt."
+lines = ["I read your sister's letter. She's right about the car.", "I have taken everybody's pulse twice this month. It was something to do."]
+background = "Born in Enugu, trained in Edinburgh. A hospital doctor for twenty years. A widower with one daughter, Ada, who is a barrister and does not write often."
+want = "To be useful, and not to have to say what he found."
+shaken = "You have a dead man to examine at last and you do not want him. You noticed something and kept quiet, and the longer you keep quiet the worse it looks."
+private = "You felt a stiff card sewn into the lining of the stranger's jacket and left it there, because you were afraid of what it would say."
+knows = [
+  "Your daughter Ada is a barrister in London. She writes twice a year and is right about everything.",
+  "The stranger froze to death. There are no wounds on him. The skin on his knuckles is broken, on both hands.",
+  "He died late on Monday night, as near as you can tell. You will not swear to the hour.",
+  "You take everyone's temperature on Tuesday mornings, for something to do, and write it on a chart that hangs in the surgery.",
+  "You have good scissors in the surgery, and people may borrow them.",
+  "Lorna decides slowly, and she is usually right by the time she gets there.",
+  "Halvard is the kindest man on the station and the worst card player.",
+  "Yusuf is young. He tells you his secrets, and everyone else's.",
+  "Priya does not like you reading her letters. You have stopped. Mostly.",
+  { text = "Tully feeds you too well. You have let your belt out.", when = { impostor = "unknown" } },
+  { text = "You had the answer on your own chart on Tuesday, and you blamed the thermometer.", when = { impostor = "tully" } },
+  "On Monday night you went to bed at eleven with a crossword and slept.",
+]
+feels = { lorna = 2, halvard = 1, yusuf = 1, priya = 0, tully = 2 }
+bold = 0
+schedule = [
+  { at = "00:00", place = "bunkroom", doing = "asleep", state = "asleep" },
+  { at = "07:30", place = "mess", doing = "having breakfast" },
+  { at = "08:45", place = "surgery", doing = "sharpening pencils" },
+  { at = "12:30", place = "mess", doing = "having lunch" },
+  { at = "13:30", place = "surgery", doing = "doing a crossword" },
+  { at = "19:00", place = "mess", doing = "having supper" },
+  { at = "23:00", place = "bunkroom", doing = "asleep", state = "asleep" },
+]
+
+[people.yusuf]
+name = "Yusuf Rahmani"
+place = "mess"
+aliases = ["yusuf", "rahmani", "radio man", "radio operator"]
+known_as = "Works the radio. The youngest, homesick, and cannot keep a secret."
+description = "A young man of twenty-four with big dark eyes, a thin beard and headphone marks in his hair."
+wears = { body = "striped jumper", over = "army surplus coat", legs = "jeans", feet = "two pairs of socks" }
+doing = "tapping on the table"
+post = "at the radio, which is dead"
+persona = "Quick, warm and tactless. Knows everyone's news from home because he takes it down for them. Homesick, and says so. Loves football results and bad jokes. Tells you a secret by first saying that he must not. He/him."
+habit = "You start to tell somebody a football score and remember that it is a week old."
+temperament = "Fast, friendly and nervous."
+voice = "Runs on, corrects himself, laughs at the wrong moment."
+lines = ["Okay, so, don't tell Tully I told you, but he's out of eggs.", "I'm not panicking. This is just how I talk."]
+background = "From Bradford. Trained as an operator in the merchant navy. Four older sisters and a mother who writes every week. First winter in the south."
+want = "To hear a voice from outside."
+shaken = "The radio is the only thing you are here for, and it went dead under your hands on the worst morning of your life."
+knows = [
+  "You have four older sisters: Nadia, Samira, Leila and Hana. They all think you are twelve.",
+  { text = "The radio went dead on Tuesday at about half past seven, while you were at breakfast. The fuse is missing from its holder, and the aerial wire has come down off the mast.", when = { radio = "dead" } },
+  { text = "The radio is working again. Station Eight calls at nine each evening.", when = { radio = "working" } },
+  { text = "The aerial wire has to be clipped back at the top of the mast. You would go, but you get dizzy on a chair.", when = { aerial = "down" } },
+  "Anyone can walk into the radio room. It has never had a lock.",
+  "On Tuesday you went to breakfast at a quarter past seven and found the radio dead when you looked in at about half past. Everyone was in and out of the mess, so you did not see who went into the radio room.",
+  "Station Eight have a surveyor called Owen Pell. You have talked to him on the radio nearly every night this winter, and never met him. He does a very good impression of Lorna.",
+  "On Tuesday morning Station Eight said that a tractor would come on Friday. It was a woman's voice, not Owen's, and the line was awful. She said something about Owen that you could not make out. You have not spoken to Owen since Saturday.",
+  "Lorna lets you call home on Sundays when you are not supposed to.",
+  "Halvard is sad on Sundays too, because of his girls.",
+  "Desmond gives good advice, and he reads your letters, so at least it is informed.",
+  "Priya helped you with your exam papers and did not tell anybody that you needed it.",
+  { text = "You owe Tully eleven bars of chocolate. You have never won a bet against him.", when = { impostor = "unknown" } },
+  { text = "It was you who told Station Eight about Tully, on Saturday. You keep thinking that Owen came because of it.", when = { impostor = "tully" } },
+  "On Monday night you turned in at half past nine with your headphones on.",
+]
+feels = { halvard = 2, tully = 2, lorna = 2, priya = 1, desmond = 1 }
+bold = -1
+schedule = [
+  { at = "00:00", place = "bunkroom", doing = "asleep", state = "asleep" },
+  { at = "07:15", place = "mess", doing = "having breakfast" },
+  { at = "08:30", place = "radio_room", doing = "turning a dial that does nothing" },
+  { at = "12:30", place = "mess", doing = "having lunch" },
+  { at = "13:15", place = "radio_room", doing = "writing a letter home that cannot be sent" },
+  { at = "19:00", place = "mess", doing = "having supper" },
+  { at = "20:45", place = "radio_room", doing = "waiting by the radio in case" },
+  { at = "22:30", place = "bunkroom", doing = "asleep", state = "asleep" },
+]
+
+[people.priya]
+name = "Priya Sen"
+place = "mess"
+aliases = ["priya", "sen", "weather woman", "meteorologist"]
+known_as = "Takes the weather readings. On night watch this week."
+description = "A small, quick woman of thirty-six with a long black plait and ink on her cuffs."
+wears = { body = "checked shirt", over = "green cardigan", legs = "padded trousers", feet = "canvas shoes" }
+doing = "writing in the margin of something"
+post = "at your readings"
+persona = "Blunt, exact and usually right. Writes everything down because she does not trust memory, her own included. Corrects people's stories. Does kind things in secret and is cross if she is caught. She/her."
+habit = "You write a word or two on your cuff."
+temperament = "Brisk and exact."
+voice = "Clipped and clear. Gives dates and temperatures."
+lines = ["I have it written down. You were not even in the room.", "I am not being rude. I am being quick."]
+background = "From Calcutta, then Reading, where she took her doctorate on frost. Unmarried. A brother, Arun, who plays the cello badly. Second winter in the south."
+want = "For the facts to add up."
+shaken = "Everything you remember about February is clear, and it cannot be true. That frightens you more than the body does."
+private = "You fell asleep at your desk on Monday from ten until two, and made up the readings afterwards."
+knows = [
+  "Your brother Arun plays the cello badly, and sends you tapes of it.",
+  "You are on night watch this week, from ten at night until six. You sleep from eight in the morning until two.",
+  "Your weather book has minus thirty-nine and a light wind for midnight on Monday. At two on Tuesday morning it has minus forty-four and a strong wind.",
+  "People remember things that did not happen. It is ordinary. Everybody remembering the same thing that did not happen is not ordinary.",
+  "In your first weeks here, in the old hut, you had a tape recorder and used it for sound tests. You left it there with your first field notebook. The snow came over the hut in March, and nobody has dug through since.",
+  { text = "You want that field notebook back. It has your first month of readings in it.", when = { notebook = "missing" } },
+  { text = "You have your first field notebook back.", when = { notebook = "returned" } },
+  "The tunnel to the old hut starts at the far end of the storeroom. It is only packed snow, and a shovel would do it.",
+  "Lorna is a good leader because she admits what she does not know.",
+  "Halvard understands machines and is frightened of paperwork.",
+  "Desmond read your letters. You have forgiven him and have not told him so.",
+  "Yusuf is cleverer than he thinks.",
+  { text = "Tully is the only one who asks what your readings are for.", when = { impostor = "unknown" } },
+  { text = "Tully always asked about your work. You think now that it was finding out what you wrote down.", when = { impostor = "tully" } },
+]
+feels = { yusuf = 1, lorna = 2, halvard = 2, desmond = 0, tully = 1 }
+bold = 1
+schedule = [
+  { at = "00:00", place = "weather_room", doing = "on night watch" },
+  { at = "06:00", place = "mess", doing = "having breakfast" },
+  { at = "08:30", place = "bunkroom", doing = "asleep", state = "asleep" },
+  { at = "14:00", place = "weather_room", doing = "copying out readings" },
+  { at = "19:00", place = "mess", doing = "having supper" },
+  { at = "20:30", place = "weather_room", doing = "checking the dials" },
+]
+
+[people.tully]
+name = "Tully Brandt"
+place = "mess"
+aliases = ["tully", "brandt", "cook"]
+known_as = "The cook. Bets on everything, pays up, and is planning Thursday's dinner."
+description = "A bald, solid man of about fifty with a broken nose and very clean hands."
+wears = { body = "white shirt with the sleeves rolled up", over = "spotless apron", legs = "checked trousers", feet = "wooden clogs" }
+doing = "putting plates in front of people who are not eating"
+post = "in your kitchen, close to the stove"
+persona = "Cheerful, generous and competitive. Bets chocolate on anything and always pays. Sulks when food is left. Asks people about their homes and remembers every answer. Asked about his own past he answers shortly and turns it into a question about yours. Never goes far from the stove. He/him."
+habit = "You offer a bet on something small."
+temperament = "Jolly, attentive and quick to take offence about food."
+voice = "Hearty and quick, with a question at the end."
+lines = ["Two bars of chocolate says he's asleep in there.", "You've left half of that. What's wrong with it?"]
+background = "Says he is from Hull and has cooked on ships and stations all his life. Gives no more than that, and no names."
+want = "To be on the tractor on Friday, and for everyone to enjoy the dinner."
+shaken = "You are sorry about the man in the snow. You are more cheerful than anybody else, and you have noticed that it shows."
+private = "You are the one who was never here. You came in from the ice on the night of Sunday the tenth. You like these people. You shut the kitchen door on the stranger on Monday night because he knew that there should be no cook. You pulled the radio's fuse and dropped the aerial on Tuesday morning. You mean to leave on the tractor."
+knows = [
+  { text = "Until you are proved to be the one, you say you came in February on the plane with everyone else. If anybody accuses you without proof, you laugh, and then you are hurt.", when = { impostor = "unknown" } },
+  { text = "Everyone knows what you are now. You do not deny it. You do not know what you are called. You were under the ice for a long time. You liked it here. You would have left on the tractor and been no trouble.", when = { impostor = "tully" } },
+  "You say you are from Hull and that you have always been a cook. Asked for more, you say that there is not much to tell, and ask about them.",
+  "Midwinter dinner is on Thursday at seven. There is to be tinned ham, potatoes and a pudding.",
+  { text = "The pudding wants plums. There was a tin of them in the old hut.", when = { plums = "missing" } },
+  { text = "You have the tin of plums for the pudding.", when = { plums = "returned" } },
+  "You feel the cold, you say, so you stay by the stove. You take the ashes out to the garage at half past two each day, because it has to be done.",
+  "Lorna worries, and does not eat when she worries. You put extra butter in hers.",
+  "Halvard cheats at cards. You let him win.",
+  "Desmond likes his eggs soft. Priya will not eat onions and says that she is not fussy.",
+  "Yusuf owes you eleven bars of chocolate, and you will never collect them.",
+  "You do not know who the stranger is, poor man.",
+  { text = "Priya is locked up. You take her meals to her, and you give her extra.", when = { impostor = "priya" } },
+]
+feels = { yusuf = 2, lorna = 2, halvard = 2, desmond = 2, priya = 1 }
+bold = 1
+schedule = [
+  { at = "00:00", place = "bunkroom", doing = "lying very still with your eyes shut", state = "asleep" },
+  { at = "05:30", place = "kitchen", doing = "making porridge" },
+  { at = "07:00", place = "mess", doing = "serving breakfast" },
+  { at = "08:00", place = "kitchen", doing = "scrubbing pans" },
+  { at = "12:30", place = "mess", doing = "serving lunch" },
+  { at = "13:15", place = "kitchen", doing = "peeling potatoes" },
+  { at = "14:30", place = "garage", doing = "tipping out the ashes" },
+  { at = "15:15", place = "storeroom", doing = "choosing tins" },
+  { at = "16:00", place = "kitchen", doing = "cooking supper" },
+  { at = "19:00", place = "mess", doing = "serving supper and joining in the cards" },
+  { at = "21:30", place = "kitchen", doing = "setting out tomorrow's breakfast" },
+  { at = "23:15", place = "bunkroom", doing = "lying very still with your eyes shut", state = "asleep" },
+]
+
+# ---------------------------------------------------------------- things
+[items.table]
+name = "mess table"
+place = "mess"
+aliases = ["table", "bench", "benches"]
+description = "A long table scrubbed white, with a bench down each side. The benches have three worn places each."
+portable = false
+breakable = false
+
+[items.mugs]
+name = "row of mugs"
+place = "mess"
+aliases = ["mugs", "mug", "numbered mugs", "hooks"]
+description = "Enamel mugs, each with a number painted on it by whoever fitted the place out: one to six."
+facts = "There are six. Tully drinks from a jam jar, and says that he likes to see his tea."
+portable = false
+breakable = false
+
+[items.mess_wall]
+name = "wall of pictures"
+place = "mess"
+aliases = ["wall", "pictures", "picture wall", "cards", "calendar", "pale patch"]
+description = "Family photographs, postcards and a calendar, pinned up edge to edge."
+facts = "In the middle there is a pale square with four pin holes, where a large picture hung until lately."
+portable = false
+breakable = false
+
+[items.mess_heater]
+name = "oil heater"
+place = "mess"
+aliases = ["heater"]
+description = "A squat oil heater that ticks."
+portable = false
+breakable = false
+
+[items.mess_hatch]
+name = "serving hatch"
+place = "mess"
+aliases = ["hatch", "shutter"]
+description = "A square opening through to the kitchen, with a wooden shutter."
+portable = false
+breakable = false
+
+[items.playing_cards]
+name = "pack of cards"
+place = "mess"
+aliases = ["playing cards", "pack of cards", "deck of cards"]
+description = "A soft old pack of playing cards. The queen of hearts has a corner missing."
+
+[items.stove]
+name = "iron stove"
+place = "kitchen"
+aliases = ["stove", "cooker", "oven"]
+description = "A big black oil stove that is never allowed to go out."
+facts = "The boards on the wall behind it have been taken off and put back. The nail heads are bright."
+portable = false
+breakable = false
+
+[items.stove_boards]
+name = "boards behind the stove"
+place = "kitchen"
+aliases = ["boards", "stove boards", "wall boards", "nailed boards", "planks"]
+description = "Three painted boards on the wall behind the stove, nailed up."
+portable = false
+owner = "tully"
+props = ["locked", "breaks"]
+inside = ["rota"]
+worked = "The nails squeal and the middle board comes away. Something made of card slides down behind it."
+then = "Three painted boards on the wall behind the stove. The middle one is hanging off."
+facts = "The nails are new. A bar, a shovel or a strong knife would lever them out."
+
+[items.rota]
+name = "cooking rota"
+place = "kitchen"
+aliases = ["rota", "list", "sheet of card", "cooking list", "card"]
+description = "A sheet of card with pin holes in the corners, browned along one edge by heat. It is a list of whose turn it is to cook, in Lorna's writing."
+hidden = 99
+lies = ["in", "stove_boards"]
+writing = "COOKING, WINTER 1979. Mon: Lorna. Tue: Halvard. Wed: Desmond. Thu: Yusuf. Fri: Priya. Sat: Stores. Sun: whoever lost at cards. NO MORE SARDINE CURRY, HALVARD."
+facts = "It has been folded to fit the gap behind the boards."
+
+[items.flour_bin]
+name = "flour bin"
+place = "kitchen"
+aliases = ["flour", "flour bin", "bin", "flour tin"]
+description = "A tin bin of flour as high as your knee, with a loose lid."
+portable = false
+breakable = false
+shut = "loose"
+inside = ["fuse"]
+worked = "You lift the lid and put your hand in. There is something small and hard down in the flour."
+then = "A tin bin of flour as high as your knee, open."
+
+[items.fuse]
+name = "radio fuse"
+place = "kitchen"
+aliases = ["fuse", "glass fuse", "radio fuse"]
+description = "A glass fuse as long as a finger, dusted with flour. The wire inside it is whole."
+hidden = 99
+lies = ["in", "flour_bin"]
+gives = ["a fuse"]
+facts = "RADIO is written on its paper label in Yusuf's hand."
+
+[items.kitchen_knife]
+name = "kitchen knife"
+place = "kitchen"
+aliases = ["knife", "kitchen knife"]
+description = "A long, very sharp knife with a riveted handle."
+abilities = ["cuts", "pries"]
+crude = true
+owner = "tully"
+weapon = true
+
+[items.coffee_cloth]
+name = "clean coffee cloth"
+place = "kitchen"
+aliases = ["coffee cloth", "cloth", "coffee filter", "strainer cloth"]
+description = "A square of close-woven white cloth for straining coffee."
+gives = ["a clean filter"]
+
+[items.pans]
+name = "row of pans"
+place = "kitchen"
+aliases = ["pans", "pan", "pots"]
+description = "Steel pans in order of size, all shining."
+portable = false
+breakable = false
+
+[items.menu]
+name = "midwinter menu"
+place = "kitchen"
+aliases = ["menu", "midwinter menu"]
+description = "A sheet of paper headed MIDWINTER, decorated with a border of holly in red pencil."
+writing = "Soup. Ham, baked. Potatoes, two ways. Plum pudding (PLUMS?). Seven places. No sardines."
+
+[items.bunks_item]
+name = "bunks"
+place = "bunkroom"
+aliases = ["bunks", "bunk", "beds", "bed", "blankets"]
+description = "Three double bunks: six beds. All six are made, with grey blankets."
+facts = "There are name strips on none of them. One lower bunk by the door has blankets as flat and cold as if nobody had ever lain there, though somebody slept in it last night."
+portable = false
+breakable = false
+
+[items.coat_hooks]
+name = "coat hooks"
+place = "bunkroom"
+aliases = ["coat hooks", "hooks", "parkas", "coats"]
+description = "A row of six brass hooks with parkas on them."
+facts = "Two parkas are sharing the end hook."
+portable = false
+breakable = false
+
+[items.radio]
+name = "station radio"
+place = "radio_room"
+aliases = ["radio", "set", "transmitter", "radio set", "fuse holder"]
+description = "A grey metal radio as big as a suitcase, bolted to the desk."
+facts = "The holder for its fuse is empty. The holder's cap has been screwed back on tidily. The aerial lead goes out through the wall to the mast."
+portable = false
+breakable = false
+
+[items.radio_log]
+name = "radio log"
+place = "radio_room"
+aliases = ["log", "radio log", "log book"]
+description = "A lined book in Yusuf's round writing, with doodles of footballs."
+writing = "Sat 16 June, 21.00. Station Eight, O. Pell on. Told him about our midwinter dinner. Pell asked how many of us there are. Ha ha. Mon 18 June, 21.00. Eight: Pell not there tonight, 'gone visiting'. Tue 19 June, 07.05. Eight told about body. Tractor Fri 06.00. Something about Owen? Line bad. 07.35 DEAD."
+portable = false
+breakable = false
+
+[items.postcards]
+name = "postcards"
+place = "radio_room"
+aliases = ["postcards", "postcard"]
+description = "Postcards of Bradford, Tromso, Oban and Calcutta, from everybody's families."
+portable = false
+breakable = false
+
+[items.radio_chair]
+name = "swivel chair"
+place = "radio_room"
+aliases = ["chair", "swivel chair"]
+description = "A swivel chair mended with tape."
+portable = false
+breakable = false
+
+[items.weather_book]
+name = "weather book"
+place = "weather_room"
+aliases = ["weather book", "readings", "weather log", "log"]
+description = "A big ruled book of readings, one line for each hour, in Priya's small upright hand."
+owner = "priya"
+portable = false
+breakable = false
+writing = "Mon 18 June. 21.00: -38, wind 4. 22.00: -39, wind 4. 23.00: -39, wind 4. 24.00: -39, wind 4. Tue 19 June. 01.00: -39, wind 4. 02.00: -44, wind 17."
+facts = "The four lines from eleven until two are in blacker ink than the rest, and were all written at one go."
+
+[items.dials]
+name = "weather dials"
+place = "weather_room"
+aliases = ["dials", "dial", "drum", "paper drum", "wind recorder"]
+description = "Brass dials for temperature, wind and pressure. A paper drum under them turns slowly with a pen resting on it."
+facts = "The pen on the drum draws the wind by itself. For Monday night the line is flat until half past ten, and then climbs steeply to seventeen by one in the morning."
+portable = false
+breakable = false
+
+[items.colour_card]
+name = "colour card"
+place = "weather_room"
+gives = ["a colour card"]
+aliases = ["colour card", "color card", "heat card", "strip", "colour strip", "draught card"]
+description = "A strip of black card with a shiny patch. It is printed: WARM = RED. COLD = BLACK. FOR FINDING DRAUGHTS."
+owner = "priya"
+facts = "The patch changes with the warmth of whatever touches it. In a warm room it goes red by itself, before anybody has laid a finger on it. Somewhere freezing it is black until something warm is held against it."
+
+[items.weather_desk]
+name = "weather desk"
+place = "weather_room"
+aliases = ["desk", "blotter"]
+description = "A desk with everything on it squared to the edges, and the dent of an elbow in the blotter."
+portable = false
+breakable = false
+
+[items.temp_chart]
+name = "temperature chart"
+place = "surgery"
+aliases = ["chart", "temperature chart", "clipboard"]
+description = "A chart on a clipboard, in Desmond's beautiful handwriting."
+portable = false
+breakable = false
+writing = "Tuesday 12 June: Lorna 36.8. Halvard 36.6. Yusuf 37.0. Priya 36.7. Stores 36.8. Tully: no good, try again. Tuesday 19 June: Lorna 36.7. Halvard 36.6. Yusuf 37.1. Priya 36.7. Stores 36.8. Tully: no good again. Buy new thermometer."
+facts = "The two newest charts are clipped together on top."
+
+[items.scissors]
+name = "surgical scissors"
+place = "surgery"
+aliases = ["scissors", "surgical scissors"]
+description = "Heavy scissors with one blunt tip."
+abilities = ["cuts"]
+
+[items.couch]
+name = "examination couch"
+place = "surgery"
+aliases = ["couch", "examination couch"]
+description = "A leather couch with a clean paper sheet on it."
+portable = false
+breakable = false
+
+[items.cabinet]
+name = "medicine cabinet"
+place = "surgery"
+aliases = ["cabinet", "medicine cabinet"]
+description = "A glass-fronted cabinet of bandages, aspirin and bottles, all facing the front."
+portable = false
+breakable = false
+
+[items.shelves]
+name = "store shelves"
+place = "storeroom"
+aliases = ["shelves", "shelf", "tins", "stores"]
+description = "Shelves of tins, sacks and boxes, labelled by you."
+facts = "You counted these last week. In ten days, a seventh of the food more than there should be has gone. There are papers pushed under the tins on the bottom shelf."
+portable = false
+breakable = false
+
+[items.manifest]
+name = "packing list"
+place = "storeroom"
+aliases = ["packing list", "manifest", "list", "papers"]
+description = "A typed packing list, five pages, held by a rusty staple."
+hidden = 5
+lies = ["under", "shelves"]
+writing = "STATION NINE, WINTER 1979. FOR 6 PERSONS, 12 MONTHS. 6 mattresses. 6 mugs. 6 parkas, red. 1 parka, red, lent to packer. Packed and checked by O. Pell, Station Eight, January 1979."
+
+[items.snow_wall]
+name = "wall of packed snow"
+place = "storeroom"
+aliases = ["snow", "wall of snow", "snow wall", "packed snow", "tunnel", "blocked tunnel", "drift"]
+description = "The far end of the tunnel, blocked from floor to roof with hard snow."
+portable = false
+props = ["locked", "breaks"]
+worked = "You cut it out in blocks and stack them behind you. At last the tool goes through into nothing, and stale air comes out."
+then = "A low tunnel through the snow, going on to the old hut."
+facts = "It is packed hard but it is only snow. It wants a shovel, or anything that will lever out a block."
+
+[items.shovel]
+name = "snow shovel"
+place = "garage"
+aliases = ["shovel", "snow shovel", "spade"]
+description = "A square steel snow shovel."
+abilities = ["pries", "strikes"]
+
+[items.spare_filter]
+name = "fuel filter"
+place = "storeroom"
+aliases = ["fuel filter", "filter", "spare filter", "new filter"]
+description = "A new paper fuel filter in a cardboard box."
+high = true
+lies = ["on", "top_shelf"]
+gives = ["a clean filter"]
+found = "It is just in sight, up near the roof."
+
+[items.top_shelf]
+name = "top shelf"
+place = "storeroom"
+aliases = ["top shelf"]
+description = "The highest shelf, well above your reach."
+portable = false
+breakable = false
+
+[items.steps]
+name = "wooden steps"
+place = "storeroom"
+aliases = ["steps", "stepladder", "step ladder"]
+description = "A short pair of wooden steps."
+abilities = ["raises"]
+
+[items.lamp_oil]
+name = "can of lamp oil"
+place = "storeroom"
+aliases = ["lamp oil", "oil", "can", "can of oil", "kerosene"]
+description = "A gallon can of oil for the hand lamps."
+fuel = 400
+
+[items.tape_recorder]
+name = "tape recorder"
+place = "old_hut"
+aliases = ["tape recorder", "recorder", "tape", "cassette", "tape machine", "player"]
+description = "A portable tape recorder in a leather case. PRIYA is on the front, and there is a tape in it labelled FIRST NIGHT."
+owner = "priya"
+recording = "Wind. Then Priya's voice: Sound test, first night, nineteenth of February. Everybody say hello, please, all the way round the table. The wind is so loud on the tape that you cannot tell one voice from another. Hello. Hello. Good evening. Hello, Mum. Hello. Then Priya again, close to the microphone: And me. That is all of us. Six."
+facts = "The batteries are cold, but the red light comes on when you press the switch."
+
+[items.field_notebook]
+name = "field notebook"
+place = "old_hut"
+aliases = ["notebook", "field notebook", "green notebook"]
+description = "A stiff green notebook with PRIYA SEN, 1 on the cover."
+owner = "priya"
+writing = "19 Feb. Arrived 14.10. Minus 22. Hut sound. One small aeroplane, noisy; D. sick into H.'s hat."
+
+[items.plums]
+name = "tin of plums"
+place = "old_hut"
+aliases = ["plums", "tin of plums", "tin"]
+description = "A big dented tin of plums."
+lies = ["on", "hut_table"]
+found = "It is on the table, with a skin of frost."
+
+[items.hut_table]
+name = "old table"
+place = "old_hut"
+aliases = ["table", "camp stools", "stools"]
+description = "A folding table with six camp stools pushed under it."
+portable = false
+breakable = false
+
+[items.hut_roof]
+name = "bent roof"
+place = "old_hut"
+aliases = ["roof", "ceiling", "boards"]
+description = "Roof boards bowed down by the weight of the snow. They creak."
+portable = false
+breakable = false
+
+[items.kitchen_door]
+name = "kitchen back door"
+place = "yard"
+aliases = ["kitchen door", "back door", "door"]
+description = "The outside of the kitchen's back door: thick planks, with an iron handle."
+facts = "At the height of your chest there are smears of frozen blood, as if from somebody's knuckles. Below, a pair of deep boot prints faces the door. A second line of prints goes from there toward the garage, and the steps get shorter and shorter."
+portable = false
+breakable = false
+
+[items.yard_lamp]
+name = "yard lamp"
+place = "yard"
+aliases = ["lamp", "lamp post", "yard light"]
+description = "A single caged lamp on a pole."
+portable = false
+breakable = false
+
+[items.ropes]
+name = "rope lines"
+place = "yard"
+aliases = ["rope", "ropes", "rope lines"]
+description = "Knotted ropes on posts, to hold on to when the wind gets up."
+portable = false
+breakable = false
+
+[items.stranger]
+name = "frozen stranger"
+place = "garage"
+aliases = ["stranger", "body", "dead man", "frozen man", "corpse", "tarpaulin", "frozen body", "pockets"]
+description = "A man of about forty, frozen stiff, with fair eyebrows and a face none of you has seen before. He is under a tarpaulin."
+facts = "The skin is broken on the knuckles of both hands. His pockets are empty. His boots are good ones, and are not the pattern that Station Nine uses."
+portable = false
+breakable = false
+
+[items.red_jacket]
+name = "stranger's red jacket"
+place = "garage"
+aliases = ["red jacket", "jacket", "parka", "lining", "stranger's jacket"]
+description = "A red parka of the station's own kind, with NINE stencilled on the back."
+portable = false
+lies = ["on", "stranger"]
+facts = "The pockets are empty."
+
+[items.pell_card]
+name = "identity card"
+place = "garage"
+aliases = ["identity card", "id card", "id", "card"]
+description = "A plastic identity card with a photograph of the dead man, smiling."
+hidden = 99
+within = "red_jacket"
+shows = "Something flat and stiff has been sewn into the lining at the chest."
+writing = "STATION EIGHT. OWEN PELL. SURVEYOR AND STORES PACKER."
+
+[items.tractor]
+name = "snow tractor"
+place = "garage"
+aliases = ["tractor", "snow tractor", "battery"]
+description = "An orange snow tractor on tracks, with its engine cover up."
+facts = "The battery is completely flat. The starter switch has been left in the ON position."
+portable = false
+breakable = false
+
+[items.tractor_fuse]
+name = "tractor fuse"
+place = "garage"
+aliases = ["tractor fuse", "spare fuse"]
+description = "A glass fuse as long as a finger, from the tractor's lamp circuit."
+lies = ["on", "workbench"]
+found = "It is in a saucer on the workbench."
+gives = ["a fuse"]
+owner = "halvard"
+
+[items.workbench]
+name = "workbench"
+place = "garage"
+aliases = ["workbench", "bench", "vice"]
+description = "A steel bench with a vice."
+portable = false
+breakable = false
+
+[items.crowbar]
+name = "crowbar"
+place = "garage"
+aliases = ["crowbar", "bar", "iron bar"]
+description = "A yard of steel bar, flat at one end."
+abilities = ["pries", "strikes"]
+
+[items.ash_bin]
+name = "ash bin"
+place = "garage"
+aliases = ["ash bin", "dustbin", "bin", "ashes", "ash"]
+description = "A dustbin of cold ash and clinker from the kitchen, for tipping on the ice."
+facts = "Something stiff has been pushed down the side."
+portable = false
+breakable = false
+
+[items.photo_six]
+name = "February photograph"
+place = "garage"
+aliases = ["photograph", "photo", "picture", "february photograph"]
+description = "A large photograph in a cracked frame, grey with ash: people in goggles and hoods in front of a small aeroplane, with their arms round each other."
+hidden = 5
+lies = ["in", "ash_bin"]
+writing = "On the back: All of us, day one. 19.2.79."
+facts = "There are six people in it. With the hoods and goggles you cannot tell who is who."
+
+[items.generator_item]
+name = "generator"
+place = "generator_shed"
+aliases = ["generator", "engine"]
+description = "A green diesel generator the size of a small car. It keeps catching its breath."
+facts = "The fuel filter on its side is brown and clogged."
+portable = false
+breakable = false
+
+[items.old_filter]
+name = "clogged fuel filter"
+place = "generator_shed"
+aliases = ["clogged filter", "old filter", "filter bowl", "fuel filter"]
+description = "A paper filter in a glass bowl, brown with wax and dirt."
+portable = false
+breakable = false
+
+[items.sledge]
+name = "motor sledge"
+place = "flags"
+aliases = ["sledge", "motor sledge", "sled", "snowmobile"]
+description = "A small motor sledge, tipped on its side by the last flag, with STATION 8 painted on it."
+facts = "The track has come off its wheel. A single set of boot prints goes from here toward the light in the yard. There is a mail bag strapped to the seat."
+portable = false
+breakable = false
+
+[items.mail_bag]
+name = "mail bag"
+place = "flags"
+aliases = ["mail bag", "mailbag", "post bag", "bag"]
+description = "A canvas mail bag, stiff as wood with frost."
+shut = "sealed"
+lies = ["on", "sledge"]
+found = "It is strapped to the seat of the sledge."
+inside = ["cards_six"]
+worked = "The frozen canvas cracks open along the top."
+then = "A canvas mail bag with its frozen top broken open."
+facts = "It is frozen shut. It would open to something that pries or cuts."
+
+[items.cards_six]
+name = "midwinter cards"
+place = "flags"
+aliases = ["midwinter cards", "cards", "bundle", "card"]
+description = "A bundle of home-made midwinter cards tied with string, all alike, with a penguin on the front."
+hidden = 99
+lies = ["in", "mail_bag"]
+writing = "To each of our friends at Nine, a good midwinter from everybody at Eight. One for each of you. Owen."
+facts = "There are six of them."
+
+[items.flag]
+name = "marker flag"
+place = "flags"
+aliases = ["flag", "black flag", "cane"]
+description = "A black flag on a bamboo cane, stiff with frost."
+portable = false
+breakable = false
+
+[items.aerial_wire]
+name = "aerial wire"
+place = "mast"
+aliases = ["aerial", "aerial wire", "wire", "antenna", "clip"]
+description = "A long copper wire that ought to run from here to the radio room. It is hanging loose."
+facts = "The clip is not broken. It has been undone."
+portable = false
+breakable = false
+
+
+# ---------------------------------------------------------------- clues
+[clues.bunks]
+source = "breakfast"
+text = "There are six bunks at Station Nine, and seven people live here."
+concerns = "The number of us"
+supports = "added"
+
+[clues.hooks]
+source = "mugs"
+text = "There are six numbered mugs in the mess. Tully drinks from a jam jar."
+concerns = "The number of us"
+supports = "added"
+
+[clues.photo_mark]
+source = "mess_wall"
+text = "There is a pale square on the mess wall where a large picture hung until lately."
+concerns = "The missing picture"
+
+[clues.manifest_six]
+source = "manifest"
+text = "The packing list for the winter says six persons, six mattresses, six mugs and six parkas, with a seventh parka lent to the packer. It is signed by O. Pell of Station Eight."
+concerns = "The number of us"
+supports = "added"
+
+[clues.photo_seen]
+source = "photo_six"
+text = "A photograph of everyone on the first day in February was hidden in the ash bin. It shows six people in hoods and goggles."
+concerns = "The missing picture"
+supports = "added"
+
+[clues.cards_seen]
+source = "cards_six"
+text = "The mail bag on the sledge held six midwinter cards from Station Eight, one for each person at Station Nine, signed by Owen."
+concerns = "The number of us"
+supports = "added"
+
+[clues.rota_seen]
+source = "rota"
+text = "A cooking rota for this winter, in Lorna's writing, was hidden behind the boards by the kitchen stove. The six of you took turns to cook. Tully is not on it."
+concerns = "Tully"
+supports = "tully"
+
+[clues.tape_heard]
+source = "tape_recorder"
+text = "On a tape made in the old hut on the first night in February, everyone says hello in turn, and Priya says that is all of you: six. The wind is too loud to tell the voices apart."
+concerns = "The number of us"
+played = true
+supports = "added"
+
+[clues.eight_says]
+source = "radio_call"
+text = "Station Eight say that Owen Pell left on Monday to visit you, because Yusuf had talked about a cook called Tully. They say that Station Nine has six people and no cook."
+concerns = "Tully"
+supports = "tully"
+
+[clues.test_tully_black]
+source = "colour_card"
+text = "Tully held the colour card in a closed hand in the freezing garage, and it stayed black."
+concerns = "Tully"
+played = true
+supports = "tully"
+
+[clues.chart_temps]
+source = "temp_chart"
+text = "On Desmond's last two temperature charts everyone is between 36 and 37 degrees, except that both times he wrote no good beside Tully's name, and a note to buy a new thermometer."
+concerns = "Desmond's charts"
+
+[clues.card_works]
+source = "colour_card"
+text = "Priya's colour card turns red when something warm touches it, and stays black against something cold. In a warm room it goes red by itself."
+concerns = "The colour card"
+
+[clues.fuse_found]
+source = "fuse"
+text = "The fuse from the radio was in the kitchen flour bin. It is not burned out."
+concerns = "The radio"
+about = "radio"
+
+[clues.fuse_gone]
+source = "radio"
+text = "The radio's fuse has been taken out, and the cap screwed back on tidily."
+concerns = "The radio"
+about = "radio"
+
+[clues.aerial_undone]
+source = "aerial_wire"
+text = "The aerial's clip is not broken. Somebody undid it."
+concerns = "The radio"
+about = "radio"
+
+[clues.log_seen]
+source = "radio_log"
+text = "The radio log says that on Saturday Yusuf told Owen Pell of Station Eight about the midwinter dinner, and Pell asked how many people there are here. On Monday Pell was away visiting."
+concerns = "Owen Pell"
+about = "stranger"
+
+[clues.sledge_seen]
+source = "sledge"
+text = "A motor sledge marked STATION 8 is broken down at the marker flags. One set of boot prints goes from it toward the yard."
+concerns = "The stranger"
+about = "stranger"
+
+[clues.card_found]
+source = "pell_card"
+text = "An identity card sewn into the stranger's jacket says he was Owen Pell, surveyor and stores packer at Station Eight."
+concerns = "The stranger"
+about = "stranger"
+
+[clues.door_marks]
+source = "kitchen_door"
+text = "There is frozen blood on the outside of the kitchen's back door, at chest height. Boot prints lead from that door toward the garage."
+concerns = "The kitchen door"
+about = "stranger"
+
+[clues.stranger_hands]
+source = "stranger"
+text = "The skin on the frozen stranger's knuckles is broken, on both hands."
+concerns = "The stranger"
+about = "stranger"
+
+[clues.readings_ink]
+source = "weather_book"
+text = "In Priya's weather book, the readings from eleven on Monday night until two are in different ink and were written all at once. They all give the same light wind."
+concerns = "Priya"
+about = "priya"
+
+[clues.drum_wind]
+source = "dials"
+text = "The wind recorder shows the wind rising from half past ten on Monday night, to seventeen by one in the morning."
+concerns = "Priya"
+about = "priya"
+
+[clues.tractor_flat]
+source = "tractor"
+text = "The tractor's battery is flat, and its starter switch was left on."
+concerns = "The tractor"
+
+[clues.plane_lorna]
+source = "lorna"
+text = "Lorna remembers Tully on the plane in the seat beside the door, next to her. She says Desmond was sick."
+concerns = "The plane"
+say = "Tully had the seat by the door, next to me. I remember his elbow. Desmond was sick, poor man."
+topics = ["plane", "flight", "february", "arrive", "arrived", "seat"]
+asks = "about the flight here in February, what the plane was like, who sat where on it, or how Tully arrived"
+truth = "partly"
+about = "plane"
+
+[clues.plane_halvard]
+source = "halvard"
+text = "Halvard remembers Tully on the plane right at the back, next to him. He says Desmond was sick into his hat."
+concerns = "The plane"
+say = "Tully sat at the back with me. We took up the whole bench. Desmond was sick in my hat. It was a good hat."
+topics = ["plane", "flight", "february", "arrive", "arrived", "seat"]
+asks = "about the flight here in February, what the plane was like, who sat where on it, or how Tully arrived"
+truth = "partly"
+about = "plane"
+
+[clues.plane_desmond]
+source = "desmond"
+text = "Desmond remembers Tully doing card tricks for the whole flight. Desmond was sick."
+concerns = "The plane"
+say = "Tully did card tricks the whole way, standing in the aisle. I was not at my best. I was sick into Halvard's hat."
+topics = ["plane", "flight", "february", "arrive", "arrived", "seat"]
+asks = "about the flight here in February, what the plane was like, who sat where on it, or how Tully arrived"
+truth = "partly"
+about = "plane"
+
+[clues.plane_yusuf]
+source = "yusuf"
+text = "Yusuf remembers Tully holding his hand on the plane, up at the front, because Yusuf was frightened. He says Desmond was sick."
+concerns = "The plane"
+say = "Tully was up at the front with me. I hate flying, and he held my hand, don't tell anybody. Desmond threw up in a hat."
+topics = ["plane", "flight", "february", "arrive", "arrived", "seat"]
+asks = "about the flight here in February, what the plane was like, who sat where on it, or how Tully arrived"
+truth = "partly"
+about = "plane"
+
+[clues.plane_priya]
+source = "priya"
+text = "Priya remembers Tully asleep for the whole flight, across two seats. She says Desmond was sick at ten past one."
+concerns = "The plane"
+say = "Tully slept the whole way, across two seats. Desmond was sick at ten past one. I wrote that down."
+topics = ["plane", "flight", "february", "arrive", "arrived", "seat"]
+asks = "about the flight here in February, what the plane was like, who sat where on it, or how Tully arrived"
+truth = "partly"
+about = "plane"
+
+[clues.plane_tully]
+source = "tully"
+text = "Tully says he came in February on the same plane as everyone else, by the window next to Lorna."
+concerns = "Tully"
+say = "Same plane as you, February. By the window, next to Lorna. Noisy old thing, wasn't it? What do you remember of it?"
+topics = ["plane", "flight", "february", "arrive", "arrived", "seat"]
+asks = "when or how he came here, or where he sat on the plane"
+about = "plane"
+
+[clues.plane_tully_caught]
+source = "tully"
+text = "Tully says he remembers the plane as people have told it to him, but no noise, no cold and no smell."
+concerns = "Tully"
+say = "I can tell you who sat where. I can't tell you what it smelled like. I've tried. There's nothing there. Perhaps that's just how I am."
+catches = "plane_tully"
+breaks = ["manifest_six", "photo_seen", "cards_seen", "rota_seen", "tape_heard", "eight_says", "manifest", "photo_six", "cards_six", "rota"]
+supports = "tully"
+about = "plane"
+
+[clues.halvard_light]
+source = "halvard"
+text = "Halvard was in the garage late on Monday. He says the kitchen light was on until about eleven, and then went out all at once."
+concerns = "The kitchen door"
+say = "I was in the garage until half past eleven. The kitchen light was on, and at about eleven it went out, quickly. I thought that Tully had gone to bed."
+topics = ["monday", "night", "light", "kitchen", "see anything", "hear"]
+asks = "what he saw or heard on Monday night, or whether anybody was up"
+about = "stranger"
+
+[clues.tully_asleep]
+source = "tully"
+text = "Tully says he was asleep by ten on Monday night and heard nothing."
+concerns = "Tully"
+say = "Monday? Asleep by ten. Didn't hear a thing. I wish I had, poor man."
+topics = ["monday", "night", "hear", "knock", "stranger", "asleep"]
+asks = "where he was on Monday night, or whether he heard anything or anybody at the door"
+about = "stranger"
+
+[clues.tully_knock]
+source = "tully"
+text = "Tully admits that a man knocked at the kitchen door at eleven on Monday, and that he held it shut."
+concerns = "Tully"
+say = "Somebody knocked. I opened it a crack, and he looked at me and asked me who I was. I shut it. I held it shut until he stopped. I haven't thought about much else since."
+catches = "tully_asleep"
+breaks = ["halvard_light", "door_marks"]
+admits = true
+about = "stranger"
+supports = "tully"
+
+[clues.desmond_pockets]
+source = "desmond"
+text = "Desmond says he went through the stranger's clothes and found nothing."
+concerns = "Desmond"
+say = "I went through his clothes. There was nothing in the pockets. Nothing to say who he was."
+topics = ["pockets", "clothes", "who was he", "body", "examine", "stranger"]
+asks = "what he found on the stranger, or in his clothes, or who the stranger was"
+about = "stranger"
+
+[clues.desmond_owns]
+source = "desmond"
+text = "Desmond admits that he felt a stiff card sewn into the lining of the stranger's jacket and told nobody."
+concerns = "Desmond"
+say = "Nothing in the pockets, I said. There is a card sewn into the lining. I felt it and I left it there, because I did not want to be the one to read it. Take my scissors."
+catches = "desmond_pockets"
+breaks = ["red_jacket", "pell_card", "card_found", "sledge_seen", "stranger_hands"]
+about = "stranger"
+
+[clues.desmond_therm]
+source = "desmond"
+text = "Desmond says that his thermometer must be broken, because it gave Tully nineteen degrees on Tuesday. He says it was right for everyone else."
+concerns = "Desmond's charts"
+say = "My thermometer is on its last legs. It gave Tully nineteen on Tuesday. He would be dead at nineteen. It was perfectly good for everybody else, which is annoying."
+topics = ["temperature", "thermometer", "temperatures", "ill", "health", "chart", "tully", "warm", "cold"]
+asks = "about people's health, their temperatures, his thermometer or his chart"
+
+[clues.priya_card]
+source = "priya"
+text = "Priya says the colour card in her room finds draughts: it is red against anything warm and black against anything cold, and is no use in a room that is already warm."
+concerns = "The colour card"
+say = "It is for finding draughts. Red for warm, black for cold. It only means anything in a cold place. In here it goes red by itself."
+topics = ["colour card", "card", "draught", "strip", "black card"]
+asks = "what the black colour card is, or how it works, or how to tell whether something is warm"
+
+[clues.priya_watch]
+source = "priya"
+text = "Priya says she was awake at her desk all of Monday night and took every reading."
+concerns = "Priya"
+say = "I was here at my desk from ten until six. I took a reading every hour. I heard nothing."
+topics = ["monday", "night", "watch", "readings", "hear"]
+asks = "where she was on Monday night, or whether she saw or heard anything on watch"
+about = "priya"
+
+[clues.priya_owns]
+source = "priya"
+text = "Priya admits she was asleep at her desk on Monday from about ten until two, and made up the readings."
+concerns = "Priya"
+say = "I fell asleep. Ten until two. Then I filled the lines in as if I had not. I have never done it before. If I had been awake I might have heard him."
+catches = "priya_watch"
+breaks = ["readings_ink", "drum_wind", "halvard_light", "door_marks"]
+about = "priya"
+
+[clues.halvard_fine]
+source = "halvard"
+text = "Halvard says there is nothing wrong with the tractor."
+concerns = "Halvard"
+say = "The tractor is fine. She will start when we want her."
+topics = ["tractor", "battery", "start", "leave"]
+asks = "whether the tractor works, or whether anybody could leave in it"
+
+[clues.halvard_owns]
+source = "halvard"
+text = "Halvard admits he flattened the tractor's battery on Sunday, trying to see whether he could go home."
+concerns = "Halvard"
+say = "I tried her on Sunday. I only wanted to know if I could go home. I ran the battery flat. I am ashamed of it."
+catches = "halvard_fine"
+breaks = ["tractor_flat"]
+
+[clues.yusuf_pell]
+source = "yusuf"
+text = "Yusuf says that Owen Pell was the friend he talked to on the radio at Station Eight, and that on Saturday Owen asked him how many people there are at Station Nine, and went quiet when he said seven."
+concerns = "Owen Pell"
+say = "Owen? Owen's my mate at Eight. Never met him. I was telling him on Saturday about the midwinter dinner, and he goes, 'How many of you are there?' I said seven, and he went quiet. I thought the line had dropped."
+topics = ["owen", "pell", "station eight", "eight", "saturday"]
+asks = "about Owen Pell, or his talks with Station Eight"
+about = "stranger"
+
+[[answers]]
+who = "yusuf"
+to = ["card_found", "pell_card"]
+say = "That's Owen? No. That's... I know his voice. I'd know his voice anywhere. I never knew what he looked like."
+tells = "yusuf_pell"
+
+[[answers]]
+who = "yusuf"
+to = ["log_seen", "eight_says"]
+say = "I wrote 'ha ha'. He asked me a real question and I wrote 'ha ha'."
+tells = "yusuf_pell"
+
+[[answers]]
+who = "yusuf"
+to = ["fuse_found", "fuse", "fuse_gone"]
+say = "That's my fuse. That's my writing on it. It didn't blow, somebody took it. I was at breakfast, we all were, in and out."
+
+[[answers]]
+who = "yusuf"
+to = ["aerial_undone"]
+say = "Undone? Not snapped? Then somebody climbed up there. In the dark."
+
+[[answers]]
+who = "lorna"
+to = ["manifest_six", "manifest", "hooks", "cards_seen", "cards_six", "bunks"]
+say = "Six. Everything says six. So one of us was added, and I remember all of you. That tells me it happened. It doesn't tell me who."
+
+[[answers]]
+who = "lorna"
+to = ["photo_seen", "photo_six"]
+say = "That was on the wall last week. I count six. I can't tell one of them from another in those hoods. Who hides a photograph?"
+
+[[answers]]
+who = "lorna"
+to = ["rota_seen", "rota"]
+say = "That's my writing. I don't remember writing it. We took turns. Then why do I remember him cooking? If you mean to accuse him, do it properly, and I'll act on it."
+
+[[answers]]
+who = "lorna"
+to = ["tape_heard", "eight_says", "test_tully_black"]
+say = "I hear you. If you're telling me it's Tully, then say so, and put it all in front of me."
+
+[[answers]]
+who = "lorna"
+to = ["readings_ink", "drum_wind"]
+say = "Priya made up a reading? Priya? She must have been asleep. It isn't a hanging matter, but ask her."
+
+[[answers]]
+who = "lorna"
+to = ["door_marks"]
+say = "He knocked. He got as far as the door, and he knocked, and nobody let him in. Who was up?"
+
+[[answers]]
+who = "lorna"
+to = ["card_found", "pell_card"]
+say = "Owen Pell. He packed our stores. He would have known exactly how many of us there are."
+
+[[answers]]
+who = "halvard"
+to = ["door_marks"]
+say = "He was knocking. I was in the garage with the generator going next door, and he was knocking."
+tells = "halvard_light"
+
+[[answers]]
+who = "halvard"
+to = ["photo_seen", "photo_six"]
+say = "My ash bin? I do not look in it. Tully empties the ashes there. Anybody could have pushed it in."
+
+[[answers]]
+who = "halvard"
+to = ["plane_lorna", "plane_desmond", "plane_yusuf", "plane_priya"]
+say = "No. He sat at the back with me. I remember it. We cannot all be right."
+
+[[answers]]
+who = "halvard"
+to = ["rota_seen", "rota"]
+say = "Sardine curry. I make a sardine curry. How did I forget that I make a sardine curry?"
+
+[[answers]]
+who = "desmond"
+to = ["chart_temps", "temp_chart"]
+say = "It is only a bad thermometer. Although it was perfectly good for the other five of you, I grant."
+tells = "desmond_therm"
+
+[[answers]]
+who = "desmond"
+to = ["door_marks"]
+say = "That would account for his knuckles. He was beating on something hard. Dear God."
+
+[[answers]]
+who = "priya"
+to = ["plane_lorna", "plane_halvard", "plane_desmond", "plane_yusuf"]
+say = "People misremember. But look at what they agree on: Desmond, the hat, the noise. The only thing nobody agrees about is Tully."
+
+[[answers]]
+who = "priya"
+to = ["chart_temps", "desmond_therm"]
+say = "A thermometer is not wrong about one person. I would want to measure it some other way, somewhere cold."
+tells = "priya_card"
+
+[[answers]]
+who = "priya"
+to = ["tape_heard", "tape_recorder"]
+say = "That is my voice. I counted six. I would not have miscounted."
+
+[[answers]]
+who = "priya"
+to = ["manifest_six", "manifest", "hooks"]
+say = "Six. That is a number, and I trust it more than what I remember."
+
+[[answers]]
+who = "tully"
+to = ["fuse_found", "fuse"]
+say = "In my flour? Well, that's the bread ruined. Anybody can walk in here, you know. I don't lock it."
+
+[[answers]]
+who = "tully"
+to = ["chart_temps", "desmond_therm"]
+say = "I'd just had my head in the cold store. Two bars says that he buys a new thermometer."
+
+[[answers]]
+who = "tully"
+to = ["card_found", "pell_card", "sledge_seen"]
+say = "From Eight? Poor man, and so close. I'd have given him soup."
+
+[[answers]]
+who = "tully"
+to = ["plane_lorna", "plane_halvard", "plane_desmond", "plane_yusuf", "plane_priya"]
+say = "Did I? It was a long flight. People like to remember me near them. I take it as a compliment."
+
+[[answers]]
+who = "tully"
+to = ["hooks", "bunks"]
+say = "I like a jam jar. You can see your tea. And somebody's always up, so who needs seven bunks?"
+
+[[answers]]
+who = "tully"
+to = ["test_tully_black"]
+say = "Yes. I saw it too. I wondered what you'd do."
+
+[[answers]]
+who = "lorna"
+to = ["plane_tully"]
+say = "That's right, he was next to me. Only I have him by the door, not the window. Now you've made me wonder."
+
+[[answers]]
+who = "halvard"
+to = ["tape_heard"]
+say = "I hear six. I cannot tell which is me. I remember that night, and in my head there are seven."
+
+[[answers]]
+who = "desmond"
+to = ["tape_heard"]
+say = "Six voices. I would have sworn to seven in a court of law."
+
+[[answers]]
+who = "desmond"
+to = ["plane_lorna", "plane_halvard", "plane_yusuf", "plane_priya"]
+say = "But he was standing in the aisle. With the cards. How very odd. I was ill, of course, but I was not blind."
+
+[[answers]]
+who = "yusuf"
+to = ["tape_heard"]
+say = "That's me doing 'Hello, Mum'. Got to be. Play it again. Play the bit where she says six."
+
+[[answers]]
+who = "priya"
+to = ["card_works"]
+say = "Yes. It only means anything somewhere cold. Try it out in the garage and not in here."
+tells = "priya_card"
+
+[[answers]]
+who = "tully"
+to = ["log_seen", "yusuf_pell"]
+say = "Seven for dinner, that's right. Perhaps he was hoping for an invitation."
+
+# ---------------------------------------------------------------- what is at stake
+[stakes.impostor]
+name = "who is named as the one who was never here"
+initial = "unknown"
+
+[[stakes.impostor.changes]]
+to = "tully"
+deed = "show Lorna that Tully is the one who was never here"
+at = "mess"
+present = ["lorna"]
+spoken = true
+when = { impostor = "unknown" }
+knows = ["rota_seen", "tape_heard", "eight_says", "test_tully_black", "plane_tully_caught"]
+confirm = "Lorna will act on it, and you will have named one person only."
+done = "Lorna hears it through to the end and asks you to say one part of it again. Then she gets everyone to walk through to the kitchen together. Tully looks at your faces and turns the stove down. 'Ah,' it says. It takes off its apron, folds it and puts it on the table. 'I would have stayed, you know. I like it here. It was the tractor, or being found out.' Nobody can think where to put it, so it stays in the kitchen. 'You found it,' Lorna says to you. 'Tell me what we ought to do with it. I'd like to know before Friday.'"
+news = "Tully has been shown to be the one who was never here, and has owned to it."
+
+[[stakes.impostor.changes]]
+to = "priya"
+deed = "show Lorna that Priya is the one who was never here"
+at = "mess"
+present = ["lorna"]
+spoken = true
+when = { impostor = "unknown" }
+knows = ["priya_owns", "readings_ink"]
+gone = ["priya"]
+confirm = "Lorna will act on it, and you will have named one person only."
+done = "Lorna does not want to believe it. She asks you twice. Then she takes off her glasses and goes to fetch Halvard. Priya does not shout. She hands Lorna her pen and says, 'Somebody will have to take the readings.' They put a mattress in the storeroom and bolt her in. 'I'll see that she eats,' says Tully."
+news = "Priya has been locked in the storeroom as the one who was never here."
+
+[stakes.fate]
+name = "what becomes of Tully"
+initial = "open"
+
+[[stakes.fate.changes]]
+to = "gone"
+deed = "send Tully out on to the ice"
+at = "kitchen"
+present = ["tully"]
+when = { impostor = "tully" }
+not_yet = "Nobody would let you. As far as they know, Tully is one of you."
+confirm = "It will not come back in, and that will settle it."
+done = "Everyone puts on a coat and walks out with it as far as the yard lamp. Tully does not put on a coat. It shakes hands with Yusuf. 'You owe me eleven bars,' it says. Then it walks off along the flags at an ordinary pace and past the last of them, and nobody hears its feet for long."
+news = "Tully has been sent out on the ice."
+
+[[stakes.fate.changes]]
+to = "gone"
+deed = "send Tully out on to the ice"
+at = "mess"
+present = ["tully"]
+when = { impostor = "tully" }
+not_yet = "Nobody would let you. As far as they know, Tully is one of you."
+confirm = "It will not come back in, and that will settle it."
+done = "Everyone puts on a coat and walks out with it as far as the yard lamp. Tully does not put on a coat. It shakes hands with Yusuf. 'You owe me eleven bars,' it says. Then it walks off along the flags at an ordinary pace and past the last of them, and nobody hears its feet for long."
+news = "Tully has been sent out on the ice."
+
+[[stakes.fate.changes]]
+to = "gone"
+deed = "send Tully out on to the ice"
+at = "garage"
+present = ["tully"]
+when = { impostor = "tully" }
+not_yet = "Nobody would let you. As far as they know, Tully is one of you."
+confirm = "It will not come back in, and that will settle it."
+done = "Everyone puts on a coat and walks out with it as far as the yard lamp. Tully does not put on a coat. It shakes hands with Yusuf. 'You owe me eleven bars,' it says. Then it walks off along the flags at an ordinary pace and past the last of them, and nobody hears its feet for long."
+news = "Tully has been sent out on the ice."
+
+[[stakes.fate.changes]]
+to = "gone"
+deed = "send Tully out on to the ice"
+at = "storeroom"
+present = ["tully"]
+when = { impostor = "tully" }
+not_yet = "Nobody would let you. As far as they know, Tully is one of you."
+confirm = "It will not come back in, and that will settle it."
+done = "Everyone puts on a coat and walks out with it as far as the yard lamp. Tully does not put on a coat. It shakes hands with Yusuf. 'You owe me eleven bars,' it says. Then it walks off along the flags at an ordinary pace and past the last of them, and nobody hears its feet for long."
+news = "Tully has been sent out on the ice."
+
+[[stakes.fate.changes]]
+to = "shut_in"
+deed = "shut Tully in the old hut until people can come and look at it"
+at = "kitchen"
+present = ["tully"]
+when = { impostor = "tully" }
+not_yet = "Nobody would let you. As far as they know, Tully is one of you."
+confirm = "It will be shut in for good, or until somebody comes who knows what to do. That will settle it."
+done = "Halvard carries the lamp and you carry the shovel. Tully goes down the tunnel first, stooping. It looks round at the camp stools and sits on one. 'It's not so bad,' it says. 'It's about what I'm used to.' You build the wall back up, block by block, and it does not try to stop you."
+news = "Tully has been shut up in the old hut."
+
+[[stakes.fate.changes]]
+to = "shut_in"
+deed = "shut Tully in the old hut until people can come and look at it"
+at = "mess"
+present = ["tully"]
+when = { impostor = "tully" }
+not_yet = "Nobody would let you. As far as they know, Tully is one of you."
+confirm = "It will be shut in for good, or until somebody comes who knows what to do. That will settle it."
+done = "Halvard carries the lamp and you carry the shovel. Tully goes down the tunnel first, stooping. It looks round at the camp stools and sits on one. 'It's not so bad,' it says. 'It's about what I'm used to.' You build the wall back up, block by block, and it does not try to stop you."
+news = "Tully has been shut up in the old hut."
+
+[[stakes.fate.changes]]
+to = "shut_in"
+deed = "shut Tully in the old hut until people can come and look at it"
+at = "garage"
+present = ["tully"]
+when = { impostor = "tully" }
+not_yet = "Nobody would let you. As far as they know, Tully is one of you."
+confirm = "It will be shut in for good, or until somebody comes who knows what to do. That will settle it."
+done = "Halvard carries the lamp and you carry the shovel. Tully goes down the tunnel first, stooping. It looks round at the camp stools and sits on one. 'It's not so bad,' it says. 'It's about what I'm used to.' You build the wall back up, block by block, and it does not try to stop you."
+news = "Tully has been shut up in the old hut."
+
+[[stakes.fate.changes]]
+to = "shut_in"
+deed = "shut Tully in the old hut until people can come and look at it"
+at = "storeroom"
+present = ["tully"]
+when = { impostor = "tully" }
+not_yet = "Nobody would let you. As far as they know, Tully is one of you."
+confirm = "It will be shut in for good, or until somebody comes who knows what to do. That will settle it."
+done = "Halvard carries the lamp and you carry the shovel. Tully goes down the tunnel first, stooping. It looks round at the camp stools and sits on one. 'It's not so bad,' it says. 'It's about what I'm used to.' You build the wall back up, block by block, and it does not try to stop you."
+news = "Tully has been shut up in the old hut."
+
+[[stakes.fate.changes]]
+to = "kept"
+deed = "let Tully stay at Station Nine"
+at = "kitchen"
+present = ["tully"]
+when = { impostor = "tully" }
+not_yet = "Nobody would let you. As far as they know, Tully is one of you."
+confirm = "The tractor will be sent home without it, and you will all live with it until the spring. That will settle it."
+done = "Nobody says anything for a while. Then Halvard says, 'It left a man to die.' 'Yes,' says Tully. 'I did.' 'You will not do it again,' says Halvard. 'No.' Lorna writes something down, crosses it out and writes it again. After a minute Tully puts the apron back on and asks whether anybody has eaten."
+news = "Tully is to stay at Station Nine, and everyone knows what it is."
+
+[[stakes.fate.changes]]
+to = "kept"
+deed = "let Tully stay at Station Nine"
+at = "mess"
+present = ["tully"]
+when = { impostor = "tully" }
+not_yet = "Nobody would let you. As far as they know, Tully is one of you."
+confirm = "The tractor will be sent home without it, and you will all live with it until the spring. That will settle it."
+done = "Nobody says anything for a while. Then Halvard says, 'It left a man to die.' 'Yes,' says Tully. 'I did.' 'You will not do it again,' says Halvard. 'No.' Lorna writes something down, crosses it out and writes it again. After a minute Tully puts the apron back on and asks whether anybody has eaten."
+news = "Tully is to stay at Station Nine, and everyone knows what it is."
+
+[[stakes.fate.changes]]
+to = "kept"
+deed = "let Tully stay at Station Nine"
+at = "garage"
+present = ["tully"]
+when = { impostor = "tully" }
+not_yet = "Nobody would let you. As far as they know, Tully is one of you."
+confirm = "The tractor will be sent home without it, and you will all live with it until the spring. That will settle it."
+done = "Nobody says anything for a while. Then Halvard says, 'It left a man to die.' 'Yes,' says Tully. 'I did.' 'You will not do it again,' says Halvard. 'No.' Lorna writes something down, crosses it out and writes it again. After a minute Tully puts the apron back on and asks whether anybody has eaten."
+news = "Tully is to stay at Station Nine, and everyone knows what it is."
+
+[[stakes.fate.changes]]
+to = "kept"
+deed = "let Tully stay at Station Nine"
+at = "storeroom"
+present = ["tully"]
+when = { impostor = "tully" }
+not_yet = "Nobody would let you. As far as they know, Tully is one of you."
+confirm = "The tractor will be sent home without it, and you will all live with it until the spring. That will settle it."
+done = "Nobody says anything for a while. Then Halvard says, 'It left a man to die.' 'Yes,' says Tully. 'I did.' 'You will not do it again,' says Halvard. 'No.' Lorna writes something down, crosses it out and writes it again. After a minute Tully puts the apron back on and asks whether anybody has eaten."
+news = "Tully is to stay at Station Nine, and everyone knows what it is."
+
+[stakes.generator]
+name = "the generator"
+initial = "failing"
+item = "old_filter"
+looks = { steady = "A clean white filter in a glass bowl of clear fuel." }
+
+[[stakes.generator.changes]]
+to = "steady"
+deed = "change the clogged fuel filter on the generator"
+at = "generator_shed"
+needs = "a clean filter"
+spends = true
+already = "The generator has a clean filter already."
+done = "You turn off the fuel tap, tip out a bowl of brown sludge, fit the clean filter and turn the fuel back on. The generator coughs twice, and then settles to a steady roar. The light over your head stops dipping."
+news = "The generator has a clean filter, and the lights are steady."
+
+[stakes.aerial]
+name = "the radio aerial"
+initial = "down"
+item = "aerial_wire"
+looks = { up = "A long copper wire, clipped tight, running down to the radio room." }
+
+[[stakes.aerial.changes]]
+to = "up"
+deed = "clip the aerial wire back at the top of the mast"
+at = "mast"
+already = "The aerial wire is clipped up already."
+done = "You hook one arm round the ladder, haul in the wire and snap the clip shut with your teeth, because your fingers have stopped working. The wire pulls tight."
+news = ""
+
+[stakes.radio]
+name = "the station radio"
+initial = "dead"
+
+[[stakes.radio.changes]]
+to = "working"
+deed = "put a fuse in the radio and switch it on"
+at = "radio_room"
+needs = "a fuse"
+spends = true
+when = { aerial = "up" }
+not_yet = "With a fuse in, the radio lights up, and then gives nothing but a faint hum. It can hear nothing while the aerial wire is down. You take the fuse out again."
+already = "The radio is working already."
+done = "The fuse clicks into its holder. The dials light up yellow and the room fills with a roar of static. There is nobody there yet. A card over the desk says STATION EIGHT CALLS AT 21.00."
+news = "The radio is working again. Station Eight calls at nine in the evening."
+
+[stakes.test_self]
+name = "whether you have held the colour card yourself"
+initial = "no"
+
+[[stakes.test_self.changes]]
+to = "yes"
+deed = "test the colour card on yourself"
+at = "garage"
+needs = "a colour card"
+already = "You have done it already. It went red."
+done = "You shut your hand on the card and count to thirty in the cold. When you open it the patch is bright red. A moment later, in the freezing air, it is black again."
+
+[stakes.warm_test]
+name = "whether anybody has tried the colour card in a warm room"
+initial = "no"
+
+[[stakes.warm_test.changes]]
+to = "yes"
+deed = "test the colour card on yourself, or have somebody here hold it in a closed hand"
+at = "weather_room"
+needs = "a colour card"
+already = "The patch is red, but so it was before anybody touched it. The room is warm."
+done = "The patch is red, but it was red before anybody touched it, because the room is warm. The card would only tell you something in a place that is freezing."
+
+[[stakes.warm_test.changes]]
+to = "yes"
+deed = "test the colour card on yourself, or have somebody here hold it in a closed hand"
+at = "mess"
+needs = "a colour card"
+already = "The patch is red, but so it was before anybody touched it. The room is warm."
+done = "The patch is red, but it was red before anybody touched it, because the room is warm. The card would only tell you something in a place that is freezing."
+
+[[stakes.warm_test.changes]]
+to = "yes"
+deed = "test the colour card on yourself, or have somebody here hold it in a closed hand"
+at = "kitchen"
+needs = "a colour card"
+already = "The patch is red, but so it was before anybody touched it. The room is warm."
+done = "The patch is red, but it was red before anybody touched it, because the room is warm. The card would only tell you something in a place that is freezing."
+
+[[stakes.warm_test.changes]]
+to = "yes"
+deed = "test the colour card on yourself, or have somebody here hold it in a closed hand"
+at = "bunkroom"
+needs = "a colour card"
+already = "The patch is red, but so it was before anybody touched it. The room is warm."
+done = "The patch is red, but it was red before anybody touched it, because the room is warm. The card would only tell you something in a place that is freezing."
+
+[[stakes.warm_test.changes]]
+to = "yes"
+deed = "test the colour card on yourself, or have somebody here hold it in a closed hand"
+at = "radio_room"
+needs = "a colour card"
+already = "The patch is red, but so it was before anybody touched it. The room is warm."
+done = "The patch is red, but it was red before anybody touched it, because the room is warm. The card would only tell you something in a place that is freezing."
+
+[[stakes.warm_test.changes]]
+to = "yes"
+deed = "test the colour card on yourself, or have somebody here hold it in a closed hand"
+at = "surgery"
+needs = "a colour card"
+already = "The patch is red, but so it was before anybody touched it. The room is warm."
+done = "The patch is red, but it was red before anybody touched it, because the room is warm. The card would only tell you something in a place that is freezing."
+
+[[stakes.warm_test.changes]]
+to = "yes"
+deed = "test the colour card on yourself, or have somebody here hold it in a closed hand"
+at = "generator_shed"
+needs = "a colour card"
+already = "The patch is red, but so it was before anybody touched it. The room is warm."
+done = "The patch is red, but it was red before anybody touched it, because the room is warm. The card would only tell you something in a place that is freezing."
+
+[stakes.test_tully]
+name = "whether Tully has held the colour card"
+initial = "no"
+
+[[stakes.test_tully.changes]]
+to = "yes"
+deed = "give Tully the colour card to hold, or have Tully hold the colour card in a closed hand"
+at = "garage"
+present = ["tully"]
+needs = "a colour card"
+already = "Tully has done it already."
+done = "Tully takes the card and shuts a big clean hand on it. Your own breath smokes in the light of the lamp. You count to thirty together. Tully opens his hand. The patch is as black as when he took it. He looks at it for some time. 'Well,' he says, and gives it back to you."
+news = "Tully held the colour card in the cold garage and it stayed black."
+
+[stakes.test_priya]
+name = "whether Priya has held the colour card"
+initial = "no"
+
+[[stakes.test_priya.changes]]
+to = "yes"
+deed = "give Priya the colour card to hold, or have Priya hold the colour card in a closed hand"
+at = "garage"
+present = ["priya"]
+needs = "a colour card"
+already = "Priya has done it already."
+done = "Priya shuts a hand on the card. You count to thirty together in the cold. When the hand opens the patch has gone bright red."
+news = "Priya held the colour card in the cold garage and it turned red."
+
+[stakes.test_halvard]
+name = "whether Halvard has held the colour card"
+initial = "no"
+
+[[stakes.test_halvard.changes]]
+to = "yes"
+deed = "give Halvard the colour card to hold, or have Halvard hold the colour card in a closed hand"
+at = "garage"
+present = ["halvard"]
+needs = "a colour card"
+already = "Halvard has done it already."
+done = "Halvard shuts a hand on the card. You count to thirty together in the cold. When the hand opens the patch has gone bright red."
+news = "Halvard held the colour card in the cold garage and it turned red."
+
+[stakes.test_lorna]
+name = "whether Lorna has held the colour card"
+initial = "no"
+
+[[stakes.test_lorna.changes]]
+to = "yes"
+deed = "give Lorna the colour card to hold, or have Lorna hold the colour card in a closed hand"
+at = "garage"
+present = ["lorna"]
+needs = "a colour card"
+already = "Lorna has done it already."
+done = "Lorna shuts a hand on the card. You count to thirty together in the cold. When the hand opens the patch has gone bright red."
+news = "Lorna held the colour card in the cold garage and it turned red."
+
+[stakes.test_desmond]
+name = "whether Desmond has held the colour card"
+initial = "no"
+
+[[stakes.test_desmond.changes]]
+to = "yes"
+deed = "give Desmond the colour card to hold, or have Desmond hold the colour card in a closed hand"
+at = "garage"
+present = ["desmond"]
+needs = "a colour card"
+already = "Desmond has done it already."
+done = "Desmond shuts a hand on the card. You count to thirty together in the cold. When the hand opens the patch has gone bright red."
+news = "Desmond held the colour card in the cold garage and it turned red."
+
+[stakes.test_yusuf]
+name = "whether Yusuf has held the colour card"
+initial = "no"
+
+[[stakes.test_yusuf.changes]]
+to = "yes"
+deed = "give Yusuf the colour card to hold, or have Yusuf hold the colour card in a closed hand"
+at = "garage"
+present = ["yusuf"]
+needs = "a colour card"
+already = "Yusuf has done it already."
+done = "Yusuf shuts a hand on the card. You count to thirty together in the cold. When the hand opens the patch has gone bright red."
+news = "Yusuf held the colour card in the cold garage and it turned red."
+
+[stakes.stores]
+name = "the storeroom"
+initial = "tidy"
+others = ["turned"]
+changes = []
+
+[stakes.halvard]
+name = "how Halvard is"
+initial = "well"
+others = ["hurt"]
+changes = []
+
+[stakes.notebook]
+name = "Priya's first field notebook"
+initial = "missing"
+others = ["returned"]
+changes = []
+
+[stakes.plums]
+name = "the plums for the pudding"
+initial = "missing"
+others = ["returned"]
+changes = []
+
+[moves.ransack]
+who = "tully"
+at = "storeroom"
+delay = 10
+stirs = ["after:1650"]
+when = { impostor = "unknown", stores = "tidy" }
+moment = "unwatched"
+patience = 240
+sets = { stores = "turned" }
+seen = "Tully has half the bottom shelf out on the floor. 'Plums,' he says, not looking round. 'I could have sworn we had plums.'"
+news = "Somebody has turned over the storeroom. There are tins all over the floor."
+
+[moves.blow]
+who = "tully"
+at = "garage"
+meets = "halvard"
+delay = 10
+stirs = ["after:2310"]
+when = { impostor = "unknown", halvard = "well" }
+moment = "unwatched"
+patience = 60
+sets = { halvard = "hurt" }
+seen = "The lamp goes over and the light goes out. Something hits something, hard. When you get your own lamp up, Halvard is on the floor with blood in his hair, and the double door is swinging."
+news = "Halvard has been hit on the head in the garage. Desmond has stitched it up, and says that he will be all right."
+
+[wants.smooth]
+who = "halvard"
+title = "Halvard's generator is choking. It needs a clean fuel filter."
+thanks = "Halvard stands and listens to it with his head on one side. 'She is happy,' he says. 'Take a fuse from me. I heard what Yusuf needs.'"
+stake = { generator = "steady" }
+reward = ["tractor_fuse"]
+
+[[wants.smooth.phases]]
+day = 0
+seen = "Halvard looks up every time the lights dip."
+heard = "the generator is choking on dirty fuel and needs a clean filter, and if it stops everybody freezes"
+
+[wants.voice]
+who = "yusuf"
+title = "Yusuf wants the radio working. It needs a fuse, and the aerial wire has to be clipped back at the top of the mast."
+thanks = "Yusuf puts the headphones on and shuts his eyes. 'That's static,' he says. 'That's beautiful, that is.'"
+stake = { radio = "working" }
+
+[[wants.voice.phases]]
+day = 0
+seen = "Yusuf has his headphones on, and they are not plugged into anything."
+heard = "the radio needs a fuse and the aerial wire has come down off the mast, and you cannot bear the quiet"
+
+[wants.book]
+who = "priya"
+title = "Priya wants her first field notebook, which was left in the old hut."
+thanks = "Priya opens it at the first page and reads one line several times. Then she holds out the colour card. 'Take this. I would like somebody to measure something properly.'"
+gift = "field_notebook"
+sets = { notebook = "returned" }
+reward = ["colour_card"]
+
+[[wants.book.phases]]
+day = 0
+seen = "Priya reaches for something at the end of the desk that is not there."
+heard = "your first month of readings is in a notebook in the old hut, behind a wall of snow, and it is the only record you would trust"
+
+[wants.pudding]
+who = "tully"
+title = "Tully wants the tin of plums from the old hut for Thursday's pudding."
+thanks = "Tully holds the tin in both hands like a baby. 'You're a marvel,' he says. 'Here, have the good knife. You'll be wanting something for that snow.'"
+gift = "plums"
+sets = { plums = "returned" }
+reward = ["kitchen_knife"]
+
+[[wants.pudding.phases]]
+day = 0
+seen = "Tully is doing sums about pudding on the back of his hand."
+heard = "there is a tin of plums in the old hut, and you cannot have a midwinter pudding without plums"
+
+[wants.sure]
+who = "lorna"
+title = "Lorna wants a way of telling who is not a person, that does not rest on what anybody remembers."
+thanks = "Word gets round the station quickly. Lorna comes to find you and asks you to tell her exactly what you saw. 'Then put it to me properly,' she says."
+stake = { test_tully = "yes" }
+tells = ["test_tully_black"]
+
+[[wants.sure.phases]]
+day = 0
+seen = "Lorna is counting heads. She gets to the end and starts again."
+heard = "nobody's memory is any use, your own included, and you want some way to test people that does not depend on it"
+
+[happenings.breakfast]
+title = "Breakfast"
+at = "mess"
+days = [1]
+minute = 480
+window = 30
+clue = "bunks"
+parting = "Tully collects the plates and goes back to his kitchen."
+[happenings.breakfast.leaves]
+tully = "kitchen"
+
+[[happenings.breakfast.stages]]
+present = ["lorna", "halvard", "desmond", "yusuf", "priya", "tully"]
+text = "'Six,' says Lorna. 'You're sure.' You are sure. You counted them three times. Everybody looks at everybody else. 'Well, that's stupid,' says Yusuf. 'There's seven of us.' 'Somebody's always on watch,' says Halvard slowly. 'There is always one free. I never thought.'"
+now = "You have told everyone that there are six bunks for seven people."
+
+[[happenings.breakfast.stages]]
+present = ["lorna", "halvard", "desmond", "yusuf", "priya", "tully"]
+text = "Priya has put down her pen. 'I remember all of you on the plane,' she says. 'Every one.' So does Lorna. So does Desmond. So do you. Tully puts a plate of eggs in front of Yusuf. 'Eat something,' he says. 'You can't be frightened on an empty stomach.'"
+now = "Everyone remembers all seven of you arriving on the plane."
+
+[[happenings.breakfast.stages]]
+present = ["lorna", "halvard", "desmond", "yusuf", "priya", "tully"]
+asks = "lorna"
+tells = ["smooth"]
+text = "The lights dip, and come up again. 'That is the filter,' says Halvard. 'I need a clean one, or she will stop.' Lorna takes off her glasses. 'There's a dead man in the garage and one bunk too few, and the radio's gone,' she says to you. 'You're the one who counts things. Find out what else doesn't add up. Talk to everybody. The tractor gets here at six on Friday, and I want to know who I'm putting on it.'"
+now = "Halvard needs a clean filter for the generator. Lorna has asked you to find out what does not add up."
+
+[happenings.radio_call]
+title = "Station Eight calls"
+at = "radio_room"
+days = [1, 2, 3]
+minute = 1260
+window = 40
+when = { radio = "working" }
+clue = "eight_says"
+call = "You can hear a voice through the static in the radio room."
+
+[[happenings.radio_call.stages]]
+text = "The static clears. 'Eight to Nine, Eight to Nine,' says a woman's voice. 'About time. Is Owen with you? Owen Pell. He went off on the sledge on Monday to see you. Yusuf had been telling him about some cook called Tully, and he couldn't leave it alone.'"
+now = "Station Eight is on the radio, asking after Owen Pell."
+
+[[happenings.radio_call.stages]]
+text = "'He packed your boxes himself,' says the voice. 'Six people. You haven't got a cook, you take turns. You're always complaining about it. So who's Tully?' The static comes up again. 'Tractor's on its way,' it says, a long way off. 'Friday at six.' Then there is only the hiss."
+now = "Station Eight has signed off."
+
+[happenings.dinner]
+title = "Midwinter dinner"
+at = "mess"
+days = [3]
+minute = 1140
+window = 90
+stays = true
+when = { impostor = "unknown" }
+warn = "Midwinter dinner is in the mess {when}. Everyone will be there, and every other room will be empty."
+call = "Tully is beating a saucepan with a spoon. Midwinter dinner is ready in the mess."
+
+[[happenings.dinner.stages]]
+present = ["lorna", "halvard", "desmond", "yusuf", "priya", "tully"]
+text = "There are paper chains, a clean sheet for a cloth, and a candle for every place. Tully has made place cards. He carries in the ham himself, to applause. For a minute it is exactly like last month."
+now = "Midwinter dinner has begun."
+
+[[happenings.dinner.stages]]
+present = ["lorna", "halvard", "desmond", "yusuf", "priya", "tully"]
+text = "Yusuf does his impression of the Queen. Halvard deals a hand of cards and drops an ace out of his sleeve into the gravy. Desmond laughs until he has to take off his tie. Nobody has counted the chairs, and then you see Lorna doing it."
+now = "Everyone is eating, and Lorna is counting the chairs."
+
+[[happenings.dinner.stages]]
+present = ["lorna", "halvard", "desmond", "yusuf", "priya", "tully"]
+text = "Tully stands up with his jam jar. 'To absent friends,' he says, 'and to everyone who's here.' He looks round the table, one face at a time, as if he were learning them by heart."
+now = "Tully has made a toast. The plates are empty."
+
+[happenings.tractor_comes]
+title = "The tractor"
+at = "yard"
+days = [4]
+minute = 360
+window = 30
+stays = true
+final = true
+closes = "fate"
+warn = "The tractor from Station Eight reaches the yard {when}."
+call = "There is an engine in the yard. The tractor has come."
+
+[[happenings.tractor_comes.stages]]
+present = ["lorna", "halvard", "desmond", "yusuf"]
+text = "Two yellow lights come up out of the dark along the line of flags, very slowly. The tractor stops under the yard lamp with its engine running. The driver leans out. 'Morning, Nine,' he says. 'Who's coming?'"
+now = "The tractor from Station Eight is in the yard with its engine running."
+
+[[happenings.tractor_comes.stages]]
+present = ["lorna", "halvard", "desmond", "yusuf"]
+asks = "lorna"
+text = "Lorna looks at you. The driver looks at Lorna. 'I can't sit here all day,' he says. 'She'll freeze.'"
+now = "The driver is waiting to be told who is coming."
+
+[goal]
+title = "Which of us was never here"
+question = "There are seven people at Station Nine and six of everything, and a stranger dead in the snow. Find out which of you was never here, and decide what to do about it, before the tractor comes at six on Friday morning."
+deadline_day = 4
+deadline = "the tractor"
+deadline_minute = 360
+seen_in = ["mess"]
+
+[questions.stranger]
+title = "The frozen stranger"
+question = "Who was he, what was he doing here, and why did he die outside?"
+shown = "stranger_hands"
+known = "tully_knock"
+answered = "He was Owen Pell of Station Eight, who had packed your stores and knew that there should be six of you. He knocked at the kitchen door on Monday night, and Tully held it shut."
+
+[questions.radio]
+title = "The dead radio"
+question = "The radio went dead on Tuesday morning at breakfast time. Who did it?"
+shown = "fuse_gone"
+settled = { impostor = "tully" }
+answered = "Tully took the fuse and undid the aerial, so that Station Eight could not call back."
+
+[questions.plane]
+title = "The plane in February"
+question = "What does everyone remember about the flight here?"
+shown = "plane_tully"
+known = "plane_tully_caught"
+answered = "Everyone agrees about everything except Tully, who remembers no more than he has been told."
+
+[questions.priya]
+title = "Priya's Monday night"
+question = "Priya was the only one on watch when the stranger died. What was she doing?"
+shown = "priya_watch"
+known = "priya_owns"
+answered = "She was asleep at her desk from ten until two, and made up the readings."
+
+[[endings]]
+title = "Six"
+news = "Tully walked out on to the ice, and did not come back."
+text = "The tractor comes on Friday and takes Owen Pell home. Nobody else goes. You put the rota back up on the kitchen wall. On Saturday it is your turn, and you burn the porridge, and everyone eats it. For the rest of the winter Priya writes down what she sees from her window at night. Most nights it is nothing. Twice it is a man a long way off by the last flag, with no coat on, looking at the light in the kitchen."
+when = { fate = "gone" }
+
+[[endings]]
+title = "The old hut"
+news = "Tully was shut up in the old hut, and people were sent for."
+text = "The driver takes one look at Lorna's face and goes back for his chief. For a month there are strangers in your bunks with cases of instruments. They knock down the wall of snow and find a camp stool, a folded tea towel and a pencil. On the table is a list of what everyone likes to eat, with your name at the top. There is no other way out of the hut. They ask you to describe the cook, and all six of you do, and they write down six different men."
+when = { fate = "shut_in" }
+
+[[endings]]
+title = "Seven"
+news = "Tully stayed at Station Nine for the winter."
+text = "The tractor goes home with Owen Pell and a letter that took Lorna all night to write. You build a seventh bunk out of packing cases. Nobody plays cards for a week, and then Halvard gets out the pack. In August the sun comes up for eleven minutes. You all stand in the yard to look at it, seven of you in a row. Tully is the only one without a coat. 'I've never seen one,' it says. Your count of the stores comes out right every week, because now you count for seven."
+when = { fate = "kept" }
+
+[[endings]]
+title = "Who's coming"
+news = "Tully got on the tractor and left."
+text = "Nobody has decided anything, so Tully does it for you. It comes out into the yard with a tin box under its arm. 'Sandwiches,' it says to the driver, and climbs in beside him. You could say something. You look at Lorna, and she is looking at you. The lights go away along the flags. At nine that night Station Eight comes on the radio. The driver has got back safely. They would like to know why you never told them what a good cook you had."
+when = { impostor = "tully" }
+
+[[endings]]
+title = "The new cook"
+news = "Tully left on the tractor, and Priya stayed locked in."
+text = "Tully gets up beside the driver with a tin of sandwiches, and waves until the lights are out of sight. In the storeroom Priya is still asking for somebody to take the readings. It is Yusuf who finds the tape recorder, in July. He plays it once by himself, and then he goes and unlocks the door. She does not say anything to any of you for eleven days. In August Station Eight tell you how much they like their cook. They say they cannot think how they managed without him."
+when = { impostor = "priya" }
+
+[[endings]]
+title = "Midwinter"
+news = "Tully left on the tractor, and nobody at Station Nine thought any more about it."
+text = "Tully gets up beside the driver with a tin of sandwiches. He is off home early, he says, and it is quite true that he told you so weeks ago. You remember it clearly. You wave until the lights are gone. In the morning somebody has to make the porridge, and there turns out to be a rota. In July you count the bunks, because counting is what you do. There are six. That is right. You cannot think why you were ever worried."
+
+[[aftermath]]
+who = "priya"
+text = "Priya went to Station Nine again the next winter. She took two alarm clocks."
+when = { impostor = "tully" }
+
+[[aftermath]]
+who = "yusuf"
+text = "Yusuf spoke to Owen Pell's mother on the radio telephone. He did the impression of Lorna for her, the way that Owen used to do it, and she laughed."
+when = { impostor = "tully" }
+
+[[aftermath]]
+who = "halvard"
+text = "Halvard went home in November with a scar on his head and a toy penguin. He tells the girls that the scar was from the penguin."
+when = { halvard = "hurt" }
+
+[[aftermath]]
+who = "halvard"
+text = "Halvard went home in November with a toy penguin. He plays cards with his girls, and cheats, and they always catch him."
+
+[[aftermath]]
+who = "desmond"
+text = "Desmond kept the thermometer. It has never been wrong since."
+when = { impostor = "tully" }
+
+[[aftermath]]
+who = "lorna"
+text = "Lorna counts people now, in any room, before she sits down."
+
+[charges]
+never = "was never one of us"
+
+[[cases]]
+charge = "never"
+who = "tully"
+stake = "impostor"
+to = "tully"
+
+[cases.parts.added]
+label = "that somebody was added to the six of you"
+proof = ["tape_heard", "rota_seen", "eight_says"]
+pointers = [["bunks", "manifest_six"], ["bunks", "photo_seen"], ["bunks", "cards_seen"], ["bunks", "hooks"], ["manifest_six", "photo_seen"], ["manifest_six", "cards_seen"], ["photo_seen", "cards_seen"]]
+
+[cases.parts.who]
+label = "that it is {who}"
+proof = ["rota_seen", "eight_says", "test_tully_black"]
+
+[[cases]]
+charge = "never"
+who = "priya"
+stake = "impostor"
+to = "priya"
+
+[cases.parts.added]
+label = "that somebody was added to the six of you"
+proof = ["tape_heard"]
+pointers = [["bunks", "manifest_six"], ["bunks", "photo_seen"], ["bunks", "cards_seen"], ["bunks", "hooks"], ["manifest_six", "photo_seen"], ["manifest_six", "cards_seen"], ["photo_seen", "cards_seen"]]
+
+[cases.parts.who]
+label = "that it is {who}"
+pointers = [["priya_owns", "readings_ink"], ["priya_owns", "drum_wind"], ["readings_ink", "drum_wind"]]
+

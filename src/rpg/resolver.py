@@ -128,7 +128,7 @@ async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClie
         world.commit(Event(type="mounted", character=cid, data={"on": ""}))
         out.facts.append("You get down.")
         return
-    if freed := _sewn_meant(world, cid, do, str(change["thing"]), tool):
+    if freed := _sewn_meant(world, cid, do, str(change["thing"]), tool, text):
         out.facts += craft.cut_free(world, cid, freed, tool, out.rolls)
         return
     if do == "take" and (got := _out_of(world, cid, str(change["thing"]))):
@@ -225,7 +225,7 @@ async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClie
         out.facts += await use(how, tool)
 
 
-def _sewn_meant(world: World, cid: str, do: str, named: str, tool: str) -> str:
+def _sewn_meant(world: World, cid: str, do: str, named: str, tool: str, text: str = "") -> str:
     """The thing sewn in that the player is after: named, or what cutting into its holder would get out."""
     words = set(actions.norm(named).split()) - {"the", "a", "an", "my", "of"}
     held = craft._tool(world, cid, tool) if tool else None
@@ -233,6 +233,8 @@ def _sewn_meant(world: World, cid: str, do: str, named: str, tool: str) -> str:
         called = lambda i: {w for n in (world.state.things[i].name, *world.state.things[i].aliases)  # noqa: E731
                             for w in actions.norm(n).split()} - {"the", "a", "of"}
         if do in ("take", "break", "pry", "open", "knock_down") and words & (called(iid) - called(holder)):
+            return iid
+        if overrides.CUTTING.search(text) and words & called(holder):  # with nothing sharp, that is what they are told
             return iid
         if do in ("break", "open", "pry") and words & called(holder) and held and "cuts" in craft.abilities(world, held.id):
             return iid

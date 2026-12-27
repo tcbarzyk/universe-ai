@@ -102,3 +102,15 @@ def test_putting_something_on_the_place_you_are_in_puts_it_down(tmp_path):
     ask(w, c, "put the oven rake down on the green",
         [{"action": "put", "target": "oven rake", "where": "on", "other": "the green"}], '"Well."')
     assert w.state.things["poker"].at == "green"
+
+
+def test_a_scene_you_saw_to_its_end_does_not_hold_people_once_you_leave(tmp_path):
+    w, c = at_supper(tmp_path)
+    supper = w.module.happenings["supper"]
+    w.state.characters[c].place = supper.at
+    actions.unfold(w, c)
+    while actions.still_to_come(w):
+        actions.unfold(w, c)
+    w.state.characters[c].place = "parlour"
+    actions.unfold(w, c)
+    assert bool(w.state.running) == (supper.stays or supper.final or bool(supper.closes))  # only a gathering goes on

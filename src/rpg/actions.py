@@ -1872,7 +1872,9 @@ def _unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
         over = over or bool(h.closes) and stake_state(world, h.closes) != m.stakes[h.closes].initial
         nxt = _stage_from(world, hid, run["stage"] + 1)
         # watched to its end it is over, unless it is a gathering, which keeps its seats until its time is up
-        if over and not (present and nxt is not None and not h.closes) or present and not h.stays and nxt is None and not run.get("away"):
+        # (walking out on its last words ends it too, or its people would be kept there for nobody)
+        seen = nxt is None and not h.stays and not run.get("away") and (present or not (h.final or h.closes))
+        if over and not (present and nxt is not None and not h.closes) or seen:
             word = _finish(world, cid)
             then = _unfold(world, cid)  # whatever starts next is not kept waiting
             return (word + then[0], then[1], then[2]) if then[2] else (word, None, hid)

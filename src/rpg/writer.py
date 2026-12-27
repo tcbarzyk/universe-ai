@@ -23,7 +23,7 @@ TITLES = {"old", "young", "mr", "mrs", "master", "mistress", "sir", "lady", "bro
 ASKING = re.compile(r"(?i)\b(who|why|where|when|what happened|how did|did you|have you|tell me|about|remember)\b")  # facts are wanted
 NUMBER = (r"(?:\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|"
           r"hundred|half a|a few|[a-z]+ty-[a-z]+)")
-BRIEFING = re.compile(r"WHAT HAPPENED|PEOPLE HERE|THINGS HERE|FOR SALE|MUST APPEAR|THE PLAYER|(?i:\bnarrat|the player's)")
+BRIEFING = re.compile(r"WHAT HAPPENED|PEOPLE HERE|THINGS HERE|FOR SALE|MUST APPEAR|THE PLAYER|\bThe player\b|(?i:\bnarrat|the player's)")
 MAX_TOKENS = 600  # room to finish; the length asked for in the prompt is what keeps it short
 
 SYSTEM = """You write one moment of a text adventure set in {setting}. Tell what happens as the player, \
@@ -247,7 +247,8 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
     return "\n\n".join(part for part in (
         "ALL THE PLACES THERE ARE: " + ", ".join(p.name for p in world.module.places.values()),
         "WAYS between them, and there are no others: " + actions.ways(world) + ".",
-        f"WHERE: {scene.place}. {scene.description} {actions.facts(world, scene.place_id)} It is {scene.time}.",
+        f"WHERE: {scene.place}. {scene.description} {actions.facts(world, scene.place_id)} It is {scene.time}. "
+        f"{world.module.day_name(world.state.minute // (24 * 60) + 1)} is today: people say this morning or tonight, not its name.",
         f"THINGS HERE:\n{described(scene.items)}\nCARRIED BY THE PLAYER:\n{described(scene.carried)}",
         "FOR SALE: " + ("; ".join(o["item"] for o in scene.offers) or "nothing"),
         "SOMEWHERE ELSE, so nobody here can see, hold or use them: " + ", ".join(away) if away else "",
