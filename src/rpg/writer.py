@@ -37,7 +37,9 @@ finished sentence. Start a new paragraph for each person who speaks or acts, and
 the speaker named. Only the one or two people it concerns react. A habit or pet subject shows only now and then, never \
 if it shows in what they remember. Nobody makes the same speech twice or denies having said what they are shown to have said. Nobody says that \
 something listed as theirs is not theirs. The only ways between places are those under WAYS: never another door, \
-route or hiding place for a key. Nobody denies, excuses or \
+route or hiding place for a key. Someone who wants help with a job asks only for what their sheet says will get it done: \
+never to hold something, to assist or to do it in stages unless it says so, and nobody makes up a condition for giving \
+back what they were handed. Nobody denies, excuses or \
 defends themselves over something they have not been asked about or accused of. Asked what they meant, or to say \
 more, they never repeat their words: they put it another, plainer way and add what they can honestly add, such as who, \
 where, when, or why they think so. Only PEOPLE HERE can be seen or heard: nobody else speaks, moves or calls out. Never say \

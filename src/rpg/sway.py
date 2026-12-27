@@ -528,6 +528,9 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     if (act and act != "shun" or deed) and not claim and not threat and not owns[0]:
         cause = got.get("reason")
         settled = True if cause == "eager" else False if cause == "none" or (cause == "against" and not backing) else None
+    if deed == "give" and not threat and (back := favours.can(world, cid, pid, deed, what)[0]) \
+            and actions.lent(world, cid, pid, back["item"]):
+        settled = True  # yours, lent for the job: no talking round is needed
     dice = _dice(f"{cid}:{pid}:{deed}:{what}" if deed else f"{cid}:{pid}:{s.minute}:{claim}:{act}")
     if settled is None and not threat and dice + ability + skill + sum(mods.values()) < BELIEVES \
             and actions.ready(world, cid, "silver_tongue"):

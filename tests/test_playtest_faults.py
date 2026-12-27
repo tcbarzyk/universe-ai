@@ -120,6 +120,16 @@ def test_an_unknown_place_is_not_out_of_reach(world):
     assert favours.can(w, cid, "vivian", "go", "make a sandwich")[1] == "do not know what place is meant"
 
 
+def test_what_was_lent_for_a_job_comes_back(world):
+    w, cid = world
+    for item in ("davit_pin", "mouth_organ"):
+        w.commit(actions.Event(type="took", character=cid, data={"item": item}))
+    w.commit(actions.Event(type="gave", character=cid, data={"item": "davit_pin", "person": "bello"}))
+    w.commit(actions.Event(type="gave", character=cid, data={"item": "mouth_organ", "person": "aske"}))
+    assert actions.lent(w, cid, "bello", "davit_pin")
+    assert not actions.lent(w, cid, "aske", "mouth_organ")  # no tool: a thing given is theirs
+
+
 async def test_what_was_understood_is_logged():
     log = EventLog()
     model = Metered(MockLLM().script('{"actions": []}'), ModelSpec(name="m", provider="mock", model="mock"), log, "interpreter", "t")

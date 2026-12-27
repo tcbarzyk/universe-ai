@@ -62,6 +62,20 @@ def carry(*items):
     return lambda w, c: [ev(w, c, "took", item=i) for i in items]
 
 
+def lends(item, pid):
+    def go(w, c):
+        ev(w, c, "took", item=item)
+        ev(w, c, "gave", item=item, person=pid)
+        brought(pid)(w, c)  # last: an event puts people back where their day has them
+    return go
+
+
+def brought(pid):
+    def go(w, c):
+        w.state.things[pid].at = w.state.characters[c].place
+    return go
+
+
 def change(kind, item):
     return lambda w, c: ev(w, c, kind, item=item)
 
@@ -279,6 +293,10 @@ CASES = [
     ("k3", M, [at("saloon"), knows("bottle_match")], "say to Mr Aske: did you see Teague on Monday?",
      lambda r: not said(r"Go ahead\?")(r), False),
     ("k4", M, [at("galley"), carry("food")], "eat the bread and ham", lambda r: not r.w.state.broken, False),
+    ("g1", M, [at("engine_room"), lends("davit_pin", "bello")], "say to Ignatius Bello: May I have the pin back to fix the coupling?",
+     lambda r: r.w.state.things["davit_pin"].at.endswith(r.cid), False),
+    ("g2", M, [at("engine_room"), brought("bello")], "say to Ignatius Bello: What can I do to help with the sea strainer?",
+     lambda r: not said(r"(?i)\b(hold|steady|lamp|light)\b")(r), False),
 ]
 
 

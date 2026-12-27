@@ -1590,6 +1590,16 @@ def deeds_here(world: World, cid: str) -> list[str]:
     return [c.deed for _, c in _possible(world, cid)]
 
 
+def lent(world: World, cid: str, pid: str, item: str) -> bool:
+    """A tool or material this player handed to somebody for a job of theirs, which is given back when asked for."""
+    jobs = [n for n in world.module.needs.values() if n.who == pid]
+    spec = world.module.items.get(item)
+    if not jobs or not spec or not spec.gives or any(n.gift == item for n in jobs):
+        return False
+    last = next((e for e in reversed(world.history()) if e.type == "gave" and e.data.get("item") == item), None)
+    return bool(last) and last.character == cid and last.data.get("person") == pid
+
+
 def giver(world: World, cid: str, need: str, using: str = "") -> str:
     """The carried thing that serves for this, the one they named first. What works inside a bigger thing is meant
     itself, not the bigger thing, which no longer serves once that has been taken out."""
