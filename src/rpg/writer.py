@@ -256,7 +256,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         if changed else "",
         unknown(world, cid, text),
         named(world, cid, addressed, text),
-        "WHAT HAPPENED: " + (" ".join(facts) or "Only what was said."),
+        "WHAT HAPPENED: " + (actions.briefed(facts) or "Only what was said."),
         "CHANGED HANDS IN THIS VERY MOMENT (it was otherwise until now, so tell it happening): " + "; ".join(moved) + "."
         if moved else "NOTHING CHANGES HANDS in this moment. Whatever is offered or held out stays where CARRIED and "
         "THINGS HERE have it: nobody takes, drinks, eats or pockets anything.",
@@ -295,7 +295,7 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
                 in_scene: bool = False, room: tuple[str, ...] | None = None) -> AsyncIterator[dict]:
     """Stream the moment, then let those present remember it."""
     if not addressed and not actions.observe(world, cid).people:  # alone: just say what happened
-        yield {"t": " ".join(facts)}
+        yield {"t": actions.printed(facts)}
         return
     if teller and addressed and ASKING.search(text):  # questions about people and the past get the better model
         writer = teller
@@ -367,12 +367,12 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
             told += shown
             yield {"t": shown}
     except Exception as e:  # what happened still happened
-        yield {"t": " ".join(facts)}
+        yield {"t": actions.printed(facts)}
         yield {"notice": f"({type(e).__name__})"}
         return
     told = told.strip()
     if not told:
-        yield {"t": " ".join(facts) or "Nothing comes of it."}
+        yield {"t": actions.printed(facts) or "Nothing comes of it."}
         return
     said = spoken(world, cid, told, addressed)
     if (clue or pressed) and addressed not in said and world.state.things[addressed].at == world.state.characters[cid].place:

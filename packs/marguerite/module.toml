@@ -298,6 +298,8 @@ want = "To get his ship moving, and to know why nobody will look him in the eye.
 shaken = "You feel well enough, only cold, and hungrier than you have been in years. Everyone on the ship has been odd with you since breakfast. You think it is because the engines have stopped and they expect you to be angry."
 private = "You died on Monday night and were buried at sea on Tuesday. You do not know it. You remember Monday clearly up to drinking your cocoa in bed at about ten, and then waking in your own bunk this morning. You suppose it was one night's sleep."
 knows = [
+  { text = "Your wedding ring is not on your finger, and you do not know where it has gone.", when = { captains_ring = "missing" } },
+  { text = "The gold wedding ring that was found is your own.", when = { captains_ring = "returned" } },
   "You never talk business at meals. Asked about Monday at the table, you say that one odd thing happened that evening, before you went to bed at ten in your own cabin, and that you will tell them about it on the bridge after the meal. You say no more than that about it at the table.",
   { text = "If somebody lets slip that you were dead or buried, you take it for a joke or a muddle, and ask what they mean by it.", when = { captain = "untold" } },
   "This is your last voyage. You and Vivian have bought a house outside Halifax with an apple tree.",
@@ -411,7 +413,7 @@ schedule = [
 [people.bello]
 name = "Ignatius Bello"
 place = "saloon"
-aliases = ["bello", "ignatius", "chief", "engineer", "chief engineer"]
+aliases = ["bello", "mr bello", "ignatius", "chief", "engineer", "chief engineer"]
 known_as = "Chief engineer. His right hand was crushed when the engines stopped."
 description = "A tall, heavy-shouldered Nigerian man of fifty with reading glasses pushed up on his forehead and his right hand in a thick bandage."
 wears = { body = "blue overalls", feet = "steel-capped boots", neck = "clean white scarf" }
@@ -468,6 +470,7 @@ voice = "Quick, direct, with an occasional word of Spanish that anybody could gu
 want = "To know who has been at her food, and to have her friend back or know the reason why not."
 shaken = "You sewed him into that canvas yourself, on Tuesday, with your own hands. You put in every stitch. Now he is asking for more eggs. You are keeping your hands busy so that nobody sees them."
 knows = [
+  "You know nothing of Mr Aske's family: he never speaks of it, and you would not be surprised to hear of something you never knew.",
   { text = "Captain Garrow does not know that he died, and nobody is to tell him. While he is in the room you do not mention his death, the burial or the certificate: asked about them, you break off or talk of something else. When he is not there you can speak of it.", when = { captain = "untold" } },
   "You sewed the captain into his canvas on Tuesday. He was dead. You washed him yourself.",
   "Before this trip he owed you four thousand and six pounds at cards.",
@@ -661,6 +664,7 @@ voice = "Careful, exact English learned from films."
 want = "Something to eat, and not to be handed over."
 shaken = "You have been six days in the dark. The one person who knew about you was the captain, and he was kind. Then you heard the crew bury him through the side of the ship. Then you heard the bell."
 knows = [
+  "The mouth organ lying by the bell is not yours. You never saw it before the night the bell was rung, and you do not know whose it is.",
   "You came aboard at Lisbon at night. You had no money for a ticket. Your sister Hania lives in Halifax.",
   "You get out by the ventilator into the rope store, late at night, and take food from the galley. You are sorry about the peaches.",
   "There are two hundred and twelve crates in this hold.",
@@ -811,7 +815,7 @@ facts = "Every entry since two on Thursday morning gives the same position. The 
 [items.old_logs]
 name = "shelf of old logs"
 place = "bridge"
-aliases = ["old logs", "old log", "shelf", "log shelf", "1953 log"]
+aliases = ["old logs", "old log", "shelf", "log shelf", "1953 log", "log for 1953", "1953 logbook"]
 description = "A shelf of the ship's old logbooks going back to 1931. One of them, for 1953, sticks out further than the rest."
 writing = "From the log for 1953, where the book falls open: 11 October, 02.00. Lost overboard, Jonas Aske, deck boy, aged 19. Sea calm. Searched until dark. 44 N 38 W. Officer of the watch, third mate R. Aske."
 portable = false
@@ -934,7 +938,7 @@ facts = "On top of the cocoa there is a crust of fine white dust. It tastes very
 [items.hot_bottle]
 name = "rubber hot-water bottle"
 place = "captain_cabin"
-aliases = ["hot water bottle", "hot-water bottle", "rubber bottle"]
+aliases = ["hot water bottle", "hot-water bottle", "rubber bottle", "water bottle"]
 description = "A thick red rubber hot-water bottle in a knitted cover."
 owner = "vivian"
 gives = ["a patch"]
@@ -1044,7 +1048,7 @@ then = "A tape recorder the size of a small suitcase, with its grille open."
 [items.recorder_valve]
 name = "tape recorder valve"
 place = "lunt_cabin"
-aliases = ["recorder valve", "glass valve", "valve", "recorder's valve"]
+aliases = ["recorder valve", "valve", "recorder's valve"]
 description = "A glass valve the size of a thumb, out of Miss Lunt's tape recorder."
 hidden = 99
 lies = ["in", "recorder"]
@@ -1296,6 +1300,22 @@ place = "tunnel"
 aliases = ["cigarette", "cigarette end", "cigarette ends", "fag ends"]
 description = "Three cigarette ends trodden flat on the walkway beside the valve."
 facts = "They are filter-tipped and hardly smoked, each put out halfway."
+
+[items.floating_end]
+name = "floating cigarette end"
+place = "deck"
+aliases = ["cigarette end", "cigarette", "fag end"]
+description = "A cigarette end that somebody dropped over the rail on Thursday, still floating beside the same rivet."
+portable = false
+breakable = false
+
+[items.full_drops]
+name = "bottles of sleeping drops"
+place = "doctor_cabin"
+aliases = ["sleeping drops", "drops", "bottles", "five bottles", "brown bottles", "sleeping drop bottles"]
+description = "Five small brown bottles in cloth loops, each labelled Sleeping Drops. All are full to the neck."
+lies = ["in", "doctor_bag"]
+owner = "hesketh"
 
 # ---------------------------------------------------------------- things: forward hold
 [items.bell]
@@ -1733,7 +1753,7 @@ about = "ringer"
 regard = 1
 asks = "what they heard or saw in the hold on Wednesday night or Thursday morning, or who rang the bell"
 topics = ["bell", "rang", "heard", "saw", "who", "night", "thursday"]
-say = "A man came down the ladder with a lamp. I was behind the crates and I saw only his shoes, very clean. He put something down and he rang it. One, two, three, and each time he said a name. Jonas. At the third one the engines stopped, before the sound did. Then he cried."
+say = "It was Thursday, about two in the morning. A man came down the ladder with a lamp. I was behind the crates and I saw only his shoes, very clean. He put something down and he rang it. One, two, three, and each time he said a name. Jonas. At the third one the engines stopped, before the sound did. Then he cried."
 text = "Zofia heard a man come down into the hold, ring the bell three times and say the name Jonas each time. She saw only that his shoes were very clean. The engines stopped on the third stroke."
 supports = "aske"
 
@@ -1873,6 +1893,7 @@ looks = { patched = "A copper pipe as thick as a wrist, bound tight with rubber 
 [[stakes.pipe.changes]]
 to = "patched"
 deed = "patch the burst cooling pipe"
+already = "The cooling pipe is patched already."
 at = "engine_room"
 needs = "a patch"
 spends = true
@@ -1887,6 +1908,7 @@ looks = { pinned = "Two steel discs, locked together by a thick steel pin." }
 [[stakes.coupling.changes]]
 to = "pinned"
 deed = "fit a new steel pin in the broken coupling"
+already = "The coupling has its new pin already."
 at = "engine_room"
 needs = "a steel pin"
 spends = true
@@ -1899,6 +1921,7 @@ initial = "stopped"
 [[stakes.engine.changes]]
 to = "running"
 deed = "start the engines with the starting lever"
+already = "The engines are running already."
 at = "engine_room"
 when = { pipe = "patched", coupling = "pinned" }
 not_yet = "You throw the lever over. There is a hiss of air, and then nothing. The engines will not start until everything broken on them is mended."
@@ -1914,6 +1937,7 @@ looks = { up = "The long copper wire that carries the radio's signal, clipped ti
 [[stakes.aerial.changes]]
 to = "up"
 deed = "clip the aerial wire back on its hook"
+already = "The aerial is back on its hook already."
 at = "masthead"
 done = "You lean out with one arm round the mast, haul in the wire and snap the clip over its hook. It hums very faintly, though there is no wind."
 news = ""
@@ -1924,6 +1948,7 @@ initial = "dead"
 [[stakes.radio.changes]]
 to = "working"
 deed = "put a valve in the radio and switch it on"
+already = "The radio is working already."
 at = "radio_room"
 needs = "a radio valve"
 spends = true
@@ -1957,6 +1982,7 @@ to = "teague"
 deed = "show Mr Aske that Teague killed Captain Garrow"
 at = "bridge"
 present = ["aske"]
+spoken = true
 knows = ["bottle_match", "cup_match", "n_tray", "telegram_match"]
 gone = ["teague"]
 confirm = "Mr Aske will act on it at once, and you will have named one person only."
@@ -1967,6 +1993,7 @@ to = "teague"
 deed = "show Vivian that Teague killed her husband"
 at = "captain_cabin"
 present = ["vivian"]
+spoken = true
 knows = ["bottle_match", "cup_match", "n_tray", "telegram_match"]
 gone = ["teague"]
 confirm = "She will go straight to Mr Aske with it, and you will have named one person only."
@@ -1977,6 +2004,7 @@ to = "aske"
 deed = "tell Vivian that Mr Aske killed her husband"
 at = "captain_cabin"
 present = ["vivian"]
+spoken = true
 knows = ["n_alone", "gloves_green", "a_owns"]
 confirm = "You will have named one person only."
 done = "She hears you out. 'He couldn't look at him,' she says slowly. 'I did wonder.' By evening the whole ship has heard it. Mr Aske says that he did not, once, and after that he says nothing."
@@ -1986,6 +2014,7 @@ to = "hesketh"
 deed = "tell Vivian that Dr Hesketh killed her husband"
 at = "captain_cabin"
 present = ["vivian"]
+spoken = true
 knows = ["bag_loop", "h_gone", "cup_dust"]
 confirm = "You will have named one person only."
 done = "She hears you out. 'He held my hand,' she says. 'On Tuesday. He held my hand and told me it was quick.' By evening nobody will sit next to the doctor."

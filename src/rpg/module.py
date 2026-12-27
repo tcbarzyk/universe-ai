@@ -120,6 +120,7 @@ class Change(_Strict):
     when: dict[str, str] = {}  # only while the story stands this way
     after: list[str] = []  # items that must first be got past: opened, broken or burnt
     present: list[str] = []  # it takes these people: only where they all are
+    spoken: bool = False  # something put to the `present` in words: heard in talk, wherever they are
     unwatched: list[str] = []  # not while any of these is here and awake
     gone: list[str] = []  # people who leave for good once it is done
     confirm: str = ""  # it cannot be undone: said, with (y/n), before it is tried

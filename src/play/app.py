@@ -303,6 +303,7 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
 
                     shown: list[dict] = []
                     mark = w.mark()
+                    log.log("turn", task_id=task, note=body.text or str((body.direct or {}).get("action") or ""))
                     try:
                         async for ev in play_turn(
                                 w, body.character, text=text, direct=body.direct,

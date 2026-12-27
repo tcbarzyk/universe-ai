@@ -18,7 +18,7 @@ OUTCOME = {
     "full success": "It goes very well: cleanly, with room to spare.",
     "success": "You manage it.",
     "failure with a cost": "It does not work, and something small goes wrong: a delay, a stumble, a scrape. Nothing is lost, broken or found.",
-    "bad failure": "It goes badly wrong: describe a real setback, but nobody is killed and nothing is destroyed.",
+    "bad failure": f"It goes badly wrong.{actions.ASIDE}Describe a real setback, but nobody is killed and nothing is destroyed.",
 }
 
 
@@ -582,7 +582,7 @@ async def _change(t: Doing) -> None:
     outcome = "It worked." if not got or got["tier"] in actions.rules.TIERS[2:] else "It came to nothing."
     deed = f"{name} tried to {target}. {outcome}"
     took_part = {p for s in world.module.stakes.values() for c in s.changes
-                 if actions.norm(c.deed) == actions.norm(target) and c.at == at for p in c.present}
+                 if actions.norm(c.deed) == actions.norm(target) and (c.at == at or c.spoken) for p in c.present}
     if set(actions.witness(world, cid, deed, tell=True)) - took_part:
         t.deeds.append(deed)  # those it takes have had their say in what was just told
     t.had_say |= took_part
@@ -748,7 +748,7 @@ async def _feat(t: Doing) -> None:
     t.notices += hurt
     t.facts.append(f"You attempt this: {target}. Result: {got['tier']}. {OUTCOME[got['tier']]}"
                  + (f" You are hurt in the attempt: {hurt[0]}" if hurt else "")
-                 + " Nothing is picked up, broken, opened or handed over by this: do not say that it is.")
+                 + f"{actions.ASIDE}Nothing is picked up, broken, opened or handed over by this: do not say that it is.")
     deed = f"{name} tried this: {target}."
     if actions.witness(world, cid, deed):
         t.deeds.append(deed)
@@ -879,14 +879,17 @@ TELLING = """Somebody is waiting to be told what happened, and the player is spe
 The answers that can be given:
 {deeds}
 Is the player now stating, as what they have concluded, what happened? A question, a guess they are asking about, news \
-of one thing they have found, or asking whether they may tell it, is not. If they are, give the number of the answer \
+of one thing they have found, or asking whether they may tell it, is not. Saying outright who did it is stating it, \
+whether or not they begin "I think", and whatever reasons they give after. If they are, give the number of the answer \
 their account comes to. Go by what the account says brought the thing about: who did it, or that nobody did and it was \
 an accident. Somebody who only found, moved, hid, lied or wrote afterwards is not who did it. Reply as JSON with number, 0 if none."""
 
 
 async def told_in_words(world: World, cid: str, text: str, steps: list[dict], judge: LLMClient) -> list[dict]:
-    """An answer given before the appointment is given in talk: hear it as the answer it is."""
-    deeds = [c.deed for k, c in actions._possible(world, cid) if actions.told_early(world, cid, k, c)]
+    """An answer given before the appointment, or an accusation, is given in talk: hear it as what it is."""
+    known = set(world.state.characters[cid].clues)
+    deeds = [c.deed for k, c in actions._possible(world, cid) if actions.told_early(world, cid, k, c)
+             or actions.put_to(world, cid, c) and (not c.knows or known & set(c.knows))]
     if not deeds or not any(s["action"] in ("talk", "other", "change", "attempt") for s in steps):
         return steps
     try:

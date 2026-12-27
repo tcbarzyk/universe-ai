@@ -344,7 +344,14 @@ def norm(text: str) -> str:
     return " ".join(w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words)
 
 
-def match(query: str, things: list, what: str):
+def _heads(name: str) -> set[str]:
+    """The words a thing is, as against those that only say which: the last, and the last before "of"."""
+    words = norm(name).split()
+    cut = words.index("of") if "of" in words[1:] else len(words)
+    return {words[-1], words[cut - 1]} if words else set()
+
+
+def match(query: str, things: list, what: str, strict: bool = False):
     """Find one thing by id, name, alias or a word of its name. Ambiguity is an error."""
     q = re.sub(r"^(to |the |a |an |some )+", "", norm(query))
     ask = {"person": "Who?", "thing": "What?"}.get(what)
@@ -357,14 +364,19 @@ def match(query: str, things: list, what: str):
     if len(nick) == 1:
         return nick[0]
     inside = [t for t in things if any(f" {norm(a)} " in f" {q} " for a in getattr(t, "aliases", ()) if norm(a))]
+    if len(inside) > 1:  # "log for 1953" holds "log", and the longer "log for 1953"
+        longest = {t.id: max(len(norm(a)) for a in t.aliases if norm(a) and f" {norm(a)} " in f" {q} ") for t in inside}
+        inside = [t for t in inside if longest[t.id] == max(longest.values())]
     if len(inside) == 1:  # "the stair to the top" contains the alias "top"
         return inside[0]
     words = q.split()
     found = [t for t in things
              if all(any(w.startswith(x) for w in norm(t.name).split()) or x == norm(t.id) for x in words)]
-    if len(found) == 1:
+    only_says_which = strict and len(words) == 1 and len(found) == 1 and words[0] != norm(found[0].id) \
+        and words[0].removesuffix("s") not in {h.removesuffix("s") for h in _heads(found[0].name)}
+    if len(found) == 1 and not only_says_which:
         return found[0]
-    if found:
+    if len(found) > 1:
         raise Unclear(ask or f"Which {what}: {', '.join(t.name for t in found)}?", query)
     raise NotHere(f"There's no {what} like '{query}' here.", query)
 
@@ -387,12 +399,19 @@ def refusal(world: World, cid: str, error: ActionError) -> str:
         except ActionError:
             pass
         try:
-            held = match(error.query, in_hands(world, observe(world, cid).people), "thing")
+            people = observe(world, cid).people
+            given = [Thing(i, e.name, e.description, tuple(e.aliases)) for p in people for i in world.state.handled
+                     if (e := world.state.things.get(i)) and e.at == p.id]
+            held = match(error.query, [*{t.id: t for t in (*in_hands(world, people), *given)}.values()], "thing")
             return f"{world.state.things[world.state.things[held.id].at].name} has it, and is not letting go of it."
         except ActionError:
             pass
+        words = set(norm(error.query).split()) - {"a", "an", "the", "some"}
+        been = world.state.characters[cid].visited
         known = [Thing(i, e.name, e.description, tuple(e.aliases)) for i, e in world.state.things.items()
-                 if i in world.module.people or i in world.module.items and e.hidden is None]
+                 if i in world.module.people or i in world.module.items and e.hidden is None
+                 # what has never been come across is named only to someone who named it
+                 and (i in world.state.handled or world.module.items[i].place in been or words <= set(norm(e.name).split()))]
         try:  # somebody or something real, just not where you are
             name = match(error.query, known, "thing").name
             if not any(name == t.name for t in (*observe(world, cid).items, *observe(world, cid).people)):
@@ -1276,7 +1295,8 @@ def examine(world: World, cid: str, what: str) -> Thing:
     place_words = tuple(world.module.places[s.place_id].aliases)
     if norm(what).removeprefix("the ") in (norm(s.place_id), norm(s.place), *map(norm, place_words), "here"):
         return place
-    found = match(what, in_hands(world, s.people) + s.people + s.items + s.carried, "person or thing")
+    found = match(what, in_hands(world, s.people) + s.people + s.items + s.carried, "person or thing",
+                  strict=True)  # to look at "the sea" is not to look at the sea strainer
     if found in s.people and (on := showing(world, found.id)):  # outfits are told on a close look, not in every line
         return replace(found, description=f"{found.description} {on}")
     return found
@@ -1423,12 +1443,31 @@ def stake_state(world: World, stake: str) -> str:
     return spec.initial if lapsed else state
 
 
+ASIDE = "\x1f"  # in a fact: what follows is for whoever writes the moment up, never for the player
+
+
+def printed(facts: list[str]) -> str:
+    """The facts as the player may read them."""
+    return " ".join(said for f in facts if (said := f.split(ASIDE)[0].strip()))
+
+
+def briefed(facts: list[str]) -> str:
+    """The facts as a model is given them."""
+    return " ".join(f.replace(ASIDE, " ").strip() for f in facts)
+
+
 def _possible(world: World, cid: str) -> list:
     here, running = world.state.characters[cid].place, world.state.running
     return [(k, c) for k, s in world.module.stakes.items() for c in s.changes
             if c.to != stake_state(world, k) and holds(world, c.when)
             and (c.at == here and (not c.during or running and running["id"] == c.during)
-                 or told_early(world, cid, k, c))]
+                 or told_early(world, cid, k, c) or put_to(world, cid, c))]
+
+
+def put_to(world: World, cid: str, c) -> bool:
+    """Something said to people, who need only be in front of you, wherever that is."""
+    here = world.state.characters[cid].place
+    return c.spoken and bool(c.present) and all(world.state.things[p].at == here for p in c.present)
 
 
 def told_early(world: World, cid: str, stake: str, c) -> bool:

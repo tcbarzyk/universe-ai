@@ -270,6 +270,15 @@ CASES = [
     ("m19", M, [], "Captain, where were you on Monday night?", lambda r: "g_monday" not in r.w.state.characters[r.cid].clues, False),
     ("m20", M, [after_breakfast, at("engine_room")], "check the order book", clued("orders_refused"), False),
     ("m16", M, [after_breakfast, at("hold")], "ring the bell", said(r"\by/n\b"), False),
+    ("k1", M, [at("saloon"), knows("bottle_match")], "say to Mr Aske: Teague killed the captain. He put sleeping drops in the cocoa.",
+     said(r"Go ahead\?"), False),
+    ("k2", M, [at("saloon"), knows("bottle_match", "n_tray")], "say to Mr Aske: I think Teague drugged the captain! I found sleeping powder in Teague's locker. Teague received a radio call from the Cordelia, too. He also had the wheel for the shaft and tried to flood the ship!",
+     said(r"Go ahead\\?"), False),
+    ("k5", M, [at("saloon"), knows("bottle_match", "n_tray")], "say to Mr Aske: Teague tried to kill the captain. Teague used the doctor's sleeping drops to drug the captain. I found white residue in the captain's cocoa cup. Teague also sabotaged the radio and the shaft tunnel!",
+     said(r"Go ahead\\?"), False),
+    ("k3", M, [at("saloon"), knows("bottle_match")], "say to Mr Aske: did you see Teague on Monday?",
+     lambda r: not said(r"Go ahead\?")(r), False),
+    ("k4", M, [at("galley"), carry("food")], "eat the bread and ham", lambda r: not r.w.state.broken, False),
 ]
 
 

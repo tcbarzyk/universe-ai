@@ -274,9 +274,16 @@ OFFERS = re.compile(r"(?i)\b(?:I(?:'ll| will| can| could|'d be glad to|'m here t
 IN_RETURN = re.compile(r"(?i)\b(?:if|but|then|in return|in exchange|unless|first|so (?:you|can)|you (?:can|could|go|fix|do|should|must|need|have))\b|\?")
 
 
+# the player's own doing: "hold the lamp for Bello", "get the crowbar and help Bello", "ask if I should go"
+OWN_DOING = re.compile(r"(?i)^\s*(?:i )?(?:help(?! (?:me|us)\b)|hold\b[^.?!]*\bfor (?!me\b|us\b)|(?:get|fetch|take|grab)\b"
+                       r"[^.?!]*\band help(?! (?:me|us)\b)|ask (?:\w+ )?(?:if|whether) I\b)")
+# nothing but the wish to talk
+BARE_TALK = re.compile(r"(?i)^\s*(?:i )?(?:talk|speak|chat)(?: (?:to|with) [\w' ]{2,30})?\s*[.!]*$")
+
+
 def offers_help(said: str) -> bool:
     """"I'll help you with the engines" asks nothing of them, though the work it names reads like a job for them."""
-    return bool(OFFERS.search(said)) and not IN_RETURN.search(said)
+    return bool(OWN_DOING.search(said) or OFFERS.search(said) and not IN_RETURN.search(said))
 
 
 FOLLOWED = r"(?:follow(?:ing)?|tail(?:ing)?|com(?:e|ing) (?:along )?with|tag(?:ging)? along(?: with)?|walk(?:ing)? (?:with|behind|after))"
@@ -606,15 +613,70 @@ def not_yet(world: World, cid: str, text: str) -> str:
                  and not actions.holds(world, c.when) and _said(world, target, actions.norm(c.deed))), "")
 
 
+EATING = re.compile(r"(?i)^\s*(?:i )?(?:eat|drink|devour|swallow|chew|sip|gulp)s?\b")
+
+
+def _eaten_not_broken(text: str, steps: list[dict]) -> list[dict]:
+    """"Eat the eggs" is not a blow at them."""
+    if not EATING.match(text):
+        return steps
+    return [{**s, "action": "use_up"} if s.get("action") in ("break", "hit") else s for s in steps]
+
+
+ASKED_WHO = re.compile(r"(?i)^\s*(?:i )?tell\s+(\S+(?:\s\S+){0,2}?)\s+who(?:'s)?\b(?!\s+(?:i|we|you)\b)(.*)$")
+
+
+def names_nobody(world: World, cid: str, text: str) -> str:
+    """"Tell Pilar who is stealing the food" names no one, and was heard as a claim about the player. Returns what to
+    say instead, or "". """
+    if not (found := ASKED_WHO.match(text)):
+        return ""
+    rest = f" {actions.norm(found.group(2))} "
+    names = [n for p in world.module.people.values() for n in (p.name, *p.name.split(), *p.aliases)]
+    if any(f" {actions.norm(n)} " in rest for n in names):
+        return ""
+    return "You have not said who. Say their name."
+
+
+MENDS = re.compile(r"(?i)^\s*(?:i )?(?:fix|repair|mend)\b|\bto (?:fix|repair|mend) (?:the )?")
+
+
+def _mends(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Use the pin to fix the coupling" is the step that takes a pin: the reader's "repair" finds nothing broken."""
+    if len(steps) != 1 or steps[0].get("action") in ("talk", "change", "move") or not MENDS.search(text) \
+            or text.rstrip().endswith("?") or NOT_DOING.search(text):
+        return steps
+    target = use_on._named(world, [t.id for t in actions.observe(world, cid).items], text)[0]
+    fits = [c.deed for _, c in actions._possible(world, cid)
+            if c.needs and not c.confirm and target and _said(world, target, actions.norm(c.deed))]
+    return [{"action": "change", "target": fits[0]}] if len(fits) == 1 else steps
+
+
+# a thing named in full that is not here is not some other thing that is
+def _not_that_one(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Take the radio valve", where there is no radio valve, is not the tape recorder's valve."""
+    if len(steps) != 1 or steps[0].get("action") != "take":
+        return steps
+    scene = actions.observe(world, cid)
+    near = {t.id for t in (*scene.items, *scene.carried)}
+    said = f" {actions.norm(text)} "
+    full = lambda i: [n for n in map(actions.norm, use_on._names(world, i)) if " " in n and f" {n} " in said]  # noqa: E731
+    if any(full(i) for i in near):
+        return steps
+    missing = max((n for i in world.module.items if i not in near for n in full(i)), key=len, default="")
+    return [{**steps[0], "target": missing}] if missing else steps
+
+
 def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """The reader's steps, as the game will carry them out."""
-    steps = _whole_things(world, text, steps)
+    steps = _whole_things(world, text, _eaten_not_broken(text, steps))
     steps = _own_words_on_air(world, cid, text, _bare_time(world, text, steps))
     steps = _said_aloud(world, cid, text, _no_unasked_fire(steps, text))
     steps = _only_blows_that_were_typed(steps, text, actions.observe(world, cid).people)
     steps = _by_way_of(world, cid, text, _to_whom(world, cid, steps))
     steps = _put_down(world, cid, text, _called_by_name(world, cid, text, _swap(world, cid, text, steps)))
     steps = _plays(world, cid, text, _two_things_of_a_deed(world, cid, text, steps))
+    steps = _not_that_one(world, cid, text, _mends(world, cid, text, steps))
     steps = _works_it(world, cid, text, _does_the_job(world, cid, text, _following(world, text, steps)))
     steps = use_on.one_way(world, cid, text, _shown_not_given(text, _given_not_done(world, cid, text, steps)))
     steps = _words_with_the_call(text, _take_what_is_read(world, cid, text, steps))

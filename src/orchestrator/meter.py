@@ -10,16 +10,17 @@ from .llm import USAGE, LLMClient
 
 
 class Metered:
-    """An LLMClient that logs each call. Prompts and replies are not stored, only their size and price."""
+    """An LLMClient that logs each call. Prompts are not stored. A judged reply (what was understood from a line) is, so a wrong turn can be traced."""
 
     def __init__(self, client: LLMClient, spec: ModelSpec, log: EventLog, role: str, task: str):
         self.client, self.spec, self.events, self.role, self.task = client, spec, log, role, task
 
-    def _record(self, tokens_in: int, tokens_out: int, started: float, error: str | None = None) -> None:
+    def _record(self, tokens_in: int, tokens_out: int, started: float, error: str | None = None,
+                output: str | None = None) -> None:
         cost = (tokens_in * self.spec.price_in + tokens_out * self.spec.price_out) / 1e6
         self.events.log("call", task_id=self.task, lane=self.spec.name, model=self.spec.model, tokens_in=tokens_in,
                         tokens_out=tokens_out, cost_usd=cost, ms=int((time.time() - started) * 1000),
-                        note=self.role, error=error)
+                        note=self.role, error=error, output=output)
 
     async def complete(self, prompt, *, system=None, schema=None, max_tokens=1024):
         box, started = [0, 0], time.time()
@@ -29,7 +30,7 @@ class Metered:
         except Exception as e:
             self._record(box[0], box[1], started, type(e).__name__)
             raise
-        self._record(r.tokens_in or box[0], r.tokens_out or box[1], started)
+        self._record(r.tokens_in or box[0], r.tokens_out or box[1], started, output=(r.text or "")[:2000] if schema else None)
         return r
 
     async def stream(self, messages, *, system=None, max_tokens=1024):

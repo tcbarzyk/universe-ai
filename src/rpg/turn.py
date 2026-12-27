@@ -199,7 +199,8 @@ def _about_self(world: World, cid: str, text: str, direct: dict | None) -> str:
 
 def _absent(world: World, cid: str, text: str) -> str:
     """The name of someone the words call on who is not here, so that nobody else answers for them."""
-    opening = re.match(r"(?i)\s*(?:say to |tell |ask )?([\w' ]{2,30}?)\s*[,:]", text)
+    opening = re.match(r"(?i)\s*(?:say to |tell |ask )?([\w' ]{2,30}?)\s*[,:]", text) \
+        or re.match(r"(?i)\s*(?:i )?(?:talk|speak|chat) (?:to|with) ([\w' ]{2,30}?)(?: about\b|\s*[.!?]*$)", text)
     if not opening or overrides.addressed(world, cid, text):
         return ""
     known = [actions.Thing(i, e.name, "", tuple(e.aliases)) for i, e in world.state.things.items() if e.kind == "person"]
@@ -299,6 +300,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             yield {"notice": actions.improve(world, cid, str(skill))}
         except actions.ActionError as e:
             yield {"notice": str(e)}
+        return
+    if direct is None and (ask := overrides.names_nobody(world, cid, text)):
+        yield {"notice": ask}
         return
     if direct is None and (seen := craft.view(world, cid, text)):
         yield {"t": seen}
@@ -412,9 +416,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     if all(step["action"] == "wait" for step in steps):
         # Waiting is not something to react to: no model is asked. What happens meanwhile is told after this.
         if facts:
-            yield {"t": " ".join(facts).strip()}
+            yield {"t": actions.printed(facts)}
         return
-    happened = (f"said: \"{text}\". " if text else "") + " ".join(facts)
+    happened = (f"said: \"{text}\". " if text else "") + actions.printed(facts)
     full = any(step["action"] == "look" for step in steps) or any(a.first_visit for a in arrivals)
     moving = bool(steps) and all(step["action"] in ("move", "follow") for step in steps)
     phoned = talk_to and phones.apart(world, cid, talk_to)  # the scene writer only voices the room
@@ -432,7 +436,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     if facts and arrivals and not full and all(step["action"] == "move" for step in steps):
         yield {"t": back_again(world, cid, arrivals)}  # been here before: a short line, no model call
     elif facts and moving and not full:
-        yield {"t": " ".join(facts)}
+        yield {"t": actions.printed(facts)}
     elif facts:
         async for ev in narrate(world, cid, facts, narrator, full):
             yield ev
@@ -452,7 +456,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         yield {"speaker": world.state.things[pid].name}
         said = ""
         try:
-            async for chunk in npc.line(world, cid, pid, " ".join(facts), cue, voice):
+            async for chunk in npc.line(world, cid, pid, actions.briefed(facts), cue, voice):
                 said += chunk
                 yield {"say": chunk}
         except Exception as e:
@@ -560,7 +564,7 @@ async def _carry_out(world: World, cid: str, steps: list[dict], judge: LLMClient
         return [{"notice": str(e)}], [], []
     if came := [*did.facts, *did.authored]:
         name = world.state.characters[cid].name
-        actions.record(world, f"What came of it, as {name} sees it: {' '.join(came)}")
+        actions.record(world, f"What came of it, as {name} sees it: {actions.printed(came)}")
     return [*({"notice": n} for n in did.notices), *({"t": a} for a in did.authored)], did.facts, did.wronged[:3]
 
 
@@ -606,7 +610,7 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
             yield event
     else:
         if facts:
-            yield {"t": " ".join(facts)}
+            yield {"t": actions.printed(facts)}
         actions.overhear(world, cid, [(cid, f"{name} said or did, for all to see", text)])
         if text and not (answering or facts or shown) and all(step["action"] in ("talk", "other") for step in steps):
             for note in onair.announce(world, cid, text) if onair.live(world, cid) else ["Nobody answers."]:
@@ -629,7 +633,7 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
     for event in shown:
         yield event
     if facts:
-        yield {"t": "\n\n" + " ".join(facts)}
+        yield {"t": "\n\n" + actions.printed(facts)}
 
 
 def _talking_here(world: World, cid: str) -> bool:
@@ -861,6 +865,16 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
         for event in shown:
             yield event
         return
+    told: set[str] = set()
+    async for event in _told_turn(world, cid, **kwargs):
+        if (news := event.get("notice", "")).startswith("Word reaches you:"):
+            if news in told:
+                continue
+            told.add(news)
+        yield event
+
+
+async def _told_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     place = world.state.characters[cid].place
     before = set(world.state.people_at(place))
     stood, left = actions.whereabouts(world), []
@@ -971,7 +985,7 @@ async def narrate(world: World, cid: str, facts: list[str], narrator: LLMClient,
     s = actions.observe(world, cid)
     length = ("two short paragraphs describing the whole place, every person and every thing, and the ways on."
               if arrived else "1 or 2 sentences about only what just happened.")
-    prompt = "FACTS:\n" + "\n".join(f"- {f}" for f in facts)
+    prompt = "FACTS:\n" + "\n".join(f"- {actions.briefed([f])}" for f in facts)
     if arrived:
         prompt += (f"\n\nSCENE:\nPlace: {s.place}. {s.description}\nTime: {s.time}\n"
                    f"People here:{_detailed(s.people)}\nThings here:{_detailed(s.items)}\n"
@@ -989,7 +1003,7 @@ async def narrate(world: World, cid: str, facts: list[str], narrator: LLMClient,
     except Exception as e:
         yield {"notice": f"Narrator unavailable ({type(e).__name__})."}
     if not wrote:
-        yield {"t": " ".join(facts)}  # the facts still reach the player
+        yield {"t": actions.printed(facts)}  # the facts still reach the player
 
 
 async def close_up(world: World, cid: str, target: str, judge: LLMClient) -> AsyncIterator[dict]:

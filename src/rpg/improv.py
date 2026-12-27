@@ -363,11 +363,11 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
                 out.notices.append(f"{person.name} thinks {'better' if delta > 0 else 'worse'} of you.")
                 out.reactions.append((person.id, "noticed"))
         elif kind == "heard":
-            out.facts.append("You manage it, just as you meant to: do not say that it fails, sticks or goes wrong. Nothing "
-                             "else changes because of it." if rolled else "You try it, and nothing comes of it.")
+            out.facts.append(f"You manage it, just as you meant to.{actions.ASIDE}Do not say that it fails, sticks or goes wrong. "
+                             "Nothing else changes because of it." if rolled else "You try it, and nothing comes of it.")
             out.seen = f"{name} did this: {text}."
     if out.facts:  # what was refused must not be told as if it happened
-        out.facts += [f"This did NOT happen, so do not say that it did: {n}" for n in out.notices
+        out.facts += [f"{actions.ASIDE}This did NOT happen, so do not say that it did: {n}" for n in out.notices
                       if not n.startswith(("Roll", "Nobody", "WARNING", "You are")) and "thinks" not in n]
     if out.seen:
         for pid in deeds.awake_here(world, cid):
