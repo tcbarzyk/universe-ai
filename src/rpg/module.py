@@ -106,6 +106,7 @@ class Change(_Strict):
     deed: str  # the act in plain words; a model matches what the player says to one of these
     at: str  # place
     needs: str = ""  # something carried must give this (see Item.gives)
+    spends: bool = False  # what gave it is used up, or stays where it was fitted: they no longer have it
     ability: str = ""  # "" means it is simply done: nothing is rolled
     skill: str = ""
     difficulty: str = ""

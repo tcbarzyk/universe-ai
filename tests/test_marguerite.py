@@ -510,3 +510,161 @@ def test_the_tape_can_be_played_and_only_playing_it_tells_you_anything(tmp_path,
 def test_using_a_thing_does_not_put_it_down():
     assert not overrides.lets_go("use the iron hand wheel on the valve")
     assert overrides.lets_go("leave the lamp on the step") and overrides.lets_go("throw the rope over the wall")
+
+
+# --- faults found by another player's run through it
+
+def reveal(w, c, *items):
+    w.commit(Event(type="revealed", character=c, data={"items": list(items), "minutes": 0}))
+    carry(w, c, *items)
+
+
+@pytest.mark.parametrize("line", ["use length of fire hose on burst cooling pipe", "patch the pipe with the fire hose",
+                                  "wrap the fire hose round the split pipe"])
+def test_a_fire_hose_is_a_patch_and_not_a_fire(tmp_path, line):
+    w, c = game(tmp_path)
+    at(w, c, "engine_room")
+    carry(w, c, "sea_boots", "fire_hose")
+    step = overrides.apply(w, c, line, [{"action": "use_on", "target": "cooling_pipe", "uses": "fire_hose", "aim": ""}])
+    assert step == [{"action": "change", "target": "patch the burst cooling pipe", "uses": "fire_hose"}]
+
+
+async def test_what_a_repair_takes_is_gone_and_nothing_else(tmp_path):
+    w, c = game(tmp_path)
+    at(w, c, "engine_room")
+    carry(w, c, "sea_boots", "fire_hose")
+    reveal(w, c, "davit_pin")
+    await verbs.perform(w, c, [{"action": "change", "target": "patch the burst cooling pipe"}], JUDGE,
+                        "patch the pipe with the fire hose")
+    do(w, c, "fit a new steel pin in the broken coupling")
+    assert {t.id for t in actions.observe(w, c).carried} == {"sea_boots"}
+
+
+@pytest.mark.parametrize("effect", [{"kind": "consume", "thing": "length of fire hose"},
+                                    {"kind": "move", "thing": "length of fire hose", "to": "gone"}])
+async def test_a_judge_cannot_use_up_what_a_repair_needs(tmp_path, effect):
+    from rpg import improv
+    w, c = game(tmp_path)
+    at(w, c, "engine_room")
+    carry(w, c, "fire_hose")
+    judge = MockLLM(default=json.dumps({"possible": True, "risky": False, "unseen": False, "why_not": "", "effects": [effect]}))
+    out = await improv.perform(w, c, "wave the hose at the engine", {"action": "other"}, judge)
+    assert "may yet need" in out.notices[0] and w.state.things["fire_hose"].at.startswith("character:")
+
+
+async def test_the_valve_comes_out_of_the_tape_recorder(tmp_path):
+    w, c = game(tmp_path)
+    at(w, c, "lunt_cabin")
+    got = await verbs.perform(w, c, [{"action": "take", "target": "glass valve"}], JUDGE, "take the glass valve from the tape recorder")
+    assert not got.notices and w.state.things["recorder_valve"].at.startswith("character:")
+    assert w.state.things["recorder"].at == "lunt_cabin" and "valve" not in actions.known(
+        w, next(t for t in actions.observe(w, c).items if t.id == "recorder"))
+    with pytest.raises(actions.ActionError, match="without the"):
+        onair.play(w, c, "tape recorder")
+    carry(w, c, "recorder")
+    assert actions.giver(w, c, "a radio valve") == "recorder_valve"
+    w.commit(Event(type="dropped", character=c, data={"item": "recorder_valve", "place": "lunt_cabin"}))
+    assert not actions.giver(w, c, "a radio valve")  # an emptied recorder is no use to the radio
+
+
+async def test_the_valve_comes_out_of_a_recorder_in_hand(tmp_path):
+    w, c = game(tmp_path)
+    carry(w, c, "recorder")
+    at(w, c, "radio_room")
+    await verbs.perform(w, c, [{"action": "take", "target": "valve"}], JUDGE, "take the valve out of the recorder")
+    assert "recorder_valve" in {t.id for t in actions.observe(w, c).carried}
+
+
+def test_the_radio_keeps_the_valve_and_you_keep_the_recorder(tmp_path):
+    w, c = game(tmp_path)
+    at(w, c, "masthead")
+    do(w, c, "clip the aerial wire back on its hook")
+    at(w, c, "radio_room")
+    carry(w, c, "recorder")
+    do(w, c, "put a valve in the radio and switch it on")
+    assert "recorder" in {t.id for t in actions.observe(w, c).carried} and w.state.things["recorder_valve"].at == "gone"
+
+
+def test_what_people_are_doing_is_told_from_outside(tmp_path):
+    w, c = game(tmp_path)
+    seen = {p.id: p.description for p in actions.observe(w, c).people}
+    assert "pouring her husband's tea" in seen["vivian"] and "with his spoon in the air" in seen["nico"]
+    for pid, p in w.module.people.items():
+        for doing in (p.doing, *(b.doing for b in p.schedule)):
+            assert not {"you", "your", "yourself"} & set(actions.seen_doing(w, pid, doing).split())
+
+
+def test_the_captain_knows_when_his_pipe_is_back(tmp_path):
+    w, c = game(tmp_path)
+    knows = lambda who: " ".join(k.text for k in w.module.people[who].knows  # noqa: E731
+                                 if not isinstance(k, str) and actions.holds(w, k.when))
+    assert "pipe has gone missing" in knows("captain")
+    carry(w, c, "pipe_smoke")
+    needs.gift(w, c, "captain", "pipe_smoke", "returned", False)
+    assert "pipe has gone missing" not in knows("captain") and "given back to him" in knows("pilar")
+
+
+async def test_who_a_deed_is_done_to_has_no_second_line_about_it(tmp_path):
+    w, c = game(tmp_path)
+    clock(w, c, 1, 10)
+    at(w, c, "bridge")
+    told = deed(w, "captain", "told", "bridge")
+    step = [{"action": "change", "target": told}]
+    await verbs.perform(w, c, step, JUDGE, "tell him")
+    assert "captain" in (await verbs.perform(w, c, step, JUDGE, "tell him")).had_say
+    assert w.state.stakes["captain"][0] == "told"
+
+
+@pytest.mark.parametrize("said,shown", [
+    ('"Mr Aske, now." My voice is steady. "Before you go."', "Mr Aske, now. Before you go."),
+    ('"I was on the wheel."', "I was on the wheel."),
+    ('He called it "a debt" and laughed.', 'He called it "a debt" and laughed.'),
+    ('"Stairs" is what you said.', '"Stairs" is what you said.'),
+    ("Leave it be.", "Leave it be."),
+])
+def test_only_what_is_said_aloud_is_heard(said, shown):
+    from rpg import npc
+    assert npc.aloud_only(said) == shown
+
+
+@pytest.mark.parametrize("reply,what,binds", [
+    ("I will not read it. Ask Nico.", "Ask Nico about the stairs", False),
+    ("I'll get on. Ask Nico about the stairs.", "Ask Nico Sand about the stairs", False),
+    ("I'll tell Nico the pipe is split.", "the pipe is split", True),
+])
+async def test_sending_you_to_somebody_is_no_errand_of_theirs(tmp_path, reply, what, binds):
+    from rpg import tasks
+    w, c = game(tmp_path)
+    clock(w, c, 1, 10)
+    at(w, c, "engine_room")
+    judge = MockLLM(default=json.dumps({"steps": [{"do": "say", "to": "Nico Sand", "what": what, "thing": "", "place": ""}]}))
+    assert bool(await tasks._errand(w, c, "bello", reply, judge)) == binds
+
+
+@pytest.mark.parametrize("written,answers", [("Dr Hesketh puts down his fork.", True),
+                                             ('Dr Hesketh nods. "There were six bottles."', False)])
+async def test_a_threat_that_works_gets_the_truth_said_aloud(tmp_path, monkeypatch, written, answers):
+    from rpg import agency, npc, sway, tasks, telling, writer
+    w, c = game(tmp_path)
+    clock(w, c, 1, 10)
+    at(w, c, w.state.things["hesketh"].at)
+
+    async def value(x):
+        return x
+
+    def gives_way(world, cid, pid, tried):
+        world.commit(Event(type="held", character=cid, data={"person": pid, "secret": "x", "matter": "", "to": "Mr Aske",
+                                                             "outcome": "gave", "ask": "answer", "so": True, "got": ""}))
+        return [], "You answer truthfully."
+    monkeypatch.setattr(sway, "read", lambda *a, **k: value({"act": "threat"}))
+    monkeypatch.setattr(sway, "sway", gives_way)
+    monkeypatch.setattr(agency, "told_where", lambda *a, **k: value(""))
+    monkeypatch.setattr(npc, "asked_about", lambda *a, **k: value("h_full"))
+    monkeypatch.setattr(npc, "on_record", lambda *a, **k: value([]))
+    monkeypatch.setattr(tasks, "promised", lambda *a, **k: value([]))
+    monkeypatch.setattr(telling, "true_only", lambda world, cid, paragraph, *a: value(paragraph))
+    model = MockLLM().script(written, "There were six bottles, and one is gone.")
+    events = [e async for e in writer.scene(w, c, "Tell me the truth", [], [], "hesketh", model, JUDGE)]
+    assert any("one is gone" in e.get("say", "") for e in events) == answers
+    known = w.state.characters[c].clues
+    assert "h_gone" in known and "h_full" not in known

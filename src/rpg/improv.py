@@ -150,6 +150,7 @@ async def _can_happen(world: World, cid: str, plans: list, judge: LLMClient, out
 async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClient,
                   line: str = "") -> Result | None:
     """Carry out a free-form action. None if the model gave nothing usable."""
+    from . import craft  # it builds on this
     got = await judge_effects(world, cid, text, judge, line)
     if got is None:
         return None
@@ -274,6 +275,9 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
             if thing not in scene.carried and not actions.portable(world, thing.id):
                 out.notices.append(f"You cannot make away with the {thing.name} like that.")
                 continue
+            if craft.needed(world, thing.id):
+                out.notices.append(f"You think better of it: you may yet need the {thing.name}.")
+                continue
             theirs = deeds.owner(world, thing.id)
             world.commit(Event(type="shifted", character=cid, data={"item": thing.id, "to": ""}))
             out.facts.append(f"The {thing.name} is used up. None of it is left.")
@@ -311,6 +315,9 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
                 continue
             if thing in scene.carried and not holder and to != "gone" and not overrides.lets_go(text):
                 out.facts.append(f"You still have the {thing.name}.")  # using a thing is not putting it down
+                continue
+            if to == "gone" and craft.needed(world, thing.id):
+                out.notices.append(f"You think better of it: you may yet need the {thing.name}.")
                 continue
             theirs = deeds.owner(world, thing.id)
             if holder and thing in scene.carried and HANDING.search(line or text):  # that is a present, however read

@@ -21,7 +21,7 @@ MAX_STEPS = 4
 BEAT = 2  # minutes a thing takes to do
 AWAY = 12 * 60  # how long their day is set aside while they are at it
 AFTER = 30  # how long they stay where it left them
-PROMISE = re.compile(r"(?i)\b(i['\u2019]ll|i will|i['\u2019]m going to|i am going to|let me)\b")
+PROMISE = re.compile(r"(?i)\b(i['\u2019]ll|i will|i['\u2019]m going to|i am going to|let me)\b(?! (?:not|never|no longer|do no such)\b)")
 
 SCHEMA = {"type": "object", "properties": {"steps": {"type": "array", "items": {
     "type": "object", "properties": {"do": {"type": "string", "enum": DO}, "thing": {"type": "string"},
@@ -279,6 +279,10 @@ async def _errand(world: World, cid: str, pid: str, reply: str, judge: LLMClient
     # telling you what they are even now telling you is no errand
     here, at = world.state.things[pid].at, lambda who: world.state.things[who].at if who in world.state.things else None
     steps = [x for x in steps if not (x["do"] == "say" and ((to := _who(world, cid, x.get("to"))) == cid or at(to) == here))]
+    # "Ask Ned" is for you to do: it is nothing they are to go and say to Ned
+    steps = [x for x in steps if not (x["do"] == "say" and (to := _who(world, cid, x.get("to"))) in world.state.things
+                                      and re.match(rf"(?:go and |go )?(?:ask|see|try|speak to|talk to) (?:{'|'.join(map(re.escape, actions.norm(_name(world, to)).split()))})\b",
+                                                   actions.norm(str(x.get("what") or ""))))]
     if not steps:
         return []
     done, words = check(world, cid, pid, steps)

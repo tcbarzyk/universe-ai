@@ -318,6 +318,19 @@ Reply as JSON: {{"told": ["<id>"]}}"""
 SCENE_MEMORY = 14  # entries of a scene each speaker is given; a ceiling, so a long night costs no more per line
 
 
+ALOUD = re.compile(r'["\u201c]([^"\u201c\u201d]*)["\u201d]')
+
+
+def aloud_only(said: str) -> str:
+    """Asked for a line, a model may write it in speech marks and tell of itself between them ("Go." My voice is
+    steady. "Now."): only what is in the marks was said. Marks round a single word inside a line are part of it."""
+    said = said.strip()
+    first = ALOUD.match(said)
+    if not first or first[1].rstrip()[-1:] not in tuple(".,!?\u2026-\u2014"):
+        return said
+    return " ".join(q.strip() for q in ALOUD.findall(said) if q.strip())
+
+
 async def line(world: World, cid: str, pid: str, happening: str, cue: str, client: LLMClient) -> AsyncIterator[str]:
     """What one person says aloud in a scene, having heard what has been said and done so far."""
     so_far = "\n".join(f"- {entry}" for entry in world.state.scene_log[-SCENE_MEMORY:]) or "- nothing yet"
@@ -326,9 +339,12 @@ async def line(world: World, cid: str, pid: str, happening: str, cue: str, clien
               "If something just said or done concerns you, answer it. Do not repeat yourself. "
               f"You are {world.state.things[pid].name}: never call yourself by name or answer yourself. "
               "Say only the words you speak aloud, one or two sentences, without your name in front, no actions in asterisks.]")
+    said = ""
     async for chunk in client.stream([{"role": "user", "content": prompt}], system=persona(world, cid, pid),
                                      max_tokens=700):  # room for a thinking model to think and still finish
-        yield chunk
+        said += chunk
+    if said := aloud_only(said):
+        yield said
 
 
 WHO_SCHEMA = {"type": "object", "properties": {"who": {"type": "array", "items": {"type": "string"}}},
@@ -822,7 +838,7 @@ async def react(world: World, cid: str, pid: str, deed: str, model: LLMClient) -
         resp = await model.complete(prompt, system=persona(world, cid, pid), max_tokens=120)
     except Exception:
         return
-    line = resp.text.strip()
+    line = aloud_only(resp.text)
     if line and SILENT not in line.upper():
         yield {"speaker": person.name}
         yield {"say": line}

@@ -468,7 +468,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         happened = f"spoke with {world.state.things[talk_to].name}. {happened}"
     # in a scene, the scene gives people their lines; after the answer, the ending does
     elif deeds and not actions.attending(world, cid) and not actions.answered(world):
-        watchers = actions.observe(world, cid).people
+        watchers = [p for p in actions.observe(world, cid).people if p.id not in done.had_say]
         if watchers:  # one of those present may speak up
             async for ev in npc.react(world, cid, watchers[0].id, " ".join(deeds), speaker):
                 yield ev

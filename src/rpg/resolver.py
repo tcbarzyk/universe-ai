@@ -108,6 +108,18 @@ def _raiser(world: World, cid: str) -> str:
                  if world.state.placed.get(t.id, [""])[0] == "under" and "raises" in craft.abilities(world, t.id)), "")
 
 
+def _out_of(world: World, cid: str, named: str) -> tuple[str, str] | None:
+    """(the part, what it is in): a part that can be seen in something a hand will open, and is asked for by name."""
+    scene, said = actions.observe(world, cid), actions.norm(named).removeprefix("the ")
+    for t in (*scene.items, *scene.carried):
+        if world.state.shut.get(t.id) == "loose" and t.id not in world.state.opened:
+            for i in craft.shut_away(world, t.id):
+                names = [actions.norm(n) for n in (world.state.things[i].name, *world.state.things[i].aliases)]
+                if any(n in said and n.split()[-1] in actions.norm(t.description).split() for n in names):
+                    return i, t.id
+    return None
+
+
 async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClient, out: Outcome) -> None:
     do, tool = change["do"], overrides.named_tool(str(change.get("with") or "").strip(), text)
     if do == "climb" and not actions.norm(str(change["thing"])):
@@ -119,6 +131,14 @@ async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClie
     if freed := _sewn_meant(world, cid, do, str(change["thing"]), tool):
         out.facts += craft.cut_free(world, cid, freed, tool, out.rolls)
         return
+    if do == "take" and (got := _out_of(world, cid, str(change["thing"]))):
+        part, whole = got
+        world.commit(Event(type="opened", character=cid, data={"item": whole}))
+        if world.state.things[whole].at.startswith(CARRIED):
+            world.commit(Event(type="took", character=cid, data={"item": part}))
+            out.facts.append(f"You open the {world.state.things[whole].name} and take out the {world.state.things[part].name}.")
+            return
+        change = {**change, "thing": world.state.things[part].name}
     thing = await _thing(world, cid, str(change["thing"]), judge)
     held = world.state.things[thing.id].at.startswith(CARRIED)
     use = lambda how, by: craft.use(world, cid, thing.name, how, by, judge, out.rolls)  # noqa: E731

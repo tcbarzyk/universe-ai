@@ -292,7 +292,7 @@ wears = { body = "white shirt", over = "navy uniform jacket", legs = "navy trous
 doing = "buttering toast"
 post = "going about your ship as you do every day"
 persona = "Generous, nosy, fond of people and of food. Tells stories against himself. Teaches anyone who will stand still. Asks after people's families and remembers the answers. Is puzzled that everyone has gone quiet round him and tries to jolly them out of it. Not a fool: told something straight, he takes it straight. He/him."
-habit = "You feel for your pipe in your jacket pocket, and it is not there."
+habit = "You pat your jacket pockets one after another while you think."
 temperament = "Warm, unhurried and curious."
 voice = "Soft and amused. Asks questions and waits for the answers."
 want = "To get his ship moving, and to know why nobody will look him in the eye."
@@ -307,7 +307,10 @@ knows = [
   "Mr Aske is the best seaman you have ever sailed with. He has never talked about himself. He lost his younger brother Jonas off this ship nine years ago. You told Miss Lunt so for her tape recorder on Monday.",
   "Nico is a clever boy who thinks he is stupid. He brings your cocoa at ten every night.",
   "The owners have bought nothing new for this ship for two years.",
-  "Your pipe has gone missing and so has your wedding ring, and you do not like to tell Vivian about the ring.",
+  { text = "Your pipe has gone missing.", when = { captains_pipe = "missing" } },
+  { text = "Your pipe was missing and has been given back to you. You have it in your jacket.", when = { captains_pipe = "returned" } },
+  { text = "Your wedding ring has gone missing, and you do not like to tell Vivian.", when = { captains_ring = "missing" } },
+  { text = "Your wedding ring was missing and has been found. Vivian has seen it.", when = { captains_ring = "returned" } },
   { text = "You know now that you died and were buried. You believe it, because it explains everybody's faces. You are not frightened so much as sorry for Vivian. You would sooner go decently than hold everybody out here.", when = { captain = "told" } },
   { text = "You will help crank the cargo winch by hand if you are asked. You know what it may mean for you.", when = { captain = "told" } },
   { text = "You know Teague killed you. You find you want to ask him why, more than you want to hit him.", when = { killer = "teague" } },
@@ -346,7 +349,8 @@ knows = [
   "You found him dead in the bunk beside you at seven on Tuesday morning. You had taken a pill for seasickness and heard nothing in the night.",
   "His father died in his sleep at the same age, so when Dr Hesketh said it was his heart you did not question it.",
   "He had his cocoa in bed on Monday at about a quarter past ten, as he always does. He pulled a face over it and finished it because Nico had carried it up.",
-  "He was buried wearing his wedding ring. He has come back without it, and keeps looking at his finger.",
+  { text = "He was buried wearing his wedding ring. He has come back without it, and keeps looking at his finger.", when = { captains_ring = "missing" } },
+  { text = "He was buried wearing his wedding ring and came back without it. It has been found, and you have seen it.", when = { captains_ring = "returned" } },
   "You have his spare keys, on a ring with a wooden ball. One opens the padlock on the forward hatch.",
   "You keep a rubber hot-water bottle for him, because he cannot get warm.",
   "You did not ring that bell and do not know who did. You would thank them.",
@@ -470,7 +474,8 @@ knows = [
   "Before this trip he owed you four thousand and six pounds at cards.",
   "You made the captain's cocoa on Monday as you do each night: milk, cocoa, two sugars, nothing else. Nico took it from your hand at ten.",
   "There is only his toast, soup and bread left out at night. Bread, ham and a jar of peaches have gone since you left Lisbon.",
-  "You have the captain's pipe. You took it on Tuesday to remember him by and put it up on the top shelf behind the flour. Now you do not know how to give it back without explaining.",
+  { text = "You have the captain's pipe. You took it on Tuesday to remember him by and put it up on the top shelf behind the flour. Now you do not know how to give it back without explaining.", when = { captains_pipe = "missing" } },
+  { text = "You took the captain's pipe on Tuesday to remember him by and kept it on your top shelf. It has been given back to him.", when = { captains_pipe = "returned" } },
   "Nico eats what he is given and asks before he takes more.",
   { text = "The person taking food was a girl called Zofia, who has been hiding in the forward hold. You are feeding her properly now.", when = { stowaway = "found" } },
 ]
@@ -1021,6 +1026,19 @@ place = "lunt_cabin"
 aliases = ["recorder", "tape recorder", "tape machine", "tape"]
 recording = "Miss Lunt's voice: Monday the eighth, six o'clock. Captain, have you lost anybody off this ship? Then Captain Garrow's: One. Jonas Aske, our deck boy, Mr Aske's young brother. Nine years ago this week, and not far from where we are going. Do not ask Mr Aske about it, he never speaks of it. Now you can tell me something, Miss Lunt. Who sends a ship a telegram that is not meant for her captain? I shall have to go and ask Teague."
 description = "A tape recorder the size of a small suitcase, with a glass valve the size of a thumb behind its grille."
+owner = "lunt"
+gives = ["a radio valve"]
+shut = "loose"
+inside = ["recorder_valve"]
+then = "A tape recorder the size of a small suitcase, with its grille open."
+
+[items.recorder_valve]
+name = "tape recorder valve"
+place = "lunt_cabin"
+aliases = ["recorder valve", "glass valve", "valve", "recorder's valve"]
+description = "A glass valve the size of a thumb, out of Miss Lunt's tape recorder."
+hidden = 99
+lies = ["in", "recorder"]
 owner = "lunt"
 gives = ["a radio valve"]
 
@@ -1826,6 +1844,18 @@ confirm = "He cannot be untold."
 done = "You tell him. Monday night, Tuesday afternoon, the canvas, the board. He listens with his head on one side and looks at the damp half of the bunk. Then he puts two fingers to his own wrist, for a long time. 'Well,' says Captain Garrow at last. 'That does explain breakfast.'"
 news = "Captain Garrow has been told that he died."
 
+[stakes.captains_pipe]
+name = "the captain's own pipe"
+initial = "missing"
+others = ["returned"]
+changes = []
+
+[stakes.captains_ring]
+name = "the captain's wedding ring"
+initial = "missing"
+others = ["returned"]
+changes = []
+
 [stakes.pipe]
 name = "the cooling pipe"
 initial = "burst"
@@ -1836,6 +1866,7 @@ to = "patched"
 deed = "patch the burst cooling pipe"
 at = "engine_room"
 needs = "a patch"
+spends = true
 done = "You cut the rubber to size, wrap it three times round the split and clamp it down with wire until your fingers ache. It will hold."
 news = ""
 
@@ -1849,6 +1880,7 @@ to = "pinned"
 deed = "fit a new steel pin in the broken coupling"
 at = "engine_room"
 needs = "a steel pin"
+spends = true
 done = "You turn the shaft by hand until the two holes line up, drop the pin in and beat it home. The two halves move as one."
 news = ""
 
@@ -1885,6 +1917,7 @@ to = "working"
 deed = "put a valve in the radio and switch it on"
 at = "radio_room"
 needs = "a radio valve"
+spends = true
 when = { aerial = "up" }
 unwatched = ["teague"]
 done = "The valve goes into the empty socket and lights up orange. The dials swing over, and there is a rush of static, very loud. There is nothing in it yet but a distant ticking. A card pinned over the desk says EVENING CALLS 21.00."
@@ -2051,6 +2084,7 @@ heard = "your engines could be mended by anybody with two hands who would listen
 who = "captain"
 title = "Captain Garrow has lost his pipe and cannot settle without it."
 gift = "pipe_smoke"
+sets = { captains_pipe = "returned" }
 reward = ["desk_key"]
 thanks = "Captain Garrow is so pleased that he laughs out loud. He cannot get it to light, and does not seem to mind. 'Anything of mine you need, you have only to ask,' he says."
 [[wants.pipe.phases]]
@@ -2068,12 +2102,13 @@ seen = "Captain Garrow has been still for some time. You realise that he has for
 who = "vivian"
 title = "Captain Garrow came back without his wedding ring, and it is worrying Vivian."
 gift = "wedding_ring"
+sets = { captains_ring = "returned" }
 also = { captain = "'Where on earth did you find it?' says Captain Garrow. He puts it on, and it slides a little on his finger. Then he goes and fetches Vivian to look at it, which tells her everything. She takes a moment to find her voice." }
 reward = ["hold_key"]
 thanks = "Vivian shuts her hand on the ring and has to turn away. 'I put that on him myself,' she says. 'On Tuesday.' She does not ask where you found it. 'You are down below at all hours. You had better have his spare keys.'"
 [[wants.ring.phases]]
 day = 0
-seen = "Vivian looks at her husband's bare ring finger, and then quickly at something else."
+seen = "Vivian keeps turning her own wedding ring round on her finger."
 heard = "his wedding ring was on his hand when he went into the sea, and he has come back without it"
 
 [wants.thief]
@@ -2084,7 +2119,7 @@ reward = ["galley_knife"]
 thanks = "'A girl,' says Pilar. 'All this time. On bread and peaches!' She is already filling a pan. 'Here, take my knife. You will want it more than I will down in that hole.'"
 [[wants.thief.phases]]
 day = 0
-seen = "Pilar is counting the jars on her shelf, and does not like the answer."
+seen = "Pilar is counting something off on her fingers, and does not like the answer."
 heard = "somebody is taking bread, ham and peaches from your galley at night, and you would have given it to them if they had asked"
 
 [wants.blame]
@@ -2105,7 +2140,7 @@ reward = ["recorder"]
 thanks = "Miss Lunt spreads it on the floor and goes along the seam on her hands and knees. 'From the inside,' she says. 'Look at it. From the inside.' She pushes her tape recorder at you without looking up. 'Take that, take anything. I shan't be needing sound.'"
 [[wants.proof.phases]]
 day = 0
-seen = "Miss Lunt is watching Captain Garrow's hands and writing down what they do."
+seen = "Miss Lunt has her notebook open at a page with Captain Garrow's name at the top, underlined twice."
 heard = "you want the canvas he was sewn into, since he must have come out of it somewhere"
 
 [wants.hunger]
@@ -2115,7 +2150,7 @@ gift = "food"
 thanks = "She eats half of it standing up, then makes herself stop and wrap the rest. 'You are the second kind person on this ship,' says Zofia. 'The first one died.'"
 [[wants.hunger.phases]]
 day = 0
-seen = "A thin girl with cork dust in her hair steps out from behind the crates with her hands where you can see them. She is looking at your pockets."
+seen = "The girl is keeping her hands where you can see them. She is looking at your pockets."
 heard = "you have not eaten since Tuesday, and you did not dare go out since the bell"
 
 # ---------------------------------------------------------------- what happens

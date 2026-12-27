@@ -106,6 +106,9 @@ def play(world: World, cid: str, target: str) -> list[str]:
     spec = world.module.items.get(thing.id)
     if not spec or not spec.recording:
         raise actions.ActionError(f"There is nothing to play on the {thing.name}.")
+    for i in spec.inside:  # it runs on what is in it
+        if world.state.things[i].at != world.state.things[thing.id].at or world.state.placed.get(i) != ["in", thing.id]:
+            raise actions.ActionError(f"The {thing.name} will not play without the {world.state.things[i].name} in it.")
     parts = [("", f"A recording was played ({thing.name}). It said", spec.recording)]
     out = [f"You play the {thing.name}: \u201c{spec.recording}\u201d", *heard(world, cid, parts)]
     actions.overhear(world, cid, parts)

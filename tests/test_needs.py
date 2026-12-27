@@ -54,7 +54,9 @@ async def test_handing_over_what_is_needed_fills_it(world):
     cid = at(world, "priory")
     carry(world, cid, "herbs")
     events = await turn(world, cid, {"action": "give", "target": "herbs", "to": "Benet"}, judged=[{"took": "junk"}])
-    assert "sickbeds" in said(events) and world.state.needs_met == {"benet_herbs": "done"}
+    told = "".join(e.get("t", "") for e in events)
+    assert told.count("sickbeds") == 1 and not any("say" in e for e in events)  # as written, and nobody tells it again
+    assert world.state.needs_met == {"benet_herbs": "done"}
     assert world.state.regard_of("benet", cid) >= 2
 
 

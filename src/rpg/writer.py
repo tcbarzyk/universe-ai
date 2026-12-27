@@ -72,7 +72,7 @@ def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] =
     if mine.character:
         out.append(mine.character)
     block = actions.current_block(world, pid)
-    out.append(f"Right now they are {block.doing}." if block else
+    out.append(f"Right now they are {actions.seen_doing(world, pid, block.doing)}." if block else
                f"Told to them, about themselves: {why}" if (why := actions.why_here(world, pid)) else "")
     player = world.state.characters[cid].name
     out.append(f"Towards {player}: {actions.regard_label(world.state.regard_of(pid, cid))}.")
@@ -284,6 +284,12 @@ def unknown(world: World, cid: str, text: str) -> str:
             "says they do not know it, and nobody goes along with it.") if names else ""
 
 
+def _gave_way(world: World, cid: str, pid: str) -> bool:
+    """Has a threat, this very moment, got them to answer?"""
+    return any(e.type == "held" and e.character == cid and e.data["person"] == pid and e.data["outcome"] == "gave"
+               and e.data["ask"] == "answer" for e in _this_turn(world, cid))
+
+
 async def scene(world: World, cid: str, text: str, facts: list[str], wronged: list[tuple[str, str]],
                 addressed: str, writer: LLMClient, judge: LLMClient | None, teller: LLMClient | None = None,
                 in_scene: bool = False, room: tuple[str, ...] | None = None) -> AsyncIterator[dict]:
@@ -328,7 +334,10 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
                 musts.append(f"shows this outcome: {show}")
         offered = actions.clues_on_offer(world, cid, addressed)
         if not npc.has_account(world, addressed) and not faced and not going:
-            if clue := await npc.asked_about(world, cid, addressed, text, judge):
+            clue = await npc.asked_about(world, cid, addressed, text, judge)
+            if clue and _gave_way(world, cid, addressed):  # made to answer truthfully, they do not get to lie
+                clue = next((k for k, c in world.module.clues.items() if c.catches == clue), clue)
+            if clue:
                 musts.append(npc.clue_note(world, cid, clue))
                 if clue in world.state.characters[cid].clues:
                     clue = None  # said before: nothing new to learn
@@ -366,6 +375,19 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         yield {"t": " ".join(facts) or "Nothing comes of it."}
         return
     said = spoken(world, cid, told, addressed)
+    if (clue or pressed) and addressed not in said and world.state.things[addressed].at == world.state.characters[cid].place:
+        # what they had to say was never written, or was struck out: they still have to say it
+        name, answer = world.state.things[addressed].name, ""
+        yield {"speaker": name}
+        try:
+            async for chunk in npc.line(world, cid, addressed, f"{world.state.characters[cid].name} said or did this to you: {text}",
+                                        " ".join(f"{name} {m}." for m in musts) + " Say it now.", writer):
+                answer += chunk
+                yield {"say": chunk}
+        except Exception as e:
+            yield {"notice": f"({type(e).__name__})"}
+        if answer.strip():
+            said[addressed] = answer.strip()
     me = world.state.characters[cid].name
     names = {i: world.state.things[i].name for i in said}
     to = f", to {world.state.things[addressed].name}" if addressed else ""
@@ -401,7 +423,7 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         actions.remember(world, cid, addressed, f"{world.state.characters[cid].name} said or did: {text}. You said: {reply}")
     elif note := actions.speak(world, cid, addressed, text, reply):
         yield {"notice": note}
-    if clue:
+    if clue and addressed in said:  # the notes never get ahead of the talk
         yield {"notice": actions.learn(world, cid, clue)}
     elif npc.has_account(world, addressed) and judge is not None and addressed in said:
         for k in await npc.conveyed(world, offered, said[addressed], judge):

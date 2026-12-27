@@ -416,4 +416,10 @@ Module-level `[[aftermath]]` lines say what became of each person, by `when`, `b
 - A thing with a tape in it has a `recording`; a clue learned by hearing it has `played = true`.
 - An `[[aftermath]]` line that rests on what a person did themselves has `did = "<move>"`, so the player's doing the
   same thing does not set it off.
+- A deed that fits or uses up what it `needs` has `spends = true`, or the player still has the pin they hammered in.
+- A part that a description shows inside a portable thing (the valve in a recorder) is its own item: `inside` the thing,
+  `lies = ["in", ...]`, and the thing `shut = "loose"` if a hand opens it. It can then be taken by name.
+- What a person has lost or taken goes in `knows` with a `when`, and the need that settles it `sets` that stake.
+- A need's `seen` line may be shown wherever that person is, after the place is described: it names no one else, no
+  furniture, and is never their entrance.
 - Name two things a deed uses ("attach bell to winch") and it is that deed, if it has a `confirm`.

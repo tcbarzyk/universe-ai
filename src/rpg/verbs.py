@@ -60,6 +60,7 @@ class Doing:
     then_talk: bool = False  # something is to be said after this step
     words: str = ""  # what is said, where that is only part of what was typed
     line: str = ""  # everything they typed, however many actions were read from it
+    had_say: set[str] = field(default_factory=set)  # took part in a deed whose own words tell how they took it
     paid: list[str] = field(default_factory=list)  # names of what this turn's trades took and gave
 
     @property
@@ -367,9 +368,14 @@ async def _give(t: Doing) -> None:
     said, who, how = await wrongs.give(world, cid, target, to, judge)
     t.facts.append(said)
     took = next(k for k, words in wrongs.TAKEN.items() if words == how)
+    met = set(world.state.needs_met)
     got = needs.gift(world, cid, who, gave, took, lifted)
-    t.notices += got
-    t.facts += got  # whoever tells of the handing over must not tell it some other way
+    if any(n.thanks or who in n.also for k, n in world.module.needs.items() if k in world.state.needs_met and k not in met):
+        t.facts.remove(said)  # the town has written how they take it: nobody is asked to write it again
+        t.authored.append(" ".join([f"You give the {world.state.things[gave].name} to {world.state.things[who].name}.", *got]))
+    else:
+        t.notices += got
+        t.facts += got  # whoever tells of the handing over must not tell it some other way
     if world.state.demands.get(cid, {}).get("by") == who:
         if how == wrongs.TAKEN["wanted"] and not lifted:
             world.commit(actions.Event(type="settled", character=cid, data={}))
@@ -379,7 +385,8 @@ async def _give(t: Doing) -> None:
     if "think" in said:
         name_ = world.state.things[who].name
         t.notices.append(f"{name_} thinks {'better' if 'better' in said else 'worse'} of you.")
-    t.wronged.append((who, f"given:{how}"))
+    if said in t.facts:
+        t.wronged.append((who, f"given:{how}"))
 
 async def _hit(t: Doing) -> None:
     world = t.world
@@ -529,6 +536,13 @@ def _bargain(t: Doing, target: str) -> None:
     t.facts.append(f"You agree with {who}: you give {paid}, and you are handed the {got.name}. It is: {world.state.things[got.id].description}")
     actions.witness(world, cid, f"{name} traded with {who} for the {got.name}.")
 
+def _means(t: Doing) -> str:
+    """Which carried thing they said they were doing it with, if they did."""
+    named = str(t.step.get("uses") or "")
+    carried = [x.id for x in actions.observe(t.world, t.cid).carried]
+    return named if named in carried else use_on._named(t.world, carried, named or t.line)[0]
+
+
 async def _change(t: Doing) -> None:
     if actions.norm(t.target) not in map(actions.norm, actions.deeds_here(t.world, t.cid)):
         await _freeform(t)  # not one of the deeds the story turns on: something else they want to do
@@ -537,8 +551,9 @@ async def _change(t: Doing) -> None:
     cid = t.cid
     target = t.target
     name = t.name
+    at = world.state.characters[cid].place
     try:
-        got, happened = actions.change(world, cid, target)
+        got, happened = actions.change(world, cid, target, _means(t))
     except actions.Unargued:  # only a claim so far: whoever hears it makes of it what they will
         if any(actions.norm(c.deed) == actions.norm(target) and actions.told_early(world, cid, k, c)
                for k, s in world.module.stakes.items() for c in s.changes):
@@ -566,8 +581,11 @@ async def _change(t: Doing) -> None:
     t.authored.append(happened)  # said in the author's words: a narrator must not decide what was changed
     outcome = "It worked." if not got or got["tier"] in actions.rules.TIERS[2:] else "It came to nothing."
     deed = f"{name} tried to {target}. {outcome}"
-    if actions.witness(world, cid, deed, tell=True):
-        t.deeds.append(deed)
+    took_part = {p for s in world.module.stakes.values() for c in s.changes
+                 if actions.norm(c.deed) == actions.norm(target) and c.at == at for p in c.present}
+    if set(actions.witness(world, cid, deed, tell=True)) - took_part:
+        t.deeds.append(deed)  # those it takes have had their say in what was just told
+    t.had_say |= took_part
 
 async def _treat(t: Doing) -> None:
     world = t.world

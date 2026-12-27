@@ -1383,10 +1383,25 @@ def why_here(world: World, pid: str) -> str:
     return ""
 
 
+PRONOUNS = {"he": ("him", "his", "himself"), "she": ("her", "her", "herself"), "they": ("them", "their", "themselves")}
+
+
+def seen_doing(world: World, pid: str, doing: str) -> str:
+    """What a pack tells a person they are doing ("pouring your tea"), as somebody looking on would put it."""
+    persona = getattr(world.module.people.get(pid), "persona", "")
+    found = re.search(r"\b(he|she|they)/(?:him|her|them)\b", persona, re.I)
+    them, their, themselves = PRONOUNS[found[1].lower() if found else "they"]
+    subject = {"him": "he", "her": "she", "them": "they"}[them]
+    doing = re.sub(r"\byou have\b", f"{subject} {'have' if subject == 'they' else 'has'}", doing)
+    for word, other in (("yourself", themselves), ("your", their), ("you", them)):
+        doing = re.sub(rf"\b{word}\b", other, doing)
+    return doing
+
+
 def _at_work(world: World, person: Thing) -> Thing:
     block = current_block(world, person.id)
     doing = block.doing if block else opening_activity(world, person.id)
-    return replace(person, description=f"{person.description} Right now: {doing}.") if doing else person
+    return replace(person, description=f"{person.description} Right now: {seen_doing(world, person.id, doing)}.") if doing else person
 
 
 def stake_state(world: World, stake: str) -> str:
@@ -1523,8 +1538,22 @@ def deeds_here(world: World, cid: str) -> list[str]:
     return [c.deed for _, c in _possible(world, cid)]
 
 
-def change(world: World, cid: str, deed: str) -> tuple[dict | None, str]:
-    """Try one of the deeds. Returns (the roll, what happened). Raises if it cannot be attempted at all."""
+def giver(world: World, cid: str, need: str, using: str = "") -> str:
+    """The carried thing that serves for this, the one they named first. What works inside a bigger thing is meant
+    itself, not the bigger thing, which no longer serves once that has been taken out."""
+    s, items = world.state, world.module.items
+    gives = lambda i: need in getattr(items.get(i), "gives", ())  # noqa: E731
+    fits = []
+    for t in observe(world, cid).carried:
+        if gives(t.id):
+            parts = [i for i in items[t.id].inside if gives(i)]
+            fits += [i for i in parts if s.placed.get(i) == ["in", t.id] and s.things[i].at == s.things[t.id].at] if parts else [t.id]
+    return using if using in fits else next(iter(fits), "")
+
+
+def change(world: World, cid: str, deed: str, using: str = "") -> tuple[dict | None, str]:
+    """Try one of the deeds, with the carried thing `using` if they said which. Returns (the roll, what happened).
+    Raises if it cannot be attempted at all."""
     alive(world, cid)
     found = [(k, c) for k, c in _possible(world, cid) if norm(c.deed) == norm(deed)]
     if not found:
@@ -1535,8 +1564,8 @@ def change(world: World, cid: str, deed: str) -> tuple[dict | None, str]:
             raise ActionError(f"{world.state.things[pid].name} isn't here to see it.")
     if c.knows and not set(c.knows) & set(world.state.characters[cid].clues):
         raise Unargued("You have nothing to back that up with.")
-    if c.needs and not any(c.needs in getattr(world.module.items.get(t.id), "gives", ())
-                           for t in observe(world, cid).carried):
+    means = giver(world, cid, c.needs, using) if c.needs else ""
+    if c.needs and not means:
         raise Unbacked(f"You have nothing that gives you {c.needs}.")
     for iid in c.after:
         if iid not in world.state.opened and iid not in world.state.broken:
@@ -1562,6 +1591,8 @@ def change(world: World, cid: str, deed: str) -> tuple[dict | None, str]:
     if got and got["tier"] not in rules.TIERS[2:]:
         return got, c.failed or "It does not work."
     world.commit(Event(type="changed", character=cid, data={"stake": stake, "to": c.to, "news": c.news, "gone": c.gone}))
+    if c.spends and means:
+        world.commit(Event(type="lost", character=cid, data={"items": [means]}))
     spec, goal = world.module.stakes[stake], world.module.goal
     if spec.lasts and goal and (goal.deadline_day - 1) * 24 * 60 + goal.deadline_minute - world.state.minute > spec.lasts:
         return got, f"{c.done} It will not last until {goal.deadline}."

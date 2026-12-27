@@ -510,7 +510,7 @@ FITTING = {"use_on", "use", "put", "join", "take", "give", "attempt", "other"}
 def _does_the_job(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """"Put the pin in the coupling": a thing in hand that a deed calls for, used on what that deed names, is the deed.
     The reader sees two things and calls it using one on the other, though the deed is listed in front of it."""
-    if len(steps) != 1 or steps[0].get("action") not in FITTING or use_on.HARM.search(text) or KINDLE.search(text) \
+    if len(steps) != 1 or steps[0].get("action") not in FITTING or use_on.HARM.search(text) \
             or text.rstrip().endswith("?"):
         return steps
     scene = actions.observe(world, cid)
@@ -518,10 +518,13 @@ def _does_the_job(world: World, cid: str, text: str, steps: list[dict]) -> list[
     tool = use_on._named(world, carried, text)[0]
     gives = world.module.items[tool].gives if tool in world.module.items else []
     target = use_on._named(world, [t.id for t in scene.items], text)[0]
-    if not gives or not target:
+    rest = actions.norm(text)
+    for name in sorted(use_on._names(world, tool) if tool else [], key=len, reverse=True):
+        rest = rest.replace(name, " ")  # a fire hose sets nothing on fire
+    if not gives or not target or KINDLE.search(rest):
         return steps
     fits = [c.deed for _, c in actions._possible(world, cid) if c.needs in gives and _said(world, target, actions.norm(c.deed))]
-    return [{"action": "change", "target": fits[0]}] if len(fits) == 1 else steps
+    return [{"action": "change", "target": fits[0], "uses": tool}] if len(fits) == 1 else steps
 
 
 WORKED = re.compile(r"(?i)^\s*(?:i )?(?:use|start|pull|push|throw|turn|crank|work|flip|press|operate|shift|move)\b")
