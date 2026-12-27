@@ -1,6 +1,6 @@
 # How to play
 
-A text adventure in a small town full of people with their own wants, secrets and tempers. You type what you do and
+A text adventure in a small place full of people with their own wants, secrets and tempers. You type what you do and
 say, and the town answers. There is no one right way through.
 
 ## Set up (once)
@@ -17,7 +17,7 @@ These steps are for a Mac or Linux computer.
 
 3. **Connect it to Claude**, the AI that voices the town. This uses a Claude Console account, which is separate from
    a claude.ai subscription and needs credit on it. Playing costs money, usually a few cents for a short game and
-   more for a long one.
+   about a dollar for a long one played to the end.
 
    ```
    ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
@@ -30,8 +30,8 @@ PLAY_LANE=haiku PLAY_TELLER=sonnet ./play-web
 ```
 
 Then open <http://127.0.0.1:8095> in your browser. Pick a town, type your name and press **Start a fresh game**.
-"The Wedding at Otter's Weir" is a good first one, and "Sallow" is the newest. Your game saves itself; to go back to it, choose it from the list
-on the start page. To stop the game, press `Ctrl+C` in the terminal.
+"The Marguerite" is the newest and the one to start with. "The Wedding at Otter's Weir" is a smaller one.
+Your game saves itself; to go back to it, choose it from the list on the start page. To stop the game, press `Ctrl+C` in the terminal.
 
 "Night Shift" is a night in a small radio station, built around telephones, lies and who you believe. The police arrive at 06:00; `wait until 6` if you are ready for them sooner. In this town a line that names nobody is heard by the whole room, what people say about themselves is noted in the journal, and when the police ask, the answers appear as buttons. Do not open its files before you have played it.
 
@@ -46,8 +46,16 @@ Type what you want to do, in ordinary words:
 - `use the hammer on the lock`
 - `wait until noon`
 
-The panel beside the story shows where you can go, who is there, what you can see and carry, and what you have found
-out. You can click most of it instead of typing.
+The panel beside the story has four pages. You can click most names and places instead of typing.
+
+- **Map:** where you can go, and who and what is here.
+- **Journal:**
+  - *Questions* has what is coming, each open question with its clues, newest first, and the jobs people have told you
+    about. Clues you have not looked at yet are marked new. Answered questions are shut, at the bottom.
+  - *People* has who everyone is, what they want and what they have told you. Click a name to open it.
+  - *Notes* is a blank page for your own theories. It saves as you type, and the game never reads it.
+- **Bag:** what you are carrying and wearing.
+- **You:** your condition, skills and last roll.
 
 ## Tips
 
@@ -68,8 +76,10 @@ out. You can click most of it instead of typing.
   room only turns up what is lying loose, out of sight. There is no luck in it: if there is nothing more, you are told.
 - **If somebody is waiting for your answer,** you do not have to wait for the appointment. Tell them when you are sure.
   You only get to answer once.
-- **Your journal holds what matters.** If something is not in there, it is just talk. Its Notes page is yours to write on.
-- **Undo** takes back your last turn, and puts what you typed back in the box so you can change it.
+- **Your journal holds what matters.** If something is not in there, it is just talk.
+- **Notice how people are.** Somebody counting on their fingers or turning a ring has something on their mind. It is not
+  in your journal until they have told you, so ask.
+- **Undo** takes back your last turn, and puts what you typed back in the box so you can change it. Your notes stay.
 - **Time passes.** Things happen whether or not you are there to see them.
 - If something does not work, say it more plainly: `use [this] on [that]` is the surest way to use one thing on another.
 - Try things. The worst that usually happens is that somebody gets cross with you.

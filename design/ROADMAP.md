@@ -53,23 +53,25 @@ typed words -> turn.py (model reads them as actions)
 
 ## Where it stands
 
-**Working:** six story towns and two test towns; free-text play with a map and journal; persuasion, blackmail, catching
+**Working:** eight story towns and two test towns; free-text play with a map and journal; persuasion, blackmail, catching
 people out, telephones, errands and wants; character creation and levels; doing things to things; looking and searching
-with no dice (D-058); clues that have to be asked for (D-059).
+with no dice (D-058); clues that have to be asked for (D-059);
+a journal that files clues under the question they answer, with a page for the player's own notes (D-064). The Marguerite
+has been played to its best ending.
 
 **Known weak spots**
-- The journal is hard to use, and the whole play page is due to be redesigned.
+- The journal has just been rebuilt (D-064) and has not been tried by new players.
 - People make up small details that the town does not hold, and sometimes speak as if something happened that did not.
 - A question is sometimes read as an attempt to persuade.
-- Not every town has been reworked for D-059: only Sallow says what each clue has to be asked.
+- The older towns are retired: new rules are not carried back to them.
 - Some clues draw conclusions where they should only say what was seen.
 
 ## Roadmap
 
 ### Next (proposed, not decided)
-1. Finish playing Sallow and take what it teaches.
-2. Redesign the journal and play page.
-3. Carry the clue rules to the other towns.
+1. Have other people play The Marguerite, on one laptop to begin with, and fix what they trip over.
+2. A new town with more dealing between people.
+3. Later: hosting it, with a spending cap, separate games for each player and a way to send feedback.
 
 ### Flagged for later
 - Character tiers, and promoting a crowd stranger to a central character.
@@ -138,5 +140,5 @@ Direction for the player, NPCs' own lives, money and progression, pacing, long-t
 ## Models and cost
 - Live play uses Claude Haiku for reading and most speech, with Sonnet for the people with a lot to tell. The terminal and browser
   take other model settings, including local ones.
-- A playtest of about 75 turns has cost roughly 3 to 5 cents.
+- A playtest of about 75 turns has cost roughly 3 to 5 cents. The Marguerite, played to the end, cost about $1.05.
 - Before paid runs: say how many calls and the expected cost, then report real usage.

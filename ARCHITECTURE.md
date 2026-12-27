@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status (2026-12-26):** playable in the browser with six story towns and two test towns. Design decisions live in
+> **Status (2026-12-26):** playable in the browser with eight story towns and two test towns. Design decisions live in
 > `design/DECISIONS.md`; the lines the engine is checked against are in `design/REPLAY_CASES.md`.
 
 Two systems live in this repo:
@@ -76,10 +76,21 @@ one, going by the clue's `asks`; word matching is used only if no model answers.
 and the journal notes it in the town's exact words. Once told, a clue is only named to the speaker, so it is not
 repeated unasked. Cover stories are the exception: they are held word for word so they do not drift.
 
+### Troubles and the journal (D-064)
+
+What is wrong with someone comes in two steps. A hint that shows (`seen`) is told when you are with them, two a turn at
+most, and recorded in `state.noted`. The trouble itself goes in the journal only once it has been said: a judge model reads
+the reply (`npc.voiced`), or a scene stage lists it in `tells`. That is recorded in `state.voiced`.
+
+`actions.mystery` gives the journal its questions and clues, and `actions.leads` the jobs, people and what is coming. The
+player's own notes are kept in the save's `meta` table, outside the events: no model sees them and undo leaves them alone.
+Which clues are new is remembered by the browser.
+
 ### Positions and properties are data
 
 `state.placed` records what a thing, a person or the player is on, in, under, against or beside. Items may be
 `high`, `shut` (loose or sealed), `crude`, `within` another item, or able to `cuts`, `pries`, `raises` and so on.
+A thing a person holds in plain sight is an item whose `place` is that person, with `in_hand`: it can be looked at, not read.
 Words are written from these records; `lint.py` fails a module that says them only in prose.
 
 ### Files
@@ -168,6 +179,7 @@ saves/              world save files (gitignored)
 src/orchestrator/   board, llm clients, config, router, ledger, runner, CLI
 src/controlroom/    web app: design chat, dashboard, master chat
 design/             vision, decisions, open questions, drafts
+docs/               the README's picture
 specs/              specs that agents implement
 scripts/            replay and playtest runners
 tests/
