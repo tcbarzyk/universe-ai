@@ -18,7 +18,7 @@ from . import fire
 from .record import lately
 from .lint import PLACED
 from .save import World
-from .world import cast, CARRIED, Event, clock_text, time_of_day
+from .world import CARRIED, Event, KEPT_IN, cast, clock_text, time_of_day
 
 BARRED = 2  # a grudge this heavy and they will not have you, or deal with you
 MAX_WAIT = 14 * 24 * 60
@@ -999,7 +999,7 @@ def _still_shut(world: World, tid: str) -> str:
     if not spec or not any(world.state.things[i].hidden is not None for i in spec.inside):
         return ""
     how = world.state.shut.get(tid) or ("locked" if "locked" in spec.props else "breaks")
-    return SHUT_AWAY[how]
+    return "It is shut fast." if how == "locked" and not spec.key else SHUT_AWAY[how]  # no key, so no lock
 
 
 def _had_something(world: World, tid: str) -> bool:
@@ -1495,10 +1495,25 @@ def ways(world: World) -> str:
     return "; ".join(out)
 
 
+def _unheard(world: World) -> list:
+    """Moves only just made, out of the player's sight: nobody speaks of them until word has gone round."""
+    return [world.module.moves[x["move"]] for x in world.state.meetings
+            if x.get("move") and not x["beat"] and x["until"] > world.state.minute]
+
+
 def common_talk(world: World) -> list[str]:
     """What everyone has heard of, as things stand now."""
+    secret = {k for move in _unheard(world) for k in move.sets}
     return [t if isinstance(t, str) else t.text for t in world.module.threads
-            if isinstance(t, str) or still_so(world, t)]
+            if isinstance(t, str) or still_so(world, t) and not secret & set(t.when)]
+
+
+def news(world: World) -> str:
+    """What has happened since the story opened, as far as anyone has heard."""
+    out = world.state.news
+    for move in _unheard(world):
+        out = out.replace(move.news, "") if move.news else out
+    return out.strip()
 
 
 def _caught_at(world: World, pid: str) -> int:
@@ -1536,8 +1551,13 @@ def stands(world: World, pid: str) -> list[str]:
         if named := [x.asks or ", ".join(x.topics[:3]) or x.text for k, x in mine if k not in lies]:
             out.append(f"You have already told {c.name} what you know on this: {'; '.join(named)}. Do not bring it up "
                        "again unless they ask about it, and do not deny it.")
-        out += [f"{c.name} has caught you out. You no longer claim this: {world.module.clues[k].text}"
-                for k in c.caught if world.module.clues[k].source == pid]
+        for k in c.caught:  # where the truth is out only that is said: a withdrawn claim, read out again, gets repeated
+            if world.module.clues[k].source == pid:
+                truth = next((x.text for x in world.module.clues.values() if x.catches == k and x.source == pid
+                              and any(y is x for _, y in mine)), "")
+                out.append(f"{c.name} has caught you out. " + (
+                    f"You no longer claim what you did before. What you have admitted, and never go back on: {truth}" if truth
+                    else f"You no longer claim this: {world.module.clues[k].text}"))
     from . import orders  # it builds on this
     out += orders.told(world, pid)
     spec = person
@@ -1568,6 +1588,8 @@ def stands(world: World, pid: str) -> list[str]:
                    " ".join(f"({n}) {line}" for n, line in enumerate(happened, 1)))
     if confined(world, pid):
         out.append("You are locked in and cannot go anywhere until someone lets you out.")
+        out += [f"{c.name} is in the same room as you: there is no door or bars between you."
+                for c in s.characters.values() if c.place and c.place == s.things[pid].at]
     return out
 
 
@@ -1579,7 +1601,11 @@ def owned_up(world: World, pid: str) -> bool:
 
 
 def confined(world: World, pid: str) -> bool:
-    """Behind something locked that nobody has yet got past."""
+    """Not free to go anywhere: shut in for good, or behind something locked that nobody has yet got past."""
+    return world.state.errands.get(pid, ["", 0])[1] >= KEPT_IN or _behind_a_lock(world, pid)
+
+
+def _behind_a_lock(world: World, pid: str) -> bool:
     person, s = world.module.people.get(pid), world.state
     if not person or not person.lies or person.lies[0] != "behind" or s.placed.get(pid) != list(person.lies):
         return False
@@ -1625,7 +1651,7 @@ def change(world: World, cid: str, deed: str, using: str = "") -> tuple[dict | N
     stake, c = found[0]
     for pid in c.present:
         if world.state.things[pid].at != world.state.characters[cid].place:
-            raise ActionError(f"{world.state.things[pid].name} isn't here to see it.")
+            raise ActionError(f"{world.state.things[pid].name} isn't here.")
     if c.knows and not set(c.knows) & set(world.state.characters[cid].clues):
         raise Unargued("You have nothing to back that up with.")
     means = giver(world, cid, c.needs, using) if c.needs else ""
@@ -1654,7 +1680,8 @@ def change(world: World, cid: str, deed: str, using: str = "") -> tuple[dict | N
         got = attempt(world, cid, c.deed, c.ability, c.skill, c.difficulty, c.danger) if c.ability else None
     if got and got["tier"] not in rules.TIERS[2:]:
         return got, c.failed or "It does not work."
-    world.commit(Event(type="changed", character=cid, data={"stake": stake, "to": c.to, "news": c.news, "gone": c.gone}))
+    world.commit(Event(type="changed", character=cid, data={"stake": stake, "to": c.to, "news": c.news, "gone": c.gone,
+                                                               "shut_in": c.shut_in}))
     if c.spends and means:
         world.commit(Event(type="lost", character=cid, data={"items": [means]}))
     spec, goal = world.module.stakes[stake], world.module.goal
@@ -1765,6 +1792,11 @@ def _conclude(world: World, cid: str, hid: str, there: list[str]) -> tuple[dict,
     return out, news
 
 
+def _heard_already(world: World, h) -> bool:
+    """A scene set for several days has nothing left to say to those who have what it tells."""
+    return len(h.days) > 1 and bool(h.clue) and all(h.clue in c.clues for c in world.state.characters.values())
+
+
 def due(world: World) -> tuple[str, str] | None:
     """(id, key) of a happening that is on now and has not been played out."""
     s = world.state
@@ -1775,7 +1807,7 @@ def due(world: World) -> tuple[str, str] | None:
         key = f"{hid}@{day}"
         days, minute = slot(world, hid)
         if (day in days and minute <= clock < minute + h.window and key not in s.over and holds(world, h.when)
-                and h.unless_met not in s.needs_met):
+                and h.unless_met not in s.needs_met and not _heard_already(world, h)):
             return hid, key
     return None
 
@@ -1818,6 +1850,14 @@ def seated(world: World) -> set[str]:
 def seated_in(world: World, run: dict) -> list[str]:
     h = world.module.happenings[run["id"]]
     return [cast(world.state, h, p) for p in h.stages[run["stage"]].present]
+
+
+def played_out(world: World) -> int:
+    """Minutes left of a last scene that has nothing more to show and only waits to be answered. 0 if it is not so."""
+    run = world.state.running
+    if not run or not world.module.happenings[run["id"]].final or _stage_from(world, run["id"], run["stage"] + 1) is not None:
+        return 0
+    return max(0, _span(world, run["id"], run["key"])[1] - world.state.minute)
 
 
 def still_to_come(world: World) -> bool:
@@ -1926,6 +1966,7 @@ def _next_start(world: World, cid: str) -> int | None:
     s, here = world.state, world.state.characters[cid].place
     starts = [(day - 1) * 24 * 60 + slot(world, hid)[1] - s.minute for hid, h in world.module.happenings.items()
               if (h.at == here or h.call) and holds(world, h.when) and h.unless_met not in s.needs_met
+              and not _heard_already(world, h)
               for day in slot(world, hid)[0]]
     return min((x for x in starts if x > 0), default=None) if s.ending is None else None
 
@@ -2085,7 +2126,7 @@ def through_door(world: World, cid: str) -> dict[str, str]:
                 out |= {i: s.things[shut[0]].name for i, t in s.things.items()
                         if t.kind == "person" and t.at == far and i not in s.gone}
     for pid, spec in m.people.items():
-        if confined(world, pid) and s.things[spec.lies[1]].at == here:
+        if _behind_a_lock(world, pid) and s.things[spec.lies[1]].at == here:
             out[pid] = s.things[spec.lies[1]].name
     return out
 
@@ -2120,6 +2161,7 @@ def _open(world: World, cid: str, source: str) -> list[str]:
     known = world.state.characters[cid].clues
     return [k for k, c in world.module.clues.items()
             if c.source == source and k not in known and not c.catches and all(n in known for n in c.needs)
+            and holds(world, c.when)
             # a story already shown up is not told again
             and not any(o.catches == k and i in known for i, o in world.module.clues.items())
             and not (c.afar and source in world.state.things

@@ -146,7 +146,8 @@ async def carry_out(world: World, cid: str, step: dict, judge: LLMClient, rolls:
 
     # fixed inside something, and an edge to get it out with
     sewn = craft.sewn(world, cid)
-    if "cuts" in can and (inner := next((i for i, h in sewn if target in (i, h)), "")) and aim != "burn":
+    inner = next((i for i, h in sewn if target in (i, h)), "")
+    if inner and ("cuts" in can and aim != "burn" or aim in ("open", "damage") or target == inner):  # it takes an edge
         return craft.cut_free(world, cid, inner, means, rolls)
 
     # something up out of reach: the thing itself, or what is stuck in the thing named

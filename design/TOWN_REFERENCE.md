@@ -136,6 +136,9 @@ A new town turns this on. It is on when any item has `props`, `abilities` or `hi
 - On a clue: `points = [...]` names where to go next, and `text` must name each one. If any clue has it, all must.
 - On a deed: `after = [items]` (opened or broken first), `unwatched = [people]` (not while awake and present),
   `gone = [people]`, `confirm = "..."` (asks y/n; use it for anything that cannot be undone).
+  `shut_in = { person = "place" }` keeps somebody there for good instead: they can be visited, but go nowhere.
+- On a clue: `when = { stake = "state" }` stops it being told once the story has moved on, such as a cover story
+  everybody has seen through.
 - Say in `threads` anything a passer-by would surely know, or they will make up the opposite.
 - Do not have a thank-you promise something the rules will not then honour.
 

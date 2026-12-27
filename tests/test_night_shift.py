@@ -235,7 +235,7 @@ def test_being_found_in_person_ends_the_claim(town):
     assert any("somewhere else" in n for n in notices)
     assert {"l_home"} <= set(w.state.characters[c].caught)
     stands = " ".join(actions.stands(w, "lorraine"))
-    assert "You no longer claim this" in stands and "do not say you are anywhere else" in stands
+    assert "You no longer claim" in stands and "I am at home" not in stands and "do not say you are anywhere else" in stands
     w.state.characters[c].place = "lobby"
     assert actions.claimed(w, "lorraine", c) == "somewhere you will not name"
 

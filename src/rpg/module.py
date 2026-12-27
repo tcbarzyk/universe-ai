@@ -82,6 +82,7 @@ class Clue(_Strict):
     asks: str = ""  # what has to be asked to be told it, as the judge and the person are given it
     needs: list[str] = []  # clue ids that must be known first
     needs_any: list[str] = []  # at least one of these must be known first
+    when: dict[str, str] = {}  # only said while the story stands this way: a lie nobody keeps up once all is known
     reveal: str = ""  # for a person with an account: added to it only while the gates above are open
     regard: int = -3  # the least this person must think of the player
     free: bool = False  # only when they are not busy
@@ -133,6 +134,7 @@ class Change(_Strict):
     spoken: bool = False  # something put to the `present` in words: heard in talk, wherever they are
     unwatched: list[str] = []  # not while any of these is here and awake
     gone: list[str] = []  # people who leave for good once it is done
+    shut_in: dict[str, str] = {}  # person -> place they are kept in from then on: found there, and going nowhere
     confirm: str = ""  # it cannot be undone: said, with (y/n), before it is tried
     not_yet: str = ""  # what is seen when it is tried while `when` does not hold
     already: str = ""  # what is seen when it is tried and is done already
@@ -735,6 +737,7 @@ class ModuleDef(_Strict):
             if needs - set(self.needs) - {""} or {x.doubts for x in h.shifts} - set(self.people) - {""}:
                 raise ValueError(f"happening {k!r} names an unknown need or person")
         conditions += [("an aftermath line", a.when) for a in self.aftermath]
+        conditions += [(f"clue {k!r}", c.when) for k, c in self.clues.items()]
         for a in self.aftermath:
             if {a.who, a.blamed} - set(self.people) - {""} or a.met and a.met not in self.needs or a.did and a.did not in self.moves:
                 raise ValueError("an aftermath line names an unknown person, need or move")
@@ -748,8 +751,9 @@ class ModuleDef(_Strict):
                     raise ValueError(f"{what} waits for {k}={v}, which can never be")
         for s in self.stakes.values():
             for c in s.changes:
-                if set(c.after) - set(self.items) or set(c.unwatched + c.gone + c.present) - set(self.people):
-                    raise ValueError(f"deed {c.deed!r} names an unknown item or person")
+                if set(c.after) - set(self.items) or set(c.shut_in.values()) - set(self.places) \
+                        or set([*c.unwatched, *c.gone, *c.present, *c.shut_in]) - set(self.people):
+                    raise ValueError(f"deed {c.deed!r} names an unknown item, place or person")
                 if (c.during and c.during not in self.happenings) or set(c.knows) - set(self.clues):
                     raise ValueError(f"deed {c.deed!r} names an unknown happening or clue")
         for hid, h in self.happenings.items():

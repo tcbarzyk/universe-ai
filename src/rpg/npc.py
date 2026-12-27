@@ -545,7 +545,7 @@ def persona(world: World, cid: str, pid: str) -> str:
     if tired := worn(world, pid):
         news_so_far += ("\n\nYou have worn these out; do not use them again, or the point they make: "
                         + "; ".join(f'"{g}"' for g in tired) + ".")
-    news = world.state.news  # last, and overriding: small models otherwise go on as if it had not happened
+    news = actions.news(world)  # last, and overriding: small models otherwise go on as if it had not happened
     if settled := actions.stands(world, pid):
         news_so_far += "\n\nHow things stand now. This overrides anything above that says otherwise:\n" + "\n".join(
             f"- {x}" for x in settled)
@@ -659,7 +659,8 @@ async def asked_about(world: World, cid: str, pid: str, said: str, judge: LLMCli
     question. A word on its own draws nothing out unless there is no model to ask."""
     offered = actions.clues_on_offer(world, cid, pid)
     known = world.state.characters[cid]
-    told = [k for k, c in world.module.clues.items() if c.source == pid and k in known.clues and k not in known.caught]
+    told = [k for k, c in world.module.clues.items() if c.source == pid and k in known.clues and k not in known.caught
+            and actions.holds(world, c.when)]
     if not offered and not told:
         return None
     pressed = [k for k in offered if _denial(world, k)]  # never drawn out by a passing word

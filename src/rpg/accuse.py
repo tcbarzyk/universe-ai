@@ -5,6 +5,7 @@ a pair of pointers the town says add up. Nothing is scored, so a pile of weak pi
 
 from __future__ import annotations
 
+import re
 from itertools import combinations
 
 from orchestrator.llm import LLMClient
@@ -63,6 +64,8 @@ def judge(world: World, cid: str, listener: str, who: str, charge: str, keys: li
     if not brought:
         return {"notices": [f"You have shown {hearer} nothing."], "empty": True}
     if not case:
+        if charge == "lied" and any(world.module.clues[k].source == who for k in world.state.characters[cid].caught):
+            return {"notices": [f"You have caught {name} in a lie already. A lie settles nothing by itself: accuse them of what it hides."]}
         return {"notices": ["Nothing you have shows that."]}
     if actions.stake_state(world, case.stake) != world.module.stakes[case.stake].initial:
         return {"notices": ["That is settled already."], "settled": True}
@@ -79,7 +82,7 @@ def make(world: World, cid: str, listener: str, who: str, charge: str, keys: lis
     """(what the game says, what happens in the town's words, what the listener is to show)."""
     title = world.module.charges.get(charge) or EVERYDAY.get(charge)
     name, hearer = world.state.things[who].name, world.state.things[listener].name
-    head = f"You tell {hearer} that {name} {title}." if who != listener else f"You tell {name} to their face that they {title}."
+    head = f"You tell {hearer} that {name} {title}." if who != listener else f"You tell {name} to their face that they {re.sub(r'^was ', 'were ', title)}."
     got = judge(world, cid, listener, who, charge, keys)
     if outcome := got.get("holds"):
         if outcome.confirm and f"deed:{outcome.deed}" not in world.state.warned_of:  # it cannot be taken back, so it is asked first
@@ -87,7 +90,8 @@ def make(world: World, cid: str, listener: str, who: str, charge: str, keys: lis
             world.commit(Event(type="cautioned", character=cid, data={"item": f"deed:{outcome.deed}", "step": step}))
             return [f"Your case holds. {outcome.confirm} Go ahead? (y/n)"], "", ""
         world.commit(Event(type="changed", character=cid, data={
-            "stake": got["stake"], "to": outcome.to, "news": outcome.news, "gone": outcome.gone}))
+            "stake": got["stake"], "to": outcome.to, "news": outcome.news, "gone": outcome.gone,
+            "shut_in": outcome.shut_in}))
         return [head], outcome.done, ""
     said = f"{who}:{charge}"
     again = f"{listener}:accuse:{said}" in world.state.characters[cid].confronted

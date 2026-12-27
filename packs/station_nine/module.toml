@@ -27,6 +27,14 @@ threads = [
   "Somebody is always up on night watch, so one bunk is always free, and nobody had ever counted them before Tuesday. This week the night watch is Priya's.",
   "The next station, Station Eight, is sending a snow tractor. It arrives at six on Friday morning, and whoever is here can leave on it.",
   "Midwinter dinner is on Thursday at seven in the evening.",
+  "It was the storekeeper who counted the bunks, on Tuesday morning. Nobody else has counted them, and there is no list of who sleeps in which.",
+  "The last post came on the plane in February. No letter has come since, and none can until the spring.",
+  "Nothing here has a key or a lock, and nobody signs for anything. The only list of stores is the one that came with them, and nobody has looked at it since February.",
+  "The red parkas hang on the hooks in the bunkroom. The weather book stays on its desk in the weather room.",
+  "The kitchen light works from a switch on the wall. The lamp in the yard is working.",
+  "On Monday evening everybody had supper in the mess as usual, and nobody noticed anything out of the ordinary.",
+  "Anybody can walk into the storeroom, but only the storekeeper keeps count of what is in it.",
+  "Halvard is the only one who looks after the generator. Everybody but Priya sleeps in the bunkroom at night, and nobody saw or heard anybody else up on Monday night unless they say so below.",
   { text = "The radio has been dead since Tuesday morning, so nobody can be asked for help.", when = { radio = "dead" } },
   { text = "The radio is working. Station Eight calls at nine each evening.", when = { radio = "working" } },
   { text = "The generator is choking, and the lights keep dipping.", when = { generator = "failing" } },
@@ -267,6 +275,8 @@ knows = [
   "Your son Neil builds boats in Oban. He sends you photographs of hulls and nothing else.",
   "You are in charge. If somebody can be shown not to belong here, it is you who has to be told, and you will act on it. You want to see how you know that somebody was added, and how you know who.",
   "You will not lock anybody up on a feeling.",
+  "You have never seen a list of stores, and you did not sign one. The packing was done at Station Eight before you came.",
+  { text = "Shown the cooking rota, or told of it, you say that it is your writing and that you do not remember writing it. You had thought that Tully always cooked.", after = ["stove_boards"], when = { impostor = "unknown" } },
   "It was the storekeeper who counted the bunks, on Tuesday morning. Nobody else has.",
   "Halvard has wintered with you on three stations before this. You would trust him with anything except a pack of cards.",
   "Priya is the most careful person here, and people mistake it for coldness.",
@@ -276,7 +286,8 @@ knows = [
   "You do not know who the stranger is. The jacket is one of ours, but the stores have lent jackets out before.",
   "On Monday night you went to bed at half past ten and slept through.",
   "The storekeeper told you last week that the food was going down too fast. You said that they must have miscounted. You are sorry about that now.",
-  "The station's papers from the start of the winter are in the storeroom with the stores.",
+  "The station's papers from the start of the winter are in the storeroom with the stores. You have not looked at them since February. In front of you there is only today's report.",
+  "You have not been out to look at the stranger. You know only what Halvard and Desmond have told you.",
 ]
 feels = { halvard = 3, priya = 2, desmond = 1, yusuf = 1, tully = 2 }
 bold = 1
@@ -313,6 +324,8 @@ knows = [
   "You found the stranger at six on Tuesday, on his face in the snow behind the garage. There was frost all over him. He had been there for hours.",
   { text = "The generator is choking because its fuel filter is full of wax and dirt. It needs a new filter. There ought to be one in the stores, and a clean coffee cloth would do. It is one person's job, done in one go.", when = { generator = "failing" } },
   { text = "The generator has a clean filter and is running well. That job is finished: do not ask for it again.", when = { generator = "steady" } },
+  "You did not look for footprints, and you did not look inside the stranger's jacket.",
+  "The shovel and the crowbar are by the workbench in the garage. You have not asked anybody for a new filter.",
   "You have wintered with Lorna on three stations before this one, and you would follow her anywhere.",
   "Priya once told you that your logbook was a disgrace, and then stayed up all night copying it out properly for you.",
   "Yusuf misses home and so do you, and you sit together sometimes and do not talk about it.",
@@ -369,6 +382,7 @@ knows = [
   { text = "Tully feeds you too well. You have let your belt out.", when = { impostor = "unknown" } },
   { text = "You had the answer on your own chart on Tuesday, and you blamed the thermometer.", when = { impostor = "tully" } },
   "On Monday night you went to bed at eleven with a crossword and slept.",
+  { text = "Halvard was hit on the head in the garage on Wednesday night. You put five stitches in him, and he will be all right. He saw nobody. It is the first thing you tell anybody who asks what has happened.", when = { halvard = "hurt" } },
 ]
 feels = { lorna = 2, halvard = 1, yusuf = 1, priya = 0, tully = 2 }
 bold = 0
@@ -406,8 +420,8 @@ knows = [
   { text = "The aerial wire has to be clipped back at the top of the mast. You would go, but you get dizzy on a chair.", when = { aerial = "down" } },
   "Anyone can walk into the radio room. It has never had a lock.",
   "On Tuesday you went to breakfast at a quarter past seven and found the radio dead when you looked in at about half past. Everyone was in and out of the mess, so you did not see who went into the radio room.",
-  "Station Eight have a surveyor called Owen Pell. You have talked to him on the radio nearly every night this winter, and never met him. He does a very good impression of Lorna.",
-  "On Tuesday morning Station Eight said that a tractor would come on Friday. It was a woman's voice, not Owen's, and the line was awful. She said something about Owen that you could not make out. You have not spoken to Owen since Saturday.",
+  "Station Eight have a surveyor called Owen Pell. You have talked to him on the radio nearly every night this winter, and never met him. He does a very good impression of Lorna. He has told you nothing about where he sleeps or what he looks like.",
+  "On Tuesday morning Station Eight said that a tractor would come on Friday. It was a woman's voice, not Owen's, and the line was awful. She said something about Owen that you could not make out. You have not spoken to Owen since Saturday: on Monday night he was not there, and you talked to somebody else.",
   "Lorna lets you call home on Sundays when you are not supposed to.",
   "Halvard is sad on Sundays too, because of his girls.",
   "Desmond gives good advice, and he reads your letters, so at least it is informed.",
@@ -415,6 +429,8 @@ knows = [
   { text = "You owe Tully eleven bars of chocolate. You have never won a bet against him.", when = { impostor = "unknown" } },
   { text = "It was you who told Station Eight about Tully, on Saturday. You keep thinking that Owen came because of it.", when = { impostor = "tully" } },
   "On Monday night you turned in at half past nine with your headphones on.",
+  "There was a big photograph in the mess of everybody's first day here, beside the plane, all in hoods and goggles. The pilot took it. You could not say when it went from the wall.",
+  { text = "When Station Eight calls you are the one at the set, and you hear every word of it.", when = { radio = "working" } },
 ]
 feels = { halvard = 2, tully = 2, lorna = 2, priya = 1, desmond = 1 }
 bold = -1
@@ -455,8 +471,10 @@ knows = [
   "In your first weeks here, in the old hut, you had a tape recorder and used it for sound tests. You left it there with your first field notebook. The snow came over the hut in March, and nobody has dug through since.",
   { text = "You want that field notebook back. It has your first month of readings in it.", when = { notebook = "missing" } },
   { text = "You have your first field notebook back.", when = { notebook = "returned" } },
+  "Your watch ends at six in the morning, and it is only yours this week: it goes round. From your desk you cannot see the kitchen, the yard or anybody's light.",
   "The tunnel to the old hut starts at the far end of the storeroom. It is only packed snow, and a shovel would do it.",
   "Lorna is a good leader because she admits what she does not know.",
+  { text = "They have decided that you are the one who was never here, and you are not. You are bolted in the storeroom, with a mattress on the floor. Only the storekeeper comes and goes, for the tins, and Tully brings your meals. Nobody has asked you anything since. You are frightened, and you are angry with the storekeeper, who named you.", when = { impostor = "priya" } },
   "Halvard understands machines and is frightened of paperwork.",
   "Desmond read your letters. You have forgiven him and have not told him so.",
   "Yusuf is cleverer than he thinks.",
@@ -483,19 +501,22 @@ description = "A bald, solid man of about fifty with a broken nose and very clea
 wears = { body = "white shirt with the sleeves rolled up", over = "spotless apron", legs = "checked trousers", feet = "wooden clogs" }
 doing = "putting plates in front of people who are not eating"
 post = "in your kitchen, close to the stove"
-persona = "Cheerful, generous and competitive. Bets chocolate on anything and always pays. Sulks when food is left. Asks people about their homes and remembers every answer. Asked about his own past he answers shortly and turns it into a question about yours. Never goes far from the stove. He/him."
+persona = "Cheerful, generous and competitive. Bets chocolate on anything and always pays. Sulks when food is left. Asks people about their homes and remembers every answer. Never goes far from the stove. He/him."
 habit = "You offer a bet on something small."
 temperament = "Jolly, attentive and quick to take offence about food."
 voice = "Hearty and quick, with a question at the end."
 lines = ["Two bars of chocolate says he's asleep in there.", "You've left half of that. What's wrong with it?"]
-background = "Says he is from Hull and has cooked on ships and stations all his life. Gives no more than that, and no names."
+background = "The station's cook."
 want = "To be on the tractor on Friday, and for everyone to enjoy the dinner."
 shaken = "You are sorry about the man in the snow. You are more cheerful than anybody else, and you have noticed that it shows."
 private = "You are the one who was never here. You came in from the ice on the night of Sunday the tenth. You like these people. You shut the kitchen door on the stranger on Monday night because he knew that there should be no cook. You pulled the radio's fuse and dropped the aerial on Tuesday morning. You mean to leave on the tractor."
 knows = [
   { text = "Until you are proved to be the one, you say you came in February on the plane with everyone else. If anybody accuses you without proof, you laugh, and then you are hurt.", when = { impostor = "unknown" } },
   { text = "Everyone knows what you are now. You do not deny it. You do not know what you are called. You were under the ice for a long time. You liked it here. You would have left on the tractor and been no trouble.", when = { impostor = "tully" } },
-  "You say you are from Hull and that you have always been a cook. Asked for more, you say that there is not much to tell, and ask about them.",
+  { text = "You say you are from Hull and that you have always been a cook. Asked for more, you say that there is not much to tell, and ask about them.", when = { impostor = "unknown" } },
+  { text = "You say you are from Hull and that you have always been a cook. Asked for more, you say that there is not much to tell, and ask about them.", when = { impostor = "priya" } },
+  { text = "On Monday at eleven at night a man knocked at the kitchen door. You opened it a crack, and he asked you who you were. You shut it and held it shut until he stopped. You did not mean him to die, and you did not help him. You took the fuse and undid the aerial. Asked about any of it, you say so plainly.", when = { impostor = "tully" } },
+  { text = "You were never from Hull, and you were not on the plane. You came in from the ice on the night of Sunday the tenth. You remember nothing of ships or of February except what people have told you.", when = { impostor = "tully" } },
   "Midwinter dinner is on Thursday at seven. There is to be tinned ham, potatoes and a pudding.",
   { text = "The pudding wants plums. There was a tin of them in the old hut.", when = { plums = "missing" } },
   { text = "You have the tin of plums for the pudding.", when = { plums = "returned" } },
@@ -504,8 +525,11 @@ knows = [
   "Halvard cheats at cards. You let him win.",
   "Desmond likes his eggs soft. Priya will not eat onions and says that she is not fussy.",
   "Yusuf owes you eleven bars of chocolate, and you will never collect them.",
-  "You do not know who the stranger is, poor man.",
-  { text = "Priya is locked up. You take her meals to her, and you give her extra.", when = { impostor = "priya" } },
+  { text = "You do not know who the stranger is, poor man.", when = { impostor = "unknown" } },
+  { text = "You do not know who the stranger is, poor man.", when = { impostor = "priya" } },
+  { text = "A cooking rota has been found behind the boards by your stove. Your name is not on it. Asked about it, you say that you have no idea how it got there, and you do not claim to be on it.", after = ["stove_boards"], when = { impostor = "unknown" } },
+  "Your boots and your coat are with everyone else's in the bunkroom. In the kitchen you wear wooden clogs.",
+  { text = "Priya is locked in the storeroom. You take her meals to her yourself, and you give her extra. Nobody else carries them.", when = { impostor = "priya" } },
 ]
 feels = { yusuf = 2, lorna = 2, halvard = 2, desmond = 2, priya = 1 }
 bold = 1
@@ -1257,6 +1281,7 @@ concerns = "Tully"
 say = "Same plane as you, February. By the window, next to Lorna. Noisy old thing, wasn't it? What do you remember of it?"
 topics = ["plane", "flight", "february", "arrive", "arrived", "seat"]
 asks = "when or how he came here, or where he sat on the plane"
+when = { impostor = "unknown" }
 about = "plane"
 
 [clues.plane_tully_caught]
@@ -1285,6 +1310,7 @@ concerns = "Tully"
 say = "Monday? Asleep by ten. Didn't hear a thing. I wish I had, poor man."
 topics = ["monday", "night", "hear", "knock", "stranger", "asleep"]
 asks = "where he was on Monday night, or whether he heard anything or anybody at the door"
+when = { impostor = "unknown" }
 about = "stranger"
 
 [clues.tully_knock]
@@ -1576,9 +1602,9 @@ present = ["lorna"]
 spoken = true
 when = { impostor = "unknown" }
 knows = ["priya_owns", "readings_ink"]
-gone = ["priya"]
+shut_in = { priya = "storeroom" }
 confirm = "Lorna will act on it, and you will have named one person only."
-done = "Lorna does not want to believe it. She asks you twice. Then she takes off her glasses and goes to fetch Halvard. Priya does not shout. She hands Lorna her pen and says, 'Somebody will have to take the readings.' They put a mattress in the storeroom and bolt her in. 'I'll see that she eats,' says Tully."
+done = "Lorna does not want to believe it. She asks you twice. Then she takes off her glasses and goes to fetch Halvard. Priya does not shout. She hands Lorna her pen and says, 'Somebody will have to take the readings.' They put a mattress in the storeroom and bolt her in. 'You'll be in and out for the tins,' Lorna says to you. 'So you will have to look at her. So will I.' 'I'll see that she eats,' says Tully."
 news = "Priya has been locked in the storeroom as the one who was never here."
 
 [stakes.fate]
@@ -1716,6 +1742,48 @@ not_yet = "Nobody would let you. As far as they know, Tully is one of you."
 confirm = "The tractor will be sent home without it, and you will all live with it until the spring. That will settle it."
 done = "Nobody says anything for a while. Then Halvard says, 'It left a man to die.' 'Yes,' says Tully. 'I did.' 'You will not do it again,' says Halvard. 'No.' Lorna writes something down, crosses it out and writes it again. After a minute Tully puts the apron back on and asks whether anybody has eaten."
 news = "Tully is to stay at Station Nine, and everyone knows what it is."
+
+[[stakes.fate.changes]]
+to = "gone"
+deed = "send Tully out on to the ice"
+at = "yard"
+present = ["lorna"]
+when = { impostor = "tully" }
+not_yet = "Nobody would let you. As far as they know, Tully is one of you."
+confirm = "It will not come back in, and that will settle it."
+done = "Halvard goes in to fetch it. Tully comes out without a coat and looks at the tractor, and then at you. It shakes hands with Yusuf. 'You owe me eleven bars,' it says. Then it walks off along the flags at an ordinary pace and past the last of them. The driver watches it go and does not ask."
+news = "Tully has been sent out on the ice."
+
+[[stakes.fate.changes]]
+to = "shut_in"
+deed = "shut Tully in the old hut until people can come and look at it"
+at = "yard"
+present = ["lorna"]
+when = { impostor = "tully" }
+not_yet = "Nobody would let you. As far as they know, Tully is one of you."
+confirm = "It will be shut in for good, or until somebody comes who knows what to do. That will settle it."
+done = "You tell the driver to wait. Halvard carries the lamp and you carry the shovel. Tully goes down the tunnel first, stooping. It looks round at the camp stools and sits on one. 'It's not so bad,' it says. 'It's about what I'm used to.' You build the wall back up, block by block, and it does not try to stop you."
+news = "Tully has been shut up in the old hut."
+
+[[stakes.fate.changes]]
+to = "kept"
+deed = "tell the driver that nobody is coming, and keep Tully here"
+at = "yard"
+present = ["lorna"]
+when = { impostor = "tully" }
+not_yet = "Nobody would let you. As far as they know, Tully is one of you."
+confirm = "The tractor will be sent home without it, and you will all live with it until the spring. That will settle it."
+done = "'Nobody,' you say to the driver. Lorna looks at you for some time. 'It left a man to die,' says Halvard. 'It did,' you say. Nobody says that you are wrong, and nobody says that you are right. Through the kitchen window you can see Tully putting its apron back on."
+news = "Tully is to stay at Station Nine, and everyone knows what it is."
+
+[[stakes.fate.changes]]
+to = "left"
+deed = "tell the driver to take Tully on the tractor"
+at = "yard"
+present = ["lorna"]
+during = "tractor_comes"
+confirm = "The tractor will go, and there will not be another before the spring. That will settle it."
+done = "'One,' you say to the driver. Lorna nods, and Yusuf goes in to call Tully."
 
 [stakes.generator]
 name = "the generator"
@@ -1922,6 +1990,8 @@ news = "Yusuf held the colour card in the cold garage and it turned red."
 [stakes.stores]
 name = "the storeroom"
 initial = "tidy"
+item = "shelves"
+looks = { turned = "Shelves labelled by you, half emptied. Tins, sacks and boxes are all over the floor under them." }
 others = ["turned"]
 changes = []
 
@@ -2063,15 +2133,17 @@ at = "radio_room"
 days = [1, 2, 3]
 minute = 1260
 window = 40
-when = { radio = "working" }
+when = { radio = "working", impostor = "unknown" }
 clue = "eight_says"
 call = "You can hear a voice through the static in the radio room."
 
 [[happenings.radio_call.stages]]
+present = ["yusuf"]
 text = "The static clears. 'Eight to Nine, Eight to Nine,' says a woman's voice. 'About time. Is Owen with you? Owen Pell. He went off on the sledge on Monday to see you. Yusuf had been telling him about some cook called Tully, and he couldn't leave it alone.'"
 now = "Station Eight is on the radio, asking after Owen Pell."
 
 [[happenings.radio_call.stages]]
+present = ["yusuf"]
 text = "'He packed your boxes himself,' says the voice. 'Six people. You haven't got a cook, you take turns. You're always complaining about it. So who's Tully?' The static comes up again. 'Tractor's on its way,' it says, a long way off. 'Friday at six.' Then there is only the hiss."
 now = "Station Eight has signed off."
 

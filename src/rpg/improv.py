@@ -227,6 +227,9 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
         if kind == "hurt" and name.strip() and thing is None:
             out.notices.append(f"You have no {name}.")
             continue
+        if kind == "break" and thing and any(h == thing.id for _, h in craft.sewn(world, cid)):
+            out.notices.append(f"That does not get you into the {thing.name}. You would need something sharp.")
+            continue
         plans.append((e, thing, person))
     plans = await _can_happen(world, cid, plans, judge, out)
     if not plans:

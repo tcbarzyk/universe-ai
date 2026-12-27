@@ -356,6 +356,14 @@ def sewn(world: World, cid: str) -> list[tuple[str, str]]:
             if it.within in about and world.state.things[iid].hidden is not None]
 
 
+def still_sewn(world: World, cid: str, what: str) -> None:
+    """Refuse a look at something that can be felt inside a thing, but that nobody has got out yet."""
+    for iid, holder in sewn(world, cid):
+        if actions.norm(what).removeprefix("the ") in (actions.norm(world.state.things[iid].name), iid):
+            raise actions.ActionError(f"It is still inside the {world.state.things[holder].name}. You would need something "
+                                      "sharp to get it out.")
+
+
 def cut_free(world: World, cid: str, iid: str, tool_name: str, rolls: list | None = None) -> list[str]:
     """Get out what is fixed into something. It takes an edge; a makeshift one may slip, and nothing is lost."""
     carried = actions.observe(world, cid).carried

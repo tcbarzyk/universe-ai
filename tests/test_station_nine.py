@@ -1,12 +1,13 @@
 """SPOILERS. Station Nine can be played through by doing things in it, with more than one way to the answer."""
 
+import asyncio
 import json
 from pathlib import Path
 
 import pytest
 
 from orchestrator.llm import MockLLM
-from rpg import accuse, actions, confront, craft, needs, overrides, verbs, wants
+from rpg import accuse, actions, confront, craft, needs, overrides, turn, verbs, wants
 from rpg.module import load_module
 from rpg.save import World
 from rpg.world import Event
@@ -99,10 +100,15 @@ def test_suspicion_is_not_proof(game):
     assert named(w) == "unknown"
 
 
-def test_the_wrong_person_can_be_named(game):
+def test_the_wrong_person_can_be_named_and_is_kept_where_you_can_talk_to_them(game):
     w, c = game
     charge(w, c, "priya", knows(w, c, "bunks", "manifest_six", "priya_owns", "readings_ink"))
-    assert named(w) == "priya" and "priya" in w.state.gone
+    assert named(w) == "priya" and actions.confined(w, "priya")
+    assert w.state.things["priya"].at == "storeroom"
+    later(w, c, 2, 14, 30)  # her day would have her at her desk
+    at(w, c, "storeroom")
+    assert "priya" in [p.id for p in actions.observe(w, c).people]
+    assert "in the same room" in " ".join(actions.stands(w, "priya"))
     later(w, c, 4, 7)
     assert w.module.endings[w.state.ending].title == "The new cook"
 
@@ -318,3 +324,147 @@ def test_trying_the_card_on_yourself_is_the_deed(game):
     at(w, c, "garage")
     read = [{"action": "use_on", "target": "colour card", "uses": "", "aim": ""}]
     assert overrides.apply(w, c, "test the card on myself", read)[0] == {"action": "change", "target": "test the colour card on yourself"}
+
+
+def test_once_all_is_known_the_cover_story_is_not_told_again(game):
+    w, c = game
+    at(w, c, "kitchen")
+    assert "tully_asleep" in actions.clues_on_offer(w, c, "tully")
+    charge(w, c, "tully", knows(w, c, "rota_seen"))
+    assert not {"tully_asleep", "plane_tully"} & set(actions.clues_on_offer(w, c, "tully"))
+
+
+def play(w, c, line="", **direct):
+    async def go():
+        kw = dict(interpreter=MockLLM(default="{}"), narrator=MockLLM(), speaker=MockLLM(default="Well."))
+        return [e async for e in turn.play_turn(w, c, text=line, direct=direct or None, **kw)]
+    return "".join(e.get("t") or f"({e['notice']})" for e in asyncio.run(go()) if "t" in e or "notice" in e)
+
+
+def test_the_last_scene_is_waited_out_to_an_ending(game):
+    w, c = game
+    at(w, c, "yard")
+    later(w, c, 4, 5, 58)
+    play(w, c, action="wait", minutes=10)
+    play(w, c, action="wait", minutes=5)
+    said = [play(w, c, action="wait", minutes=20) for _ in range(2)]
+    assert all(s.strip() for s in said) and w.state.ending is not None
+
+
+@pytest.mark.parametrize("to", ["gone", "shut_in", "kept", "left"])
+def test_the_driver_can_be_answered_where_he_asks(game, to):
+    w, c = game
+    charge(w, c, "tully", knows(w, c, "rota_seen"))
+    at(w, c, "yard")
+    later(w, c, 4, 5, 58)
+    play(w, c, action="wait", minutes=10)
+    do(w, c, deed(w, "fate", to, "yard"))
+    actions.unfold(w, c)
+    assert actions.end_due(w)
+
+
+def test_nobody_speaks_of_what_has_only_just_been_done_out_of_sight(game):
+    w, c = game
+    at(w, c, "mess")
+    w.commit(Event(type="resolved", data={"move": "ransack", "done": True, "until": w.state.minute + 30}))
+    assert "turned over" not in " ".join(actions.common_talk(w)) + actions.news(w)
+    w.commit(Event(type="waited", character=c, data={"minutes": 31}))
+    assert "turned over" in " ".join(actions.common_talk(w)) + actions.news(w)
+
+
+def test_nailed_boards_are_not_said_to_be_locked(game):
+    w, c = game
+    assert "locked" not in actions._still_shut(w, "stove_boards")
+
+
+def test_a_call_that_has_been_heard_does_not_come_again(game):
+    w, c = game
+    w.commit(Event(type="changed", character=c, data={"stake": "radio", "to": "working"}))
+    at(w, c, "kitchen")
+    later(w, c, 2, 21, 1)
+    assert actions.due(w)[0] == "radio_call"
+    knows(w, c, "eight_says")
+    assert actions.due(w) is None
+
+
+def test_a_bare_yes_to_nothing_says_so(game):
+    w, c = game
+    at(w, c, "old_hut")
+    assert "Nothing is waiting" in play(w, c, "y")
+
+
+def test_somebody_caught_out_is_not_handed_their_old_claim_again(game):
+    w, c = game
+    knows(w, c, "priya_watch", "priya_owns")
+    w.commit(Event(type="caught_out", character=c, data={"person": "priya", "lie": "priya_watch"}))
+    stands = " ".join(actions.stands(w, "priya"))
+    assert "asleep at her desk" in stands and "awake at her desk" not in stands
+
+
+@pytest.mark.parametrize("line,steps", [
+    ("rip open the lining of the red jacket with the crowbar", [{"action": "use_on", "target": "stranger's red jacket", "uses": "crowbar", "aim": "open"}]),
+    ("smash the red jacket", [{"action": "break", "target": "stranger's red jacket"}]),
+    ("feel for the stiff thing sewn into the lining", [{"action": "take", "target": "stranger's red jacket"}]),
+    ("read the stiff thing in the lining", [{"action": "examine", "target": "identity card"}])])
+def test_what_is_sewn_in_waits_for_something_sharp_and_is_never_lost(game, line, steps):
+    w, c = game
+    at(w, c, "garage")
+    actions.take(w, c, "crowbar")
+
+    async def go():
+        reader = MockLLM(default=json.dumps({"actions": steps}))
+        return [e async for e in turn.play_turn(w, c, text=line, interpreter=reader, narrator=MockLLM(), speaker=MockLLM())]
+    said = " ".join(e.get("t") or e.get("notice") or "" for e in asyncio.run(go()))
+    assert "sharp" in said and "identity card" not in said
+    assert "red_jacket" not in w.state.opened and "red_jacket" not in w.state.broken
+
+
+def carried_out(w, c, line, reading):
+    async def go():
+        reader = MockLLM(default=json.dumps({"actions": reading}))
+        return [e async for e in turn.play_turn(w, c, text=line, interpreter=reader, narrator=MockLLM(), speaker=MockLLM())]
+    return " ".join(e.get("t") or e.get("notice") or "" for e in asyncio.run(go()))
+
+
+def test_time_waited_before_going_somewhere_is_waited_once(game):
+    w, c = game
+    at(w, c, "mess")
+    later(w, c, 1, 21, 17)
+    steps = [{"action": "wait", "until": "21:30"}, {"action": "move", "target": "The kitchen"}, {"action": "examine", "target": "iron stove"}]
+    carried_out(w, c, "wait until 9:30 pm, then go to the kitchen and look at the stove", steps)
+    assert w.state.minute < 21 * 60 + 40
+
+
+@pytest.mark.parametrize("step", [{"action": "pry"}, {"action": "use_on", "aim": "open"}])
+def test_what_stands_in_another_room_is_not_worked_on_from_here(game, step):
+    w, c = game
+    at(w, c, "garage")
+    actions.take(w, c, "crowbar")
+    for place in ("kitchen", "mess"):
+        w.commit(Event(type="moved", character=c, data={"to": place, "minutes": 1}))
+    said = carried_out(w, c, "pry the boards off with the crowbar", [{**step, "target": "boards", "uses": "crowbar"}])
+    assert "The boards behind the stove isn't here" in said and "stove_boards" not in w.state.opened
+
+
+def test_going_at_the_seam_with_a_blunt_tool_is_not_told_as_done(game):
+    w, c = game
+    at(w, c, "garage")
+    said = carried_out(w, c, "use the shovel on the seam like a chisel", [{"action": "use_on", "target": "seam", "uses": "snow shovel", "aim": "damage"}])
+    assert "sharp" in said
+
+
+def test_a_place_is_gone_to_by_its_other_name(game):
+    w, _ = game
+    wrong = [{"action": "move", "target": "The mess"}]
+    assert overrides._goes_where_it_says(w, "go to the stores", wrong)[0]["target"] == "The storeroom"
+    assert overrides._goes_where_it_says(w, "go to the coat hooks", wrong) == wrong
+    assert overrides._goes_where_it_says(w, "go to the stores and look about", wrong) == wrong
+
+
+def test_a_lie_already_caught_is_said_to_be_caught(game):
+    w, c = game
+    knows(w, c, "tully_asleep", "tully_knock")
+    w.commit(Event(type="caught_out", character=c, data={"person": "tully", "lie": "tully_asleep"}))
+    said = " ".join(accuse.make(w, c, "lorna", "tully", "lied", ["tully_asleep"])[0])
+    assert "caught Tully Brandt in a lie already" in said
+    assert "they were never" in accuse.make(w, c, "tully", "tully", "never", ["bunks"])[0][0]

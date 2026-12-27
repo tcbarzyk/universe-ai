@@ -24,6 +24,10 @@ ASKING = re.compile(r"(?i)\b(who|why|where|when|what happened|how did|did you|ha
 NUMBER = (r"(?:\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|"
           r"hundred|half a|a few|[a-z]+ty-[a-z]+)")
 BRIEFING = re.compile(r"WHAT HAPPENED|PEOPLE HERE|THINGS HERE|FOR SALE|MUST APPEAR|THE PLAYER|\bThe player\b|(?i:\bnarrat|the player's)")
+UNKNOWN = """IF WHAT WAS SAID ASKS FOR A FACT (who, where, when, what somebody did, saw or heard, whose a thing is): \
+whoever answers gives only what is written above about it. For whatever is not written above they say that they do not \
+know, did not see or cannot remember. They never fill it in with a time, a name, a sight or a sound of their own, not even \
+a small one: the player will go and look, and take it for a clue. That is answer enough, in their own manner."""
 MAX_TOKENS = 600  # room to finish; the length asked for in the prompt is what keeps it short
 
 SYSTEM = """You write one moment of a text adventure set in {setting}. Tell what happens as the player, \
@@ -70,7 +74,8 @@ will believe or help, unless their sheet says so. Not persuaded, they say they d
 and leave it there. Once they believe something, they take it as true: no doubting it, no asking who said so or where \
 a thing came from, no wanting to see for themselves.
 Free to invent: opinions, jokes, grumbles, gossip about each other, tall tales, moods, and small harmless things that \
-happen around what the player did."""
+happen around what the player did. None of that may say who was where, who did or saw what, who has the use of a thing or \
+where it is kept: the player will go and look, and take it for a clue."""
 
 
 def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] = frozenset()) -> str:
@@ -102,8 +107,8 @@ def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] =
         out.append(f"What they want: {mine.want}")
     if mine.samples:
         out.append("How they sound (never quote or echo these): " + " / ".join(mine.samples))
-    out.append("Spoken to, so may draw on this (and on nothing else for facts; otherwise they dodge, joke or "
-               "admit ignorance in their own way, never with a bare \"I don't know\"):")
+    out.append("Spoken to, so may draw on this (and on nothing else for facts. Asked for anything else about who was "
+               "where, who did or saw what, or where a thing is, they say in their own way that they do not know):")
     about = [mine.background, mine.account, *mine.beliefs, *mine.revealed, mine.out]
     out += [f"- {a}" for a in about if a] + [mine.ties, mine.deals]
     if mine.thoughts:
@@ -253,7 +258,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         "FOR SALE: " + ("; ".join(o["item"] for o in scene.offers) or "nothing"),
         "SOMEWHERE ELSE, so nobody here can see, hold or use them: " + ", ".join(away) if away else "",
         "COMMON TALK: " + " ".join((npc.heard_about(world, addressed) if addressed else actions.common_talk(world))
-                                   + ([world.state.news] if world.state.news else [])),
+                                   + [actions.news(world)]).rstrip(),
         npc.elsewhere(world, cid, addressed).strip(),
         f"PEOPLE HERE:\n{people or 'nobody'}",
         "MUST APPEAR:\n" + "\n".join(must) if must else "",
@@ -272,6 +277,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         "CHANGED HANDS IN THIS VERY MOMENT (it was otherwise until now, so tell it happening): " + "; ".join(moved) + "."
         if moved else "NOTHING CHANGES HANDS in this moment. Whatever is offered or held out stays where CARRIED and "
         "THINGS HERE have it: nobody takes, drinks, eats or pockets anything.",
+        UNKNOWN if addressed else "",
     ) if part)
 
 

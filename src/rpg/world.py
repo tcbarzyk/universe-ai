@@ -308,6 +308,9 @@ def _called(state: WorldState, who: str) -> str:
     return state.things[who].name if who in state.things else "someone"
 
 
+KEPT_IN = 10 ** 9  # the minute somebody shut in for good would be free
+
+
 def _send(state: WorldState, who: str, to: str, until: int, why: str) -> None:
     """Take someone to a place for a while ("" is on the road, out of sight), remembering where they belong."""
     home = state.errands[who][2] if who in state.errands else state.things[who].at
@@ -632,6 +635,9 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         if d.get("news"):
             state.news = f"{state.news} {d['news']}".strip()
         state.gone += [x for x in d.get("gone", []) if x not in state.gone]
+        for who, place in d.get("shut_in", {}).items():
+            state.company.pop(who, None)
+            _send(state, who, place, KEPT_IN, "because you have been shut in")
     elif event.type == "judged":
         state.judged[d["item"]] = {"breakable": d["breakable"], "portion": d["portion"]}
     elif event.type == "made":  # a part taken from something bigger

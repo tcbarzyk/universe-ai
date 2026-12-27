@@ -112,16 +112,29 @@ GOING = re.compile(r"(?i)\b(climb|squeeze|crawl|slip|wriggle|clamber|scramble|du
 
 
 CUTTING = re.compile(r"(?i)\b(cut|slit|rip|tear|unpick|slice)(s|ting|ping|ing)?\b")
+SEWN = re.compile(r"(?i)\b(sewn|sewed|stitch\w*|lining|seams?|hem)\b")
 ON_YOURSELF = re.compile(r"(?i)\b(?:on|against) (?:me|myself|my own \w+)\b")
 
 
 def _cuts_open(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """Cutting into what has something sewn in it is one act, by one rule: never a feat of strength, nor two acts."""
-    if not CUTTING.search(text) or not steps or any(s.get("action") in ("talk", "change", "move") for s in steps):
+    working = SEWN.search(text) and any(s.get("uses") for s in steps)  # going at the seam with something, whatever it is
+    if not (CUTTING.search(text) or working) or not steps or any(s.get("action") in ("talk", "change", "move") for s in steps):
         return steps
-    holder = next((h for _, h in craft.sewn(world, cid) if _said(world, h, actions.norm(text))), "")
+    holders = [h for _, h in craft.sewn(world, cid)]
+    holder = next((h for h in holders if _said(world, h, actions.norm(text))), "") or (holders[0] if working and holders else "")
     tool = next((s["uses"] for s in steps if s.get("uses")), "")
     return [{"action": "open", "target": world.state.things[holder].name, "uses": tool}] if holder else steps
+
+
+def _goes_where_it_says(world: World, text: str, steps: list[dict]) -> list[dict]:
+    """"Go to the stores", and nothing else, goes to the place called that, not to one on the way there."""
+    said = re.fullmatch(r"\s*(?:go|walk|head|run)(?: back)? to (?:the )?(.+?)[\s.!]*", text, re.I)
+    if not said or [s.get("action") for s in steps] != ["move"]:
+        return steps
+    called = [p.name for p in world.module.places.values()
+              if actions.norm(said[1]) in {actions.norm(n).removeprefix("the ") for n in (p.name, *p.aliases)}]
+    return [{**steps[0], "target": called[0]}] if len(called) == 1 else steps
 
 
 def _tried_on_yourself(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
@@ -706,7 +719,7 @@ def _not_that_one(world: World, cid: str, text: str, steps: list[dict]) -> list[
 
 def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """The reader's steps, as the game will carry them out."""
-    steps = _tried_on_yourself(world, cid, text, _cuts_open(world, cid, text, steps))
+    steps = _tried_on_yourself(world, cid, text, _cuts_open(world, cid, text, _goes_where_it_says(world, text, steps)))
     steps = _whole_things(world, text, _eaten_not_broken(text, steps))
     steps = _own_words_on_air(world, cid, text, _bare_time(world, text, steps))
     steps = _said_aloud(world, cid, text, _no_unasked_fire(steps, text))

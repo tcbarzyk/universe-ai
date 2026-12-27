@@ -236,7 +236,7 @@ def _sewn_meant(world: World, cid: str, do: str, named: str, tool: str, text: st
             return iid
         if overrides.CUTTING.search(text) and words & called(holder):  # with nothing sharp, that is what they are told
             return iid
-        if do in ("break", "open", "pry") and words & called(holder) and held and "cuts" in craft.abilities(world, held.id):
+        if words & called(holder) and (do in ("break", "pry") or do == "open" and held or do == "take" and overrides.SEWN.search(text)):
             return iid
     return ""
 

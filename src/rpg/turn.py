@@ -276,6 +276,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             verb = {"flame": "set light to", "strikes": "hit", "pries": "lever at", "opens": "open"}.get(
                 direct.get("how"), "finish" if direct["action"] == "use_up" else "use")
             text = f"{verb} the {direct['target']}" + (f" with the {direct['uses']}" if direct.get("uses") else "")
+    if direct is None and re.match(r"(?i)\s*(?:y|yes|n|no)\W*$", text) and not actions.observe(world, cid).people:
+        yield {"notice": "Nothing is waiting for a yes or a no."}
+        return
     if direct is None and world.module.rules.resolver and re.match(r"(?i)\s*do it(?: anyway)?\W*$", text):
         yield {"notice": "Do what? Say it again."}
         return
@@ -423,6 +426,11 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
                     yield {"notice": note}
             yield {"t": actions.going_on(world, cid)}
             return
+        if left := actions.played_out(world):  # nothing more is coming but the end of it: the time asked for goes by
+            asked = max((int(step.get("minutes") or 0) for step in steps), default=0) or 5
+            gone = actions.wait(world, cid, min(asked, left))
+            yield {"t": f"You wait {actions.minutes(gone)}. {actions.going_on(world, cid)}"}
+            return
         actions.wait(world, cid, 5)  # waiting mid-scene just lets it go on
         return
     if all(step["action"] == "wait" and not step.get("until") for step in steps) and _talking_here(world, cid):
@@ -441,8 +449,12 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             world.commit(actions.Event(type="beat", data={"meeting": meeting["id"], "beat": 3}))
     for n in notices:
         yield {"notice": n}
-    for line in authored:
-        yield {"t": line}
+    shown = []
+    for line in (line for words in authored for line in words.split("\n")):
+        if not line or line not in shown:  # looked at twice in one line, told once
+            shown.append(line)
+    if shown:
+        yield {"t": "\n".join(shown) + ("\n\n" if facts or talk_to or wronged or deeds else "")}
     if not facts and not notices and not talk_to and not authored:
         yield {"notice": "You are already here."}
         return
@@ -1056,6 +1068,7 @@ async def close_up(world: World, cid: str, target: str, judge: LLMClient) -> Asy
         try:
             thing = actions.examine(world, cid, target)
         except actions.NotHere:  # looking for something not in plain view is a search
+            craft.still_sewn(world, cid, target)
             _, notes = actions.look_round(world, cid)
             for note in notes:
                 yield {"notice": note}

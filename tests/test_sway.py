@@ -143,6 +143,8 @@ def test_a_convinced_sergeant_goes_and_takes_the_grain_and_the_ending_shows_it(w
     actions.wait(world, cid, 400)
     assert sway.moves_due(world) == [("rooke_takes", True)]
     assert actions.stake_state(world, "company") == "paid" and actions.stake_state(world, "grain") == "taken"
+    assert "paid his company out of it" not in npc.persona(world, cid, "hawise")  # it is only just being done
+    actions.wait(world, cid, 31)
     assert "paid his company out of it" in npc.persona(world, cid, "hawise")
     actions.wait(world, cid, actions.MAX_WAIT)
     assert actions.end_due(world).startswith("Paid and gone")

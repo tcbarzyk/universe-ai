@@ -423,6 +423,7 @@ async def _examine(t: Doing) -> None:
     try:
         seen = actions.examine(world, cid, target)
     except actions.NotHere:  # something the description mentions but nobody listed: looking for it is a search
+        craft.still_sewn(world, cid, target)
         _looked(t)
         found = await find(world, cid, target, t.judge)
         if not found:
@@ -766,6 +767,7 @@ async def _weird(t: Doing) -> None:
 
 async def _freeform(t: Doing) -> None:
     """Anything without an action of its own."""
+    _left_behind(t.world, t.cid, t.target)
     scene = actions.observe(t.world, t.cid)
     if t.target:
         try:
@@ -972,6 +974,26 @@ def _hold(world: World, cid: str, t: Doing, unclear: actions.Unclear) -> None:
         world.commit(Event(type="asked", character=cid, data={"step": step, "field": field, "line": t.line}))
 
 
+def _left_behind(world: World, cid: str, what: str) -> None:
+    """Refuse work on a fixed thing they have seen in another room, rather than let a model tell of it being done here."""
+    here = world.state.characters[cid].place
+    try:
+        actions.match(what, [*(s := actions.observe(world, cid)).items, *s.carried, *s.people], "thing")
+        return
+    except actions.NotHere:
+        pass
+    except actions.ActionError:
+        return
+    word = actions.norm(what).removeprefix("the ")
+    if f" {word} " in f" {actions.norm(world.module.places[here].description)} ":
+        return
+    for iid, spec in world.module.items.items():
+        at = world.state.things[iid].at
+        if spec.props and not spec.portable and at != here and at in world.state.characters[cid].visited \
+                and word in (actions.norm(spec.name), *map(actions.norm, spec.aliases)):
+            raise actions.ActionError(f"The {spec.name} isn't here.")
+
+
 async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, text: str = "",
                   line: str = "", reread=None) -> Doing:
     """Run steps in order, stopping at the first that cannot go on. Talking ends the chain."""
@@ -998,7 +1020,10 @@ async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, t
                 raise actions.ActionError(f"{world.state.things[keeper].name} is in the doorway. You are not let in.")
             await HANDLERS.get(t.verb, _weird)(t)
             if t.verb == "move" and reread and not t.stop and i + 1 < len(steps):
-                if again := await reread():  # what came next was read from the last room: read it from this one
+                again = await reread()  # what came next was read from the last room: read it from this one
+                if any(s["action"] == "wait" for s in steps[:i]):  # the whole line is read again, but time already let pass has passed
+                    again = [s for s in again if s["action"] != "wait"]
+                if again:
                     steps[i + 1:] = again
         except actions.Unclear as e:
             _hold(world, cid, t, e)
