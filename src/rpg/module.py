@@ -484,6 +484,30 @@ class Background(_Strict):
     people: dict[str, Tie] = {}  # person id -> how they know you
 
 
+class Part(_Strict):
+    """One thing a case has to show (D-069)."""
+
+    label: str  # "how it was done"; {who} is the person accused
+    proof: list[str] = []  # clues, any one of which shows it
+    pointers: list[list[str]] = []  # pairs that add up to showing it
+
+    def evidence(self) -> list[str]:
+        return [*self.proof, *(k for pair in self.pointers for k in pair)]
+
+    def met(self, brought: set[str]) -> bool:
+        return bool(brought & set(self.proof)) or any(set(pair) <= brought for pair in self.pointers)
+
+
+class Case(_Strict):
+    """An accusation the town can judge: of whom, what it needs, and what comes of it."""
+
+    charge: str
+    who: str
+    stake: str  # the outcome is the stake's change to `to`, by whoever that change needs present
+    to: str
+    parts: dict[str, Part]
+
+
 class Rules(_Strict):
     """The dice rules a module uses. The roll itself (2d6 + ability + skill vs a difficulty) lives in the engine."""
 
@@ -584,6 +608,8 @@ class ModuleDef(_Strict):
     items: dict[str, Item] = {}
     clues: dict[str, Clue] = {}
     answers: list[Answer] = []
+    charges: dict[str, str] = {}  # id -> what is said they did: "killed Captain Garrow"
+    cases: list[Case] = []
     goal: Goal | None = None
     questions: dict[str, Question] = {}
     stakes: dict[str, Stake] = {}

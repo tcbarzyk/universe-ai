@@ -110,8 +110,8 @@
       <div class="bottom">
         <div id="now"></div>
         <div id="doing" hidden>
-          <button type="button" data-mode="say" class="on">Say</button><button type="button" data-mode="confront">Confront</button><button type="button" data-mode="persuade">Persuade</button>
-          <select id="whom" aria-label="Who" hidden></select><select id="want" aria-label="What you want of them" hidden><option value="believe">Believe this</option><option value="come">Come with me</option><option value="go">Go to</option><option value="see">Go and see</option><option value="confront">Have it out with</option><option value="give">Give me</option><option value="open">Open</option><option value="help">Help me with a job</option></select><select id="what" aria-label="Where or who" hidden></select><select id="with" aria-label="Evidence" hidden></select>
+          <button type="button" data-mode="say" class="on">Say</button><button type="button" data-mode="confront">Confront</button><button type="button" data-mode="persuade">Persuade</button><button type="button" data-mode="accuse">Accuse</button>
+          <select id="whom" aria-label="Who" hidden></select><select id="want" aria-label="What you want of them" hidden><option value="believe">Believe this</option><option value="come">Come with me</option><option value="go">Go to</option><option value="see">Go and see</option><option value="confront">Have it out with</option><option value="give">Give me</option><option value="open">Open</option><option value="help">Help me with a job</option></select><select id="what" aria-label="Where or who" hidden></select><select id="with" aria-label="Evidence" hidden></select><select id="accused" aria-label="Who did it" hidden></select><select id="charge" aria-label="What they did" hidden></select><select class="also" aria-label="More evidence" hidden></select><select class="also" aria-label="More evidence" hidden></select><select class="also" aria-label="More evidence" hidden></select>
         </div>
         <form class="prompt" id="form">&gt;<input id="text" autocomplete="off" aria-label="What you do"></form>
       </div>
@@ -729,9 +729,17 @@ function doing() {
   const picks = want === 'go' ? (scene.places || []) : (scene.known || []).filter(p => p.id !== whom.value);
   sel.innerHTML = picks.map(p => option(p.id, p.name)).join('');
   if (picks.some(p => p.id === was)) sel.value = was;
+  const accusing = intent === 'accuse';
+  $('[data-mode=accuse]').hidden = !(scene.charges || []).length;
+  const keep = (el, list) => { const had = el.value; el.innerHTML = list.map(p => option(p.id, p.name)).join(''); if (list.some(p => p.id === had)) el.value = had; };
+  keep($('#accused'), scene.known || []); keep($('#charge'), scene.charges || []);
+  const found = (scene.confront || []).filter(e => e.clue);
+  if (accusing) { for (const el of [$('#with'), ...document.querySelectorAll('#doing .also')])
+    keep(el, [{ id: '', name: el.id ? 'No evidence' : 'No more evidence' }, ...found.map(e => ({ id: e.id, name: e.text }))]); }
+  for (const el of [$('#accused'), $('#charge'), ...document.querySelectorAll('#doing .also')]) el.hidden = !accusing;
   $('#want').hidden = intent !== 'persuade';
   sel.hidden = intent !== 'persuade' || !['go', 'see', 'confront'].includes(want);
-  $('#text').placeholder = intent === 'confront' ? 'What you say with it, if anything' : intent !== 'persuade' ? '' : ['come', 'go', 'see', 'confront'].includes(want) ? 'How you put it, if you like' : want === 'give' ? 'Name the thing, and say why' : want === 'open' ? 'Name what to open, and say why' : want === 'help' ? 'What needs doing' : 'What you want them to believe, in your own words';
+  $('#text').placeholder = intent === 'confront' ? 'What you say with it, if anything' : intent === 'accuse' ? '' : intent !== 'persuade' ? '' : ['come', 'go', 'see', 'confront'].includes(want) ? 'How you put it, if you like' : want === 'give' ? 'Name the thing, and say why' : want === 'open' ? 'Name what to open, and say why' : want === 'help' ? 'What needs doing' : 'What you want them to believe, in your own words';
 }
 $('#doing').addEventListener('click', e => { if (e.target.dataset.mode) { intent = e.target.dataset.mode; doing(); $('#text').focus(); } });
 $('#whom').onchange = $('#want').onchange = () => doing();
@@ -739,6 +747,13 @@ $('#form').onsubmit = e => {
   e.preventDefault(); const t = $('#text').value.trim(); if (busy) return;
   if (intent === 'say') { if (!t) return; $('#text').value = ''; return turn({ text: t }, t); }
   const target = $('#whom').value, what = $('#with').value, name = $('#whom').selectedOptions[0]?.textContent;
+  if (intent === 'accuse') {
+    const chosen = [$('#with'), ...document.querySelectorAll('#doing .also')].map(el => el.value).filter(Boolean);
+    const who = $('#accused').value, charge = $('#charge').value;
+    const line = `accuse ${$('#accused').selectedOptions[0]?.textContent}: ${$('#charge').selectedOptions[0]?.textContent} — to ${name}`;
+    $('#text').value = ''; intent = 'say'; doing();
+    return turn({ direct: { action: 'accuse', target, who, charge, with: [...new Set(chosen)] }, said: line }, line);
+  }
   if (intent === 'confront' && !what) return say('Choose what you know first.', 'notice');
   const want = $('#want').value, to = $('#what').hidden ? '' : $('#what').value;
   if (intent === 'persuade' && !t && ['believe', 'give', 'open', 'help'].includes(want)) return say('Type it in your own words.', 'notice');

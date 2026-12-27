@@ -2492,3 +2492,56 @@ say = "It is not mine. I never saw it before the night the bell was rung."
 who = "pilar"
 to = ["crumbs", "nest_seen"]
 say = "Somebody is getting about behind my walls, then, and it is my bread they are living on. I want to know who it is. You find out, and you tell me."
+
+# ---------------------------------------------------------------- what can be accused, and what it takes (D-069)
+[charges]
+killed = "killed Captain Garrow"
+rang = "rang the bell in the night"
+
+[[cases]]
+charge = "killed"
+who = "teague"
+stake = "killer"
+to = "teague"
+[cases.parts.how]
+label = "how it was done"
+proof = ["bottle_match", "cup_match"]
+pointers = [["cup_dust", "h_drops"], ["cup_dust", "h_gone"], ["g_cocoa", "h_gone"]]
+[cases.parts.who]
+label = "that it was {who}"
+proof = ["bottle_match", "bottle_found"]
+pointers = [["n_tray", "telegram_seen"], ["n_tray", "t_owns"], ["n_tray", "cordelia"], ["n_tray", "telegram_match"]]
+
+[[cases]]
+charge = "killed"
+who = "hesketh"
+stake = "killer"
+to = "hesketh"
+[cases.parts.how]
+label = "how it was done"
+pointers = [["cup_dust", "h_drops"], ["cup_dust", "h_gone"], ["g_cocoa", "h_gone"]]
+[cases.parts.who]
+label = "that it was {who}"
+pointers = [["bag_loop", "h_gone"]]
+
+[[cases]]
+charge = "killed"
+who = "aske"
+stake = "killer"
+to = "aske"
+[cases.parts.how]
+label = "how it was done"
+pointers = [["cup_dust", "h_drops"], ["cup_dust", "h_gone"], ["g_cocoa", "h_gone"]]
+[cases.parts.who]
+label = "that it was {who}"
+pointers = [["a_owns", "gloves_green"], ["n_alone", "gloves_green"]]
+
+[[cases]]
+charge = "rang"
+who = "aske"
+stake = "ringer"
+to = "named"
+[cases.parts.who]
+label = "that it was {who}"
+proof = ["a_owns"]
+pointers = [["n_alone", "organ_seen"], ["z_voice", "n_alone"], ["z_voice", "gloves_green"]]

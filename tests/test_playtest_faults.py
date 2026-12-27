@@ -28,10 +28,8 @@ async def test_an_accusation_is_heard_wherever_he_is(world):
     judge = MockLLM(default='{"number": 1}')
     assert await told_in_words(w, cid, "Teague killed him", talk, judge) == talk  # nothing to back it with
     w.state.characters[cid].clues.append("bottle_match")
-    assert DEED in actions.deeds_here(w, cid)
-    assert await told_in_words(w, cid, "Teague killed him", talk, judge) == [{"action": "change", "target": DEED}]
-    with pytest.raises(actions.ActionError, match="Go ahead"):
-        actions.change(w, cid, DEED)
+    assert DEED not in actions.deeds_here(w, cid)  # only an accusation names him now (D-069)
+    assert await told_in_words(w, cid, "Teague killed him", talk, judge) == talk
 
 
 def test_words_for_the_writer_are_not_printed():

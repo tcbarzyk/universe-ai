@@ -19,7 +19,7 @@ from orchestrator.config import Config
 from orchestrator.events import EventLog
 from orchestrator.meter import Metered
 from orchestrator.router import Router
-from rpg import actions, creation, deeds, onair, phones, confront
+from rpg import actions, creation, deeds, onair, phones, confront, accuse
 from rpg.module import SLOTS, load_module
 from rpg.save import World
 from rpg.turn import play_turn
@@ -75,7 +75,8 @@ def seen(w: World, character: str) -> dict:
         if (p := now.places.get(n["id"])) and p.x is not None and p.y is not None:
             n["x"], n["y"] = p.x, p.y
     scene["carried"] = [t for t in scene["carried"] if not w.state.things[t["id"]].slot]  # worn is on the sheet
-    scene["confront"] = [{"id": k, "text": v, "not": w.module.clues[k].source if k in w.module.clues else ""}
+    scene["confront"] = [{"id": k, "text": v, "not": w.module.clues[k].source if k in w.module.clues else "",
+                          "clue": k in w.state.characters[character].clues}
                          for k, v in confront.evidence(w, character).items()] if w.module.rules.confront else []
     scene["strict"] = w.module.rules.confront
     scene["behind"] = [{"id": p, "name": w.state.things[p].name} for p in actions.through_door(w, character)] \
@@ -86,6 +87,8 @@ def seen(w: World, character: str) -> dict:
                            for n in (scene.get("map") or {}).get("nodes", []) if n["id"] in w.module.places]
         scene["known"] = [{"id": p, "name": w.state.things[p].name} for p in w.module.people if p not in w.state.gone
                           and (p in here or any(s.source == character for s in w.state.held(p, "memory")))]
+    scene["charges"] = [{"id": k, "name": v} for k, v in accuse.charges(w, character).items()] \
+        if w.module.cases and w.module.rules.confront else []
     for p in scene["people"]:
         if on := actions.showing(w, p["id"]):
             p["description"] += f" {on}"

@@ -528,3 +528,19 @@ Accepted. Replaces the journal part of D-063.
     bystander. The model writes no other action.
 - **Why:** The same free-worded request was read as different requests from one try to the next, and a reply that
   writes the whole moment could act out something the game had refused.
+
+## D-069 — Only a formal accusation decides a case (2026-12-27)
+- **Status:** accepted. Applies to towns that hold their evidence strictly; replaces naming a culprit in talk there.
+- **Decision:**
+  - A fourth choice, Accuse: who you tell, who did it, what they did, and up to four pieces of evidence. Anyone can be
+    accused at any time, of anything on the list (the town's charges, or stealing, lying, breaking something).
+  - A town's case is in parts (how it was done, that it was them). Each part needs one proof, or a pair of pointers the
+    town says add up. Nothing is scored, and motive alone never convicts. The player is not shown which is which.
+  - A case that falls short is answered with the part that is missing. One that holds is asked about first, then final.
+  - A wrong accusation can hold only where the town has a false trail for it.
+  - A charge with nothing behind it, or no case in the town, is heard, costs goodwill once, and settles nothing.
+  - No dice. Persuading somebody never finishes a case for you.
+  - Saying it in talk is casual: nothing is decided and it costs nothing; the game points to Accuse.
+  - The town check fails a town with a case that cannot be proved.
+- **Why:** One clue from a list was enough to name a killer in ordinary talk, and the player could not tell a weak case
+  from not being understood.

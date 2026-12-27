@@ -12,7 +12,7 @@ import random
 import re
 from dataclasses import dataclass, replace
 
-from . import creation, rules
+from . import creation, rules, accuse
 from .module import SLOTS, Person
 from . import fire
 from .record import lately
@@ -1461,7 +1461,7 @@ def briefed(facts: list[str]) -> str:
 def _possible(world: World, cid: str) -> list:
     here, running = world.state.characters[cid].place, world.state.running
     return [(k, c) for k, s in world.module.stakes.items() for c in s.changes
-            if c.to != stake_state(world, k) and holds(world, c.when)
+            if c.to != stake_state(world, k) and holds(world, c.when) and not accuse.decides(world, k, c.to)
             and (c.at == here and (not c.during or running and running["id"] == c.during)
                  or told_early(world, cid, k, c) or put_to(world, cid, c))]
 

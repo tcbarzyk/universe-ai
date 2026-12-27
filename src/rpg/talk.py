@@ -6,6 +6,7 @@ this file and nowhere else."""
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from orchestrator.llm import LLMClient
@@ -15,6 +16,12 @@ from .save import World
 
 
 NOT_AGREED = "You have not agreed to anything. Do not agree to do anything, and do not set off."
+
+
+ACCUSING = re.compile(r"(?i)\b(kill(?:ed|er|ing)?|murder\w*|poison\w*|drugged|sabotag\w*|stole|thief|did it|is guilty|i accuse|accuse \w+)\b")
+LOOSE = ("This was said casually, and you take it as loose talk, whoever it is about. If it is a charge against somebody, "
+         "answer in your own way that if they really mean it they had better say it like they mean it. Nothing is decided "
+         "by it: you do not act on it, promise nothing and do not set off.")
 
 
 @dataclass
@@ -54,7 +61,7 @@ async def weigh(world: World, cid: str, pid: str, text: str, judge: LLMClient | 
         faced = await catching.put(world, cid, pid, text, judge)
         if not faced:
             tried = await sway.read(world, cid, pid, text, judge)
-    if chat and not tried and confront.ATTEMPT.search(text):
+    if chat and not tried and confront.ATTEMPT.search(text) and not ACCUSING.search(text):
         got.notices.append(confront.HINT.format(name=name))
     picked = (pressing or {}).get("want") not in (None, "believe")  # they asked for something: that is what is weighed
     if judge is not None and not picked and (tried or {}).get("act") != "task":  # asked to do a job, they are not being told where to go
@@ -63,6 +70,9 @@ async def weigh(world: World, cid: str, pid: str, text: str, judge: LLMClient | 
         got.notices.append(f"Nothing changes with {name}.")
         got.limit = NOT_AGREED
         pressing["nothing"] = True
+    elif chat and not tried and ACCUSING.search(text) and "?" not in text:  # said casually: it is taken casually (D-069)
+        got.notices.append("To make that count, use Accuse.")
+        got.limit = LOOSE
     elif chat and not tried and not got.going:
         got.limit = "You are only being talked to. Promise nothing and do not set off to do anything."
     if faced:

@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from orchestrator.llm import MockLLM
+from rpg import accuse
 from rpg import actions, craft, needs, onair, overrides, resolver, verbs, wants, word
 from rpg.module import load_module
 from rpg.save import World
@@ -231,14 +232,16 @@ def test_naming_him_in_time_keeps_the_water_out(tmp_path):
     w, c = game(tmp_path)
     clock(w, c, 1, 10)
     at(w, c, "bridge")
-    named = deed(w, "killer", "teague", "bridge")
-    with pytest.raises(actions.ActionError):
-        do(w, c, named)
+    charge = lambda: accuse.make(w, c, "aske", "teague", "killed", list(w.state.characters[c].clues)[-3:])  # noqa: E731
+    charge()
+    assert w.state.stakes["killer"][0] == "none"
     actions.study(w, c, "drops")
-    with pytest.raises(actions.ActionError):  # a bottle by itself shows nothing
-        do(w, c, named)
+    charge()  # a bottle by itself shows nothing
+    assert w.state.stakes["killer"][0] == "none"
     actions.study(w, c, "cup")
-    do(w, c, named)
+    assert "Go ahead" in charge()[0][0]
+    charge()
+    assert w.state.stakes["killer"][0] == "teague"
     at(w, c, "quarters")
     later(w, c, 1440 + 1435 + 300)
     assert w.state.stakes["flood"][0] == "dry"

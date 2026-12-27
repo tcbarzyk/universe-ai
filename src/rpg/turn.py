@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 from orchestrator.llm import LLMClient
 
 from . import actions, creation, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on, phones, onair, talk
-from . import confront, tasks, word
+from . import accuse, confront, tasks, word
 from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
@@ -282,7 +282,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     pressing = None  # in a town that holds its evidence strictly, talk settles nothing unless you chose it (D-067)
     if world.module.rules.confront:
         here = {p.id for p in actions.observe(world, cid).people} | set(actions.through_door(world, cid))
-        chosen = direct if direct and direct.get("action") in ("confront", "persuade") else None
+        chosen = direct if direct and direct.get("action") in ("confront", "persuade", "accuse") else None
         if chosen is None and direct is None:
             if meant := confront.typed(world, cid, text):
                 chosen = {"action": "confront", "target": meant[0], "with": meant[1]}
@@ -292,6 +292,12 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             pid, words = str(chosen.get("target") or ""), " ".join(str(chosen.get("words") or "").split())[:400]
             if pid not in here:
                 yield {"notice": "They are not here."}
+                return
+            if chosen["action"] == "accuse":
+                keys = [str(k) for k in chosen.get("with") or []]
+                async for event in accuse.told(world, cid, pid, str(chosen.get("who") or ""),
+                                               str(chosen.get("charge") or ""), keys, speaker):
+                    yield event
                 return
             if chosen["action"] == "confront":
                 async for event in confront.told(world, cid, pid, str(chosen.get("with") or ""), speaker, words):
