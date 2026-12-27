@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, deeds, grounding, npc, onair, talk
+from . import confront, actions, deeds, grounding, npc, onair, talk
 from . import telling
 from .save import World
 
@@ -295,6 +295,37 @@ def unknown(world: World, cid: str, text: str) -> str:
             "says they do not know it, and nobody goes along with it.") if names else ""
 
 
+ANSWER = """You write how one person in a text adventure set in {setting} answers what the player has just asked of \
+them. {speech} Write plain, everyday English that anyone can follow. Reply as JSON.
+manner: one or two sentences on what {name} does or how they look as they take it. No speech, no quotation marks, no new \
+facts, no other people. Call the player "you", and {name} "he" or "she" as their description makes plain. Nothing changes \
+hands, and {name} does not leave or set off.
+say: only the words {name} says aloud, about 55 at most, in their own voice, without quotation marks. It must agree with \
+what is settled under MUST APPEAR. Promise nothing that is not settled there.
+other: the name of ONE other person listed under PEOPLE HERE who would naturally put in a word, or "".
+other_say: their words, at most 15, or "". They may tease, worry or take a side, but agree to nothing, promise nothing \
+and state no new fact."""
+ANSWER_SCHEMA = {"type": "object", "properties": {k: {"type": "string"} for k in ("manner", "say", "other", "other_say")},
+                 "required": ["manner", "say", "other", "other_say"]}
+QUOTES = '"\u201c\u201d'
+
+
+async def voice_result(world: World, cid: str, pid: str, prompt: str, model: LLMClient) -> tuple[str, dict[str, str]]:
+    """(how they take it, who says what). The game has printed what was decided: this is only its sound."""
+    name = world.state.things[pid].name
+    system = ANSWER.format(setting=world.module.setting.description, speech=world.module.setting.speech, name=name)
+    got = (await model.complete(prompt, system=system, schema=ANSWER_SCHEMA, max_tokens=400)).parsed
+    got = got if isinstance(got, dict) else {}
+    clean = lambda k: " ".join(str(got.get(k) or "").split()).strip(QUOTES)  # noqa: E731
+    manner = " ".join(x for x in re.split(r"(?<=[.!?])\s+", clean("manner"))
+                      if x and not re.search(f"[{QUOTES}]", x) and not confront.HANDLES.search(x))
+    said = {pid: clean("say")} if clean("say") else {}
+    others = {p.name: p.id for p in actions.observe(world, cid).people if p.id != pid and p.id in world.module.people}
+    if said and (other := others.get(clean("other"))) and clean("other_say"):
+        said[other] = clean("other_say")
+    return manner, said
+
+
 async def scene(world: World, cid: str, text: str, facts: list[str], wronged: list[tuple[str, str]],
                 addressed: str, writer: LLMClient, judge: LLMClient | None, teller: LLMClient | None = None,
                 in_scene: bool = False, room: tuple[str, ...] | None = None) -> AsyncIterator[dict]:
@@ -319,49 +350,60 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
     prompt = brief(world, cid, text, facts, wronged, addressed, musts, room)
     if in_scene and (so_far := world.state.scene_log[-SO_FAR:]):
         prompt += "\n\nSAID AND DONE SO FAR, which everyone here saw and heard:\n" + "\n".join(f"- {x[:KEPT]}" for x in so_far)
-    told, waiting = "", ""
-    new = _this_turn(world, cid)
-
-    async def passed(paragraph: str) -> str:
-        """What of it may be shown."""
-        paragraph = unpriced(paragraph, world.module.rules.coin)
-        if not paragraph or BRIEFING.search(paragraph) or not present(world, cid, paragraph, addressed or ""):
-            return ""
-        paragraph = STAGED.sub("", paragraph).strip()
-        return await telling.true_only(world, cid, paragraph, new, judge) if judge is not None else paragraph
-
-    try:
-        async for chunk in writer.stream([{"role": "user", "content": prompt}], system=system, max_tokens=MAX_TOKENS):
-            *done, waiting = (waiting + chunk).split("\n\n")
-            for paragraph in done:
-                if shown := await passed(paragraph):
-                    told += shown + "\n\n"
-                    yield {"t": shown + "\n\n"}
-        if shown := await passed(waiting):
-            told += shown
-            yield {"t": shown}
-    except Exception as e:  # what happened still happened
-        yield {"t": actions.printed(facts)}
-        yield {"notice": f"({type(e).__name__})"}
-        return
-    told = told.strip()
-    if not told:
-        yield {"t": actions.printed(facts) or "Nothing comes of it."}
-        return
-    said = spoken(world, cid, told, addressed)
-    if (clue or pressed) and addressed not in said and world.state.things[addressed].at == world.state.characters[cid].place:
-        # what they had to say was never written, or was struck out: they still have to say it
-        name, answer = world.state.things[addressed].name, ""
-        yield {"speaker": name}
+    if addressed and getattr(world, "pressing", None) is not None:
         try:
-            async for chunk in npc.line(world, cid, addressed, f"{world.state.characters[cid].name} said or did this to you: {text}",
-                                        " ".join(f"{name} {m}." for m in musts) + " Say it now.", writer):
-                answer += chunk
-                yield {"say": chunk}
+            manner, said = await voice_result(world, cid, addressed, prompt, writer)
         except Exception as e:
             yield {"notice": f"({type(e).__name__})"}
-        if answer.strip():
-            said[addressed] = answer.strip()
+            return
+        if manner:
+            yield {"t": manner + "\n\n"}
+        for i, line in said.items():
+            yield {"t": f'{world.state.things[i].name}: "{line}"\n\n'}
+    else:
+        told, waiting = "", ""
+        new = _this_turn(world, cid)
+
+        async def passed(paragraph: str) -> str:
+            """What of it may be shown."""
+            paragraph = unpriced(paragraph, world.module.rules.coin)
+            if not paragraph or BRIEFING.search(paragraph) or not present(world, cid, paragraph, addressed or ""):
+                return ""
+            paragraph = STAGED.sub("", paragraph).strip()
+            return await telling.true_only(world, cid, paragraph, new, judge) if judge is not None else paragraph
+
+        try:
+            async for chunk in writer.stream([{"role": "user", "content": prompt}], system=system, max_tokens=MAX_TOKENS):
+                *done, waiting = (waiting + chunk).split("\n\n")
+                for paragraph in done:
+                    if shown := await passed(paragraph):
+                        told += shown + "\n\n"
+                        yield {"t": shown + "\n\n"}
+            if shown := await passed(waiting):
+                told += shown
+                yield {"t": shown}
+        except Exception as e:  # what happened still happened
+            yield {"t": actions.printed(facts)}
+            yield {"notice": f"({type(e).__name__})"}
+            return
+        told = told.strip()
+        if not told:
+            yield {"t": actions.printed(facts) or "Nothing comes of it."}
+            return
+        said = spoken(world, cid, told, addressed)
+        if (clue or pressed) and addressed not in said and world.state.things[addressed].at == world.state.characters[cid].place:
+            # what they had to say was never written, or was struck out: they still have to say it
+            name, answer = world.state.things[addressed].name, ""
+            yield {"speaker": name}
+            try:
+                async for chunk in npc.line(world, cid, addressed, f"{world.state.characters[cid].name} said or did this to you: {text}",
+                                            " ".join(f"{name} {m}." for m in musts) + " Say it now.", writer):
+                    answer += chunk
+                    yield {"say": chunk}
+            except Exception as e:
+                yield {"notice": f"({type(e).__name__})"}
+            if answer.strip():
+                said[addressed] = answer.strip()
     me = world.state.characters[cid].name
     names = {i: world.state.things[i].name for i in said}
     to = f", to {world.state.things[addressed].name}" if addressed else ""
@@ -372,6 +414,8 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
                                          *((i, f"{names[i]} said on air", line) for i, line in said.items())]):
         yield {"notice": note}
     for i, line in said.items():  # whoever says they will, will
+        if i != addressed and getattr(world, "pressing", None) is not None:
+            continue
         for note in await talk.bind(world, cid, i, line, judge, text, got.show if got and i == addressed else ""):
             yield {"notice": note}
     if in_scene:

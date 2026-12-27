@@ -322,6 +322,10 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
             return None
         return confront.free(world, cid, pid, await _read(world, cid, pid, said, judge))
     tried = await _read(world, cid, pid, said, judge)
+    if want := pressing.get("want"):
+        words = re.sub(r"(?i)^\s*say to [^:]{1,40}:\s*", "", said)
+        steps = await tasks.read(world, cid, pid, words, judge) if want == "help" else []
+        tried = confront.wanted(world, cid, pid, words, pressing, tried, steps)
     if tried and pressing["with"] in (ids := confront.found_ids(world, cid)):
         tried = {**tried, "proof": [*(tried.get("proof") or []), ids.index(pressing["with"]) + 1]}
     return tried

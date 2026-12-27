@@ -15,6 +15,11 @@ ALONG = 120  # minutes someone keeps you company
 THERE = 30  # minutes someone stays where they were sent
 
 
+def mid(name: str) -> str:
+    """A place's name as it reads partway through a sentence: "the galley"."""
+    return f"the{name[3:]}" if name.startswith("The ") else name
+
+
 def _match(name: str, ids: list[str], world: World) -> str:
     things = [actions.Thing(i, world.state.things[i].name, "", tuple(world.state.things[i].aliases)) for i in ids]
     try:
@@ -66,7 +71,7 @@ def can(world: World, cid: str, pid: str, act: str, what: str) -> tuple[dict | N
         if place == here or actions.confined(world, pid) \
                 or here in world.module.places and not actions.walkable(world, here, place):
             return None, "cannot get there"
-        return {"act": act, "place": place}, f"go to {world.module.places[place].name}"
+        return {"act": act, "place": place}, f"go to {mid(world.module.places[place].name)}"
     return None, "cannot do that"
 
 
@@ -111,4 +116,4 @@ def told(world: World, cid: str, pid: str, plan: dict) -> str:
         return f"{name} will come with you."
     if plan["act"] == "task":
         return f"{name} means to {plan['doing']}."
-    return f"{name} sets off for {world.module.places[plan['place']].name}."
+    return f"{name} sets off for {mid(world.module.places[plan['place']].name)}."

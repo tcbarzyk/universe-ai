@@ -297,11 +297,13 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
                 async for event in confront.told(world, cid, pid, str(chosen.get("with") or ""), speaker, words):
                     yield event
                 return
+            want, what = str(chosen.get("want") or "believe"), str(chosen.get("what") or "")
+            words = confront.request(world, want, what, words)
             if not words:
                 yield {"notice": "Say what you want of them."}
                 return
             name = world.state.things[pid].name
-            pressing = {"with": str(chosen.get("with") or "")}
+            pressing = {"with": str(chosen.get("with") or ""), "want": want, "what": what}
             text, direct = f"say to {name}: {words}", {"action": "talk", "target": name}
     world.pressing = pressing
     if direct is None and (behind := _at_the_door(world, cid, text)):

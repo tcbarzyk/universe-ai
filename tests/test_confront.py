@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import json
+
 import pytest
 
 from orchestrator.llm import MockLLM
@@ -232,3 +234,39 @@ async def test_the_other_ways_of_talking_keep_the_same_rules(game):
     steps = [{"action": "talk", "target": "Mr Aske"}]
     out = [e async for e in turn.in_public(w, c, steps, "say to Mr Aske: you're lying", m, m, None)]
     assert any("choose Persuade" in e.get("notice", "") for e in out)
+
+
+@pytest.mark.parametrize("want,what,reading,result", [
+    ("come", "", {"act": "none", "claim": "something made up", "matter": "tray"}, "Mr Aske will come with you."),
+    ("go", "engine_room", None, "Mr Aske sets off for"),
+    ("see", "captain", {"act": "task"}, "Mr Aske means to go and see Captain Garrow."),
+])
+async def test_what_is_picked_decides_what_is_asked(game, monkeypatch, want, what, reading, result):
+    from rpg import sway
+    w, c = game
+    meet(w, c, "aske")
+
+    async def read(*a):  # however their words are read, the request is the one picked
+        return reading
+
+    monkeypatch.setattr(sway, "_read", read)
+    monkeypatch.setattr(sway, "_dice", lambda *a: 20)
+    out = await run(w, c, direct={"action": "persuade", "target": "aske", "want": want, "what": what, "words": ""})
+    assert any(result in e.get("notice", "") for e in out), out
+
+
+async def test_persuading_always_prints_a_result_and_only_their_words_come_back(game, monkeypatch):
+    from rpg import sway
+    w, c = game
+    meet(w, c, "aske")
+
+    async def read(*a):  # an accusation they have nothing to own up to: weighed, and nothing comes of it
+        return {"act": "none", "claim": "Mr Aske did it", "about": "Mr Aske", "harms": True}
+
+    monkeypatch.setattr(sway, "_read", read)
+    reply = MockLLM(default=json.dumps({"manner": 'He frowns. He takes your coat.', "say": "No.", "other": "Nobody",
+                                        "other_say": "Yes."}))
+    out = await run(w, c, direct={"action": "persuade", "target": "aske", "want": "believe", "words": "own up"},
+                    model=reply)
+    assert any("Nothing changes with Mr Aske." in e.get("notice", "") for e in out), out
+    assert [e["t"].strip() for e in out if "t" in e] == ["He frowns.", 'Mr Aske: "No."']

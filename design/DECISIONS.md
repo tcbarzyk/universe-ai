@@ -514,3 +514,17 @@ Accepted. Replaces the journal part of D-063.
 - **Amended 2026-12-27, after a review:** proof against a story not yet told gets the story told and broken in one
   moment (this replaces D-066's two steps). Choosing works on somebody through a shut door. In Say, nobody is committed
   to a job, and what people say to each other in front of you is not weighed as evidence.
+
+## D-068 — Persuading is asking for something picked from a list (2026-12-27)
+- **Status:** accepted. Narrows D-067 for towns that hold their evidence strictly.
+- **Decision:**
+  - What is wanted is picked: believe this, come with me, go to, go and see, have it out with, give me, open, or help
+    with a job. The words typed are how it is put.
+  - The words are still read for what is claimed, threatened or offered, and how willing anyone would be. They do not
+    change what is asked.
+  - Something not on the list cannot be asked for.
+  - The game always prints how it went.
+  - The reply is how they take it (one or two sentences, no speech), what they say, and at most one short line from a
+    bystander. The model writes no other action.
+- **Why:** The same free-worded request was read as different requests from one try to the next, and a reply that
+  writes the whole moment could act out something the game had refused.

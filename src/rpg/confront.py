@@ -101,6 +101,59 @@ def free(world: World, cid: str, pid: str, tried: dict | None) -> dict | None:
     return None
 
 
+# what somebody can be asked for. The choice is the player's; only how it is put is read from their words (D-068)
+WANTS = {"believe": "", "come": "Come with me.", "go": "Go to {}.", "see": "Go and see {}.",
+         "confront": "Go and have it out with {}.", "give": "", "open": "", "help": ""}
+
+
+def request(world: World, want: str, what: str, words: str) -> str:
+    """The line as they hear it: what was picked, then anything typed. "" if something is still missing."""
+    if not (form := WANTS.get(want, "")):
+        return words if want in WANTS else ""
+    if "{}" in form:
+        if want == "go" and what not in world.module.places or want != "go" and what not in world.module.people:
+            return ""
+        form = form.format(world.module.places[what].name if want == "go" else world.state.things[what].name)
+    return f"{form} {words}".strip()
+
+
+def _thing_meant(world: World, holder: str, words: str) -> str:
+    """The thing named in the words, among what they have (or what is where they are)."""
+    said = f" {actions.norm(words)} "
+    found = [(len(n), e.name) for i, e in world.state.things.items() if e.kind == "item" and e.at == holder
+             and e.hidden is None for n in map(actions.norm, (e.name, *e.aliases)) if f" {n} " in said]
+    return max(found)[1] if found else words
+
+
+def wanted(world: World, cid: str, pid: str, words: str, pressing: dict, read: dict | None, steps: list) -> dict:
+    """What the player picked decides what is asked. The reading of their words only says how strong a case they
+    made: what they claim, whether they threaten, and how willing anyone would be."""
+    got, want, what = dict(read or {}), pressing["want"], pressing.get("what", "")
+    got.update(act="none", target="", doer="", chore=False, same_as="", corrects=False, said=words,
+               reason=got.get("reason") if got.get("reason") in ("eager", "some", "none", "against") else "some")
+    if want == "believe":
+        got["claim"] = got.get("claim") or words
+        return got
+    if not pressing.get("with"):  # a bare request: nothing is being argued, so nothing they claim is weighed
+        got["claim"] = ""
+    got.update(about="", harms=False, matter="", blames="")
+    if want == "come":
+        got["act"] = "come"
+    elif want == "go":
+        got.update(act="go", target=world.module.places[what].name)
+    elif want in ("see", "confront"):
+        got.update(act="visit" if want == "see" else "confront", target=world.state.things[what].name, purpose=words)
+        if want == "confront":
+            got.update(about=world.state.things[what].name, harms=True)
+    elif want == "give":
+        got.update(act="give", target=_thing_meant(world, pid, words))
+    elif want == "open":
+        got.update(act="open", target=_thing_meant(world, world.state.things[pid].at, words))
+    elif want == "help":
+        got.update(act="task", steps=steps)
+    return got
+
+
 def found_ids(world: World, cid: str) -> list[str]:
     """Everything found out or carried, in the order the judge of a persuasion is shown it."""
     held = [i for i, e in world.state.things.items() if e.kind == "item" and e.at == CARRIED + cid]

@@ -80,6 +80,12 @@ def seen(w: World, character: str) -> dict:
     scene["strict"] = w.module.rules.confront
     scene["behind"] = [{"id": p, "name": w.state.things[p].name} for p in actions.through_door(w, character)] \
         if w.module.rules.confront else []
+    if w.module.rules.confront:  # for persuading: where somebody can be sent, and to whom
+        here = {p["id"] for p in scene["people"]}
+        scene["places"] = [{"id": n["id"], "name": w.module.places[n["id"]].name}
+                           for n in (scene.get("map") or {}).get("nodes", []) if n["id"] in w.module.places]
+        scene["known"] = [{"id": p, "name": w.state.things[p].name} for p in w.module.people if p not in w.state.gone
+                          and (p in here or any(s.source == character for s in w.state.held(p, "memory")))]
     for p in scene["people"]:
         if on := actions.showing(w, p["id"]):
             p["description"] += f" {on}"

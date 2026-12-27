@@ -14,6 +14,9 @@ from . import actions, agency, blackmail, catching, confront, npc, sway, tasks
 from .save import World
 
 
+NOT_AGREED = "You have not agreed to anything. Do not agree to do anything, and do not set off."
+
+
 @dataclass
 class Weighed:
     pid: str
@@ -53,11 +56,12 @@ async def weigh(world: World, cid: str, pid: str, text: str, judge: LLMClient | 
             tried = await sway.read(world, cid, pid, text, judge)
     if chat and not tried and confront.ATTEMPT.search(text):
         got.notices.append(confront.HINT.format(name=name))
-    if judge is not None and (tried or {}).get("act") != "task":  # asked to do a job, they are not being told where to go
+    picked = (pressing or {}).get("want") not in (None, "believe")  # they asked for something: that is what is weighed
+    if judge is not None and not picked and (tried or {}).get("act") != "task":  # asked to do a job, they are not being told where to go
         got.going = await agency.told_where(world, cid, pid, text, judge)
     if pressing is not None and not tried and not got.going:  # they chose to persuade: the game says how it went
         got.notices.append(f"Nothing changes with {name}.")
-        got.limit = "You have not agreed to anything. Do not agree to do anything, and do not set off."
+        got.limit = NOT_AGREED
         pressing["nothing"] = True
     elif chat and not tried and not got.going:
         got.limit = "You are only being talked to. Promise nothing and do not set off to do anything."
@@ -68,6 +72,10 @@ async def weigh(world: World, cid: str, pid: str, text: str, judge: LLMClient | 
     elif tried and not got.going:
         notices, got.show = sway.sway(world, cid, pid, tried)
         got.notices += notices
+        if pressing is not None and not notices:  # weighed and came to nothing: said all the same
+            got.notices.append(f"Nothing changes with {name}.")
+            if not got.show:
+                got.limit, pressing["nothing"] = NOT_AGREED, True
         got.pressed = True
         if tried.get("act") == "part":
             got.part = f"{name} {'nods, and stays put' if tried['stay'] else 'nods, and lets you go on alone'}."
