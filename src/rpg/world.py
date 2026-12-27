@@ -25,6 +25,7 @@ class Character(BaseModel):
     caught: list[str] = []  # lies they have caught people in
     brushed: dict[str, int] = {}  # lie -> when it can be raised again
     offered: dict[str, list[str]] = {}  # lie -> what has been put to them about it and did not count
+    confronted: list[str] = []  # "person:evidence" already put to them
     ringing: dict = {}  # the call coming in to them
     calls_had: list[str] = []  # calls that have already been made to them
     call: str = ""  # who is on the line, and where that person is speaking from
@@ -107,6 +108,8 @@ class WorldState(BaseModel):
     minute: int  # one forward clock per world
     things: dict[str, Entity] = {}  # every person and object, by id
     statements: list[Statement] = []  # all knowledge and memory
+    armed: dict[str, list[str]] = {}  # who has been given what evidence, to take with them
+    admitted: dict[str, dict] = {}  # who has owned up to whom, out of the player's hearing
     words: list[Word] = []
     rolls: list[dict] = []  # every dice roll, in order
     regard: dict[str, int] = {}  # "person|character" -> -3 (hostile) .. 3 (devoted); changed only by events
@@ -519,6 +522,13 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.minute += d["minutes"]
     elif event.type == "caught_out":
         state.characters[cid].caught.append(d["lie"])
+    elif event.type == "armed":
+        held = state.armed.setdefault(d["person"], [])
+        held += [k for k in d["evidence"] if k not in held]
+    elif event.type == "admitted":
+        state.admitted[d["person"]] = {"truth": d["truth"], "to": d["to"]}
+    elif event.type == "confronted":
+        state.characters[cid].confronted.append(f"{d['person']}:{d['evidence']}")
     elif event.type == "brushed":
         state.characters[cid].brushed[d["lie"]] = d["until"]
         seen = state.characters[cid].offered.setdefault(d["lie"], [])
@@ -879,7 +889,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
                           "at": d["at"], "about": d.get("text", ""), "act": d["act"], "gives": d.get("gives", False),
                           "there": d.get("there", False),
                           "asked": d.get("asked", ""), "note": d.get("note", ""),
-                          **{k: d[k] for k in ("purpose", "tone", "threatened", "words") if k in d}})
+                          **{k: d[k] for k in ("purpose", "tone", "threatened", "words", "settled") if k in d}})
         if d["act"] != "shun" and d["at"]:
             _send(state, d["person"], d["at"], d["until"], f"to take something up with {_called(state, d.get('target', ''))}")
     elif event.type == "confiscated":

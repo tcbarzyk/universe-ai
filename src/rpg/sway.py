@@ -311,6 +311,23 @@ def _found(world: World, cid: str) -> list[str]:
 
 
 async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) -> dict | None:
+    """What is to be weighed in a line. Where evidence is held strictly, talk has nothing weighed in it unless the
+    player chose to persuade (D-067): it can only have back what is theirs, or send off who came along."""
+    if not world.module.rules.confront:
+        return await _read(world, cid, pid, said, judge)
+    from . import confront  # it builds on what is here
+    pressing = getattr(world, "pressing", None)
+    if pressing is None:
+        if not confront.owes(world, cid, pid):
+            return None
+        return confront.free(world, cid, pid, await _read(world, cid, pid, said, judge))
+    tried = await _read(world, cid, pid, said, judge)
+    if tried and pressing["with"] in (ids := confront.found_ids(world, cid)):
+        tried = {**tried, "proof": [*(tried.get("proof") or []), ids.index(pressing["with"]) + 1]}
+    return tried
+
+
+async def _read(world: World, cid: str, pid: str, said: str, judge: LLMClient) -> dict | None:
     """What the player is trying to do to this person, or None for ordinary talk or if the model fails."""
     said = re.sub(r"(?i)^\s*(?:say to|tell) [^:]{1,40}:\s*", "", said) or said  # who it is said to is known already
     if gone := overrides.dismisses(said):
@@ -539,6 +556,11 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     total = dice + ability + skill + sum(mods.values())
     held_as = "believe" if total >= BELIEVES else "are not sure about" if total >= UNSURE else "do not believe"
     against = ", ".join(f"{k} {v:+d}" for k, v in mods.items() if v)
+    if world.module.rules.confront and (held_as == "believe" or settled):  # won over, they take your evidence along
+        from . import confront  # it builds on what is here
+        ids = confront.found_ids(world, cid)
+        if given := [ids[n - 1] for n in got.get("proof") or [] if isinstance(n, int) and 0 < n <= len(ids)]:
+            world.commit(Event(type="armed", data={"person": pid, "evidence": list(dict.fromkeys(given))}))
     notices = [f"Roll: {dice} + {ability + skill}{'; ' + against if against else ''} = {total} "
                f"(needs {BELIEVES}): {name} {held_as.replace('are', 'is').replace('believe', 'believes')} you."
                .replace("do not believes", "does not believe")]
@@ -553,10 +575,14 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
             plan, doing = None, "cannot do that from where you are"
         if not plan:  # nothing of the sort they could do: take it as ordinary talk
             if not claim and not act and not threat:  # a threat is felt whatever it asks
-                return [f"{name} cannot help with that."] if deed == "task" else [], (
+                # said by the game: a model told "cannot" has them do it anyway
+                no = [f"{name} will not do that."] if world.module.rules.confront else []
+                return [f"{name} cannot help with that."] if deed == "task" else no, (
                     f"{CANNOT}you {doing}. Say so in your own way, and do not "
                     "show yourself doing it or setting off. Give no other reason, and say nothing new about the thing, "
                     "what it is made of, what tool it would take or where else there might be a way.")
+            if world.module.rules.confront:
+                notices.append(f"{name} will not do that.")
             deed = ""
             if threat and not act:  # frightened perhaps, but there is nothing for them to give way over
                 notices = [n.replace("gives way", "is frightened, but cannot do what you ask") for n in notices]
@@ -1076,6 +1102,10 @@ def act_due(world: World) -> list[dict]:
                 push = _dice(f"{pid}:{target}:{ask['act']}:{ask['what']}") + feeling(world, target, pid) + ask["force"]
                 gives = bool(plan) and push >= 8 + favours.COST[ask["act"]]
                 meet["asked"] = words if plan else ""
+            if act == "confront" and world.module.rules.confront:
+                from . import confront  # it builds on this
+                if settled := confront.relay(world, pid, target):
+                    meet["settled"], gives = settled, bool(settled["truth"])
             world.commit(Event(type="acted", data={**meet, "gives": gives}))
             if intent.get("ask") and gives:
                 favours.do(world, cid, target, plan)

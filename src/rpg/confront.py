@@ -1,0 +1,248 @@
+"""Putting one thing you know to one person (D-066).
+
+No dice. It breaks their story (the game prints what they now admit), they explain it (in the town's words), or it
+gets you nowhere. Every word that settles anything is the town's; a model only says how they take it.
+"""
+
+from __future__ import annotations
+
+import re
+
+from orchestrator.llm import LLMClient
+
+from . import actions, catching, favours
+from .save import World
+from .world import CARRIED, Event
+
+LINE = re.compile(r"(?i)^\s*(?:i\s+)?(?:confront\s+(?P<who>.+?)\s+(?:with|about)\s+(?P<what>.+?)|"
+                  r"put\s+(?P<what2>.+?)\s+to\s+(?P<who2>.+?))[.!]*\s*$")
+PERSUADE = re.compile(r"(?i)^\s*persuade\s+(?P<who>[^:,]{2,40})[:,]\s*(?P<words>.+?)\s*$")
+# only ever suggests the other two: it settles nothing
+ATTEMPT = re.compile(r"(?i)\b(accus\w+|liar|you(?:'re| are)? (?:lying|lied)|you did it|will you|would you|can you|could you|"
+                     r"may i|help me|give me|you must|you have to|you should)\b")
+HINT = "Saying it settles nothing. To talk {name} into something, choose Persuade; to put something you know to them, choose Confront."
+SHOW = re.compile(r"(?i)^\s*(?:i\s+)?show\s+(?P<who>.+?)\s+(?P<what>(?:the|my|his|her|a|an)\s+.+?)[.!]*\s*$")
+COMMON = {"the", "and", "what", "that", "said", "says", "about", "with", "his", "her", "you", "your", "was", "were",
+          "for", "from", "had", "has", "have", "they", "them", "their", "him", "she", "who", "told"}
+
+HANDLES = re.compile(r"(?i)\b(takes?|took|taking|snatch\w*|grabs?|pockets (it|the))\b")  # nothing changes hands here
+
+MANNER = """{name} is {temperament} {persona}
+{speaker} has just put this to them: {label}
+What {name} does now: {cue}
+Write ONE short sentence, plain and everyday, saying only what {name} does or how they look as they take it. No speech, \
+no quotation marks, no new facts, no other people. Call {speaker} "you". Nothing changes hands: they take and \
+touch nothing of yours."""
+
+
+def evidence(world: World, cid: str, pid: str = "") -> dict[str, str]:
+    """What can be put to somebody: what you have seen or been told, and what you are carrying. Not their own words."""
+    clues, c = world.module.clues, world.state.characters[cid]
+    out = {k: clues[k].text for k in c.clues if not pid or clues[k].source != pid}
+    out |= {i: f"the {t.name}" for i, t in world.state.things.items()
+            if t.at == CARRIED + cid and not t.slot and not actions.sealed_away(world, i)}
+    return out
+
+
+def _words(text: str) -> set[str]:
+    return {w.removesuffix("s") for w in actions.norm(text).split() if len(w) > 2 and w not in COMMON}
+
+
+def _person(world: World, cid: str, phrase: str) -> str:
+    said = f" {actions.norm(phrase)} "
+    for p in actions.observe(world, cid).people:
+        spec = world.module.people.get(p.id)
+        names = [p.name, *(spec.aliases if spec else ())]
+        if any(f" {actions.norm(n)} " in said for n in names):
+            return p.id
+    return ""
+
+
+def _meant(world: World, cid: str, pid: str, phrase: str) -> str:
+    """The one piece of evidence the words pick out, or "" if none or more than one does."""
+    said, scores = _words(phrase), {}
+    for key, label in evidence(world, cid, pid).items():
+        clue, spec = world.module.clues.get(key), world.module.items.get(key)
+        source = world.state.things.get(clue.source) if clue else None
+        names = [label, source.name if source else "", *(spec.aliases if spec else ())]
+        whole = spec is not None and any(_words(n) and _words(n) <= said for n in (spec.name, *spec.aliases))
+        if score := len(said & _words(" ".join(names))) + (10 if whole else 0):
+            scores[key] = score
+    best = [k for k, v in scores.items() if v == max(scores.values())]
+    return best[0] if len(best) == 1 else ""
+
+
+def _lies_broken(world: World, pid: str, key: str, lies) -> list[tuple[str, str]]:
+    return [(c.catches, k) for k, c in world.module.clues.items()
+            if c.source == pid and c.catches in lies and key in c.breaks]
+
+
+def asked_to_persuade(world: World, cid: str, text: str) -> tuple[str, str] | None:
+    """(who, the words) for a typed "persuade Aske: ..."."""
+    found = PERSUADE.match(text)
+    pid = _person(world, cid, found["who"]) if found else ""
+    return (pid, found["words"]) if pid else None
+
+
+def owes(world: World, cid: str, pid: str) -> bool:
+    """Whether they have something of yours, or are going about with you: asking for that back persuades nobody."""
+    return world.state.company.get(pid, {}).get("with") == cid or any(
+        e.at == pid and actions.lent(world, cid, pid, i) for i, e in world.state.things.items())
+
+
+def free(world: World, cid: str, pid: str, tried: dict | None) -> dict | None:
+    """Of what plain talk was read as, only what needs no persuading."""
+    if (tried or {}).get("act") == "part":
+        return tried
+    if (tried or {}).get("act") == "give" and not tried.get("threat"):
+        plan, _ = favours.can(world, cid, pid, "give", str(tried.get("target") or ""))
+        if plan and actions.lent(world, cid, pid, plan["item"]):
+            return {**tried, "claim": "", "proof": [], "deal": ""}
+    return None
+
+
+def found_ids(world: World, cid: str) -> list[str]:
+    """Everything found out or carried, in the order the judge of a persuasion is shown it."""
+    held = [i for i, e in world.state.things.items() if e.kind == "item" and e.at == CARRIED + cid]
+    return [*world.state.characters[cid].clues, *held]
+
+
+def label(world: World, key: str) -> str:
+    return world.module.clues[key].text if key in world.module.clues else f"the {world.state.things[key].name}"
+
+
+def relay(world: World, pid: str, target: str) -> dict | None:
+    """Somebody won over has it out with another, with what you gave them. Settled as if you had: no dice."""
+    keys = world.state.armed.get(pid) or []
+    if not keys or target not in world.module.people:
+        return None
+    clues = world.module.clues
+    known = {k for c in world.state.characters.values() for k in c.clues}
+    for key in keys:
+        for k, c in clues.items():
+            if c.source == target and c.catches and key in c.breaks and k not in known \
+                    and world.state.admitted.get(target, {}).get("truth") != k:
+                world.commit(Event(type="admitted", data={"person": target, "truth": k, "to": pid}))
+                return {"evidence": key, "truth": k, "say": c.say or c.text}
+    for key in keys:
+        if a := _answer(world, target, key):
+            return {"evidence": key, "truth": "", "say": a.say, "tells": a.tells}
+    return {"evidence": keys[0], "truth": "", "say": ""}
+
+
+def hear(world: World, cid: str, pid: str) -> list[str]:
+    """What was admitted when you were not there, learned from the one who admitted it or the one who heard it."""
+    out = []
+    for who, got in world.state.admitted.items():
+        truth = got["truth"]
+        if pid in (who, got["to"]) and truth not in world.state.characters[cid].clues:
+            clue = world.module.clues[truth]
+            world.commit(Event(type="caught_out", character=cid, data={"person": who, "lie": clue.catches}))
+            out.append(actions.learn(world, cid, truth))
+    return out
+
+
+def witnessed(world: World, cid: str, meeting: dict):
+    """One person having it out with another: the game's words if you are there, only that it happened if not."""
+    a, b, got = meeting["who"], meeting["with"], meeting["settled"]
+    first, other = world.state.things[a].name, world.state.things[b].name
+    if meeting["at"] != world.state.characters[cid].place:
+        yield {"notice": f"Word reaches you: {first} has had it out with {other}."}
+        return
+    yield {"notice": f"{first} puts it to {other}: {label(world, got['evidence'])}"}
+    if not got["say"]:
+        yield {"notice": f"It gets {first} nowhere with {other}."}
+        return
+    yield {"t": "\n\n" + _spoken(world, b, got["say"])}
+    if got["truth"]:
+        for note in hear(world, cid, b):
+            yield {"notice": note}
+    elif got.get("tells") and got["tells"] not in world.state.characters[cid].clues:
+        yield {"notice": actions.learn(world, cid, got["tells"])}
+
+
+def typed(world: World, cid: str, text: str) -> tuple[str, str] | None:
+    """(who, what) when the line is plainly putting something to somebody here; `what` is "" if it is not clear.
+    Showing a thing counts only where it would get somewhere, so that showing is otherwise what it was."""
+    if found := LINE.match(text):
+        pid = _person(world, cid, found["who"] or found["who2"])
+        return (pid, _meant(world, cid, pid, found["what"] or found["what2"])) if pid else None
+    if (found := SHOW.match(text)) and (pid := _person(world, cid, found["who"])):
+        key = _meant(world, cid, pid, found["what"])
+        if key in world.module.items and (_lies_broken(world, pid, key, catching.standing(world, cid, pid))
+                                          or _answer(world, pid, key)):
+            return pid, key
+    return None
+
+
+def _answer(world: World, pid: str, key: str):
+    return next((a for a in world.module.answers
+                 if a.who == pid and key in a.to and actions.holds(world, a.when)), None)
+
+
+def _spoken(world: World, pid: str, line: str) -> str:
+    return f'{world.state.things[pid].name}: "{line}"'
+
+
+def put(world: World, cid: str, pid: str, key: str) -> tuple[list[str], str, str]:
+    """(what the game says, what they say in the town's words, what they are doing as they say it)."""
+    name, clues, c = world.state.things[pid].name, world.module.clues, world.state.characters[cid]
+    have = evidence(world, cid, pid)
+    if key not in have:
+        return [f"Put what to {name}? Pick it in your journal or your bag, or name something you have."], "", ""
+    label = have[key]
+    notices = [f"You put to {name}: {label}"]
+    said, cue = "", ""
+    again = f"{pid}:{key}" in c.confronted
+    if broken := _lies_broken(world, pid, key, catching.standing(world, cid, pid)):
+        lie, truth = broken[0]
+        world.commit(Event(type="caught_out", character=cid, data={"person": pid, "lie": lie}))
+        notices += [f"You have caught {name} out.", actions.learn(world, cid, truth)]
+        world.commit(Event(type="regarded", character=cid, data={"person": pid, "delta": -1}))
+        said, cue = clues[truth].say or clues[truth].text, "is caught out and gives up what they claimed"
+    elif a := _answer(world, pid, key):
+        said, cue = a.say, "explains it"
+        if a.tells and a.tells not in c.clues:
+            notices.append(actions.learn(world, cid, a.tells))
+    elif _lies_broken(world, pid, key, c.caught):
+        return [*notices, f"{name} has already owned up to that."], "", ""
+    elif lie := next((k for k in actions.clues_on_offer(world, cid, pid)
+                      if any(clue.catches == k and key in clue.breaks for clue in clues.values())), None):
+        notices.append(actions.learn(world, cid, lie))  # not asked yet: now they commit themselves
+        said, cue = clues[lie].say or clues[lie].text, "answers with their own account of it"
+    elif again:
+        return [*notices, f"You have put that to {name} before. It gets you nowhere."], "", ""
+    else:
+        world.commit(Event(type="regarded", character=cid, data={"person": pid, "delta": -1}))
+        notices.append(f"It gets you nowhere with {name}.")
+        cue = "has nothing to say to it and does not care for being asked"
+    world.commit(Event(type="confronted", character=cid, data={"person": pid, "evidence": key}))
+    actions.remember(world, cid, pid, f"{world.state.characters[cid].name} put this to you: {label} "
+                     + (f'You answered: "{said}"' if said else "You had nothing to say to it."))
+    return notices, said, cue
+
+
+async def told(world: World, cid: str, pid: str, key: str, speaker: LLMClient, words: str = ""):
+    """The whole moment, as events for the page."""
+    notices, said, cue = put(world, cid, pid, key)
+    for note in notices:
+        yield {"notice": note}
+    if not cue:
+        return
+    person, spec = world.state.things[pid], world.module.people.get(pid)
+    prompt = MANNER.format(name=person.name, temperament=(person.temperament or "ordinary.").lower(),
+                           persona=spec.persona if spec else "", speaker=world.state.characters[cid].name,
+                           label=evidence(world, cid, pid).get(key, ""), cue=cue)
+    if words:
+        prompt += f'\n{world.state.characters[cid].name} said as they did it: "{words[:300]}"'
+    manner = ""
+    try:
+        async for piece in speaker.stream([{"role": "user", "content": prompt}], max_tokens=200):
+            manner += piece
+    except Exception:  # how they look is the only thing lost
+        manner = ""
+    manner = " ".join(manner.split())
+    if manner and not re.search(r'["\u201c\u201d]', manner) and not HANDLES.search(manner):
+        yield {"t": manner + ("\n\n" if said else "")}
+    if said:
+        yield {"t": _spoken(world, pid, said)}

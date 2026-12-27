@@ -35,6 +35,10 @@
   #log p.you::before { content:'> '; }
   #log p.notice { color:var(--soft); }
   .bottom { padding:0 24px 18px; max-width:calc(68ch + 48px); width:100%; }
+  #doing { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; align-items:center; }
+  #doing[hidden], #doing select[hidden] { display:none; }
+  #doing .on { background:var(--ink); color:var(--paper); }
+  #with { flex:1; min-width:0; max-width:32ch; }
   #now { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; align-items:center; }
   .prompt { display:flex; gap:10px; border-bottom:1px solid var(--ink); padding:6px 0; }
   .prompt input { flex:1; border:0; outline:0; padding:0; background:none; }
@@ -105,6 +109,10 @@
       <div id="log"></div>
       <div class="bottom">
         <div id="now"></div>
+        <div id="doing" hidden>
+          <button type="button" data-mode="say" class="on">Say</button><button type="button" data-mode="confront">Confront</button><button type="button" data-mode="persuade">Persuade</button>
+          <select id="whom" aria-label="Who" hidden></select><select id="with" aria-label="Evidence" hidden></select>
+        </div>
         <form class="prompt" id="form">&gt;<input id="text" autocomplete="off" aria-label="What you do"></form>
       </div>
     </main>
@@ -481,8 +489,16 @@ function markSeen() {
   allClues().forEach(c => seen.add(c.text));
   localStorage.setItem(seenKey(), JSON.stringify([...seen]));
 }
+/* putting what you know to somebody here: one plain button for each person it can be put to */
+const putTo = id => (scene.people || []).filter(p => (scene.confront || []).some(e => e.id === id && e.not !== p.id))
+  .map(p => [`Put to ${p.name}`, () => { const e = scene.confront.find(e => e.id === id); act2(p.id, id, `confront ${p.name} with ${e.text}`); }]);
+const act2 = (target, what, shown) => turn({ direct: { action: 'confront', target, with: what }, said: shown }, shown);
+const putButton = text => {
+  const e = (scene.confront || []).find(e => e.text === text);
+  return e && putTo(e.id).length ? ` <button type="button" data-put="${esc(e.id)}">Put to someone</button>` : '';
+};
 const source = c => c.from === 'word in town' ? 'everyone knows this' : 'from ' + c.from;
-const clue = (c, from = true) => `<div class="entry">${isNew(c) ? '<b>New:</b> ' : ''}<span class="${TAG[c.truth] ? 'gone' : ''}">${esc(c.text)}</span>`
+const clue = (c, from = true) => `<div class="entry">${isNew(c) ? '<b>New:</b> ' : ''}<span class="${TAG[c.truth] ? 'gone' : ''}">${esc(c.text)}</span>${putButton(c.text)}`
   + ([from && c.from, TAG[c.truth]].some(Boolean) ? `<div class="soft">${[from && source(c), TAG[c.truth]].filter(Boolean).map(esc).join(', ')}</div>` : '') + '</div>';
 /* a heading that opens and shuts, and stays as it was left */
 const folds = {};
@@ -571,7 +587,7 @@ async function turn(body, shown) {
         if (ev.notice) { const n = Object.assign(document.createElement('p'), { className:'notice', textContent: ev.notice }); p.before(n); added.push(n); }
         if (ev.speaker) { speech = say(ev.speaker + ': '); added.push(speech); }
         if (ev.say && speech) { speech.textContent += ev.say; $('#log').scrollTop = 1e9; }
-        if (ev.scene) renderScene(ev.scene);
+        if (ev.scene) { renderScene(ev.scene); doing(); }
         if (ev.sheet) renderSheet({ ...ev.sheet, standing: ev.standing });
         if (ev.journal) renderJournal(ev.journal);
         if (ev.usage) renderUsage(ev.usage);
@@ -594,7 +610,7 @@ function choices(t) {
   }
   if (t.kind === 'item') return [look, ['Take', () => act('take', t.id, `take the ${n}`)]];
   if (t.kind === 'worn') return [t.slot === 'Held' ? ['Put away', () => act('put away', n, `put away the ${n}`)] : ['Take off', () => act('take off', n, `take off the ${n}`)]];
-  return [look, ['Use on', type(`use the ${n} on the `)], ['Drop', () => act('drop', t.id, `drop the ${n}`)], ['Wear', () => act('wear', t.id, `wear the ${n}`)],
+  return [look, ...putTo(t.id), ['Use on', type(`use the ${n} on the `)], ['Drop', () => act('drop', t.id, `drop the ${n}`)], ['Wear', () => act('wear', t.id, `wear the ${n}`)],
     ['Hold', () => act('hold', t.id, `hold the ${n}`)], ['Sell', () => act('sell', t.id, `sell the ${n}`)]];
 }
 function about(key) {
@@ -635,6 +651,7 @@ $('#game').addEventListener('click', e => {
   if (d.view) return view(d.view);
   if (d.tab) { journalTab = d.tab; return renderJournal(leads); }
   if (busy) return;
+  if (d.put) return popup(t, putTo(d.put));
   if (d.go) { if (!t.classList.contains('here')) act('move', d.go, `go to ${d.name.replace(/^The /, 'the ')}`); return; }
   if (d.do) return act(d.do, d.what, d.shown);
   if ('answers' in d) return popup(t, scene.answers.map(a => [a[0].toUpperCase() + a.slice(1), () => act('change', a, a)]));
@@ -662,7 +679,7 @@ async function enter() {
   const kept = localStorage.getItem(seenKey());
   seen = new Set(JSON.parse(kept || '[]'));
   if (!kept) markSeen();
-  renderScene(s);
+  renderScene(s); intent = 'say'; doing();
   renderSheet(await api(`/api/worlds/${world}/sheet?character=${cid}`));
   renderJournal(await api(`/api/worlds/${world}/journal?character=${cid}`));
   localStorage.setItem('game', JSON.stringify({ world, cid }));  // a reload comes straight back here
@@ -692,9 +709,35 @@ $('#undo').onclick = async () => {
   } catch (e) { say(e.message, 'notice'); }
   busy = false;
 };
+/* what you are doing with your words is chosen, not guessed */
+let intent = 'say';
+function doing() {
+  if (!scene) return;
+  const strict = !!scene.strict, people = scene.people || [];
+  if (!strict || !people.length) intent = 'say';
+  $('#doing').hidden = !strict || !people.length;
+  for (const b of document.querySelectorAll('#doing [data-mode]')) b.classList.toggle('on', b.dataset.mode === intent);
+  const whom = $('#whom'), had = whom.value;
+  whom.innerHTML = people.map(p => option(p.id, p.name)).join('');
+  if (people.some(p => p.id === had)) whom.value = had;
+  const chosen = $('#with').value;
+  const have = (scene.confront || []).filter(e => e.not !== whom.value);
+  $('#with').innerHTML = option('', intent === 'persuade' ? 'No evidence' : 'Choose what you know') + have.map(e => option(e.id, e.text)).join('');
+  if (have.some(e => e.id === chosen)) $('#with').value = chosen;
+  whom.hidden = $('#with').hidden = intent === 'say';
+  $('#text').placeholder = intent === 'confront' ? 'What you say with it, if anything' : intent === 'persuade' ? 'What you want of them, in your own words' : '';
+}
+$('#doing').addEventListener('click', e => { if (e.target.dataset.mode) { intent = e.target.dataset.mode; doing(); $('#text').focus(); } });
+$('#whom').onchange = () => doing();
 $('#form').onsubmit = e => {
-  e.preventDefault(); const t = $('#text').value.trim(); if (!t || busy) return;
-  $('#text').value = ''; turn({ text: t }, t);
+  e.preventDefault(); const t = $('#text').value.trim(); if (busy) return;
+  if (intent === 'say') { if (!t) return; $('#text').value = ''; return turn({ text: t }, t); }
+  const target = $('#whom').value, what = $('#with').value, name = $('#whom').selectedOptions[0]?.textContent;
+  if (intent === 'confront' && !what) return say('Choose what you know first.', 'notice');
+  if (intent === 'persuade' && !t) return say('Say what you want of them.', 'notice');
+  const shown = `${intent} ${name}` + (what ? ` with: ${$('#with').selectedOptions[0].textContent}` : '') + (t ? ` — ${t}` : '');
+  const direct = { action: intent, target, with: what, words: t };
+  $('#text').value = ''; intent = 'say'; doing(); turn({ direct, said: shown }, shown);
 };
 theme(null);
 api('/api/packs').then(packs => {

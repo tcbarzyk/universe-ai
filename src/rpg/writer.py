@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, deeds, grounding, npc, sway, catching, onair
+from . import actions, confront, agency, deeds, grounding, npc, sway, catching, onair
 from . import tasks, telling
 from .save import World
 
@@ -313,13 +313,25 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
     musts, clue, offered, pressed, faced = [], None, [], False, None
     if addressed:
         nobody = unknown(world, cid, text)  # nothing said about someone who does not exist is weighed
+        strict, pressing = world.module.rules.confront, getattr(world, "pressing", None)
+        chat = strict and pressing is None  # asking and talking: nothing is weighed (sway.read sees to it)
+        if strict and (heard := confront.hear(world, cid, addressed) if "?" in text or ASKING.search(text) else []):
+            for note in heard:
+                yield {"notice": note}
         faced = await catching.put(world, cid, addressed, text, judge) if judge is not None and not nobody else None
         tried = None
         if judge is not None and not faced and not nobody:
             tried = await sway.read(world, cid, addressed, text, judge)
+        if chat and not tried and confront.ATTEMPT.search(text):
+            yield {"notice": confront.HINT.format(name=world.state.things[addressed].name)}
         # asked to do a job, they are not being told where to go
+        if tried and strict and (chosen := (pressing or {}).get("with")) in (ids := confront.found_ids(world, cid)):
+            tried = {**tried, "proof": [*(tried.get("proof") or []), ids.index(chosen) + 1]}
         going = judge is not None and (tried or {}).get("act") != "task" \
             and await agency.told_where(world, cid, addressed, text, judge)
+        if pressing is not None and not tried and not going:  # they chose to persuade: the game says how it went
+            yield {"notice": f"Nothing changes with {world.state.things[addressed].name}."}
+            musts.append("You have not agreed to anything. Do not agree to do anything, and do not set off.")
         if going:  # news they were after, not something to be talked into
             musts.append(going)
         elif faced:

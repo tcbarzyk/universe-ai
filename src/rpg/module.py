@@ -99,6 +99,16 @@ class Clue(_Strict):
     breaks: list[str] = []  # clues or things, any one of which disproves that lie
 
 
+class Answer(_Strict):
+    """What somebody says when a thing is put to them that does not break a story of theirs (D-066)."""
+
+    who: str
+    to: list[str]  # clues or things, any one of which draws it
+    say: str  # their own words, printed as written
+    tells: str = ""  # a clue they give away in saying it
+    when: dict[str, str] = {}
+
+
 class Change(_Strict):
     """A way a stake can be altered: what a player must do, where, with what, and how hard it is."""
 
@@ -476,6 +486,8 @@ class Background(_Strict):
 class Rules(_Strict):
     """The dice rules a module uses. The roll itself (2d6 + ability + skill vs a difficulty) lives in the engine."""
 
+    confront: bool = False  # putting what you know to people is settled by the game, without dice (D-066)
+
     abilities: list[str] = list(STATS)
     skills: list[str] = list(SKILL_STAT)
     base: int = 2  # every ability starts here
@@ -570,6 +582,7 @@ class ModuleDef(_Strict):
     people: dict[str, Person] = {}
     items: dict[str, Item] = {}
     clues: dict[str, Clue] = {}
+    answers: list[Answer] = []
     goal: Goal | None = None
     questions: dict[str, Question] = {}
     stakes: dict[str, Stake] = {}
@@ -769,6 +782,12 @@ class ModuleDef(_Strict):
                 raise ValueError(f"clue {kid!r} must catch a lie told by the same person, and say what breaks it")
             if unknown := [b for b in c.breaks if b not in self.clues and b not in self.items]:
                 raise ValueError(f"clue {kid!r} is broken by unknown {unknown}")
+        for n, a in enumerate(self.answers):
+            if a.who not in self.people:
+                raise ValueError(f"answer {n} is given by nobody: {a.who!r}")
+            if unknown := [k for k in [*a.to, *([a.tells] if a.tells else [])]
+                           if k not in self.clues and k not in self.items]:
+                raise ValueError(f"answer {n} by {a.who!r} names unknown {unknown}")
         for iid, item in self.items.items():
             if item.place not in self.people:  # held by a person, or lying somewhere
                 need(item.place, f"item {iid!r}")

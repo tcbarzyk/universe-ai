@@ -55,6 +55,7 @@ look = "Rust, grey paint, brass, paraffin lamps because the power is off, a flat
 never_found = ["valve", "bottle", "telegram", "ring", "key", "keys", "page", "bell", "canvas", "pin", "bolt", "gun", "pistol", "photograph", "letter", "log", "wheel", "money", "dynamite", "explosives"]
 
 [rules]
+confront = true
 scene_writer = true
 ends = true
 resolver = true
@@ -2438,3 +2439,46 @@ text = "Miss Lunt asked to have it on record that she thought you had done the r
 who = "nico"
 when = { debt = "bell" }
 text = "Nico passed his navigation exam two years later. In the box for the name of his teacher he put Captain E. Garrow."
+
+# ---------------------------------------------------------------- what they say to things put to them (D-066)
+[[answers]]
+who = "teague"
+to = ["ends_found", "cigarette"]
+say = "Filter tips. Mine, then. I put them out halfway and leave them all over this ship, ask anyone."
+
+[[answers]]
+who = "teague"
+to = ["wheel_found", "hand_wheel"]
+say = "My locker's never been locked in its life. Anyone walking past could put a thing in it."
+
+[[answers]]
+who = "bello"
+to = ["wheel_off", "wheel_found", "hand_wheel"]
+say = "That valve is never to be opened at sea. Nobody touches it with my knowledge. Somebody took that wheel off on purpose."
+
+[[answers]]
+who = "captain"
+to = ["telegram_seen", "telegram"]
+say = "That was never meant for me. I asked Teague about it on Monday at nine, and he said he would look it up."
+tells = "g_monday"
+
+[[answers]]
+who = "captain"
+to = ["cup_dust", "cup"]
+say = "That's my cocoa. It was bitter on Monday, and I drank it because the boy had carried it up for me."
+tells = "g_cocoa"
+
+[[answers]]
+who = "pilar"
+to = ["cup_dust", "cup"]
+say = "That is not from my galley. Milk, cocoa, two sugars. Whatever is dried in there went in after it left my hand."
+
+[[answers]]
+who = "nico"
+to = ["bottle_found", "drops"]
+say = "I've never seen that bottle. I don't go in Teague's locker. He'd have my ears."
+
+[[answers]]
+who = "zofia"
+to = ["organ_seen", "mouth_organ"]
+say = "It is not mine. I never saw it before the night the bell was rung."

@@ -46,8 +46,8 @@ def standing(world: World, cid: str, pid: str) -> dict[str, list[str]]:
     return out
 
 
-async def put(world: World, cid: str, pid: str, said: str, judge: LLMClient) -> tuple[list[str], str] | None:
-    """None when nothing they claimed is being challenged. Otherwise (what the player is told, how they answer)."""
+async def disputed(world: World, cid: str, pid: str, said: str, judge: LLMClient) -> tuple[str, set[str], dict] | None:
+    """(the lie being challenged, what was put against it, everything that could have been), or None."""
     lies = standing(world, cid, pid)
     if not lies:
         return None
@@ -70,6 +70,18 @@ async def put(world: World, cid: str, pid: str, said: str, judge: LLMClient) -> 
         return None
     if lie not in lies:
         return None
+    return lie, points, found
+
+
+async def put(world: World, cid: str, pid: str, said: str, judge: LLMClient) -> tuple[list[str], str] | None:
+    """None when nothing they claimed is being challenged. Otherwise (what the player is told, how they answer)."""
+    if world.module.rules.confront:  # there, catching somebody is something you choose to do (rpg/confront.py)
+        return None
+    got = await disputed(world, cid, pid, said, judge)
+    if got is None:
+        return None
+    lie, points, found = got
+    lies, clues, c = standing(world, cid, pid), world.module.clues, world.state.characters[cid]
     name = world.state.things[pid].name
     for truth in lies[lie]:
         if points & set(clues[truth].breaks) & set(found):

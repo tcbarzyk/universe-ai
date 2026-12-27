@@ -91,3 +91,11 @@ The user should not have to replay a module over and over to find out whether a 
 ## A director over the story (flagged by the user for later, 2026-12-24)
 An agent that watches the whole game and could invent deals, consequences and endings the town did not plan, beyond the
 fixed list of D-040. More expensive and more complicated; not now.
+
+## Physical actions that achieve nothing (flagged by the user for later, 2026-12-27)
+- The problem: "I hurl the lever over" gets a reply that sounds as if it worked, though nothing changed.
+- Idea, not yet decided: let the model be playful with it (there is some other lever, it gets hurled with great drama)
+  while saying plainly that what matters is still as it was, and pointing the player back to what is really in the room.
+  Random actions stay fun, and a confused player is redirected.
+- To settle: how this sits with "if it is mentioned, it is there" (an invented lever has to exist or be allowed); who
+  writes the "nothing changed" part, the game or the model; when to redirect and when to just let them play.

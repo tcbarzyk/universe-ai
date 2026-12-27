@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 from orchestrator.llm import LLMClient
 
 from . import actions, creation, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on, phones, onair
-from . import tasks, word
+from . import confront, tasks, word
 from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
@@ -266,6 +266,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         world.commit(actions.Event(type="lapsed", character=cid, data={"forget": True}))
         yield {"notice": "You leave it."}
         return
+    answering = direct is None and bool(YES.match(text) or _answered(world, cid, text))
     if direct is None and (answer := _answered(world, cid, text)):
         direct, text = answer
     if direct is None and YES.match(text):
@@ -285,6 +286,33 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         async for event in npc.converse(world, cid, pid, words, voice, interpreter):
             yield event
         return
+    pressing = None  # in a town that holds its evidence strictly, talk settles nothing unless you chose it (D-067)
+    if world.module.rules.confront:
+        here = {p.id for p in actions.observe(world, cid).people}
+        chosen = direct if direct and direct.get("action") in ("confront", "persuade") else None
+        if chosen is None and direct is None:
+            if meant := confront.typed(world, cid, text):
+                chosen = {"action": "confront", "target": meant[0], "with": meant[1]}
+            elif asked := confront.asked_to_persuade(world, cid, text):
+                chosen = {"action": "persuade", "target": asked[0], "words": asked[1]}
+        if chosen:
+            pid, words = str(chosen.get("target") or ""), " ".join(str(chosen.get("words") or "").split())[:400]
+            if pid not in here:
+                yield {"notice": "They are not here."}
+                return
+            if chosen["action"] == "confront":
+                async for event in confront.told(world, cid, pid, str(chosen.get("with") or ""), speaker, words):
+                    yield event
+                return
+            if not words:
+                yield {"notice": "Say what you want of them."}
+                return
+            name = world.state.things[pid].name
+            pressing = {"with": str(chosen.get("with") or "")}
+            text, direct = f"say to {name}: {words}", {"action": "talk", "target": name}
+        elif answering:
+            pressing = {"with": ""}  # "yes", to what a persuasion stopped to ask
+    world.pressing = pressing
     if direct is None and (gone := _absent(world, cid, text)):
         yield {"notice": f"{gone} isn't here."}
         return
@@ -686,6 +714,12 @@ async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient
             world.commit(actions.Event(type="beat", data={"meeting": meeting["id"], "beat": 3}))
             if (news := world.module.moves[key].news) and meeting["at"] != here:
                 yield {"notice": f"Word reaches you: {news}"}
+        if "settled" in meeting:
+            if not meeting["beat"]:
+                world.commit(actions.Event(type="beat", data={"meeting": meeting["id"], "beat": 3}))
+                for event in confront.witnessed(world, cid, meeting):
+                    yield event
+            continue
         if meeting["at"] != here or meeting["until"] <= world.state.minute or meeting["beat"] >= 3 or (meeting["beat"] and not answered):
             continue
         if "move" in meeting:

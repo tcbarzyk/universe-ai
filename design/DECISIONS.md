@@ -497,3 +497,17 @@ Accepted. Replaces the journal part of D-063.
   - You only have to put it to them, not say what you think it proves.
   - Towns write only the pairs that matter. Ordinary talk stays free.
 - **Still to design:** accusing.
+
+## D-067 — What you are doing with your words is chosen, not guessed (2026-12-27)
+- **Status:** accepted. Narrows D-049 and D-066 for towns that hold their evidence strictly.
+- **Decision:**
+  - **Say** (the default) is talk and questions. Nothing in it is settled: no dice, nobody caught, nobody won over.
+    It may suggest one of the others.
+  - **Confront**: a person and one piece of evidence, settled as in D-066.
+  - **Persuade**: a person, what you want of them in your own words, and evidence if you like. Dice apply.
+  - Words typed with either are reacted to; the choice decides what happens, not the wording.
+  - Physical actions stay freeform.
+  - Somebody won over takes your evidence with them. Having it out with another person is settled as if you had put it
+    to them: no dice, and an admission is fixed. If you are not there you hear only that they had words, and learn what
+    was said by asking either of them.
+- **Why:** Players drift to the phrasing that works. Guessing what a line was for is what went wrong.

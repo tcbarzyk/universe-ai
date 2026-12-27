@@ -19,7 +19,7 @@ from orchestrator.config import Config
 from orchestrator.events import EventLog
 from orchestrator.meter import Metered
 from orchestrator.router import Router
-from rpg import actions, creation, deeds, onair, phones
+from rpg import actions, creation, deeds, onair, phones, confront
 from rpg.module import SLOTS, load_module
 from rpg.save import World
 from rpg.turn import play_turn
@@ -75,6 +75,9 @@ def seen(w: World, character: str) -> dict:
         if (p := now.places.get(n["id"])) and p.x is not None and p.y is not None:
             n["x"], n["y"] = p.x, p.y
     scene["carried"] = [t for t in scene["carried"] if not w.state.things[t["id"]].slot]  # worn is on the sheet
+    scene["confront"] = [{"id": k, "text": v, "not": w.module.clues[k].source if k in w.module.clues else ""}
+                         for k, v in confront.evidence(w, character).items()] if w.module.rules.confront else []
+    scene["strict"] = w.module.rules.confront
     for p in scene["people"]:
         if on := actions.showing(w, p["id"]):
             p["description"] += f" {on}"
