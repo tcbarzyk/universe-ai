@@ -544,3 +544,11 @@ Accepted. Replaces the journal part of D-063.
   - The town check fails a town with a case that cannot be proved.
 - **Why:** One clue from a list was enough to name a killer in ordinary talk, and the player could not tell a weak case
   from not being understood.
+
+## D-070 — A town's world is written ahead, in five checked stages (2026-12-27)
+- **Status:** accepted
+- **Decision:** A town is made in five stages (story, case, world, voices, play), each finished and checked before the
+  next. Everything concrete a player can reach is written before play; the model gives it a voice and may add colour that
+  changes nothing. How much the person sees is asked at the start; by default they play blind, knowing only the setting
+  and the people.
+- **Why:** The less is improvised in play, the more the framework for making a town has to hold.
