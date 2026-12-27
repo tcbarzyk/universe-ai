@@ -324,7 +324,7 @@ REACTION = {
     "object": "You do not like what you just saw, and say so.",
     "demand": "That was done to what is yours. Demand it be put right.",
     "call": "You shout for others, and say what you saw.",
-    "unbacked": "They tried it with nothing to make it good. Answer as you would: doubt them, ask for proof or warn them off.",
+    "unbacked": "They tried it with nothing to make it good. Answer as you would: doubt them or warn them off, without naming anything that would change your mind.",
     "flee": "You have been attacked. React as you would, and get clear.",
 }
 

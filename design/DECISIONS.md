@@ -465,3 +465,35 @@ Accepted. Replaces the journal part of D-063.
 - A clue is marked new until the journal has been looked at and left. The journal draws no conclusions.
 - Where people say they were, and what they say is theirs, is no longer noted in the Marguerite: it filled the journal.
 - **Why:** Forty clues lay under eighteen headings, away from the questions they answer.
+
+## D-065 — The game writes what matters, the model writes the manner (2026-12-27)
+- **Status:** accepted, to be tried and measured
+- **Decision:**
+  - The detective loop is what is being built. A town that is a mystery holds its facts and evidence strictly.
+  - When a line settles something or gives a fact, the words come from the game or the town. Greetings, mood, jokes,
+    everyday talk and how a person reacts stay the model's.
+  - Nothing a model invents counts as evidence or goes in the journal.
+  - People have a life outside the plot, written in the town. A worry is said once and colours how they speak; it is
+    not the answer to every question.
+  - Everything should run on a cheap model. The aim is one consequential false statement in fifty replies or fewer.
+  - Open-world play with fuller freedom and combat may come later as switches a town sets. A detective town may limit
+    violence.
+- **Why:** In a human playthrough about one model-written reply in seven could mislead, and characters kept returning to
+  one subject.
+- **Still to design:** confronting and accusing, and what the journal marks as Seen and Said.
+- **Also (2026-12-27):** Naming a piece of evidence you hold or have found ("this telegram proves...") counts the same
+  as showing it.
+
+## D-066 — Confronting somebody with what you know (2026-12-27)
+- **Status:** accepted
+- **Decision:**
+  - To confront is to put one thing you have seen or been told to one person, by typing it or by picking the person and
+    the clue from the journal. The game says what it understood.
+  - It ends one of three ways: it breaks their story (the game prints what they now admit, in the town's words), they
+    explain it (their explanation, in the town's words), or it means nothing to them (the game says it got you nowhere).
+    The model adds how they take it, with no demands and no new facts.
+  - No dice. Dice stay for talking somebody into doing something.
+  - A miss that accuses them costs a little of their goodwill.
+  - You only have to put it to them, not say what you think it proves.
+  - Towns write only the pairs that matter. Ordinary talk stays free.
+- **Still to design:** accusing.

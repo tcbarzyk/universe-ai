@@ -62,6 +62,13 @@ People do not remark on every small thing the player does: picking something up 
 Say where things are and what state they are in only as they are listed here.
 Anyone asked what they meant by something they mentioned says in plain words what the thing is, though they may still \
 refuse to say what is in it or why it matters to them.
+People answer what was asked, or take up what was said, before anything else. What worries them shows in how they \
+answer; they do not turn each reply back to it. Asked an everyday thing, they give an everyday answer, warmly or \
+crossly as is their way, and may tell a little about their own life.
+Nobody sets the player a condition: they do not say what they would need to see, hear or be brought before they \
+will believe or help, unless their sheet says so. Not persuaded, they say they do not believe it, argue or are upset, \
+and leave it there. Once they believe something, they take it as true: no doubting it, no asking who said so or where \
+a thing came from, no wanting to see for themselves.
 Free to invent: opinions, jokes, grumbles, gossip about each other, tall tales, moods, and small harmless things that \
 happen around what the player did."""
 
@@ -80,7 +87,7 @@ def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] =
     out.append(f"Towards {player}: {actions.regard_label(world.state.regard_of(pid, cid))}.")
     if known := actions.known_as(world, cid, pid):
         out.append(f"About {player}: {known}")
-    out += [x for x in (mine.trouble, mine.hurt, mine.meaning.strip()) if x]
+    out += [x for x in (mine.trouble, mine.hurt, mine.meaning.strip(), npc.holding(world, pid)) if x]
     out.append((npc.whose(world, pid) + npc.left_word(world, cid, pid) + npc.known_spots(world, pid)).strip())
     memories = npc.recalled(mine)
     if not addressed:  # the latest couple, and the last weighty thing they heard
@@ -244,7 +251,9 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         f"THINGS HERE:\n{described(scene.items)}\nCARRIED BY THE PLAYER:\n{described(scene.carried)}",
         "FOR SALE: " + ("; ".join(o["item"] for o in scene.offers) or "nothing"),
         "SOMEWHERE ELSE, so nobody here can see, hold or use them: " + ", ".join(away) if away else "",
-        "COMMON TALK: " + " ".join(actions.common_talk(world) + ([world.state.news] if world.state.news else [])),
+        "COMMON TALK: " + " ".join((npc.heard_about(world, addressed) if addressed else actions.common_talk(world))
+                                   + ([world.state.news] if world.state.news else [])),
+        npc.elsewhere(world, cid, addressed).strip(),
         f"PEOPLE HERE:\n{people or 'nobody'}",
         "MUST APPEAR:\n" + "\n".join(must) if must else "",
         f"THE PLAYER (\"you\"; people call them {world.state.characters[cid].name}) typed: {text}",

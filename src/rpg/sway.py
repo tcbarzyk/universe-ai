@@ -632,7 +632,7 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
         show.append(f"You {held_as} this: {claim}" if not accused else
                     f"You are being accused: {claim} Answer it as your own interest and temper would have you.")
     if moved:
-        show.append("It has got to you and you are going to act on it: you do not deny it, though you need not say more.")
+        show.append("It has got to you and you are going to act on it: you take it as true: you do not deny or doubt it or ask to see for yourself, though you need not say more.")
     if deed:
         when = (f"You agree, now, to {doing}. You have not moved or started yet, so end where you are, before doing "
                 "any of it." if deed == "task" else

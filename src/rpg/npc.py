@@ -552,8 +552,42 @@ def persona(world: World, cid: str, pid: str) -> str:
     if _phoned(world, cid, pid):
         news_so_far += phones.their_end(world, cid, pid)
     news_so_far += _since(world, cid, pid)
-    return _persona(world, cid, pid) + news_so_far + _right_now(world, pid) + left_word(world, cid, pid) + known_spots(world, pid) + needs.on_their_mind(world, cid, pid) + _meaning_to(world, cid, pid) + NOT_A_HELPER + (f"\n\nWhat has happened lately, which everyone here knows. It overrides "
+    return _persona(world, cid, pid) + news_so_far + _right_now(world, pid) + left_word(world, cid, pid) + known_spots(world, pid) + needs.on_their_mind(world, cid, pid) + _meaning_to(world, cid, pid) + NOT_A_HELPER + ANSWER_FIRST + NO_TERMS + "\n\n" + holding(world, pid) + elsewhere(world, cid, pid) + (f"\n\nWhat has happened lately, which everyone here knows. It overrides "
                                         f"anything above that says otherwise: {news}" if news else "")
+
+
+NO_TERMS = ("\n\nNever set them a condition: do not say what you would need to see, hear or be brought before you will "
+            "believe or help, unless you have been told that is so. Unconvinced, say you do not believe it, argue or be "
+            "upset, and leave it there. What you believe you take as true: do not doubt it, ask who said so or want to "
+            "see for yourself.")
+
+
+ANSWER_FIRST = ("\n\nAnswer what was asked, or take up what was said, before anything else. What worries you shows in "
+                "how you answer; do not turn each reply back to it. Asked an everyday thing, give an everyday answer in "
+                "your own way, and tell a little about your own life if it fits.")
+
+
+def elsewhere(world: World, cid: str, pid: str) -> str:
+    """Where everyone who is not in the room is, so that nobody is spoken of as sitting at the table who has left it."""
+    here = {p.id for p in actions.observe(world, cid).people} | {pid}
+    hiding = actions.hidden_away(world)
+    if pid in hiding:
+        return ""
+    away = [f"{world.state.things[i].name} ({world.module.places[at].name})" for i in world.module.people
+            if i not in here and i not in hiding and (at := world.state.things[i].at) in world.module.places]
+    return "\n\nNOT IN THE ROOM, so they cannot see or hear this, and this is where each is: " + ", ".join(away) + "." \
+        if away else ""
+
+
+def holding(world: World, pid: str) -> str:
+    """What they have on them, so that nobody sends somebody to look for the thing in their own hand."""
+    has = [e.name for e in world.state.things.values() if e.kind == "item" and e.at == pid and e.hidden is None and not e.slot]
+    return f"You have on you: {', '.join(has)}." if has else ""
+
+
+def heard_about(world: World, pid: str) -> list[str]:
+    """The town's common talk, which somebody in hiding has had no way to hear."""
+    return [] if pid in actions.hidden_away(world) else actions.common_talk(world)
 
 
 def _persona(world: World, cid: str, pid: str) -> str:
@@ -564,7 +598,7 @@ def _persona(world: World, cid: str, pid: str) -> str:
     carried = ", ".join(t.name for t in scene.carried)
     shown = {id(s) for s in recent_exchanges(world, cid, pid)}  # these go in as dialogue turns instead
     mine = sheet(world, cid, pid, shown)
-    beliefs = mine.beliefs + actions.common_talk(world) + [f"The only ways between places: {actions.ways(world)}."]
+    beliefs = mine.beliefs + heard_about(world, pid) + [f"The only ways between places: {actions.ways(world)}."]
     return PERSONA.format(
         setting=world.module.setting.description, speech=world.module.setting.speech, name=person.name, description=f"{person.description} {actions.showing(world, pid)}".strip(),
         character=f" {mine.character}" if mine.character else "",

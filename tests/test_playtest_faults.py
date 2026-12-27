@@ -130,9 +130,9 @@ def test_what_was_lent_for_a_job_comes_back(world):
     assert not actions.lent(w, cid, "aske", "mouth_organ")  # no tool: a thing given is theirs
 
 
-async def test_what_was_understood_is_logged():
+async def test_what_a_model_was_told_and_said_is_logged():
     log = EventLog()
     model = Metered(MockLLM().script('{"actions": []}'), ModelSpec(name="m", provider="mock", model="mock"), log, "interpreter", "t")
     await model.complete("a prompt", schema={"type": "object"})
     row = log.recent()[-1]
-    assert row["output"] == '{"actions": []}' and row["prompt"] is None
+    assert row["output"] == '{"actions": []}' and row["prompt"] == "a prompt"

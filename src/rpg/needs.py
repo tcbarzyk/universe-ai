@@ -225,7 +225,9 @@ def on_their_mind(world: World, cid: str, pid: str) -> str:
         said = next((p.heard for p in reversed(need.phases[:phase(world, nid) + 1]) if p.heard), "")
         if need.who == pid and said:
             lines.append(f"What troubles you just now: {said}. Bring it up in your own words when you are greeted or "
-                         "asked how things are, without asking the other person to fix it.")
+                         "asked how things are, without asking the other person to fix it." if nid in untold else
+                         f"Still on your mind, and they have heard it from you already: {said}. Leave it unless they "
+                         "ask about it or what they say bears on it.")
     name = world.state.characters[cid].name
     for nid, need in world.module.needs.items():
         given = [world.state.things[i].name for i in need.reward
