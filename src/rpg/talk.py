@@ -1,0 +1,110 @@
+"""What a line settles before anyone answers it, and what an answer then binds or teaches.
+
+Every way of speaking to somebody comes through here: the scene writer, one person alone (at a door or on the
+telephone too), and a scene in progress. Only how the reply gets written differs, so a rule about talking goes in
+this file and nowhere else."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from orchestrator.llm import LLMClient
+
+from . import actions, agency, blackmail, catching, confront, npc, sway, tasks
+from .save import World
+
+
+@dataclass
+class Weighed:
+    pid: str
+    notices: list[str] = field(default_factory=list)  # what the game says, ahead of the reply
+    show: str = ""  # settled: the reply has to show it
+    going: str = ""  # news they were after, which they are to get across as they set off
+    limit: str = ""  # what they are not to agree to
+    clue: str | None = None  # what they were asked for, to be put into the reply
+    again: bool = False  # ...and have told before
+    offered: list = field(default_factory=list)  # what somebody with an account may let out unasked
+    pressed: bool = False  # something was weighed
+    part: str = ""  # asked to stop coming along: a set line that says they will
+    turns_to: str = ""  # their answer is what they now do to somebody else
+
+
+def _forced(world: World, cid: str, pid: str, since: int) -> bool:
+    """Has a threat, this very moment, got them to answer?"""
+    return any(e.type == "held" and e.character == cid and e.data["person"] == pid and e.data["outcome"] == "gave"
+               and e.data["ask"] == "answer" for e in world.history()[since:])
+
+
+async def weigh(world: World, cid: str, pid: str, text: str, judge: LLMClient | None) -> Weighed:
+    """Everything a line to this person changes, before they answer it."""
+    from . import writer  # it builds on this
+    got = Weighed(pid)
+    since = len(world.history())
+    strict, pressing = world.module.rules.confront, getattr(world, "pressing", None)
+    chat = strict and pressing is None  # asking and talking: nothing is weighed (sway.read sees to it)
+    name = world.state.things[pid].name
+    if strict and ("?" in text or writer.ASKING.search(text)):
+        got.notices += confront.hear(world, cid, pid)
+    nobody = writer.unknown(world, cid, text)  # nothing said about someone who does not exist is weighed
+    faced = tried = None
+    if judge is not None and not nobody:
+        faced = await catching.put(world, cid, pid, text, judge)
+        if not faced:
+            tried = await sway.read(world, cid, pid, text, judge)
+    if chat and not tried and confront.ATTEMPT.search(text):
+        got.notices.append(confront.HINT.format(name=name))
+    if judge is not None and (tried or {}).get("act") != "task":  # asked to do a job, they are not being told where to go
+        got.going = await agency.told_where(world, cid, pid, text, judge)
+    if pressing is not None and not tried and not got.going:  # they chose to persuade: the game says how it went
+        got.notices.append(f"Nothing changes with {name}.")
+        got.limit = "You have not agreed to anything. Do not agree to do anything, and do not set off."
+        pressing["nothing"] = True
+    elif chat and not tried and not got.going:
+        got.limit = "You are only being talked to. Promise nothing and do not set off to do anything."
+    if faced:
+        notices, got.show = faced
+        got.notices += notices
+        got.pressed = True
+    elif tried and not got.going:
+        notices, got.show = sway.sway(world, cid, pid, tried)
+        got.notices += notices
+        got.pressed = True
+        if tried.get("act") == "part":
+            got.part = f"{name} {'nods, and stays put' if tried['stay'] else 'nods, and lets you go on alone'}."
+            return got
+        if other := sway.turns_to(world, pid):
+            got.turns_to = f"{name} hears you out, and turns to {other}."
+            return got
+    offered = actions.clues_on_offer(world, cid, pid)
+    seen_off = bool(tried) and blackmail.is_one(tried) and world.state.holds.get(pid, {}).get("outcome") != "gave"
+    if npc.has_account(world, pid):
+        got.offered = offered
+    elif not faced and not got.going and not seen_off:  # a threat seen off gets nothing
+        clue = await npc.asked_about(world, cid, pid, text, judge)
+        if clue and _forced(world, cid, pid, since):  # made to answer truthfully, they do not get to lie
+            clue = next((k for k, c in world.module.clues.items() if c.catches == clue), clue)
+        got.clue, got.again = clue, clue in world.state.characters[cid].clues
+    return got
+
+
+async def bind(world: World, cid: str, pid: str, line: str, judge: LLMClient | None, asked: str,
+               show: str = "") -> list[str]:
+    """What somebody has said aloud holds them: a job they took on, and what they have now stated."""
+    if judge is None:
+        return []
+    notes = []
+    if not sway.turned_down(show):
+        notes += await tasks.promised(world, cid, pid, line, judge, asked)
+    await npc.voiced(world, cid, pid, line, judge)
+    if world.module.rules.records_claims:
+        notes += await npc.on_record(world, cid, pid, asked, line, judge)
+    return notes
+
+
+async def teach(world: World, cid: str, got: Weighed, reply: str, judge: LLMClient | None) -> list[str]:
+    """What the answer puts in the player's notes. The notes never get ahead of the talk."""
+    if got.clue and not got.again:
+        return [actions.learn(world, cid, got.clue)]
+    if got.offered and judge is not None:
+        return [actions.learn(world, cid, k) for k in await npc.conveyed(world, got.offered, reply, judge)]
+    return []

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, catching, needs, onair, phones, sway
+from . import actions, agency, needs, onair, phones, sway
 from .save import World
 from .world import CARRIED
 
@@ -691,26 +691,14 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
         turns += [{"role": "user", "content": ex.said}, {"role": "assistant", "content": ex.reply}]
     turns.append({"role": "user", "content": said})
     reply = ""
-    faced_with = await catching.put(world, cid, pid, said, judge) if judge is not None else None
-    tried = await sway.read(world, cid, pid, said, judge) if judge is not None and not faced_with else None
-    if judge is not None and (tried or {}).get("act") != "task":  # asked to do a job, they are not being told where to go
-        await agency.told_where(world, cid, pid, said, judge)  # before they answer, so that word and deed agree
-    show = ""
-    if faced_with:
-        notices, show = faced_with
-        for note in notices:
-            yield {"notice": note}
-    if tried:
-        notices, show = sway.sway(world, cid, pid, tried)
-        for note in notices:
-            yield {"notice": note}
-        if other := sway.turns_to(world, pid):
-            yield {"t": f"{person.name} hears you out, and turns to {other}."}
-            return
-    offered = actions.clues_on_offer(world, cid, pid) if teller else []
-    from . import blackmail  # it builds on what this imports
-    faced = bool(tried) and blackmail.is_one(tried) and world.state.holds.get(pid, {}).get("outcome") != "gave"
-    clue = None if teller or faced or faced_with else await asked_about(world, cid, pid, said, judge)  # a threat seen off gets nothing
+    from . import talk  # it builds on this
+    got = await talk.weigh(world, cid, pid, said, judge)
+    for note in got.notices:
+        yield {"notice": note}
+    if got.turns_to:
+        yield {"t": got.turns_to}
+        return
+    show, clue, again = got.show, got.clue, got.again
     angry = bool(world.module.rules.hang_ups and judge is not None and _phoned(world, cid, pid)
                  and await phones.crosses(world, cid, pid, said, judge))
     if angry:
@@ -722,7 +710,9 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
     if pid in actions.through_door(world, cid):
         turns[-1] = {"role": "user", "content": f"{turns[-1]['content']}\n\n[Note to you, not spoken aloud: this comes "
                      f"to you through the shut {actions.through_door(world, cid)[pid]}. You cannot see who is there.]"}
-    again = clue and clue in world.state.characters[cid].clues
+    for told in (got.limit, got.going):
+        if told:
+            turns[-1] = {"role": "user", "content": f"{turns[-1]['content']}\n\n[Note to you, not spoken aloud: {told}]"}
     if clue:  # placed beside the question: further up, in the persona, it gets skipped
         c = world.module.clues[clue]
         note = (f"they are asking again about this, which you have told them: {c.say or c.text} Do not recite it. Answer "
@@ -757,20 +747,12 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
                                           (pid, f"{person.name} answered", reply)], but=(pid,), weighty=bool(show))
         if note:
             yield {"notice": note}
-        if clue and not again:
-            yield {"notice": actions.learn(world, cid, clue)}
+        for note in await talk.teach(world, cid, got, reply, judge):
+            yield {"notice": note}
+        for note in await talk.bind(world, cid, pid, reply, judge, said, show):
+            yield {"notice": note}
         if judge is not None:
-            from . import tasks  # it builds on what imports this
-            if not sway.turned_down(show):
-                for said_so in await tasks.promised(world, cid, pid, reply, judge, said):
-                    yield {"notice": said_so}
-            for k in await conveyed(world, offered, reply, judge):
-                yield {"notice": actions.learn(world, cid, k)}
-            await voiced(world, cid, pid, reply, judge)
-            if world.module.rules.records_claims:
-                for note in await on_record(world, cid, pid, said, reply, judge):
-                    yield {"notice": note}
-            elif world.module.setting.rumours and not clue:  # a clue is already noted, in exact words
+            if not world.module.rules.records_claims and world.module.setting.rumours and not clue:  # noted already
                 for text in await extract_claims(world, pid, said, reply, judge):
                     actions.claim(world, cid, pid, text)
         if angry:

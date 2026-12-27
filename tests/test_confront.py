@@ -119,7 +119,7 @@ async def test_somebody_won_over_takes_your_evidence_with_them(game, monkeypatch
     async def read(*a):
         return {"claim": "Aske left the wheel", "proof": []}
 
-    monkeypatch.setattr(sway, "read", read)
+    monkeypatch.setattr(sway, "_read", read)
     monkeypatch.setattr(sway, "_dice", lambda *a: 20)
     await run(w, c, direct={"action": "persuade", "target": "captain", "words": "go and ask him", "with": "n_alone"})
     assert w.state.armed["captain"] == ["n_alone"]
@@ -212,3 +212,23 @@ def test_what_is_sewn_into_a_thing_goes_with_it(game):
     w, c = game
     w.commit(Event(type="took", character=c, data={"item": "book"}))
     assert w.state.things["last_page"].at == w.state.things["book"].at
+
+
+async def test_the_other_ways_of_talking_keep_the_same_rules(game):
+    """One person alone, and a scene in progress, weigh a line through the same place as the scene writer (rpg/talk.py)."""
+    from rpg import npc, talk, turn
+    w, c = game
+    meet(w, c, "aske")
+    w.pressing = None
+    m = MockLLM(default="{}")
+    out = [e async for e in npc.converse(w, c, "aske", "you're lying", m, m)]
+    assert any("choose Persuade" in e.get("notice", "") for e in out)
+    got = await talk.weigh(w, c, "aske", "will you mend the pipe?", m)
+    assert got.limit.startswith("You are only being talked to") and not got.pressed
+
+    w.module.rules.scene_writer = False
+    w.commit(Event(type="staged", character=c, data={"id": "boats", "key": "boats:4", "stage": 0}))
+    w.state.characters[c].place = "deck"  # where that scene is held
+    steps = [{"action": "talk", "target": "Mr Aske"}]
+    out = [e async for e in turn.in_public(w, c, steps, "say to Mr Aske: you're lying", m, m, None)]
+    assert any("choose Persuade" in e.get("notice", "") for e in out)

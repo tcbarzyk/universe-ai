@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, creation, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on, phones, onair
+from . import actions, creation, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on, phones, onair, talk
 from . import confront, tasks, word
 from .grounding import Checked
 from .resolve import _detailed, _names, find
@@ -641,19 +641,23 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
             for note in onair.announce(world, cid, text) if onair.live(world, cid) else ["Nobody answers."]:
                 yield {"notice": note}
         for pid in answering:
-            offered = actions.clues_on_offer(world, cid, pid) if npc.has_account(world, pid) else []
-            before, show = len(world.state.scene_log), ""
-            if tried := await sway.read(world, cid, pid, text, judge):
-                notices, show = sway.sway(world, cid, pid, tried)
-                for note in notices:
-                    yield {"notice": note}
-                before = len(world.state.scene_log)
-            cue = f"Answer {name}." + (f" This is settled, so show it: {show}" if show else "")
-            async for event in aloud(world, cid, pid, cue, speaker, teller, weighty=bool(tried)):
+            got = await talk.weigh(world, cid, pid, text, judge)
+            for note in got.notices:
+                yield {"notice": note}
+            if set_line := got.part or got.turns_to:
+                yield {"t": set_line}
+                continue
+            before = len(world.state.scene_log)
+            settled = " ".join(x for x in (got.limit, got.going, got.show and f"This is settled, so show it: {got.show}",
+                                           got.clue and npc.clue_note(world, cid, got.clue)) if x)
+            async for event in aloud(world, cid, pid, f"Answer {name}. {settled}".strip(), speaker, teller,
+                                     weighty=got.pressed):
                 yield event
-            if len(world.state.scene_log) > before:
-                for k in await npc.conveyed(world, offered, world.state.scene_log[-1], judge):
-                    yield {"notice": actions.learn(world, cid, k)}
+            if len(world.state.scene_log) > before:  # they did answer
+                line = world.state.scene_log[-1]
+                for note in [*await talk.teach(world, cid, got, line, judge),
+                             *await talk.bind(world, cid, pid, line.split(": ", 1)[-1].strip('"'), judge, text, got.show)]:
+                    yield {"notice": note}
     shown, facts, _ = await _carry_out(world, cid, leaving, judge)
     for event in shown:
         yield event

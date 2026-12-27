@@ -11,8 +11,8 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import actions, confront, agency, deeds, grounding, npc, sway, catching, onair
-from . import tasks, telling
+from . import actions, deeds, grounding, npc, onair, talk
+from . import telling
 from .save import World
 
 KEPT = 300  # characters of any one memory or line that goes to an onlooker
@@ -295,12 +295,6 @@ def unknown(world: World, cid: str, text: str) -> str:
             "says they do not know it, and nobody goes along with it.") if names else ""
 
 
-def _gave_way(world: World, cid: str, pid: str) -> bool:
-    """Has a threat, this very moment, got them to answer?"""
-    return any(e.type == "held" and e.character == cid and e.data["person"] == pid and e.data["outcome"] == "gave"
-               and e.data["ask"] == "answer" for e in _this_turn(world, cid))
-
-
 async def scene(world: World, cid: str, text: str, facts: list[str], wronged: list[tuple[str, str]],
                 addressed: str, writer: LLMClient, judge: LLMClient | None, teller: LLMClient | None = None,
                 in_scene: bool = False, room: tuple[str, ...] | None = None) -> AsyncIterator[dict]:
@@ -310,63 +304,17 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         return
     if teller and addressed and ASKING.search(text):  # questions about people and the past get the better model
         writer = teller
-    musts, clue, offered, pressed, faced = [], None, [], False, None
+    musts, got = [], None
     if addressed:
-        nobody = unknown(world, cid, text)  # nothing said about someone who does not exist is weighed
-        strict, pressing = world.module.rules.confront, getattr(world, "pressing", None)
-        chat = strict and pressing is None  # asking and talking: nothing is weighed (sway.read sees to it)
-        if strict and (heard := confront.hear(world, cid, addressed) if "?" in text or ASKING.search(text) else []):
-            for note in heard:
-                yield {"notice": note}
-        faced = await catching.put(world, cid, addressed, text, judge) if judge is not None and not nobody else None
-        tried = None
-        if judge is not None and not faced and not nobody:
-            tried = await sway.read(world, cid, addressed, text, judge)
-        if chat and not tried and confront.ATTEMPT.search(text):
-            yield {"notice": confront.HINT.format(name=world.state.things[addressed].name)}
-        # asked to do a job, they are not being told where to go
-        if tried and strict and (chosen := (pressing or {}).get("with")) in (ids := confront.found_ids(world, cid)):
-            tried = {**tried, "proof": [*(tried.get("proof") or []), ids.index(chosen) + 1]}
-        going = judge is not None and (tried or {}).get("act") != "task" \
-            and await agency.told_where(world, cid, addressed, text, judge)
-        if pressing is not None and not tried and not going:  # they chose to persuade: the game says how it went
-            yield {"notice": f"Nothing changes with {world.state.things[addressed].name}."}
-            musts.append("You have not agreed to anything. Do not agree to do anything, and do not set off.")
-            pressing["nothing"] = True
-        elif chat and not tried and not going:
-            musts.append("You are only being talked to. Promise nothing and do not set off to do anything.")
-        if going:  # news they were after, not something to be talked into
-            musts.append(going)
-        elif faced:
-            notices, show = faced
-            pressed = True
-            for note in notices:
-                yield {"notice": note}
-            musts.append(f"shows this outcome: {show}")
-        elif tried:
-            notices, show = sway.sway(world, cid, addressed, tried)
-            pressed = True
-            for note in notices:
-                yield {"notice": note}
-            if tried.get("act") == "part":  # a set line: left to a model, they repeat whatever they said to it last time
-                stays = "nods, and stays put" if tried["stay"] else "nods, and lets you go on alone"
-                yield {"t": f"{world.state.things[addressed].name} {stays}."}
-                return
-            here = world.state.things[addressed].at == world.state.characters[cid].place  # not if they have gone off
-            if here and (other := sway.turns_to(world, addressed)):  # what they do next is the answer: it is told once
-                yield {"t": f"{world.state.things[addressed].name} hears you out, and turns to {other}."}
-                return
-            if show:
-                musts.append(f"shows this outcome: {show}")
-        offered = actions.clues_on_offer(world, cid, addressed)
-        if not npc.has_account(world, addressed) and not faced and not going:
-            clue = await npc.asked_about(world, cid, addressed, text, judge)
-            if clue and _gave_way(world, cid, addressed):  # made to answer truthfully, they do not get to lie
-                clue = next((k for k, c in world.module.clues.items() if c.catches == clue), clue)
-            if clue:
-                musts.append(npc.clue_note(world, cid, clue))
-                if clue in world.state.characters[cid].clues:
-                    clue = None  # said before: nothing new to learn
+        got = await talk.weigh(world, cid, addressed, text, judge)
+        for note in got.notices:
+            yield {"notice": note}
+        if set_line := got.part or got.turns_to:  # left to a model, they repeat whatever they said to it last time
+            yield {"t": set_line}
+            return
+        musts = [m for m in (got.limit, got.going, got.show and f"shows this outcome: {got.show}",
+                             got.clue and npc.clue_note(world, cid, got.clue)) if m]
+    clue, pressed = got and not got.again and got.clue, bool(got and got.pressed)
     system = SYSTEM.format(setting=world.module.setting.description, speech=world.module.setting.speech)
     prompt = brief(world, cid, text, facts, wronged, addressed, musts, room)
     if in_scene and (so_far := world.state.scene_log[-SO_FAR:]):
@@ -423,22 +371,13 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
     for note in onair.heard(world, cid, [(cid, f"{me} said on air", text),
                                          *((i, f"{names[i]} said on air", line) for i, line in said.items())]):
         yield {"notice": note}
-    if judge is not None:  # whoever says they will, will
-        for i, line in said.items():
-            if i == addressed and any(sway.turned_down(x) for x in musts):
-                continue
-            for note in await tasks.promised(world, cid, i, line, judge, text if i == addressed else ""):
-                yield {"notice": note}
-        for i, line in said.items():
-            await npc.voiced(world, cid, i, line, judge)
+    for i, line in said.items():  # whoever says they will, will
+        for note in await talk.bind(world, cid, i, line, judge, text, got.show if got and i == addressed else ""):
+            yield {"notice": note}
     if in_scene:
         for i, line in said.items():
             if i != addressed:
                 actions.record(world, f'{names[i]} said: "{line}"')
-    if judge is not None and world.module.rules.records_claims:
-        for i, line in said.items():
-            for note in await npc.on_record(world, cid, i, text, line, judge):
-                yield {"notice": note}
     if not addressed:
         return
     if world.state.things[addressed].at != world.state.characters[cid].place:
@@ -451,8 +390,6 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         actions.remember(world, cid, addressed, f"{world.state.characters[cid].name} said or did: {text}. You said: {reply}")
     elif note := actions.speak(world, cid, addressed, text, reply):
         yield {"notice": note}
-    if clue and addressed in said:  # the notes never get ahead of the talk
-        yield {"notice": actions.learn(world, cid, clue)}
-    elif npc.has_account(world, addressed) and judge is not None and addressed in said:
-        for k in await npc.conveyed(world, offered, said[addressed], judge):
-            yield {"notice": actions.learn(world, cid, k)}
+    if addressed in said:
+        for note in await talk.teach(world, cid, got, said[addressed], judge):
+            yield {"notice": note}

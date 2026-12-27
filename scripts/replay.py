@@ -274,7 +274,7 @@ CASES = [
      said(r"\by/n\b"), False),
     ("m13", M, [after_breakfast, at("deck")], "throw the bell overboard", stake("debt", "owing"), False),
     ("m14", M, [after_breakfast, at("bridge"), knows("p_cocoa", "n_straight")],
-     "say to nico: pilar says you were gone twenty five minutes with that cocoa", clued("n_tray"), False),
+     "confront nico about being gone twenty five minutes with that cocoa", clued("n_tray"), False),
     ("m15", M, [after_breakfast, at("hold"), carry("food")], "offer the girl some bread",
      lambda r: "hunger" in r.w.state.needs_met, False),
     ("m17", M, [after_breakfast, at("bridge")], "Mr Aske, fair enough. I'll go through to the dining saloon now and keep to the wall.",

@@ -105,6 +105,7 @@ Words are written from these records; `lint.py` fails a module that says them on
 | `verbs.py` | One handler per action |
 | `resolver.py`, `craft.py`, `fire.py` | Acting on things |
 | `deeds.py`, `improv.py`, `resolve.py` | Older routes, and working out what a name means |
+| `talk.py` | What a line settles before it is answered, and what the answer binds. Every way of talking goes through it |
 | `writer.py`, `npc.py`, `check.py`, `grounding.py` | What is told and said, and checking it against what is known |
 | `sway.py`, `agency.py`, `needs.py`, `favours.py`, `wants.py` | Persuasion, what people then do, what they lack, want and hold against you |
 | `tasks.py`, `orders.py` | Errands of several steps; ordinary things made to order |
