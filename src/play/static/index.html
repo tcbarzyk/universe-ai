@@ -53,6 +53,8 @@
   .rows .name span { text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px; }
   .icon { flex:none; width:13px; height:13px; fill:none; stroke:var(--soft); stroke-width:1.2; stroke-linejoin:round; }
   .entry { margin-bottom:8px; }
+  .fold { margin-bottom:4px; } .fold summary { margin:6px 0; color:var(--ink); font-weight:700; } .fold summary .soft { font-weight:400; }
+  #notes textarea { width:100%; height:52vh; resize:vertical; }
   .gone { text-decoration:line-through; opacity:.6; }
   #map { width:100%; height:auto; max-height:44vh; display:block; }
   #map g { cursor:pointer; } #map g.here { cursor:default; }
@@ -110,7 +112,11 @@
       <div id="views">
       <div class="views tabs"><button data-view="map" class="on">Map</button><button data-view="journal">Journal</button><button data-view="bag">Bag</button><button data-view="you">You</button></div>
       <div id="view-map"><svg id="map" aria-label="Map"></svg><div id="exits"></div><h2>Here</h2><div id="here"></div></div>
-      <div id="view-journal" hidden></div>
+      <div id="view-journal" hidden>
+        <div class="views" id="journal-tabs"></div>
+        <div id="journal-page"></div>
+        <div id="notes" hidden><textarea id="notes-text" maxlength="50000" aria-label="Your notes"></textarea><div class="soft" id="notes-state"></div></div>
+      </div>
       <div id="view-bag" hidden></div>
       <div id="view-you" hidden><div id="sheet"></div><p class="soft" id="usage"></p></div>
       </div>
@@ -283,12 +289,13 @@ $('#custom').onsubmit = async e => {
 };
 $('#leave').onclick = async () => {
   if (busy) return;
+  view('map'); await saveNotes(); entered = '';
   $('#game').hidden = true; $('#start').hidden = false; $('#err').textContent = '';
   localStorage.removeItem('game'); theme(null);
   try { await refresh(world, cid); } catch (e) { $('#err').textContent = e.message; }
 };
 /* ---- what is on the page is kept here, so that a click knows what it was on ---- */
-let scene = null, leads = [], sheet = null, journalTab = 'Clues', things = {};
+let scene = null, leads = [], sheet = null, journalTab = 'Questions', things = {};
 const NAMES = () => Object.values(things).filter(t => t.kind !== 'carried' && t.kind !== 'worn');
 
 /* dark unless you choose otherwise. A module gives its colours one way round; the other way swaps paper and ink */
@@ -338,7 +345,10 @@ const icon = key => `<svg class="icon" viewBox="0 0 14 14" aria-hidden="true">${
 const nameButton = t => `<button type="button" class="name" data-key="${esc(t.key)}">${icon(t.key)}<span>${esc(t.name)}</span></button>`;
 
 function view(name) {
+  if (!$('#view-journal').hidden && name !== 'journal') { markSeen(); renderJournal(leads); }
   for (const v of ['map','journal','bag','you']) $('#view-' + v).hidden = v !== name;
+  $('#about').hidden = name === 'journal';  // it needs the room, and has nothing to point at
+  if (scene && name !== 'journal') fitAbout();  // it cannot be measured while hidden
   document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name));
 }
 
@@ -459,54 +469,82 @@ function renderSheet(s) {
 }
 
 /* ---- the journal ---- */
-const STATUS = { claim: 'unverified', true: 'confirmed', partly: 'partly true', disproved: 'disproved' };
-const TAG = { over: 'dealt with', legend: 'a legend', partly: 'a family story' };
-const clue = (c, from = true) => `<div class="entry"><span class="${c.truth === 'over' ? 'gone' : ''}">${esc(c.text)}</span><div class="soft">${from ? 'from ' + esc(c.from) : ''}${TAG[c.truth] ? (from ? ', ' : '') + TAG[c.truth] : ''}</div></div>`;
-const note = n => `<div class="entry">${esc(n.text)}<div class="soft">${[n.from, STATUS[n.status] === 'unverified' ? '' : STATUS[n.status], n.note].filter(Boolean).map(esc).join(', ')}</div></div>`;
-function grouped(list, by) {
-  const out = new Map();
-  for (const x of list) { const k = by(x); if (!out.has(k)) out.set(k, []); out.get(k).push(x); }
-  return [...out];
+const TAG = { over: 'no longer so', lie: 'not true' };
+const PEOPLES = ['who', 'person', 'place', 'thing'];
+const allClues = () => scene.mystery ? [scene.mystery, ...(scene.mystery.also || [])].flatMap(q => q.clues) : [];
+/* a clue is new until the journal has been looked at and left */
+const seenKey = () => `seen:${world}:${cid}`;
+let seen = new Set();
+const isNew = c => !seen.has(c.text);
+function markSeen() {
+  if (!scene) return;
+  allClues().forEach(c => seen.add(c.text));
+  localStorage.setItem(seenKey(), JSON.stringify([...seen]));
 }
-const goTo = l => l.go ? ` <button type="button" data-go="${esc(l.go)}" data-name="${esc(l.name)}">go there</button>` : '';
+const source = c => c.from === 'word in town' ? 'everyone knows this' : 'from ' + c.from;
+const clue = (c, from = true) => `<div class="entry">${isNew(c) ? '<b>New:</b> ' : ''}<span class="${TAG[c.truth] ? 'gone' : ''}">${esc(c.text)}</span>`
+  + ([from && c.from, TAG[c.truth]].some(Boolean) ? `<div class="soft">${[from && source(c), TAG[c.truth]].filter(Boolean).map(esc).join(', ')}</div>` : '') + '</div>';
+/* a heading that opens and shuts, and stays as it was left */
+const folds = {};
+const fold = (key, title, count, body, open) => `<details class="fold" data-fold="${esc(key)}" ${folds[key] ?? open ? 'open' : ''}><summary>${esc(title)}${count ? ` <span class="soft">${count}</span>` : ''}</summary>${body}</details>`;
 const PAGES = {
-  Clues() {
-    const q = scene.mystery, found = q ? [...q.clues, ...(q.also || []).flatMap(x => x.clues)] : [];
-    const heard = leads.filter(l => l.kind === 'place' || l.kind === 'thing');
-    return grouped(found, c => c.concerns || (c.from === 'word in town' ? 'Word in town' : 'From ' + c.from))
-        .map(([k, cs]) => `<h2>${esc(k)}</h2>${cs.map(c => clue(c, k !== 'From ' + c.from)).join('')}`).join('')
-      + heard.map(l => `<h2>${esc(l.name)}${goTo(l)}</h2>${l.notes.map(note).join('')}`).join('');
+  Questions() {
+    const q = scene.mystery, jobs = leads.filter(l => l.kind === 'trouble' || l.kind === 'agreed');
+    const story = id => leads.filter(l => l.id === id && l.kind === 'story').flatMap(l => l.notes);
+    const lines = notes => notes.map(n => `<div class="entry">${esc(n.text)}</div>`).join('');
+    const ask = x => fold('q:' + x.title, x.title, x.clues.length, `<div class="entry soft">${esc(x.question)}</div>${x.clues.map(c => clue(c)).join('')}`, !x.done);
+    const all = (q ? [q, ...(q.also || [])] : []).map(x => ({ ...x, done: x.done || q.done })), coming = q && q.done ? [] : story('coming');
+    const done = l => l.kind === 'trouble' && l.notes[0].note;
+    return (q && !q.done ? `<div class="entry">${q.days_left} day${q.days_left === 1 ? '' : 's'} until ${esc(q.deadline)}</div>` : '') + lines(coming)
+      + all.filter(x => !x.done).map(ask).join('')
+      + (jobs.length ? fold('jobs', 'Jobs', jobs.filter(l => !done(l)).length, [...jobs].sort((a, b) => !!done(a) - !!done(b))
+          .map(l => l.notes.map(n => `<div class="entry ${done(l) ? 'gone' : ''}">${l.kind === 'agreed' ? esc(l.name) + ': ' : ''}${esc(n.text)}</div>`).join('')).join(''), true) : '')
+      + (story('story').length ? fold('story', 'How things stand', 0, lines(story('story')), true) : '')
+      + all.filter(x => x.done).map(ask).join('');
   },
   People() {
-    const q = scene.mystery, found = q ? [...q.clues, ...(q.also || []).flatMap(x => x.clues)] : [];
-    const people = new Map();
-    for (const l of leads.filter(l => l.kind === 'who' || l.kind === 'person')) {
-      const p = people.get(l.name) || { name: l.name, go: '', who: [], said: [] };
-      p.go = p.go || l.go;
-      (l.kind === 'who' ? p.who : p.said).push(...l.notes);
-      people.set(l.name, p);
+    const people = new Map(), found = allClues();
+    const at = name => { if (!people.has(name)) people.set(name, { who: [], wants: [], also: [], told: new Set() }); return people.get(name); };
+    for (const l of leads.filter(l => l.kind === 'who')) at(l.name).who.push(...l.notes);
+    for (const l of leads) {
+      if (PEOPLES.includes(l.kind)) { if (l.kind !== 'who') l.notes.forEach(n => at(n.from).told.add(n.text)); }
+      else if (l.kind === 'trouble') { if (!l.notes[0].note) at(l.name).wants.push(...l.notes); }
+      else if (l.kind !== 'story') at(l.name).also.push(...l.notes);
     }
-    return [...people.values()].map(p => {
-      const told = found.filter(c => c.from === p.name);
-      return `<h2>${esc(p.name)}${goTo(p)}</h2>` + p.who.map(n => `<div class="entry soft">${esc(n.text)}</div>`).join('')
-        + (told.length ? `<div class="soft">Told you:</div>${told.map(c => clue(c, false)).join('')}` : '')
-        + (p.said.length ? `<div class="soft">Said about them:</div>${p.said.map(note).join('')}` : '');
+    const plain = (notes, cls = '') => notes.map(n => `<div class="entry ${cls}">${esc(n.text)}</div>`).join('');
+    return [...people].map(([name, p]) => {
+      const told = found.filter(c => c.from === name), n = told.length + p.told.size;
+      return fold('p:' + name, name, told.some(isNew) ? 'new' : 0, plain(p.who, 'soft') + plain(p.wants) + plain(p.also)
+        + (n ? '<div class="soft">Told you:</div>' + told.map(c => clue(c, false)).join('') + plain([...p.told].map(text => ({ text }))) : ''), false);
     }).join('');
-  },
-  'To do'() {
-    const q = scene.mystery;
-    const asked = q ? `<h2>${esc(q.title)}</h2><div class="entry">${esc(q.question)}<div class="soft">${q.days_left} day${q.days_left === 1 ? '' : 's'} until ${esc(q.deadline)}</div></div>`
-      + (q.also || []).map(x => `<h2>${esc(x.title)}</h2><div class="entry">${esc(x.question)}</div>`).join('') : '';
-    return asked + leads.filter(l => !['who', 'person', 'place', 'thing'].includes(l.kind)).map(l =>
-      `<h2>${esc(l.name)}${goTo(l)}</h2>${l.notes.map(n => `<div class="entry ${l.kind === 'trouble' && n.note ? 'gone' : ''}">${esc(n.text)}</div>`).join('')}`).join('');
   },
 };
 function renderJournal(l) {
   leads = l;
   if (!scene) return;
-  $('#view-journal').innerHTML = `<div class="views">${Object.keys(PAGES).map(k => `<button type="button" data-tab="${k}" class="${k === journalTab ? 'on' : ''}">${k}</button>`).join('')}</div>`
-    + (PAGES[journalTab]() || '<p class="none">Nothing yet</p>');
+  const fresh = allClues().filter(isNew).length;
+  $('[data-view="journal"]').textContent = 'Journal' + (fresh ? ` (${fresh})` : '');
+  $('#journal-tabs').innerHTML = [...Object.keys(PAGES), 'Notes'].map(k => `<button type="button" data-tab="${k}" class="${k === journalTab ? 'on' : ''}">${k}</button>`).join('');
+  $('#notes').hidden = journalTab !== 'Notes';
+  $('#journal-page').hidden = journalTab === 'Notes';
+  if (PAGES[journalTab]) $('#journal-page').innerHTML = PAGES[journalTab]() || '<p class="none">Nothing yet</p>';
 }
+$('#journal-page').addEventListener('toggle', e => { if (e.target.dataset.fold) folds[e.target.dataset.fold] = e.target.open; }, true);
+/* your own notes, saved as you type */
+let unsaved = null, saving = 0, entered = '';
+function saveNotes(leaving = false) {
+  clearTimeout(saving);
+  if (!unsaved) return Promise.resolve();
+  const { at, body } = unsaved; unsaved = null;
+  return fetch(`/api/worlds/${at}/notes`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body), keepalive: leaving })
+    .then(r => { if (!r.ok) throw new Error(r.statusText); $('#notes-state').textContent = ''; })
+    .catch(() => { unsaved = unsaved || { at, body }; $('#notes-state').textContent = 'Not saved. Trying again.'; saving = setTimeout(saveNotes, 5000); });
+}
+$('#notes-text').oninput = () => {
+  unsaved = { at: world, body: { character: cid, text: $('#notes-text').value } };
+  clearTimeout(saving); saving = setTimeout(saveNotes, 600);
+};
+addEventListener('pagehide', () => saveNotes(true));
 function renderUsage(u) {
   const cents = c => (c * 100).toFixed(c < 0.01 ? 2 : 1) + '¢', t = u.turn, w = u.world;
   $('#usage').textContent = `Last turn: ${cents(t.cost_usd)}, ${t.calls} calls, ${t.tokens_in} in, ${t.tokens_out} out. This world: ${cents(w.cost_usd)}`;
@@ -515,6 +553,7 @@ function renderUsage(u) {
 /* ---- turns ---- */
 async function turn(body, shown) {
   if (busy) return; busy = true;
+  if (!$('#view-journal').hidden) markSeen();
   say(shown, 'you');
   const p = say('…'); let got = '', speech = null;
   const added = [p];
@@ -610,9 +649,19 @@ new ResizeObserver(newest).observe($('#log'));
 new MutationObserver(newest).observe($('#log'), { childList: true, subtree: true, characterData: true });
 
 async function enter() {
+  await saveNotes();
   const s = await api(`/api/worlds/${world}/scene?character=${cid}`);
+  if (entered !== seenKey()) {  // another game, and not only a turn taken back
+    $('#notes-text').value = (await api(`/api/worlds/${world}/notes?character=${cid}`)).text;
+    for (const k in folds) delete folds[k];
+    entered = seenKey();
+  }
   $('#log').innerHTML = ''; $('#text').value = ''; leads = []; view('map');
   $('#start').hidden = true; $('#game').hidden = false;
+  scene = s;
+  const kept = localStorage.getItem(seenKey());
+  seen = new Set(JSON.parse(kept || '[]'));
+  if (!kept) markSeen();
   renderScene(s);
   renderSheet(await api(`/api/worlds/${world}/sheet?character=${cid}`));
   renderJournal(await api(`/api/worlds/${world}/journal?character=${cid}`));

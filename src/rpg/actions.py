@@ -386,6 +386,11 @@ def refusal(world: World, cid: str, error: ActionError) -> str:
             return f"You aren't holding the {thing.name}."
         except ActionError:
             pass
+        try:
+            held = match(error.query, in_hands(world, observe(world, cid).people), "thing")
+            return f"{world.state.things[world.state.things[held.id].at].name} has it, and is not letting go of it."
+        except ActionError:
+            pass
         known = [Thing(i, e.name, e.description, tuple(e.aliases)) for i, e in world.state.things.items()
                  if i in world.module.people or i in world.module.items and e.hidden is None]
         try:  # somebody or something real, just not where you are
@@ -988,6 +993,8 @@ def look_at(world: World, cid: str, thing: Thing) -> tuple[str, list[str]]:
     s, tid = world.state, thing.id
     spec = world.module.items.get(tid)
     lines = [thing.description]
+    if spec and spec.in_hand and (who := s.things.get(s.things[tid].at)) and who.kind == "person":
+        return f"{thing.description} {who.name} has it.", []
     if spec and spec.facts and tid not in (*s.opened, *s.broken, *s.burnt, *s.alight):
         lines.append(spec.facts)
     if said := writing(world, tid):
@@ -1257,13 +1264,19 @@ def writing(world: World, iid: str) -> str:
     return f"It reads: \u201c{spec.writing}\u201d" if spec and spec.writing else ""
 
 
+def in_hands(world: World, people: list[Thing]) -> list[Thing]:
+    """What those people are holding where anyone can see it."""
+    held = [i for i, spec in world.module.items.items() if spec.in_hand]
+    return [Thing(i, e.name, e.description, tuple(e.aliases)) for p in people for i in held if (e := world.state.things[i]).at == p.id]
+
+
 def examine(world: World, cid: str, what: str) -> Thing:
     s = observe(world, cid)
     place = Thing(s.place_id, s.place, s.description)  # the place itself can be looked at
     place_words = tuple(world.module.places[s.place_id].aliases)
     if norm(what).removeprefix("the ") in (norm(s.place_id), norm(s.place), *map(norm, place_words), "here"):
         return place
-    found = match(what, s.people + s.items + s.carried, "person or thing")
+    found = match(what, in_hands(world, s.people) + s.people + s.items + s.carried, "person or thing")
     if found in s.people and (on := showing(world, found.id)):  # outfits are told on a close look, not in every line
         return replace(found, description=f"{found.description} {on}")
     return found
@@ -1939,7 +1952,7 @@ def _main_question(world: World, cid: str) -> dict | None:
     found = [c.model_copy(update={"truth": "over"}) if c.over and s.things[c.over].at != world.module.items[c.over].place
              else c for c in found]
     broken = s.characters[cid].caught
-    found = [c.model_copy(update={"truth": "over"}) if k in broken else c
+    found = [c.model_copy(update={"truth": "lie"}) if k in broken else c
              for k, c in zip(s.characters[cid].clues, found)]
     word = [{"text": s.news, "truth": "true", "from": "word in town"}] if s.news else []
     if s.ending is not None:
@@ -1969,10 +1982,10 @@ def mystery(world: World, cid: str) -> dict | None:
         if q.shown and q.shown not in known and not any(clues[k].about == key for k in known):
             continue
         done = bool(q.settled) and holds(world, q.settled)
-        also.append({"title": q.title, "question": q.answered if done else q.question,
-                     "clues": [_noted(world, clues[k], "over" if k in s.characters[cid].caught else clues[k].truth)
+        also.append({"title": q.title, "done": done, "question": q.answered if done else q.question,
+                     "clues": [_noted(world, clues[k], "lie" if k in s.characters[cid].caught else clues[k].truth)
                                for k in reversed(known) if clues[k].about == key]})
-    return {**main, "also": also}
+    return {**main, "done": s.ending is not None, "also": also}
 
 def found_out(world: World, cid: str) -> list[str]:
     """Somebody who claimed down the line to be elsewhere, and is stood in front of you, has been caught at it."""
@@ -2193,7 +2206,7 @@ def _coming(world: World) -> list[str]:
     for hid, h in world.module.happenings.items():
         days, minute = slot(world, hid)
         ahead = [d for d in days if f"{hid}@{d}" not in s.over and (d - 1) * 24 * 60 + minute > s.minute]
-        unheard = h.unless_met and h.unless_met not in s.noted  # not until the trouble is known of
+        unheard = h.unless_met and h.unless_met not in s.voiced  # not until the trouble is known of
         if not h.warn or not ahead or unheard or h.unless_met in s.needs_met or not holds(world, h.when):
             continue
         day = "today" if ahead[0] == today else "tomorrow" if ahead[0] == today + 1 else f"on {world.module.day_name(ahead[0]).replace('Day', 'day')}"
@@ -2212,7 +2225,8 @@ def leads(world: World, cid: str) -> list[dict]:
     subjects += [(i, p.name, "person", [p.name, *p.aliases]) for i, p in m.people.items() if p.place]
     subjects += [(i, p.name, "thing", [p.name]) for i, p in m.items.items() if p.portable or p.place in m.places]
     leads: dict[str, dict] = {}
-    for claim in reversed(s.held(cid, "claim")):  # oldest first
+    kept = m.rules.records_claims or m.setting.rumours  # else a save may still hold some from before
+    for claim in reversed(s.held(cid, "claim")) if kept else ():  # oldest first
         speaker = s.things[claim.source]
         text = f" {norm(claim.text.replace(speaker.name, ' '))} "
         for sid, name, kind, names in subjects:
@@ -2227,7 +2241,7 @@ def leads(world: World, cid: str) -> list[dict]:
             lead["seen"].add(key)
             lead["notes"].append({"id": claim.id, "text": claim.text, "from": speaker.name,
                                   "when": clock_text(world.module, claim.minute), "status": claim.status, "note": claim.note})
-    for nid, at in s.noted.items():
+    for nid in dict.fromkeys([*s.voiced, *s.needs_met]):  # a hint of it is not enough: somebody has said it, or it is done
         need = m.needs[nid]
         done = nid in s.needs_met
         leads[f"need:{nid}"] = {"id": need.who, "name": s.things[need.who].name, "kind": "trouble", "go": "",

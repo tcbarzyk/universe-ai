@@ -1017,7 +1017,6 @@ async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, t
     if t.talk_to:
         if SORRY.search(text) and needs.held(world, cid, t.talk_to):
             t.notices.append(needs.apologise(world, cid, t.talk_to))
-        needs.hear(world, cid, t.talk_to)
         if held := world.state.seized.get(cid):
             names = "|".join(re.escape(world.state.things[i].name.split()[-1]) for i in held["items"])
             if held["by"] == t.talk_to and not phones.apart(world, cid, t.talk_to) and (RECLAIM.search(text) or re.search(rf"(?i)\b({names})\b.*\bback\b|"

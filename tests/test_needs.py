@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from orchestrator.llm import MockLLM
-from rpg import actions, agency, deeds, improv, needs
+from rpg import actions, agency, deeds, improv, needs, npc
 from rpg.module import load_module
 from rpg.save import World
 from rpg.turn import play_turn
@@ -44,6 +44,8 @@ async def test_a_need_shows_where_it_is_and_gets_worse(world):
     cid = at(world, "market")
     first = await turn(world, cid, {"action": "move", "target": "smithy"})
     assert "mended pikes" in said(first) and "mended pikes" not in said(await turn(world, cid, {"action": "look"}))
+    assert not any(lead["kind"] == "trouble" for lead in actions.leads(world, cid))  # a look is not being told
+    needs.hear(world, cid, "osric_pay")
     assert "has not been paid" in actions.leads(world, cid)[0]["notes"][0]["text"]
     pass_time(world, cid, 5 * 24 * 60)
     assert "forge is cold" in said(await turn(world, cid, {"action": "look"}))
@@ -123,11 +125,11 @@ def test_replaying_gives_the_same_grudges_and_needs(world, tmp_path):
     assert World.load(tmp_path / "w.world").state.model_dump() == before
 
 
-async def test_saying_sorry_in_talk_counts_and_the_trouble_is_written_down(world):
+async def test_saying_sorry_in_talk_counts(world):
     cid = at(world, "smithy")
     deeds.offence(world, cid, "damage", "broke the anvil", "osric", "anvil")
     events = await turn(world, cid, {"action": "talk", "target": "Osric"}, text="Osric, I am sorry about the anvil")
-    assert "holds less" in said(events) and "osric_pay" in world.state.noted
+    assert "holds less" in said(events)
 
 
 async def test_the_smith_gives_the_tools_once_you_see_them_after_they_are_paid(world):
@@ -180,3 +182,16 @@ def test_a_person_knows_what_they_have_handed_over(world):
     cid = at(world, "smithy")
     needs.told(world, cid, "osric", "smith_paid")
     assert "already handed Ada your plain knife and your hatchet" in needs.on_their_mind(world, cid, "osric")
+
+
+async def test_a_trouble_is_written_down_once_they_have_spoken_of_it(world):
+    cid = at(world, "smithy")
+    trouble = lambda: [x["notes"][0]["id"] for x in actions.leads(world, cid) if x["kind"] == "trouble"]
+    await npc.voiced(world, cid, "osric", "Morning.", MockLLM(default=json.dumps({"told": []})))
+    assert trouble() == []
+    for _ in range(3):  # he can say it whenever he is asked, not one reply in four, until he has
+        assert "What troubles you" in needs.on_their_mind(world, cid, "osric")
+        actions.remember(world, cid, "osric", "They said hello.")
+    await npc.voiced(world, cid, "osric", "I have not been paid.", MockLLM(default=json.dumps({"told": ["osric_pay", "junk"]})))
+    assert trouble() == ["osric_pay"]
+    assert "What troubles you" not in needs.on_their_mind(world, cid, "osric")

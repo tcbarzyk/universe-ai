@@ -154,6 +154,7 @@ class Stage(_Strict):
     when: dict[str, str] = {}  # stake states it needs; a stage that does not fit is skipped
     present: list[str] = []  # people brought here, whatever their schedules say
     asks: str = ""  # who turns to the player: what is next said to nobody by name is said to them
+    tells: list[str] = []  # needs its words make plain, which go in the journal
     lines: list[Line] = []
 
 
@@ -415,6 +416,7 @@ class Item(_Strict):
     value: int = 0  # coins a buyer pays for it
     fuel: int = 0  # minutes of light it gives; poured into your lamp as you get it. A seller never runs out
     milestone: bool = False  # getting hold of it teaches you something
+    in_hand: bool = False  # its `place` is a person, and anyone with them can see it: looked at, but not read
     writing: str = ""  # what is written on it, shown word for word to whoever looks
     # doing things to things (rpg/craft.py)
     props: list[Literal["locked", "burns", "breaks"]] = []
@@ -688,7 +690,7 @@ class ModuleDef(_Strict):
         for k, h in self.happenings.items():
             conditions += [(f"a shift of {k!r}", x.when) for x in h.shifts]
             conditions += [(f"an outcome of {k!r}", y) for x in h.outcomes for y in (x.when, x.sets)]
-            needs = {x.met for x in h.outcomes} | {h.unless_met}
+            needs = {x.met for x in h.outcomes} | {h.unless_met} | {n for s in h.stages for n in s.tells}
             if needs - set(self.needs) - {""} or {x.doubts for x in h.shifts} - set(self.people) - {""}:
                 raise ValueError(f"happening {k!r} names an unknown need or person")
         conditions += [("an aftermath line", a.when) for a in self.aftermath]

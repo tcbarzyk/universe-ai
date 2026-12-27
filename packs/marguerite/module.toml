@@ -56,7 +56,6 @@ never_found = ["valve", "bottle", "telegram", "ring", "key", "keys", "page", "be
 
 [rules]
 scene_writer = true
-records_claims = true
 ends = true
 resolver = true
 light = 90
@@ -624,7 +623,8 @@ shaken = "Something that cannot happen is eating marmalade across the table from
 private = "The survivor's account does not stop where you say it does. The last page says that giving the sea a living man did nothing, and that the ship went free only when the bell was put over the side. You cut that page out and sewed it inside the back cover, because the bell is nine years of your life."
 knows = [
   { text = "Captain Garrow does not know that he died, and nobody is to tell him. While he is in the room you do not mention his death, the burial or the certificate: asked about them, you break off or talk of something else. When he is not there you can speak of it.", when = { captain = "untold" } },
-  "The Orrin was a sailing ship lost near here in October 1891. One man lived, a sailmaker called Amos Tull, and he wrote an account. You have it in your cabin, in a black book.",
+  "The Orrin was a sailing ship lost near here in October 1891. One man lived, a sailmaker called Amos Tull, and he wrote an account. You have it in your cabin, in a black book. You bring it up with someone who asks about the Orrin, the bell, the book or how a dead man could come back, and not at the table in front of the captain.",
+  "The notebook you write in is a different thing: your own notes, begun this morning, on what Captain Garrow does. Asked about it, say that it is notes on him, and that you are writing down what you see. In front of him you say only that they are notes. Away from him you will tell what is in it: his cuff wets whatever it rests on, his hand is very cold, and he hums the tune he was humming on Monday.",
   "Tull says the way of it is this. You lay something belonging to a drowned person by the bell, ring it three times, and call them by name.",
   "The bell weighs four hundred pounds. It sits in a wooden cradle in the forward hold. You check it every other day.",
   "You did not ring it. You wish you had been there.",
@@ -1001,6 +1001,15 @@ shut = "loose"
 owner = "hesketh"
 
 # ---------------------------------------------------------------- things: Miss Lunt's cabin
+[items.notebook]
+name = "Miss Lunt's notebook"
+place = "lunt"
+aliases = ["notebook", "note book", "lunt's notebook"]
+in_hand = true
+description = "A reporter's notebook with a pencil through the wire. The page it is open at is headed with Captain Garrow's name, underlined twice."
+writing = "CAPTAIN GARROW. Thursday. 8.00: at the table. Buttering toast. 8.02: left cuff wet. Cloth wet where it rests. Sea water? 8.04: asked for salt. 8.05: hand very cold (passed him the milk to find out). 8.07: hums. Same tune as Monday. Ask him what he remembers of Tuesday. No. Ask him nothing."
+owner = "lunt"
+
 [items.book]
 name = "black book"
 place = "lunt_cabin"
@@ -2171,6 +2180,7 @@ now = "Captain Garrow is asking about the engines. Everybody is trying not to lo
 [[happenings.breakfast.stages]]
 present = ["captain", "vivian", "aske", "bello", "pilar", "nico", "teague", "hesketh", "lunt"]
 asks = "bello"
+tells = ["engines"]
 text = "The captain goes to refill his cup from the urn. The moment his back is turned Vivian leans across the table. 'He doesn't know,' she says. 'Not one of you is to tell him.' Mr Aske says, very low, that the fresh water will last until Sunday, and at six on Sunday morning he will put everyone in the boats. Bello turns to you and lifts his bandaged hand. 'I know how to mend my engines. I need somebody with two of these. Will you come down and see me?'"
 now = "Vivian has asked that nobody tell the captain. Bello has asked you to help mend the engines."
 

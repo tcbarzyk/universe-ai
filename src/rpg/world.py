@@ -146,6 +146,7 @@ class WorldState(BaseModel):
     grudge_count: int = 0
     needs_met: dict[str, str] = {}  # need -> how
     noted: dict[str, int] = {}  # need -> the phase the player has seen
+    voiced: list[str] = []  # needs the player has been told of, and so may read of in the journal
     lies: list[dict] = []  # not yet found out
     lie_count: int = 0
     burnt: list[str] = []
@@ -933,7 +934,10 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "unmet":
         state.needs_met.pop(d["need"], None)
     elif event.type == "noted":
-        state.noted[d["need"]] = d["phase"]
+        if d["phase"] >= 0:
+            state.noted[d["need"]] = d["phase"]
+        elif d["need"] not in state.voiced:
+            state.voiced.append(d["need"])
     elif event.type == "lied":
         state.lie_count += 1
         state.lies.append({**d, "id": state.lie_count, "by": cid})

@@ -385,6 +385,34 @@ async def conveyed(world: World, offered: list[str], reply: str, judge: LLMClien
     return [k for k in offered if k in told]
 
 
+TROUBLE = """Below is what someone just said aloud, and a list of things that trouble them. List the ids of those that \
+the listener now knows about, because the speaker plainly said the main point of it: what they need, or what is worrying them. Small details may be left \
+out. A hint, or a passing mention of the same subject, does not count.
+
+Troubles:
+{pieces}
+
+Speaker said: {reply}
+
+Reply as JSON: {{"told": ["<id>"]}}"""
+
+
+async def voiced(world: World, cid: str, pid: str, reply: str, judge: LLMClient) -> None:
+    """Put in the journal the troubles they have just spoken of. Asked only until each is known."""
+    untold = needs.unvoiced(world, pid)
+    if not untold or not reply.strip():
+        return
+    pieces = "\n".join(f"{k}: {world.module.needs[k].title}" for k in untold)
+    try:
+        resp = await judge.complete(TROUBLE.format(pieces=pieces, reply=reply), schema=SAID_SCHEMA, max_tokens=80)
+        told = resp.parsed.get("told", []) if isinstance(resp.parsed, dict) else []
+    except Exception:
+        return
+    for nid in untold:
+        if nid in told:
+            needs.hear(world, cid, nid)
+
+
 # Chat models hand the turn back with a question by habit. Tested: 10 of 24 replies ended in one without this, 3 with it.
 NOT_A_HELPER = ("\n\nIf they ask what you meant by something you mentioned, say in plain words what the thing is; you may still refuse to say what is in it or why it matters to you. \n\nYou are a person with your own day to get on with, not a helper. Say your piece and stop. Do not end "
                 "by asking them something back or inviting them to say more; ask a question only when you cannot answer "
@@ -703,6 +731,7 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
                     yield {"notice": said_so}
             for k in await conveyed(world, offered, reply, judge):
                 yield {"notice": actions.learn(world, cid, k)}
+            await voiced(world, cid, pid, reply, judge)
             if world.module.rules.records_claims:
                 for note in await on_record(world, cid, pid, said, reply, judge):
                     yield {"notice": note}

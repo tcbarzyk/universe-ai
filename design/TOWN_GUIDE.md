@@ -103,7 +103,9 @@ tiers (see OPEN_QUESTIONS).
 
 Give a town two to four real lacks, each `[needs.<id>]`:
 
-- `who`, and `title` (the journal line).
+- `who`, and `title` (the journal line). It goes in the journal once they, or a scene stage with `tells`, have said it;
+  what is merely `seen` stays a hint. Anything somebody is `seen` with, or `doing` something with, that a player would ask
+  about is an item with `place` their id and `in_hand = true`, and a `knows` line says what it is.
 - What fills it, any of: `gift` (handing them that item), `stake` (that state coming about), `matters` (their believing
   one; `false` marks a comforting untruth, and `deny` names who knows better).
 - `phases`: from a `day`, what is `seen` there and what they would say is `heard`. Make each step visibly worse.
@@ -395,7 +397,8 @@ Module-level `[[aftermath]]` lines say what became of each person, by `when`, `b
 ## Hints and claims (D-049)
 
 - A line a character says as a hint is one they can be asked about: put what they mean by it in what they know.
-- `records_claims` notes what people say of themselves; they are then held to it. `ends` stops play once the ending
+- `records_claims` notes what people say of themselves; they are then held to it. Leave it off unless alibis are the
+  point of the town: it fills the journal. `ends` stops play once the ending
   has been told, for a town that is one story.
 
 ## Hanging up and coming out (D-050)

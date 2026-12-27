@@ -668,3 +668,45 @@ async def test_a_threat_that_works_gets_the_truth_said_aloud(tmp_path, monkeypat
     assert any("one is gone" in e.get("say", "") for e in events) == answers
     known = w.state.characters[c].clues
     assert "h_gone" in known and "h_full" not in known
+
+
+def test_the_journal_files_clues_under_open_questions_and_leaves_out_small_talk(tmp_path):
+    w, c = game(tmp_path)
+    actions.claim(w, c, "lunt", "Miss Lunt says they have the tape recorder.")  # as an older save may hold
+    assert not any("tape recorder" in n["text"] for lead in actions.leads(w, c) for n in lead["notes"])
+    for k in ("h_full", "h_gone"):
+        actions.learn(w, c, k)
+    w.commit(Event(type="caught_out", character=c, data={"person": "hesketh", "lie": "h_full"}))
+    q = actions.mystery(w, c)
+    death = next(x for x in q["also"] if x["title"] == "How Captain Garrow died")
+    assert not q["done"] and not death["done"] and [x["truth"] for x in death["clues"]] == ["true", "lie"]
+
+
+async def test_breakfast_gives_away_only_the_trouble_that_is_said_aloud(tmp_path):
+    from rpg.turn import play_turn
+    w, c = game(tmp_path)
+    jobs = lambda: [x["notes"][0]["id"] for x in actions.leads(w, c) if x["kind"] == "trouble"]
+    seen, hints = [], {n.phases[0].seen for n in w.module.needs.values()}
+    for _ in range(3):
+        judge = MockLLM(default=json.dumps({})).script(json.dumps({"actions": [{"action": "wait"}]}))
+        turn = [e.get("notice", "") async for e in play_turn(w, c, interpreter=judge, narrator=MockLLM(),
+                                                              speaker=MockLLM(default="Aye."), text="wait")]
+        # six people with something the matter, two a turn; the rest is seen when they are next met
+        assert sum(x in hints for x in turn) == (2 if w.state.running else 0)
+        seen += turn
+    assert any("counting something off" in x for x in seen) and jobs() == ["engines"]
+
+
+def test_miss_lunts_notebook_is_not_the_black_book(tmp_path):
+    w, c = game(tmp_path)
+    assert w.state.things["notebook"].at == "lunt"
+    assert "CAPTAIN GARROW" in w.module.items["notebook"].writing and "Tull" not in w.module.items["notebook"].writing
+    for words in ("notebook", "Miss Lunt's notebook", "lunt's notebook"):
+        text, _ = actions.look_at(w, c, actions.examine(w, c, words))
+        assert "Miss Lunt has it" in text and "It reads" not in text
+    assert actions.examine(w, c, "Miss Lunt").id == "lunt"
+    assert "not letting go" in actions.refusal(w, c, actions.NotHere("", "notebook from miss lunt"))
+    assert "not letting go" in actions.refusal(w, c, actions.NotHere("", "Miss Lunt's notebook"))
+    at(w, c, "deck")
+    with pytest.raises(actions.NotHere):
+        actions.examine(w, c, "notebook")

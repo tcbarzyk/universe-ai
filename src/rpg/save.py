@@ -82,5 +82,14 @@ class World:
         return [Event(type=t, character=c, data=json.loads(d))
                 for t, c, d in self.db.execute("SELECT type, character, data FROM events ORDER BY id")]
 
+    def notes(self, character: str) -> str:
+        """What the player has written for themselves. No part of the story: undoing a turn leaves it alone."""
+        row = self.db.execute("SELECT value FROM meta WHERE key = ?", (f"notes:{character}",)).fetchone()
+        return row[0] if row else ""
+
+    def write_notes(self, character: str, text: str) -> None:
+        self.db.execute("INSERT OR REPLACE INTO meta VALUES (?,?)", (f"notes:{character}", text))
+        self.db.commit()
+
     def close(self) -> None:
         self.db.close()

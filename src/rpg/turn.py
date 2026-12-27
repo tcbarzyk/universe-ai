@@ -494,6 +494,8 @@ async def scene_turn(world: World, cid: str, speaker: LLMClient,
             yield {"t": "\n\n" + line}
         return
     now = world.module.happenings[hid].stages[stage]
+    for nid in now.tells:
+        needs.hear(world, cid, nid)
     h = world.module.happenings[hid]
     if not now.present or any(world.state.things[actions.cast(world.state, h, p)].at == h.at for p in now.present):
         said_of = actions.told_of(world, hid, now.text)

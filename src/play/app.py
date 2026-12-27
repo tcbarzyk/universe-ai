@@ -13,7 +13,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from orchestrator.config import Config
 from orchestrator.events import EventLog
@@ -38,6 +38,11 @@ class CharIn(BaseModel):
     build: dict | None = None
     background: str = ""
     bring: dict | None = None  # {"world": ..., "character": ...}: someone from another game
+
+
+class NotesIn(BaseModel):
+    character: str
+    text: str = Field(max_length=50_000)
 
 
 class DraftIn(BaseModel):
@@ -226,6 +231,23 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
         data = actions.leads(w, character)
         w.close()
         return data
+
+    @app.get("/api/worlds/{world}/notes")
+    async def notes(world: str, character: str):
+        w = open_world(world)
+        checked(w, character)
+        text = w.notes(character)
+        w.close()
+        return {"text": text}
+
+    @app.post("/api/worlds/{world}/notes")
+    async def write_notes(world: str, body: NotesIn):
+        """The player's own notes. Not held up by a turn that is still being told: they are no part of it."""
+        w = open_world(world)
+        checked(w, body.character)
+        w.write_notes(body.character, body.text)
+        w.close()
+        return {}
 
     @app.get("/api/worlds/{world}/history")
     async def history(world: str, last: int = 8):

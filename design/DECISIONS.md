@@ -450,6 +450,18 @@ Accepted.
 - Every module has a dark and a light look, switched from the page. Dark unless the player chooses light.
 - Words on screen are plain and needed to play: no themed headings, taglines or ornaments.
 - The journal has Clues (filed by who or what each concerns), People, and To do. A clue is filed only under what its
-  own text names, never under a conclusion.
+  own text names, never under a conclusion. (Replaced by D-064.)
 - Asking to see your inventory, journal, map or stats opens it, with no model and no game time.
 - **Why:** The old page was one long side column, and asking for your inventory searched the room and invented things.
+
+## D-064 — The journal, second go (2026-12-26)
+Accepted. Replaces the journal part of D-063.
+- Three pages: Questions, People, Notes.
+- Questions: what is coming, then each open question with its clues under it, newest first. Then jobs people need done,
+  crossed off when finished, and how things stand. Answered questions are shut, at the bottom.
+- People: one entry each, shut until clicked: who they are, what they want, what they have told you.
+- A job is listed once somebody has told the player of it. A hint of it, seen in passing, is not enough.
+- Notes: a blank page for the player to write on. The game never reads it, and undo leaves it alone.
+- A clue is marked new until the journal has been looked at and left. The journal draws no conclusions.
+- Where people say they were, and what they say is theirs, is no longer noted in the Marguerite: it filled the journal.
+- **Why:** Forty clues lay under eighteen headings, away from the questions they answer.

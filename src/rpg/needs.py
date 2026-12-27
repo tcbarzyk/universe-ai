@@ -1,7 +1,7 @@
 """What people lack and what they hold against you, and the ways either is put right.
 
-A need names what would settle it, not what you must do. It is noticed by being there or by talking, and it worsens
-slowly where you can see. A grudge remembers its cause. Lies settle things until someone who knows better hears.
+A need names what would settle it, not what you must do. What shows of it is noticed by being there, but it is known,
+and in the journal, only once somebody has said it. It worsens slowly where you can see. A grudge remembers its cause. Lies settle things until someone who knows better hears.
 """
 
 from __future__ import annotations
@@ -125,11 +125,16 @@ def come_about(world: World, cid: str) -> list[str]:
     return out
 
 
-def hear(world: World, cid: str, pid: str) -> None:
-    """Talking with someone in trouble puts it in the journal."""
-    for nid, need in open_needs(world):
-        if need.who == pid and nid not in world.state.noted and any(p.heard for p in need.phases[:phase(world, nid) + 1]):
-            world.commit(Event(type="noted", character=cid, data={"need": nid, "phase": -1}))
+def unvoiced(world: World, pid: str) -> list[str]:
+    """What troubles them that they could speak of, and have not yet."""
+    return [nid for nid, need in open_needs(world) if need.who == pid and nid not in world.state.voiced
+            and any(p.heard for p in need.phases[:phase(world, nid) + 1])]
+
+
+def hear(world: World, cid: str, nid: str) -> None:
+    """The player has been told of it: now it is in the journal."""
+    if nid not in world.state.voiced:
+        world.commit(Event(type="noted", character=cid, data={"need": nid, "phase": -1}))
 
 
 def told(world: World, cid: str, pid: str, matter: str) -> list[str]:
@@ -183,14 +188,19 @@ def expose(world: World, cid: str) -> list[str]:
 
 # --- what can be seen and said
 
+AT_ONCE = 2  # hints given in one turn: a full room is taken in a little at a time
+
+
 def notice(world: World, cid: str) -> list[str]:
-    """What plainly shows, here, that has not been remarked before."""
+    """What plainly shows, here, that has not been remarked before. The rest keeps for the next turn."""
     out, here = [], world.state.characters[cid].place
     for nid, need in open_needs(world):
         at = phase(world, nid)
         if world.state.things[need.who].at == here and world.state.noted.get(nid) != at:
             world.commit(Event(type="noted", character=cid, data={"need": nid, "phase": at}))
             out.append(need.phases[at].seen)
+            if len(out) == AT_ONCE:
+                break
     return out
 
 
@@ -208,7 +218,10 @@ def on_their_mind(world: World, cid: str, pid: str) -> str:
     due = now_and_then(world, cid, pid)
     if due and person and person.habit:
         lines.append(f"A habit of yours, which may show this once: {person.habit}")
-    for nid, need in open_needs(world) if due else []:
+    untold = unvoiced(world, pid)  # asked how they are, they can always say it until they have
+    for nid, need in open_needs(world):
+        if not due and nid not in untold:
+            continue
         said = next((p.heard for p in reversed(need.phases[:phase(world, nid) + 1]) if p.heard), "")
         if need.who == pid and said:
             lines.append(f"What troubles you just now: {said}. Bring it up in your own words when you are greeted or "

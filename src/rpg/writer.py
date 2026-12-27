@@ -403,6 +403,8 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
                 continue
             for note in await tasks.promised(world, cid, i, line, judge, text if i == addressed else ""):
                 yield {"notice": note}
+        for i, line in said.items():
+            await npc.voiced(world, cid, i, line, judge)
     if in_scene:
         for i, line in said.items():
             if i != addressed:
