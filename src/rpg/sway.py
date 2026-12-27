@@ -559,7 +559,8 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     if world.module.rules.confront and (held_as == "believe" or settled):  # won over, they take your evidence along
         from . import confront  # it builds on what is here
         ids = confront.found_ids(world, cid)
-        if given := [ids[n - 1] for n in got.get("proof") or [] if isinstance(n, int) and 0 < n <= len(ids)]:
+        given = [ids[n - 1] for n in got.get("proof") or [] if isinstance(n, int) and 0 < n <= len(ids)]
+        if given or got.get("act") == "confront":  # sent with nothing, they get nowhere: no dice for that either
             world.commit(Event(type="armed", data={"person": pid, "evidence": list(dict.fromkeys(given))}))
     notices = [f"Roll: {dice} + {ability + skill}{'; ' + against if against else ''} = {total} "
                f"(needs {BELIEVES}): {name} {held_as.replace('are', 'is').replace('believe', 'believes')} you."
@@ -569,6 +570,7 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     if threat and (act or deed):  # nobody is persuaded at knifepoint: they give way or not
         notices = [f"Roll: {dice} + {ability + skill}{'; ' + against if against else ''} = {total} "
                    f"(needs {BELIEVES}): {name} {'gives way' if total >= BELIEVES else 'stands firm'}."]
+    refused = ""
     if deed:
         plan, doing = favours.can(world, cid, pid, deed, what)
         if deed in phones.BY_HAND and phones.apart(world, cid, pid):
@@ -583,6 +585,7 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
                     "what it is made of, what tool it would take or where else there might be a way.")
             if world.module.rules.confront:
                 notices.append(f"{name} will not do that.")
+                refused = f"{CANNOT}you {doing}. Say so in your own way, and do not agree to it or set off."
             deed = ""
             if threat and not act:  # frightened perhaps, but there is nothing for them to give way over
                 notices = [n.replace("gives way", "is frightened, but cannot do what you ask") for n in notices]
@@ -652,7 +655,7 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
             act, target, willing = "confront", about, True  # nobody had to ask
     elif act and not willing:
         act = ""
-    show = []
+    show = [refused] if refused else []
     moved = any("means to do something about it" in n for n in notices)
     if claim:
         show.append(f"You {held_as} this: {claim}" if not accused else

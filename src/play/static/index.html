@@ -713,7 +713,7 @@ $('#undo').onclick = async () => {
 let intent = 'say';
 function doing() {
   if (!scene) return;
-  const strict = !!scene.strict, people = scene.people || [];
+  const strict = !!scene.strict, people = [...(scene.people || []), ...(scene.behind || [])];
   if (!strict || !people.length) intent = 'say';
   $('#doing').hidden = !strict || !people.length;
   for (const b of document.querySelectorAll('#doing [data-mode]')) b.classList.toggle('on', b.dataset.mode === intent);

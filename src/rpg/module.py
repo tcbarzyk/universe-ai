@@ -341,6 +341,7 @@ class Question(_Strict):
     question: str
     shown: str = ""  # a clue: until it is known the question has not occurred to anyone
     settled: dict[str, str] = {}  # stake states that answer it
+    known: str = ""  # a clue that answers it too
     answered: str = ""  # what the journal says once it is
 
 

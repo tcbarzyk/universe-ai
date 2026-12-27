@@ -511,3 +511,6 @@ Accepted. Replaces the journal part of D-063.
     to them: no dice, and an admission is fixed. If you are not there you hear only that they had words, and learn what
     was said by asking either of them.
 - **Why:** Players drift to the phrasing that works. Guessing what a line was for is what went wrong.
+- **Amended 2026-12-27, after a review:** proof against a story not yet told gets the story told and broken in one
+  moment (this replaces D-066's two steps). Choosing works on somebody through a shut door. In Say, nobody is committed
+  to a job, and what people say to each other in front of you is not weighed as evidence.

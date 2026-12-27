@@ -50,11 +50,11 @@ def _words(text: str) -> set[str]:
 
 def _person(world: World, cid: str, phrase: str) -> str:
     said = f" {actions.norm(phrase)} "
-    for p in actions.observe(world, cid).people:
-        spec = world.module.people.get(p.id)
-        names = [p.name, *(spec.aliases if spec else ())]
+    for pid in [*(p.id for p in actions.observe(world, cid).people), *actions.through_door(world, cid)]:
+        spec = world.module.people.get(pid)
+        names = [world.state.things[pid].name, *(spec.aliases if spec else ())]
         if any(f" {actions.norm(n)} " in said for n in names):
-            return p.id
+            return pid
     return ""
 
 
@@ -113,19 +113,23 @@ def label(world: World, key: str) -> str:
 
 def relay(world: World, pid: str, target: str) -> dict | None:
     """Somebody won over has it out with another, with what you gave them. Settled as if you had: no dice."""
-    keys = world.state.armed.get(pid) or []
-    if not keys or target not in world.module.people:
-        return None
+    if pid not in world.state.armed or target not in world.module.people:
+        return None  # not sent by you
+    keys = world.state.armed[pid][::-1]  # what they were given last comes to mind first
+    if not keys:
+        return {"evidence": "", "truth": "", "say": ""}
     clues = world.module.clues
     known = {k for c in world.state.characters.values() for k in c.clues}
+    known |= {a["truth"] for a in world.state.admitted.get(target, [])}
     for key in keys:
         for k, c in clues.items():
-            if c.source == target and c.catches and key in c.breaks and k not in known \
-                    and world.state.admitted.get(target, {}).get("truth") != k:
+            if c.source == target and c.catches and key in c.breaks and k not in known:
                 world.commit(Event(type="admitted", data={"person": target, "truth": k, "to": pid}))
                 return {"evidence": key, "truth": k, "say": c.say or c.text}
     for key in keys:
         if a := _answer(world, target, key):
+            if a.tells and a.tells not in known:  # said out of your hearing, it can still be had from them
+                world.commit(Event(type="admitted", data={"person": target, "truth": a.tells, "to": pid}))
             return {"evidence": key, "truth": "", "say": a.say, "tells": a.tells}
     return {"evidence": keys[0], "truth": "", "say": ""}
 
@@ -133,12 +137,13 @@ def relay(world: World, pid: str, target: str) -> dict | None:
 def hear(world: World, cid: str, pid: str) -> list[str]:
     """What was admitted when you were not there, learned from the one who admitted it or the one who heard it."""
     out = []
-    for who, got in world.state.admitted.items():
-        truth = got["truth"]
-        if pid in (who, got["to"]) and truth not in world.state.characters[cid].clues:
-            clue = world.module.clues[truth]
-            world.commit(Event(type="caught_out", character=cid, data={"person": who, "lie": clue.catches}))
-            out.append(actions.learn(world, cid, truth))
+    for who, said in world.state.admitted.items():
+        for got in said:
+            truth = got["truth"]
+            if pid in (who, got["to"]) and truth not in world.state.characters[cid].clues:
+                if lie := world.module.clues[truth].catches:
+                    world.commit(Event(type="caught_out", character=cid, data={"person": who, "lie": lie}))
+                out.append(actions.learn(world, cid, truth))
     return out
 
 
@@ -148,6 +153,9 @@ def witnessed(world: World, cid: str, meeting: dict):
     first, other = world.state.things[a].name, world.state.things[b].name
     if meeting["at"] != world.state.characters[cid].place:
         yield {"notice": f"Word reaches you: {first} has had it out with {other}."}
+        return
+    if not got["evidence"]:
+        yield {"notice": f"{first} has nothing to show {other}, and gets nowhere."}
         return
     yield {"notice": f"{first} puts it to {other}: {label(world, got['evidence'])}"}
     if not got["say"]:
@@ -194,7 +202,13 @@ def put(world: World, cid: str, pid: str, key: str) -> tuple[list[str], str, str
     notices = [f"You put to {name}: {label}"]
     said, cue = "", ""
     again = f"{pid}:{key}" in c.confronted
-    if broken := _lies_broken(world, pid, key, catching.standing(world, cid, pid)):
+    standing = catching.standing(world, cid, pid)
+    untold = next((k for k in actions.clues_on_offer(world, cid, pid)
+                   if any(clue.catches == k and key in clue.breaks for clue in clues.values())), None)
+    if untold and not _lies_broken(world, pid, key, standing):  # they commit themselves, and are caught at once
+        notices.append(actions.learn(world, cid, untold))
+        standing = catching.standing(world, cid, pid)
+    if broken := _lies_broken(world, pid, key, standing):
         lie, truth = broken[0]
         world.commit(Event(type="caught_out", character=cid, data={"person": pid, "lie": lie}))
         notices += [f"You have caught {name} out.", actions.learn(world, cid, truth)]
@@ -206,10 +220,6 @@ def put(world: World, cid: str, pid: str, key: str) -> tuple[list[str], str, str
             notices.append(actions.learn(world, cid, a.tells))
     elif _lies_broken(world, pid, key, c.caught):
         return [*notices, f"{name} has already owned up to that."], "", ""
-    elif lie := next((k for k in actions.clues_on_offer(world, cid, pid)
-                      if any(clue.catches == k and key in clue.breaks for clue in clues.values())), None):
-        notices.append(actions.learn(world, cid, lie))  # not asked yet: now they commit themselves
-        said, cue = clues[lie].say or clues[lie].text, "answers with their own account of it"
     elif again:
         return [*notices, f"You have put that to {name} before. It gets you nowhere."], "", ""
     else:
@@ -245,4 +255,5 @@ async def told(world: World, cid: str, pid: str, key: str, speaker: LLMClient, w
     if manner and not re.search(r'["\u201c\u201d]', manner) and not HANDLES.search(manner):
         yield {"t": manner + ("\n\n" if said else "")}
     if said:
+        actions.overhear(world, cid, [(pid, f"{world.state.things[pid].name} said", said)], but=(pid,))
         yield {"t": _spoken(world, pid, said)}

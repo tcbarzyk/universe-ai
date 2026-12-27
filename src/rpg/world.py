@@ -109,7 +109,7 @@ class WorldState(BaseModel):
     things: dict[str, Entity] = {}  # every person and object, by id
     statements: list[Statement] = []  # all knowledge and memory
     armed: dict[str, list[str]] = {}  # who has been given what evidence, to take with them
-    admitted: dict[str, dict] = {}  # who has owned up to whom, out of the player's hearing
+    admitted: dict[str, list[dict]] = {}  # who has owned up to whom, out of the player's hearing
     words: list[Word] = []
     rolls: list[dict] = []  # every dice roll, in order
     regard: dict[str, int] = {}  # "person|character" -> -3 (hostile) .. 3 (devoted); changed only by events
@@ -365,6 +365,9 @@ def _contents(state: WorldState, module: ModuleDef, event: Event, packed: list[t
     for iid, holder, where in packed:
         if state.things[holder].at != where and state.things[iid].at == where:
             state.things[iid].at = state.things[holder].at
+    for iid, spec in module.items.items():  # what is still sewn or fixed into a thing goes with it too
+        if spec.within in state.things and iid in state.things and state.things[iid].hidden is not None:
+            state.things[iid].at = state.things[spec.within].at
     got_past = event.type == "opened" or event.type == "broke" and not event.data.get("burnt")
     if got_past and (spec := module.items.get(event.data["item"])):
         for iid in spec.inside:
@@ -526,7 +529,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         held = state.armed.setdefault(d["person"], [])
         held += [k for k in d["evidence"] if k not in held]
     elif event.type == "admitted":
-        state.admitted[d["person"]] = {"truth": d["truth"], "to": d["to"]}
+        state.admitted.setdefault(d["person"], []).append({"truth": d["truth"], "to": d["to"]})
     elif event.type == "confronted":
         state.characters[cid].confronted.append(f"{d['person']}:{d['evidence']}")
     elif event.type == "brushed":

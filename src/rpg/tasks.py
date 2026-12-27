@@ -266,6 +266,9 @@ def describe(p: dict) -> str:
 async def promised(world: World, cid: str, pid: str, reply: str, judge: LLMClient, asked: str = "") -> list[str]:
     """Somebody has said unasked that they will do something. If it can be done, they are now bound to; and if it is
     something new they are to make for you, it is written down."""
+    pressing = getattr(world, "pressing", None)
+    if world.module.rules.confront and (pressing is None or pressing.get("nothing")):
+        return []  # talk commits nobody (D-067)
     if errand := await _errand(world, cid, pid, reply, judge):
         return errand
     return await orders.take(world, cid, pid, asked, reply, judge)

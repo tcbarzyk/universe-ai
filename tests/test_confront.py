@@ -42,16 +42,6 @@ def test_the_right_thing_breaks_their_story_in_the_towns_words(game):
     assert "a_owns" in w.state.characters[c].clues and said.startswith("I rang it")
 
 
-def test_a_story_not_yet_told_is_told_first_and_then_breaks(game):
-    w, c = game
-    meet(w, c, "aske", "n_alone")
-    before = liked(w, c, "aske")
-    notices, said, _ = confront.put(w, c, "aske", "n_alone")
-    assert "a_watch" in w.state.characters[c].clues and "midnight" in said and liked(w, c, "aske") == before
-    confront.put(w, c, "aske", "n_alone")
-    assert "a_owns" in w.state.characters[c].clues
-
-
 def test_a_miss_says_so_and_costs_a_little_goodwill_only_once(game):
     w, c = game
     meet(w, c, "aske", "log_place")
@@ -168,3 +158,57 @@ async def test_the_game_says_when_persuading_comes_to_nothing(game, monkeypatch)
     monkeypatch.setattr(sway, "read", read)
     out = await run(w, c, direct={"action": "persuade", "target": "captain", "words": "come with me"})
     assert any("Captain Garrow will not do that." in e.get("notice", "") for e in out), out
+
+
+def test_proof_against_a_story_not_yet_told_catches_them_at_once(game):
+    w, c = game
+    meet(w, c, "aske", "n_alone")
+    notices, said, _ = confront.put(w, c, "aske", "n_alone")
+    assert {"a_watch", "a_owns"} <= set(w.state.characters[c].clues) and said.startswith("I rang it")
+    assert "You have caught Mr Aske out." in notices
+
+
+async def test_a_line_that_opens_yes_is_still_only_talk(game, monkeypatch):
+    from rpg import sway
+    w, c = game
+    meet(w, c, "aske")
+    monkeypatch.setattr(sway, "_read", lambda *a: pytest.fail("talk must not be weighed"))
+    talk = MockLLM(default='{"actions": [{"action": "talk", "target": "Mr Aske"}]}')
+    await run(w, c, "Yeah, tell me about Monday", model=talk)
+    assert w.pressing is None
+
+
+async def test_talk_commits_nobody_to_a_job(game):
+    from rpg import tasks
+    w, c = game
+    w.pressing = None
+    assert await tasks.promised(w, c, "bello", "I'll fix the pipe.", MockLLM(default="{}")) == []
+
+
+def test_somebody_sent_with_nothing_gets_nowhere_and_brings_their_latest(game):
+    w, c = game
+    w.commit(Event(type="armed", data={"person": "captain", "evidence": []}))
+    assert confront.relay(w, "captain", "aske")["say"] == ""
+    w.commit(Event(type="armed", data={"person": "captain", "evidence": ["g_monday", "cup_dust"]}))
+    assert confront.relay(w, "captain", "nico")["evidence"] == "cup_dust"
+
+
+def test_two_admissions_from_one_person_are_both_kept(game):
+    w, c = game
+    for truth in ("a_owns", "t_owns"):
+        w.commit(Event(type="admitted", data={"person": "aske", "truth": truth, "to": "captain"}))
+    confront.hear(w, c, "captain")
+    assert {"a_owns", "t_owns"} <= set(w.state.characters[c].clues)
+
+
+def test_a_killer_is_named_once_and_a_confession_answers_who_rang(game):
+    w, c = game
+    assert all(x.when == {"killer": "none"} for x in w.module.stakes["killer"].changes)
+    meet(w, c, "aske", "n_alone", "a_owns")
+    assert any(q["done"] and q["title"] == "Who rang the bell" for q in actions.mystery(w, c)["also"])
+
+
+def test_what_is_sewn_into_a_thing_goes_with_it(game):
+    w, c = game
+    w.commit(Event(type="took", character=c, data={"item": "book"}))
+    assert w.state.things["last_page"].at == w.state.things["book"].at

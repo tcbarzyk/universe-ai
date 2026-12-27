@@ -78,6 +78,8 @@ def seen(w: World, character: str) -> dict:
     scene["confront"] = [{"id": k, "text": v, "not": w.module.clues[k].source if k in w.module.clues else ""}
                          for k, v in confront.evidence(w, character).items()] if w.module.rules.confront else []
     scene["strict"] = w.module.rules.confront
+    scene["behind"] = [{"id": p, "name": w.state.things[p].name} for p in actions.through_door(w, character)] \
+        if w.module.rules.confront else []
     for p in scene["people"]:
         if on := actions.showing(w, p["id"]):
             p["description"] += f" {on}"

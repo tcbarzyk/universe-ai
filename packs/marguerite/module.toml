@@ -2005,6 +2005,7 @@ deed = "show Mr Aske that Teague killed Captain Garrow"
 at = "bridge"
 present = ["aske"]
 spoken = true
+when = { killer = "none" }
 knows = ["bottle_match", "cup_match", "n_tray", "telegram_match"]
 gone = ["teague"]
 confirm = "Mr Aske will act on it at once, and you will have named one person only."
@@ -2016,6 +2017,7 @@ deed = "show Vivian that Teague killed her husband"
 at = "captain_cabin"
 present = ["vivian"]
 spoken = true
+when = { killer = "none" }
 knows = ["bottle_match", "cup_match", "n_tray", "telegram_match"]
 gone = ["teague"]
 confirm = "She will go straight to Mr Aske with it, and you will have named one person only."
@@ -2027,6 +2029,7 @@ deed = "tell Vivian that Mr Aske killed her husband"
 at = "captain_cabin"
 present = ["vivian"]
 spoken = true
+when = { killer = "none" }
 knows = ["n_alone", "gloves_green", "a_owns"]
 confirm = "You will have named one person only."
 done = "She hears you out. 'He couldn't look at him,' she says slowly. 'I did wonder.' By evening the whole ship has heard it. Mr Aske says that he did not, once, and after that he says nothing."
@@ -2037,6 +2040,7 @@ deed = "tell Vivian that Dr Hesketh killed her husband"
 at = "captain_cabin"
 present = ["vivian"]
 spoken = true
+when = { killer = "none" }
 knows = ["bag_loop", "h_gone", "cup_dust"]
 confirm = "You will have named one person only."
 done = "She hears you out. 'He held my hand,' she says. 'On Tuesday. He held my hand and told me it was quick.' By evening nobody will sit next to the doctor."
@@ -2348,6 +2352,7 @@ title = "Who rang the bell"
 question = "Somebody went down to the forward hold in the night and rang the bell three times. Who, and what for?"
 shown = "n_alone"
 settled = { ringer = "named" }
+known = "a_owns"
 answered = "It was Mr Aske, calling for his brother Jonas, who was lost here in 1953. The captain came instead."
 [questions.thief]
 title = "The missing food"
@@ -2482,3 +2487,8 @@ say = "I've never seen that bottle. I don't go in Teague's locker. He'd have my 
 who = "zofia"
 to = ["organ_seen", "mouth_organ"]
 say = "It is not mine. I never saw it before the night the bell was rung."
+
+[[answers]]
+who = "pilar"
+to = ["crumbs", "nest_seen"]
+say = "Somebody is getting about behind my walls, then, and it is my bread they are living on. I want to know who it is. You find out, and you tell me."

@@ -332,6 +332,9 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         if pressing is not None and not tried and not going:  # they chose to persuade: the game says how it went
             yield {"notice": f"Nothing changes with {world.state.things[addressed].name}."}
             musts.append("You have not agreed to anything. Do not agree to do anything, and do not set off.")
+            pressing["nothing"] = True
+        elif chat and not tried and not going:
+            musts.append("You are only being talked to. Promise nothing and do not set off to do anything.")
         if going:  # news they were after, not something to be talked into
             musts.append(going)
         elif faced:

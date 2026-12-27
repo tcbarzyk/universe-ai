@@ -596,8 +596,10 @@ def read_person(world: World, cid: str, who: str) -> str:
     if not ready(world, cid, "read_them", f"read:{pid}"):
         return f"You have already read {world.state.things[pid].name} as well as you can today."
     spec, c = world.module.people.get(pid), world.state.characters[cid]
-    holding = bool(world.state.things[pid].private) or any(
-        k.source == pid and i not in c.clues for i, k in world.module.clues.items()) or bool(spec and spec.account)
+    theirs = [i for i, k in world.module.clues.items() if k.source == pid]
+    # where what they keep is written down as clues, having them all is having got it out of them
+    holding = any(i not in c.clues for i in theirs) if theirs else \
+        bool(world.state.things[pid].private) or bool(spec and spec.account)
     spend(world, cid, f"read:{pid}")
     name = world.state.things[pid].name
     return f"{name} is holding something back." if holding else f"As far as you can tell, {name} is hiding nothing."
@@ -2030,7 +2032,7 @@ def mystery(world: World, cid: str) -> dict | None:
     for key, q in world.module.questions.items():
         if q.shown and q.shown not in known and not any(clues[k].about == key for k in known):
             continue
-        done = bool(q.settled) and holds(world, q.settled)
+        done = bool(q.settled) and holds(world, q.settled) or bool(q.known) and q.known in world.state.characters[cid].clues
         also.append({"title": q.title, "done": done, "question": q.answered if done else q.question,
                      "clues": [_noted(world, clues[k], "lie" if k in s.characters[cid].caught else clues[k].truth)
                                for k in reversed(known) if clues[k].about == key]})

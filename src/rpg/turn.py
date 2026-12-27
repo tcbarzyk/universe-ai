@@ -266,7 +266,6 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         world.commit(actions.Event(type="lapsed", character=cid, data={"forget": True}))
         yield {"notice": "You leave it."}
         return
-    answering = direct is None and bool(YES.match(text) or _answered(world, cid, text))
     if direct is None and (answer := _answered(world, cid, text)):
         direct, text = answer
     if direct is None and YES.match(text):
@@ -280,15 +279,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     if direct is None and world.module.rules.resolver and re.match(r"(?i)\s*do it(?: anyway)?\W*$", text):
         yield {"notice": "Do what? Say it again."}
         return
-    if direct is None and (behind := _at_the_door(world, cid, text)):
-        pid, words = behind
-        voice = teller if teller and npc.has_account(world, pid) else speaker
-        async for event in npc.converse(world, cid, pid, words, voice, interpreter):
-            yield event
-        return
     pressing = None  # in a town that holds its evidence strictly, talk settles nothing unless you chose it (D-067)
     if world.module.rules.confront:
-        here = {p.id for p in actions.observe(world, cid).people}
+        here = {p.id for p in actions.observe(world, cid).people} | set(actions.through_door(world, cid))
         chosen = direct if direct and direct.get("action") in ("confront", "persuade") else None
         if chosen is None and direct is None:
             if meant := confront.typed(world, cid, text):
@@ -310,9 +303,13 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             name = world.state.things[pid].name
             pressing = {"with": str(chosen.get("with") or "")}
             text, direct = f"say to {name}: {words}", {"action": "talk", "target": name}
-        elif answering:
-            pressing = {"with": ""}  # "yes", to what a persuasion stopped to ask
     world.pressing = pressing
+    if direct is None and (behind := _at_the_door(world, cid, text)):
+        pid, words = behind
+        voice = teller if teller and npc.has_account(world, pid) else speaker
+        async for event in npc.converse(world, cid, pid, words, voice, interpreter):
+            yield event
+        return
     if direct is None and (gone := _absent(world, cid, text)):
         yield {"notice": f"{gone} isn't here."}
         return
@@ -775,7 +772,8 @@ async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient
                     actions.remember(world, cid, heard, f"You said to {to}: {said.strip()}" if heard == pid else
                                      f"{name} said to you: {said.strip()}")
                 actions.overhear(world, cid, [(pid, f"{name} said to {to}", said)], but=(a, b), weighty=True)
-                if judge is not None:
+                # where evidence is held strictly, nothing a model made up counts as evidence (D-065)
+                if judge is not None and not world.module.rules.confront:
                     for line in await sway.overheard(world, cid, pid, b if pid == a else a, said.strip(), judge):
                         yield {"notice": line}
         if note:
