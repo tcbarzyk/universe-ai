@@ -1,13 +1,16 @@
-# A text RPG you talk your way through
+# An engine for text RPGs you talk your way through
 
-On Tuesday you helped bury the captain at sea. On Thursday the ship stops dead in flat water, and he is sitting at
-breakfast, buttering toast. Nobody at the table will look at him. What do you say?
+An engine for text adventures where you type whatever you like, in your own words, and a place full of people answers.
+They have jobs, secrets, grudges and somewhere to be at three o'clock. There is no list of right answers, and things go
+on happening whether or not you are there to see them.
 
-You type whatever you like, in your own words, and a place full of people answers. They have jobs, secrets, grudges and
-somewhere to be at three o'clock. There is no list of right answers, and things go on happening whether or not you are
-there to see them.
+The engine runs the world, and each story is a separate module that plugs into it: a village, a radio station, a ship.
+Eight stories come with it, and you can write your own.
 
-![The Marguerite: the story on the left, and on the right a map of the ship and who is in the room](docs/play.png)
+![The play page: the story on the left, and on the right a map and who is in the room](docs/play.png)
+
+*The Marguerite, one of the stories included. You helped bury the captain at sea on Tuesday. It is Thursday, and he is at
+breakfast.*
 
 ## What you can do
 
@@ -41,8 +44,9 @@ what you type  ->  AI works out what you mean
 - **People know only what they should.** Each has their own knowledge, memories and opinion of you. Code
   decides which clues someone is ready to give you.
 - **Every game is a list of events.** Replaying the list rebuilds the game exactly. That is how saving and undo work.
-- **Towns are data.** A town is one text file of places, people, things, clues and endings. The engine knows nothing about
-  ships or villages, so a new story is mostly writing, and a checker catches things like a clue nobody could ever find.
+- **Stories are data.** Each one is a text file of places, people, things, clues and endings. The engine knows nothing
+  about ships or villages, so a new story is mostly writing, and a checker catches things like a clue nobody could ever find.
+  [The town guide](design/TOWN_GUIDE.md) shows how to write one.
 - **It is tested without the AI.** Nearly 900 tests run in seconds and cost nothing.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) goes further into how it works.
@@ -66,7 +70,9 @@ Open <http://127.0.0.1:8095>, pick a town, type a name and press **Start a fresh
 Playing this way uses Claude through a Claude Console account, which is billed separately from a claude.ai
 subscription. A short game usually costs a few cents. The Marguerite, played to the end, cost about a dollar.
 
-## Towns
+## Stories included
+
+The game calls each of these a town, even the ship.
 
 | Town | What it is |
 |---|---|
@@ -76,7 +82,7 @@ subscription. A short game usually costs a few cents. The Marguerite, played to 
 | Night Shift | A death at a late-night radio station, with telephones and lies |
 | The Hanging at Gallow Cross | A thief hangs at dawn for something he says he did not do |
 | Carrick | A mining village where someone is moving about in workings that are shut |
-| Hollin Ford | A river town before its harvest festival. The oldest and largest |
+| Hollin Ford | A river town before its harvest festival. The oldest |
 | The Paper Heron | A short one, on the morning of a river parade |
 | Switchboard, The tally office | Small places for testing telephones and puzzles |
 
