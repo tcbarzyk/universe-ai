@@ -25,7 +25,7 @@ def gaps(m: ModuleDef) -> dict[str, dict[str, list[str]]]:
         answered = {t for a in m.answers if a.who == pid for t in a.to}
         for c in m.clues.values():  # what would break one of their lies has its answer: they are caught
             if c.catches and (lie := m.clues.get(c.catches)) and lie.source == pid:
-                answered.update(c.breaks)
+                answered.update(c.against())
         found = {
             "says nothing about": [q.name for k, q in m.people.items() if k != pid and not _named(q, text)],
             "no answer when shown": [k for k, c in m.clues.items()

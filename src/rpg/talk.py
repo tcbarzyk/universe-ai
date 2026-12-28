@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, blackmail, catching, confront, npc, suspicion, sway, tasks
+from . import accuse, actions, agency, blackmail, catching, confront, npc, suspicion, sway, tasks
 from .save import World
 
 
@@ -33,6 +33,7 @@ class Weighed:
     limit: str = ""  # what they are not to agree to
     clue: str | None = None  # what they were asked for, to be put into the reply
     again: bool = False  # ...and have told before
+    airs: dict | None = None  # whom they suspect and why, which their answer gives
     offered: list = field(default_factory=list)  # what somebody with an account may let out unasked
     pressed: bool = False  # something was weighed
     part: str = ""  # asked to stop coming along: a set line that says they will
@@ -71,8 +72,13 @@ async def weigh(world: World, cid: str, pid: str, text: str, judge: LLMClient | 
         got.limit = NOT_AGREED
         pressing["nothing"] = True
     elif chat and not tried and ACCUSING.search(text) and "?" not in text:  # said casually: it is taken casually (D-069)
-        got.notices.append("To make that count, use Accuse.")
-        got.limit = LOOSE
+        if accuse.decided(world):  # it is no charge any more, but what to do about it
+            places = " or ".join(dict.fromkeys(x["place"] for x in accuse.choices(world)))
+            got.notices += [f"That is yours to decide, in {places[:1].lower() + places[1:]}."] if places else []
+            got.limit = "Say what you think of it. The decision is theirs to make, and it is not made by saying it to you."
+        else:
+            got.notices.append("To make that count, use Accuse.")
+            got.limit = LOOSE
     elif chat and not tried and not got.going:
         got.limit = "You are only being talked to. Promise nothing and do not set off to do anything."
     if faced:
@@ -94,8 +100,7 @@ async def weigh(world: World, cid: str, pid: str, text: str, judge: LLMClient | 
             got.turns_to = f"{name} hears you out, and turns to {other}."
             return got
     if not got.show and not got.going:  # asked what they make of it all, they say (D-071)
-        told, got.show = suspicion.asked(world, cid, pid, text)
-        got.notices += told
+        got.airs, got.show = suspicion.asked(world, cid, pid, text)
         if got.show:
             got.limit = ""
             return got
@@ -125,8 +130,20 @@ async def bind(world: World, cid: str, pid: str, line: str, judge: LLMClient | N
     return notes
 
 
+def unsaid(world: World, cid: str, got: Weighed, reply: str) -> str:
+    """What the player is about to be given in their notes and has not been told, in the town's own words: it is added to
+    the reply, so that nothing goes in the journal that nobody said."""
+    if got.airs:
+        say = "" if suspicion.heard(world, cid, got.pid, got.airs) else got.airs["say"]
+    else:
+        say = world.module.clues[got.clue].say if got.clue and not got.again else ""
+    return say if reply.strip() and npc.left_out(say, reply) else ""
+
+
 async def teach(world: World, cid: str, got: Weighed, reply: str, judge: LLMClient | None) -> list[str]:
     """What the answer puts in the player's notes. The notes never get ahead of the talk."""
+    if got.airs:
+        return suspicion.air(world, cid, got.pid, got.airs)
     if got.clue and not got.again:
         return [actions.learn(world, cid, got.clue)]
     if got.offered and judge is not None:

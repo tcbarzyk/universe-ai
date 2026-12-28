@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from orchestrator.llm import LLMClient
 
 from . import overrides, actions, agency, craft, deeds as wrongs, improv, needs, resolver, sway, phones, onair
-from . import tasks
+from . import suspicion, tasks
 from .resolve import find, find_person, reach_for
 from .save import World
 from . import use_on
@@ -553,6 +553,7 @@ async def _change(t: Doing) -> None:
     cid = t.cid
     target = t.target
     name = t.name
+    knew = set(world.state.characters[cid].clues)
     at = world.state.characters[cid].place
     try:
         got, happened = actions.change(world, cid, target, _means(t))
@@ -582,12 +583,19 @@ async def _change(t: Doing) -> None:
             t.notices += actions.harm(world, cid, got["harm"])
     t.authored.append(happened)  # said in the author's words: a narrator must not decide what was changed
     outcome = "It worked." if not got or got["tier"] in actions.rules.TIERS[2:] else "It came to nothing."
-    deed = f"{name} tried to {target}. {outcome}"
+    showed = [k for k in world.state.characters[cid].clues if k not in knew]  # what it showed, everybody there saw too
+    deed = " ".join([f"{name} tried to {target}. {outcome}", *(world.module.clues[k].text for k in showed)])
     took_part = {p for s in world.module.stakes.values() for c in s.changes
                  if actions.norm(c.deed) == actions.norm(target) and (c.at == at or c.spoken) for p in c.present}
-    if set(actions.witness(world, cid, deed, tell=True)) - took_part:
+    watched = actions.witness(world, cid, deed, tell=True)
+    if showed:
+        t.notices += suspicion.shown(world, cid, showed, watched)
+    if set(watched) - took_part:
         t.deeds.append(deed)  # those it takes have had their say in what was just told
     t.had_say |= took_part
+    for m in list(world.state.meetings):  # what they came together over is done: they do not go back to it
+        if m.get("with") and {m["who"], m["with"]} <= took_part and m["beat"] < 3:
+            world.commit(Event(type="beat", data={"meeting": m["id"], "beat": 3}))
 
 async def _treat(t: Doing) -> None:
     world = t.world
@@ -888,8 +896,59 @@ their account comes to. Go by what the account says brought the thing about: who
 an accident. Somebody who only found, moved, hid, lied or wrote afterwards is not who did it. Reply as JSON with number, 0 if none."""
 
 
+ERRAND = """In a story, {who} has gone to see {other}. This is what they were asked to go for: "{purpose}"
+
+Here is what could come of the two of them being together:
+{deeds}
+
+If one of these is what they were sent for, even in quite different words, give its number. Reply as JSON with number, 0 if none."""
+
+
+async def errand(world: World, meeting: dict, judge: LLMClient):
+    """(stake, change) for what somebody was sent to another person to have done, or None."""
+    can = actions.brought_about(world, meeting["at"], {meeting["who"], meeting["with"]})
+    can = [(k, c) for k, c in can if len(c.present) == 2]
+    if not can or not (purpose := " ".join(x for x in (meeting.get("purpose"), meeting.get("words")) if x)):
+        return None
+    try:
+        resp = await judge.complete(ERRAND.format(who=world.state.things[meeting["who"]].name, other=world.state.things[meeting["with"]].name,
+                                                  purpose=purpose, deeds="\n".join(f"{i}. {c.deed}" for i, (_, c) in enumerate(can, 1))),
+                                    schema=DEED_SCHEMA, max_tokens=20)
+        n = int(resp.parsed.get("number") or 0)
+    except Exception:
+        return None
+    return can[n - 1] if 0 < n <= len(can) else None
+
+
+BY_ASKING = re.compile(r"(?i)^(?:get|persuade|talk|ask|let)\b")
+ASKING = """A player in a story says to the people with them: "{text}"
+
+Here is what they could bring about by asking for it:
+{deeds}
+
+If they are telling or asking somebody to do one of these now, or to let it be done, even in quite different words, give its \
+number. Only asking about it, or remarking on it, is not that. Reply as JSON with number, 0 if none."""
+
+
+async def asked_for(world: World, cid: str, text: str, judge: LLMClient) -> list[dict]:
+    """"Let her see to those hands, now": a deed that is done by getting somebody here to agree to it."""
+    here = {p.id for p in actions.observe(world, cid).people}
+    deeds = [c.deed for _, c in actions.brought_about(world, world.state.characters[cid].place, here) if BY_ASKING.match(c.deed)]
+    if not deeds or not text:
+        return []
+    try:
+        resp = await judge.complete(ASKING.format(text=text, deeds="\n".join(f"{i}. {d}" for i, d in enumerate(deeds, 1))),
+                                    schema=DEED_SCHEMA, max_tokens=20)
+        n = int(resp.parsed.get("number") or 0)
+    except Exception:
+        return []
+    return [{"action": "change", "target": deeds[n - 1]}] if 0 < n <= len(deeds) else []
+
+
 async def told_in_words(world: World, cid: str, text: str, steps: list[dict], judge: LLMClient) -> list[dict]:
     """An answer given before the appointment, or an accusation, is given in talk: hear it as what it is."""
+    if steps and all(s["action"] == "talk" for s in steps) and (asked := await asked_for(world, cid, text, judge)):
+        return asked
     known = set(world.state.characters[cid].clues)
     deeds = [c.deed for k, c in actions._possible(world, cid) if actions.told_early(world, cid, k, c)
              or actions.put_to(world, cid, c) and (not c.knows or known & set(c.knows))]

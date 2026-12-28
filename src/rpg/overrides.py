@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from . import actions, craft, deeds as wrongs, needs, phones, use_on
+from . import accuse, actions, craft, deeds as wrongs, needs, phones, use_on
 from .save import World
 
 # what anyone has about them: never a thing in its own right
@@ -145,6 +145,21 @@ def _tried_on_yourself(world: World, cid: str, text: str, steps: list[dict]) -> 
     fits = [c.deed for _, c in actions._possible(world, cid)
             if "on yourself" in c.deed and any(_said(world, i, actions.norm(c.deed)) for i in said)]
     return [{"action": "change", "target": fits[0]}] if len(fits) == 1 else steps
+
+
+def _which_way_it_goes(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """Of the ways a thing can be decided for good, the one meant is the one whose words were used."""
+    here = [x["deed"] for x in accuse.choices(world) if x["at"] == world.state.characters[cid].place]
+    said = set(actions.norm(text).split())
+    shares = lambda deed: len(said & {w for w in actions.norm(deed).split() if len(w) > 3})  # noqa: E731
+    out = []
+    for s in steps:
+        if s.get("action") == "change" and actions.norm(str(s.get("target"))) in map(actions.norm, here):
+            best = max(here, key=shares)
+            if shares(best) > shares(str(s["target"])):
+                s = {**s, "target": best}
+        out.append(s)
+    return out
 
 
 def _climbs_to_a_place(world: World, cid: str, steps: list[dict]) -> list[dict]:
@@ -656,19 +671,61 @@ def _does_the_job(world: World, cid: str, text: str, steps: list[dict]) -> list[
     return [{"action": "change", "target": fits[0], "uses": tool}] if len(fits) == 1 else steps
 
 
+ANYBODY = re.compile(r"(?i)\b(somebody|someone|anybody)\b")
+BARE_USE = re.compile(r"(?i)^\s*(?:i )?(?:use|try|test|check|consult|open|read|hold (?:up|out))\s+(?:up |out )?(?:the |my |this |that )?(?!.*\b(?:on|to|with|near|at|against|for)\b)[\w' ]{2,40}?(?: out)?(?: here| now| again)*[\s.!]*$")
+TRIED = re.compile(r"(?i)^\s*(?:i )?(?:use|try|test|check|consult|open|read|hold|point|have|get|let)\b")
+
+
+def reading(world: World, cid: str, tool: str) -> str:
+    """What a carried thing shows here while it can do nothing: too soon, or done already. "" if it can be used, or has no use here."""
+    gives, here = getattr(world.module.items.get(tool), "gives", ()), world.state.characters[cid].place
+    uses = [(k, c) for k, s in world.module.stakes.items() for c in s.changes
+            if c.needs and c.needs in gives and c.at == here and _said(world, tool, actions.norm(c.deed))]
+    now = [(k, c) for k, c in uses if actions.holds(world, c.when)]
+    if any(c.to != actions.stake_state(world, k) for k, c in now):
+        return ""
+    if now:
+        return next((c.already for _, c in now if c.already and ANYBODY.search(c.deed)), "")
+    return next((c.not_yet for _, c in uses if c.not_yet), "")
+
+
+def _held_up(world: World, cid: str, text: str) -> str:
+    """What to say when they try a carried thing that shows nothing yet, or do not say on whom, or ""."""
+    if not TRIED.search(text):
+        return ""
+    scene = actions.observe(world, cid)
+    tool = use_on._named(world, [t.id for t in scene.carried], text)[0]
+    if not tool or use_on._named(world, [t.id for t in scene.items], text)[0]:
+        return ""
+    if shown := reading(world, cid, tool):
+        return shown
+    gives = getattr(world.module.items.get(tool), "gives", ())
+    on = [c for _, c in actions._possible(world, cid) if c.needs and c.needs in gives and c.present
+          and _said(world, tool, actions.norm(c.deed))]
+    if not on or not BARE_USE.search(text) or _tried_on(world, cid, text, gives):
+        return ""
+    return f"Say who you would try the {world.state.things[tool].name} on." if scene.people else \
+        f"There is nobody here to try the {world.state.things[tool].name} on."
+
+
 def _tried_on(world: World, cid: str, text: str, gives: list[str]) -> str:
     """"Use the card on Tully": the deed here that takes this thing and is done to them, or to anybody, or ""."""
     said = actions.norm(text).split()
-    who = [p for p in actions.observe(world, cid).people if actions.norm(p.name).split()[0] in said]
+    here = actions.observe(world, cid).people
+    who = [p for p in here if actions.norm(p.name).split()[0] in said]
+    can = [c for _, c in actions._possible(world, cid) if c.needs in gives]
+    if not who and BARE_USE.search(text):  # "use the compass", with one person there or where it does the same for anybody
+        fits = [c.deed for c in can if ANYBODY.search(c.deed) and not c.present] or \
+               [c.deed for c in can if c.present and len(here) == 1 and c.present == [here[0].id]]
+        return fits[0] if len(set(fits)) == 1 else ""
     if len(who) > 1:  # "Priya, hold this card, with Lorna watching", "Lorna, get Priya to hold it"
         holds = lambda n: re.search(rf"\b{n} (?:(?:to|please|can|will|would|could|you|now|just) )*(?:hold|take|try|touch|grip|close|shut)\b"  # noqa: E731
                                     rf"|\b(?:give|hand|on|with) (?:the |this )?(?:\w+ )?{n}\b(?! watch| look| see| here| there)", " ".join(said))
         who = [p for p in who if holds(re.escape(actions.norm(p.name).split()[0]))]
     if len(who) != 1:
         return ""
-    can = [c for _, c in actions._possible(world, cid) if c.needs in gives]
     named = [c.deed for c in can if who[0].id in c.present and actions.norm(who[0].name).split()[0] in actions.norm(c.deed).split()]
-    fits = list(dict.fromkeys(named)) or [c.deed for c in can if re.search(r"(?i)\b(somebody|someone|anybody)\b", c.deed)]
+    fits = list(dict.fromkeys(named)) or [c.deed for c in can if ANYBODY.search(c.deed)]
     return fits[0] if len(fits) == 1 else ""
 
 
@@ -725,7 +782,7 @@ def elsewhere(world: World, cid: str, text: str) -> str:
     """Where to stand for a deed whose two things they name from the wrong place, or ""."""
     here = world.state.characters[cid].place
     fits = _names_both(world, cid, text, [c for k, s in world.module.stakes.items() for c in s.changes
-                                          if c.at and c.at != here and c.to != actions.stake_state(world, k)
+                                          if c.at and c.at != here and not c.spoken and c.to != actions.stake_state(world, k)
                                           and actions.holds(world, c.when)])
     if len({c.at for c in fits}) != 1:
         fits = _done_to_somebody(world, cid, text)
@@ -747,7 +804,7 @@ def _done_to_somebody(world: World, cid: str, text: str) -> list:
     for k, stake in world.module.stakes.items():
         for c in stake.changes:
             names = {w for p in c.present for w in actions.norm(world.state.things[p].name).split()}
-            if c.confirm and names & said and c.to != actions.stake_state(world, k) and actions.holds(world, c.when) \
+            if c.confirm and not c.spoken and names & said and c.at != world.state.characters[cid].place and c.to != actions.stake_state(world, k) and actions.holds(world, c.when) \
                     and all(world.state.things[p].at == c.at for p in c.present) \
                     and len((set(actions.norm(c.deed).split()) - SMALL - names) & said) > 1:
                 out.append(c)
@@ -761,6 +818,8 @@ def not_yet(world: World, cid: str, text: str) -> str:
     """What is seen when they work the right thing before it can do anything, or when it is done already, or "". """
     if use_on.HARM.search(text) or text.rstrip().endswith("?"):
         return ""
+    if shown := _held_up(world, cid, text):
+        return shown
     if not WORKED.search(text) and not SHUTS.search(text):
         return ""
     if done := _done_already(world, cid, text):
@@ -844,6 +903,7 @@ def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     if meal := _sits_down_to_eat(world, cid, text):
         return meal
     steps = _tried_on_yourself(world, cid, text, _cuts_open(world, cid, text, _goes_where_it_says(world, text, steps)))
+    steps = _which_way_it_goes(world, cid, text, steps)
     steps = _held_by_them(world, cid, text, _looks_under(world, cid, text, steps))
     if steps and steps[0].get("action") == "change" and _held_by_them(world, cid, text, []) == steps:
         return steps
@@ -863,7 +923,7 @@ def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     return _threatened(world, cid, text, _take_first(world, cid, text, _as_typed(text, _examine_named(world, cid, text, steps))))
 
 # Going at a thing to make it give way, which a reader may take for a gesture and so change nothing
-FORCES = re.compile(r"(?i)\b(shoulder|kick|barge|batter|ram|bash|smash|force)(s|es|d|ed|ing)?\b|\bweight (against|into)\b|\b(dig|digs|digging|dug|shovel)\b")
+FORCES = re.compile(r"(?i)\b(shoulder|kick|barge|batter|ram|bash|smash|force)(s|es|d|ed|ing)?\b|\bweight (against|into)\b|\b(dig|digs|digging|dug|(?<!the )(?<!a )(?<!snow )(?<!my )shovel)\b")
 
 
 def forces(text: str) -> bool:

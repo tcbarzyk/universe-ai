@@ -825,6 +825,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         for meeting in state.meetings:
             if meeting["id"] == d["meeting"]:
                 meeting["beat"] = d["beat"]
+                if "deed" in d:  # what they came to have done, "" once it is known to be nothing the story turns on
+                    meeting["deed"] = d["deed"]
     elif event.type == "staged":
         if not state.running:
             state.scene_log = []

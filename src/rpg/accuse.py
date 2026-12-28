@@ -14,6 +14,7 @@ from . import actions, catching
 from .save import World
 from .world import Event
 
+PROVED = "proved it in front of everybody"
 PIECES = 4  # how much can be brought to one accusation
 EVERYDAY = {"stole": "stole something", "lied": "lied to us", "broke": "broke something"}  # no town case needed
 
@@ -33,12 +34,54 @@ def decides(world: World, stake: str, to: str) -> bool:
     return world.module.rules.confront and any(c.stake == stake and c.to == to for c in world.module.cases)
 
 
+def decided(world: World) -> list:
+    """The cases that somebody has been named in, with the outcome standing."""
+    return [c for c in world.module.cases if actions.stake_state(world, c.stake) == c.to != world.module.stakes[c.stake].initial]
+
+
+def since(world: World) -> int:
+    """The minute it was settled in. What was argued before that is over, and is not gone on with."""
+    return max((world.state.stakes[c.stake][1] for c in decided(world)), default=-1)
+
+
+def over(world: World, memory) -> bool:
+    """Is this remembered from the arguing about somebody, before it was settled? It said "not proved", again and again."""
+    return memory.minute <= since(world) and PROVED not in memory.text and any(
+        world.state.things[c.who].name.split()[0] in memory.text for c in decided(world))
+
+
+def outcome(world: World, pid: str) -> str:
+    """What an accusation settled, as this person has it: over anything said while it was still being argued about."""
+    if not (cases := decided(world)):
+        return ""
+    at, person = since(world), world.module.people.get(pid)
+    about = {c.stake for c in cases} | {k for k, (state, minute) in world.state.stakes.items()  # and what came of it
+                                        if at <= minute and state != world.module.stakes[k].initial}
+    news = [o.news for c in cases for o in _outcomes(world, c)[:1] if o.news]
+    theirs = [actions.by_name(world, k.text) for k in (person.knows if person else [])
+              if not isinstance(k, str) and about & set(k.when) and actions.still_so(world, k)]
+    return " ".join([*news, *theirs])
+
+
+def choices(world: World) -> list[dict]:
+    """What it is now for the player to decide, because of who was named: each way it can go, and where that is done."""
+    about, out = {c.stake for c in decided(world)}, []
+    for key, stake in world.module.stakes.items():
+        if key in about or actions.stake_state(world, key) != stake.initial:
+            continue
+        out += [{"about": stake.name, "deed": c.deed, "at": c.at, "place": world.module.places[c.at].name} for c in stake.changes
+                if about & set(c.when) and actions.holds(world, c.when) and c.at and not c.needs]
+    return out
+
+
 def _case(world: World, charge: str, who: str):
     return next((c for c in world.module.cases if c.charge == charge and c.who == who), None)
 
 
 def _outcomes(world: World, case) -> list:
-    return [c for c in world.module.stakes[case.stake].changes if c.to == case.to]
+    """What naming them leads to. A town may write it once for when it is true and again for when it is not."""
+    ways = [c for c in world.module.stakes[case.stake].changes if c.to == case.to]
+    return [c for c in ways if actions.holds(world, c.when)] or ways
 
 
 def _missing(world: World, case, brought: set[str], name: str, listener: str) -> list[str]:
@@ -63,6 +106,7 @@ def judge(world: World, cid: str, listener: str, who: str, charge: str, keys: li
     case = _case(world, charge, who)
     if not brought:
         return {"notices": [f"You have shown {hearer} nothing."], "empty": True}
+    brought |= {k for k in clues if f"{listener}:{k}" in world.state.characters[cid].confronted}  # they have seen this already
     if not case:
         if charge == "lied" and any(world.module.clues[k].source == who for k in world.state.characters[cid].caught):
             return {"notices": [f"You have caught {name} in a lie already. A lie settles nothing by itself: accuse them of what it hides."]}
@@ -72,7 +116,9 @@ def judge(world: World, cid: str, listener: str, who: str, charge: str, keys: li
     if actions.stake_state(world, case.stake) != world.module.stakes[case.stake].initial:
         return {"notices": ["That is settled already."], "settled": True}
     if short := [p for p in case.parts.values() if not p.met(brought)]:
-        return {"notices": _missing(world, case, brought, name, hearer), "short": len(short)}
+        notices = _missing(world, case, brought, name, hearer)
+        some = [f"{hearer} will remember what you have shown. You only need to bring the rest."] if len(short) < len(case.parts) else []
+        return {"notices": notices + some, "short": len(short), "so_far": " ".join(notices)}
     for outcome in _outcomes(world, case):
         if listener in outcome.present:
             return {"notices": [], "holds": outcome, "stake": case.stake}
@@ -80,28 +126,30 @@ def judge(world: World, cid: str, listener: str, who: str, charge: str, keys: li
     return {"notices": [f"{hearer} can do nothing about it. Somebody who can is {' or '.join(able)}."], "settled": True}
 
 
-def _caught_lying(world: World, cid: str, who: str, keys: list[str]) -> tuple[str, str] | None:
-    """(what they told the player that is not true, the piece brought that shows it)."""
+def _caught_lying(world: World, cid: str, who: str, keys: list[str]) -> tuple[str, list[str]] | None:
+    """(what they told the player that is not true, the piece or pair brought that shows it)."""
     clues, known = world.module.clues, world.state.characters[cid].clues
-    return next(((lie, key) for lie, truths in catching.standing(world, cid, who).items() for key in keys[:PIECES]
-                 if key in known and any(key in clues[t].breaks and actions.holds(world, clues[t].when) for t in truths)), None)
+    brought = [k for k in keys[:PIECES] if k in known]
+    return next(((lie, shows) for lie, truths in catching.standing(world, cid, who).items() for t in truths
+                 if actions.holds(world, clues[t].when) and (shows := clues[t].enough(brought))), None)
 
 
-def _lied(world: World, cid: str, listener: str, who: str, lie: str, key: str, head: str) -> tuple[list[str], str, str]:
+def _lied(world: World, cid: str, listener: str, who: str, lie: str, keys: list[str], head: str) -> tuple[list[str], str, str]:
     """A lie shown for one. In the room, they have to answer it, as if it had been put to them; behind their back, it
     only counts against them with whoever hears it, and they can still be caught in it."""
     from . import confront, suspicion  # they build on what is here
     clues, name = world.module.clues, world.state.things[who].name
     near = [p.id for p in actions.observe(world, cid).people if p.id in world.module.people]
+    shows = " ".join(clues[k].text for k in keys)
     if who in near:
-        notices, said, _ = confront.put(world, cid, who, key)
+        notices, said, _ = confront.put(world, cid, who, keys)
         actions.overhear(world, cid, [(who, f"{name} said", said)], but=(who,), weighty=True)
         if world.state.running:
             actions.record(world, f'{name} was caught out and said: "{said}"')
         return [head, *notices], f'{name}: "{said}"', ""
     actions.remember(world, cid, listener, f"{world.state.characters[cid].name} showed you that {name} lied. {clues[lie].text} "
-                     f"Against that: {clues[key].text}")
-    return ([head, f"That shows it. {clues[lie].text} That does not fit with this: {clues[key].text}",
+                     f"Against that: {shows}")
+    return ([head, f"That shows it. {clues[lie].text} That does not fit with this: {shows}",
              *suspicion.caught(world, cid, who, lie, near)], "",
             f"that they see {name} has told a lie. It does not say what the lie hides, and you do not act on it yet")
 
@@ -119,10 +167,17 @@ def make(world: World, cid: str, listener: str, who: str, charge: str, keys: lis
             step = {"action": "accuse", "target": listener, "who": who, "charge": charge, "with": keys, "words": "yes"}
             world.commit(Event(type="cautioned", character=cid, data={"item": f"deed:{outcome.deed}", "step": step}))
             return [f"Your case holds. {outcome.confirm} Go ahead? (y/n)"], "", ""
+        near = [p.id for p in actions.observe(world, cid).people]  # and the one named, who may be led out by it
         world.commit(Event(type="changed", character=cid, data={
             "stake": got["stake"], "to": outcome.to, "news": outcome.news, "gone": outcome.gone,
             "shut_in": outcome.shut_in}))
+        for p in near:
+            world.commit(Event(type="remembered", character=cid, data={"person": p, "weighty": True, "text":
+                         f"{world.state.characters[cid].name} {PROVED}: {name} {title}. {outcome.news}"}))
         return [head], outcome.done, ""
+    for key in keys[:PIECES]:  # they know it from now on
+        if key in world.state.characters[cid].clues and f"{listener}:{key}" not in world.state.characters[cid].confronted:
+            world.commit(Event(type="confronted", character=cid, data={"person": listener, "evidence": key}))
     said = f"{who}:{charge}"
     again = f"{listener}:accuse:{said}" in world.state.characters[cid].confronted
     world.commit(Event(type="confronted", character=cid, data={"person": listener, "evidence": f"accuse:{said}"}))
@@ -138,10 +193,11 @@ def make(world: World, cid: str, listener: str, who: str, charge: str, keys: lis
                 suspicion.take_up(world, pid, f"slander:{said}", suspicion.PLAYER, 2, f"{world.state.characters[cid].name} accused {name} and had nothing at all to show for it.")
         got["notices"] += suspicion.shown(world, cid, keys, near)
     player = world.state.characters[cid].name
-    actions.remember(world, cid, listener, f"{player} accused {name} to you: {name} {title}. It was not proved.")
+    actions.remember(world, cid, listener, f"{player} accused {name} to you: {name} {title}. It was not proved. {got.get('so_far', '')}".strip())
     if who != listener:
         actions.remember(world, cid, who, f"You have heard that {player} accused you to {hearer}: that you {title}.")
-    show = ("that the case is not made out. You do not act on it, and you promise nothing"
+    so_far = f", though you have looked at all of what they showed you. This is how far it goes: {got['so_far']} Ask only for what is still missing" if got.get("so_far") else ""
+    show = (f"that the case is not made out{so_far}. You do not act on it, and you promise nothing"
             + (". It is you who are accused" if who == listener else ""))
     return [head, *got["notices"]], "", show
 
@@ -164,7 +220,8 @@ async def told(world: World, cid: str, listener: str, who: str, charge: str, key
                 yield event
     if not show:
         return
-    text = notices[0]
+    known = [world.module.clues[k].text for k in keys[:PIECES] if k in world.state.characters[cid].clues]
+    text = " ".join([notices[0], *([f"You show {world.state.things[listener].name} what it rests on:", *known] if known else [])])
     prompt = writer.brief(world, cid, text, [], [], listener, [f"shows this outcome: {show}"])
     try:
         manner, said = await writer.voice_result(world, cid, listener, prompt, model)

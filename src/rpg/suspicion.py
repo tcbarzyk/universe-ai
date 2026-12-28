@@ -29,6 +29,9 @@ ASKS = re.compile(
     r"what do you (?:think|make|reckon)|who (?:is|was|could|might)(?: it)?(?: be)?\s*\??$|anyone (?:acting|seem\w*|been) \w+|"
     r"who(?:'?s| is| has)(?: been)? acting|(?:what'?s|what is) (?:going on|up|the matter|wrong) with (?!(?:the|this|that|these|those|your|his|her|their|my|our|it)\b|\w+'s\b|\w+ \w+'s\b)|"
     r"notice(?:d)? (?:any\w*|something)|(?:seen|heard) any(?:thing|one|body) (?:odd|strange|weird|suspicious|funny|off))")
+# "what do you make of the plane?" is about the plane: whom they suspect is no answer to it
+OF_A_THING = re.compile(r"(?i)\byou (?:think|thinking|reckon|make) (?:of|about) (?:the|your|his|her|their|my|our|its|those|these) "
+                        r"(?!(?:others?|rest|people|crew|lot|team)\b)")
 SAW = re.compile(r"(?i)\b(?:about|saw|see|seen|think|trust|reckon|suspect\w*|against|make of|know|notice\w*|heard?|doing|going on with|wrong with|up with|up to)\b")
 FILLER = set("i id i'd ill we we'd think thinking reckon say said suspect guess choose pick it its it's is was must be has to got gotta definitely probably "
              "maybe tell to lets just well um er ok okay fine sorry but my answer name the one".split())
@@ -399,22 +402,23 @@ def lines(world: World, pid: str) -> list[str]:
     return out
 
 
-def asked(world: World, cid: str, pid: str, text: str) -> tuple[list[str], str]:
-    """Asked what they think: (clues it gives, what their answer must have in it)."""
+def asked(world: World, cid: str, pid: str, text: str) -> tuple[dict | None, str]:
+    """Asked what they think: (the reason they give, what their answer must have in it). Nothing is on record until they
+    have said it (`air`): on their sheet as already told, it would be left out of the very answer that tells it."""
     if pid not in world.module.people or not world.module.reasons:
-        return [], ""
+        return None, ""
     said = f" {actions.norm(text)} "
     about = [h for h in held(world, pid) if h["by"] > 0 and h["of"] != PLAYER and SAW.search(text)
              and any(f" {actions.norm(n)} " in said for n in name(world, h["of"]).split())]
     if about:  # asked about somebody by name, they say what they have against that one
         best = max(reversed(about), key=lambda h: (h["from"] == "", h["by"]))
         of = best["of"]
-    elif ASKS.search(text) and (mine := top(world, pid)):
+    elif ASKS.search(OF_A_THING.sub(" ", text)) and (mine := top(world, pid)):
         of, _, best = mine
     else:
-        return [], ""
+        return None, ""
     who = "the person they are speaking to" if of == PLAYER else name(world, of)
-    if world.state.aired.get(cid, {}).get(pid, {}).get("say") == best["say"]:
+    if heard(world, cid, pid, best):
         must = (f"still suspects {who}, and has told the player why ({best['say']}). They do not recite it again: they answer what "
                 "is asked about it now, such as how sure they are, what else could explain it, or what bothers them most")
     else:
@@ -422,7 +426,12 @@ def asked(world: World, cid: str, pid: str, text: str) -> tuple[list[str], str]:
     latest = held(world, pid)[-1]
     if latest["key"].startswith("owned:") and latest["of"] != of:  # they cannot be asked right after it and not mention it
         must += f" They also say what they make of what they have just heard, and why it has not changed their mind: {latest['say']}"
-    return air(world, cid, pid, best), must
+    return best, must
+
+
+def heard(world: World, cid: str, pid: str, reason: dict) -> bool:
+    """Is this what they last told the player?"""
+    return world.state.aired.get(cid, {}).get(pid, {}).get("say") == reason["say"]
 
 
 def journal(world: World, cid: str, pid: str) -> list[str]:

@@ -75,6 +75,7 @@
   .icon { flex:none; width:13px; height:13px; fill:none; stroke:var(--soft); stroke-width:1.2; stroke-linejoin:round; }
   .entry { margin-bottom:8px; }
   .fold { margin-bottom:4px; } .fold summary { margin:6px 0; color:var(--ink); font-weight:700; } .fold summary .soft { font-weight:400; }
+  #journal-find { width:100%; margin-bottom:12px; padding:4px 8px; }
   #notes textarea { width:100%; height:52vh; resize:vertical; }
   .gone { text-decoration:line-through; opacity:.6; }
   #map { width:100%; height:auto; max-height:44vh; display:block; }
@@ -150,6 +151,7 @@
       <div id="view-map"><svg id="map" aria-label="Map"></svg><div id="exits"></div><h2>Here</h2><div id="here"></div></div>
       <div id="view-journal" hidden>
         <div class="views" id="journal-tabs"></div>
+        <input type="search" id="journal-find" placeholder="Search" aria-label="Search the journal" autocomplete="off">
         <div id="journal-page"></div>
         <div id="notes" hidden><textarea id="notes-text" maxlength="50000" aria-label="Your notes"></textarea><div class="soft" id="notes-state"></div></div>
       </div>
@@ -452,7 +454,7 @@ function renderScene(s) {
   const people = add(s.people, 'person'), items = add(s.items, 'item');
   add(s.carried, 'carried');
   $('#town-name').textContent = s.town;
-  $('#time').textContent = s.time;
+  $('#time').textContent = s.sky ? `${s.time} · ${s.sky}` : s.time;
   renderMap(s.map);
   $('#exits').innerHTML = s.map && s.map.nodes.length ? '' : '<h2>Ways on</h2><div class="rows">' + s.exits.map(x => `<button type="button" class="name" data-go="${esc(x.id)}" data-name="${esc(x.name)}">${esc(x.name)}</button>`).join('') + '</div>';
   $('#here').innerHTML = `<div class="rows">${[...people, ...items].map(nameButton).join('') || '<span class="none">Nobody and nothing</span>'}</div>`
@@ -464,6 +466,9 @@ function renderNow(s) {
   const b = (label, action, target, shown) => `<button type="button" data-do="${action}" data-what="${esc(target)}" data-shown="${esc(shown)}">${esc(label)}</button>`;
   let out = '';
   if ((s.answers || []).length) out += '<button type="button" data-answers>Give your answer</button>';
+  const here = (s.choices || []).filter(c => c.at === s.place_id), away = [...new Set((s.choices || []).map(c => c.place))];
+  if (away.length) out += `<p class="soft">Decide ${esc(s.choices[0].about)}${here.length ? '' : `: go to ${esc(away.join(' or ').replace(/^The /, 'the '))}`}</p>`;
+  out += here.map(c => b(c.deed[0].toUpperCase() + c.deed.slice(1), 'change', c.deed, c.deed)).join('');
   out += (s.offers || []).map(o => b(`Trade ${o.price} for the ${o.item} (${o.person})`, 'trade', o.item, `accept the trade for the ${o.item}`)).join('');
   if (s.ringing) out += b('Answer the telephone', 'answer', '', 'answer the telephone');
   if (s.messages) out += b(`Play messages (${s.messages})`, 'messages', '', 'play the messages');
@@ -563,17 +568,38 @@ const PAGES = {
     }).join('');
   },
 };
+/* searching: only the entries with every word typed, under their headings. A heading that matches keeps all it has */
+const plainText = t => t.toLowerCase().replace(/[\u2018\u2019]/g, "'");
+function pageOf(name, words) {
+  const page = document.createElement('div');
+  page.innerHTML = PAGES[name]();
+  if (!words.length) return [page.innerHTML || '<p class="none">Nothing yet</p>', 0];
+  const has = text => words.every(w => plainText(text).includes(w));
+  let n = 0;
+  page.querySelectorAll('.entry').forEach(e => {
+    const bare = e.cloneNode(true); bare.querySelectorAll('button').forEach(b => b.remove());
+    const title = e.closest('.fold')?.querySelector('summary').firstChild.textContent || '';
+    if (has(title) || has(title + ' ' + bare.textContent)) n++; else e.remove();
+  });
+  page.querySelectorAll('.fold').forEach(f => { f.open = true; f.querySelector('summary .soft')?.remove(); if (!f.querySelector('.entry')) f.remove(); });
+  return [page.innerHTML || '<p class="none">No matches</p>', n];
+}
+const journalWords = () => plainText($('#journal-find').value).split(/\s+/).filter(Boolean);
 function renderJournal(l) {
   leads = l;
   if (!scene) return;
   const fresh = allClues().filter(isNew).length;
   $('[data-view="journal"]').textContent = 'Journal' + (fresh ? ` (${fresh})` : '');
-  $('#journal-tabs').innerHTML = [...Object.keys(PAGES), 'Notes'].map(k => `<button type="button" data-tab="${k}" class="${k === journalTab ? 'on' : ''}">${k}</button>`).join('');
+  const words = journalWords(), pages = Object.fromEntries(Object.keys(PAGES).map(k => [k, pageOf(k, words)]));
+  $('#journal-tabs').innerHTML = [...Object.keys(PAGES), 'Notes'].map(k => `<button type="button" data-tab="${k}" class="${k === journalTab ? 'on' : ''}">${k}${words.length && pages[k] ? ` (${pages[k][1]})` : ''}</button>`).join('');
+  $('#journal-find').hidden = journalTab === 'Notes';
   $('#notes').hidden = journalTab !== 'Notes';
   $('#journal-page').hidden = journalTab === 'Notes';
-  if (PAGES[journalTab]) $('#journal-page').innerHTML = PAGES[journalTab]() || '<p class="none">Nothing yet</p>';
+  if (pages[journalTab]) $('#journal-page').innerHTML = pages[journalTab][0];
 }
-$('#journal-page').addEventListener('toggle', e => { if (e.target.dataset.fold) folds[e.target.dataset.fold] = e.target.open; }, true);
+$('#journal-page').addEventListener('toggle', e => { if (e.target.dataset.fold && !journalWords().length) folds[e.target.dataset.fold] = e.target.open; }, true);
+$('#journal-find').oninput = () => renderJournal(leads);
+$('#journal-find').onkeydown = e => { if (e.key === 'Escape' && e.target.value) { e.stopPropagation(); e.preventDefault(); e.target.value = ''; renderJournal(leads); } };
 /* your own notes, saved as you type */
 let unsaved = null, saving = 0, entered = '';
 function saveNotes(leaving = false) {
@@ -699,6 +725,7 @@ async function enter() {
   if (entered !== seenKey()) {  // another game, and not only a turn taken back
     $('#notes-text').value = (await api(`/api/worlds/${world}/notes?character=${cid}`)).text;
     for (const k in folds) delete folds[k];
+    $('#journal-find').value = '';
     entered = seenKey();
   }
   $('#log').innerHTML = ''; $('#text').value = ''; leads = []; view('map');
@@ -739,8 +766,9 @@ $('#undo').onclick = async () => {
 };
 /* what you are doing with your words is chosen, not guessed */
 let intent = 'say', picked = [], aboutWhom = '';
+const ALL = '*all';  // everybody in the room, asked at once
 const ITEMS = '*';  // what you are carrying, rather than what you know
-const MOST = 4;  // as many pieces as one accusation takes
+const MOST = { accuse: 4, confront: 2, persuade: 1 };  // how many pieces each takes
 const usable = () => (scene.confront || []).filter(e => intent === 'accuse' ? e.clue : e.not !== $('#whom').value);
 function doing() {
   if (!scene) return;
@@ -752,8 +780,12 @@ function doing() {
   $('#how').hidden = $('#send').hidden = intent === 'say';
   for (const el of document.querySelectorAll('#ask [data-for]')) el.hidden = el.dataset.for !== intent;
   const keep = (el, list) => { const had = el.value; el.innerHTML = list.map(p => option(p.id, p.name)).join(''); if (list.some(p => p.id === had)) el.value = had; };
-  keep($('#whom'), people); keep($('#accused'), [{ id: '', name: 'Choose' }, ...(scene.known || [])]); keep($('#charge'), scene.charges || []);
+  const together = intent === 'persuade' && (scene.people || []).length > 1;
+  keep($('#whom'), together ? [...people, { id: ALL, name: 'Everybody here' }] : people); keep($('#accused'), [{ id: '', name: 'Choose' }, ...(scene.known || [])]); keep($('#charge'), scene.charges || []);
   $('#whom-label').textContent = { accuse: 'Tell', confront: 'Confront', persuade: 'Persuade' }[intent] || '';
+  const all = $('#whom').value === ALL;  // a whole room can be asked along or sent somewhere, and nothing else
+  for (const o of $('#want').options) o.hidden = o.disabled = all && !['come', 'go'].includes(o.value);
+  if (all && $('#want').selectedOptions[0]?.disabled !== false) $('#want').value = 'come';
   const want = $('#want').value;
   keep($('#what'), want === 'go' ? (scene.places || []) : (scene.known || []).filter(p => p.id !== $('#whom').value));
   $('#what').hidden = intent !== 'persuade' || !['go', 'see', 'confront'].includes(want);
@@ -763,7 +795,7 @@ function doing() {
 }
 function proofs() {
   if (intent === 'say') { picked = []; $('#accused').value = ''; aboutWhom = ''; $('#find').value = ''; return; }
-  const have = usable(), most = intent === 'accuse' ? MOST : 1;
+  const have = usable(), most = MOST[intent];
   picked = picked.filter(id => have.some(e => e.id === id)).slice(0, most);
   const first = n => n.replace(/^(Mr|Mrs|Miss|Ms|Dr|Father|Captain|Old) /, '').split(' ')[0], named = (e, n) => new RegExp(`\\b${first(n)}\\b`, 'i').test(e.text);
   const names = [...new Set([...(scene.known || []), ...(scene.people || [])].map(p => p.name))].filter(n => have.some(e => named(e, n)));
@@ -791,7 +823,7 @@ $('#find').oninput = () => proofs();
 $('#find').onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
 $('#about-whom').onclick = e => { if (e.target.dataset.about !== undefined) { aboutWhom = e.target.dataset.about; proofs(); $('#proofs').scrollTop = 0; } };
 $('#proofs').onchange = e => {
-  const id = e.target.value, one = intent !== 'accuse';
+  const id = e.target.value, one = MOST[intent] === 1;
   picked = e.target.checked ? (one ? [id] : [...picked, id]) : picked.filter(x => x !== id);
   proofs(); [...document.querySelectorAll('#proofs input')].find(el => el.value === id)?.focus({ preventScroll: true });
 };
@@ -808,8 +840,8 @@ $('#form').onsubmit = e => {
   if (intent === 'confront' && !what) return say('Choose what you know first.', 'notice');
   const want = $('#want').value, to = $('#what').hidden ? '' : $('#what').value;
   if (intent === 'persuade' && !t && ['believe', 'give', 'open', 'help'].includes(want)) return say('Type it in your own words.', 'notice');
-  const shown = `${intent} ${name}` + (intent === 'persuade' ? `: ${label('#want').toLowerCase()}${to ? ' ' + label('#what') : ''}` : '') + (what ? ` with: ${chosen[0].text}` : '') + (t ? ` — ${t}` : '');
-  const direct = { action: intent, target, with: what, words: t, ...(intent === 'persuade' ? { want, what: to } : {}) };
+  const shown = `${intent} ${name}` + (intent === 'persuade' ? `: ${label('#want').toLowerCase()}${to ? ' ' + label('#what') : ''}` : '') + (what ? ` with: ${picked.map(id => chosen.find(x => x.id === id).text).join('; and: ')}` : '') + (t ? ` — ${t}` : '');
+  const direct = { action: intent, target, with: intent === 'confront' ? picked : what, words: t, ...(intent === 'persuade' ? { want, what: to } : {}) };
   $('#text').value = ''; pickMode('say'); turn({ direct, said: shown }, shown);
 };
 theme(null);

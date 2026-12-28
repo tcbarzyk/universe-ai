@@ -22,8 +22,9 @@ def test_somebody_asked_whom_they_suspect_has_a_name_and_a_reason(game):
     of, _, best = suspicion.top(w, "halvard")
     assert of == "desmond" and best["say"] in "\n".join(suspicion.lines(w, "halvard"))
     got, show = suspicion.asked(w, c, "halvard", "so who do you suspect then")
-    assert best["say"] in show and "halvard_saw_desmond" in w.state.characters[c].clues and got
-    assert suspicion.asked(w, c, "halvard", "pass the salt") == ([], "")
+    assert best["say"] in show and got == best and "halvard_saw_desmond" not in w.state.characters[c].clues
+    assert suspicion.air(w, c, "halvard", got) and "halvard_saw_desmond" in w.state.characters[c].clues  # once said
+    assert suspicion.asked(w, c, "halvard", "pass the salt") == (None, "")
     assert any("Suspects Desmond" in x for x in suspicion.journal(w, c, "halvard"))
 
 

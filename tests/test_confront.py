@@ -70,13 +70,13 @@ def test_their_own_words_are_no_evidence_against_them(game):
 def test_the_line_is_read_without_a_model(game):
     w, c = game
     meet(w, c, "aske", "a_watch", "n_alone")
-    assert confront.typed(w, c, "confront Mr Aske with what Nico said about the wheel") == ("aske", "n_alone")
+    assert confront.typed(w, c, "confront Mr Aske with what Nico said about the wheel") == ("aske", ["n_alone"], "")
     assert confront.typed(w, c, "put the pin to the coupling") is None
     assert confront.typed(w, c, "show Mr Aske the pudding") is None
     w.commit(Event(type="took", character=c, data={"item": "mouth_organ"}))
     w.state.things["mouth_organ"].at, w.state.things["mouth_organ"].hidden = CARRIED + c, None
     w.state.things["aske"].at = "bridge"
-    assert confront.typed(w, c, "show Mr Aske the mouth organ") == ("aske", "mouth_organ")
+    assert confront.typed(w, c, "show Mr Aske the mouth organ") == ("aske", ["mouth_organ"], "")
 
 
 async def test_a_model_only_says_how_they_take_it_and_never_speaks(game):

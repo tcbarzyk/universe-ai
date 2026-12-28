@@ -9,6 +9,10 @@ Switched on by `[rules] confront = true`. New towns use it.
 | To get | Write |
 |---|---|
 | a lie that can be broken | the lie as a clue the person states; the truth as a clue with `catches` (the lie) and `breaks` (what disproves it) |
+| light or dark that the hour would not lead anybody to expect | `sun` in `[setting]`, one or two sentences. Told to everybody who speaks, beside the time, and to the player when their lamp runs down |
+| a sky that changes, or that something waits on | `skies` in `[setting]`: `text`, `when`, and a `label` to stand beside the time. `sky = true` on each place it is seen from, whose own description then says nothing of the sky |
+| a thing to be tried on people | one stake a person, for everybody who could be brought there, with `not_yet` for too soon; one with `on yourself` in its `deed`; and one that says "somebody" wherever it can never work |
+| a lie that takes two pieces at once | `together = [[...], [...]]` on the truth: one from each list, side by side. Things in neither `breaks` nor both lists. An `[[answers]]` from the liar for every one of them, explaining it away; the town check fails without. Two or three to a town, and leave each some single thing that breaks it |
 | what somebody says when shown something that breaks nothing | `[[answers]]`: `who`, `to` (clues or things), `say` (their words, printed as written), `tells` (a clue they give away) |
 | a journal question answered by knowing one thing | `known = "<clue>"` on the question |
 | something that can be accused of | `[charges]`: id = "killed X". Stealing, lying and breaking need no entry |
@@ -35,6 +39,15 @@ Switched on by `[rules] confront = true`. New towns use it.
 - `[people.x] taken`: what is seen when the others vote to lock them in. A stake's change may have `goes` (the place it leaves
   the player in) and `tells` (clues it gives).
 - A happening with `closes` may also have `waits`: other stakes that must be decided before the story ends.
+
+## An answer the dice choose (D-074); `packs/station_ten` shows it
+- A move with `stirs = ["after:0"]` and `[moves.x.draws]` (person = the stakes it sets) picks one person at the start. Everything
+  that differs by who it is waits on that stake with `when`: what they know, their clues, their cases.
+- Two changes on one stake may have the same `to` and different `when`: a right and a wrong version of the same accusation.
+- `tells` on a move: clues the player gets by being there when it is done. Give the clue the person as `source`, with no topics.
+- No thing made before the story opens may prove who it is, or contradict it, whoever the dice choose: read every writing once for each.
+- No ending or journal line may turn on the stake itself: use a second one that says only whether the right person was named.
+- Count what the first day holds against each of them. It should be the same for all.
 
 ## Checked automatically
 `src/rpg/lint.py`, run over every pack by `tests/test_packs.py`. A generated module would have to pass the same checks.

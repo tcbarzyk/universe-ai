@@ -173,8 +173,8 @@ def problems(m: ModuleDef) -> list[str]:
         for a, b, w in rows(m, who):
             claim = w.claims
             if claim:
-                breaks = set(m.clues[claim.until].breaks) if claim.until else set()
-                known = {m.clues[k].source for k in breaks}  # they are meant to have seen it, and there is a clue that says so
+                breaks = m.clues[claim.until].against() if claim.until else set()
+                known = {m.clues[k].source for k in breaks if k in m.clues}  # they are meant to have seen it, and there is a clue that says so
                 seen = {o: f"was with them in {w.place!r}" for o in witness(who, a, b, w.place)} if w.place != claim.place else {}
                 if w.place != claim.place:
                     seen |= {o: f"was in {claim.place!r} and did not see them there" for o in witness(who, a, b, claim.place)}

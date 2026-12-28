@@ -64,7 +64,7 @@ async def disputed(world: World, cid: str, pid: str, said: str, judge: LLMClient
     try:
         lie, points = await ask(found)
         # shown what they hold, it reads a challenge into any mention of it: with no proof in play, ask without
-        if lie in lies and not any(points & set(clues[k].breaks) & set(found) for k in lies[lie]):
+        if lie in lies and not any(clues[k].enough(points & set(found)) for k in lies[lie]):
             lie = (await ask({}))[0]
     except Exception:
         return None
@@ -84,7 +84,7 @@ async def put(world: World, cid: str, pid: str, said: str, judge: LLMClient) -> 
     lies, clues, c = standing(world, cid, pid), world.module.clues, world.state.characters[cid]
     name = world.state.things[pid].name
     for truth in lies[lie]:
-        if points & set(clues[truth].breaks) & set(found):
+        if clues[truth].enough(points & set(found)):
             world.commit(Event(type="caught_out", character=cid, data={"person": pid, "lie": lie}))
             notice = actions.learn(world, cid, truth)
             world.commit(Event(type="regarded", character=cid, data={"person": pid, "delta": -1}))

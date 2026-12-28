@@ -586,3 +586,68 @@ Accepted. Replaces the journal part of D-063.
 - **Why:** Written person by person, a gap was only found when a player asked, and the model filled it by making something
   up. A second model that checks each answer was tried before and flagged nearly everything.
 - **Limits:** It covers whereabouts and company. It does not stop a model going against what it was given.
+
+## D-073 — How somebody feels about you shows on their icon (2026-12-27)
+- **Status:** accepted
+- **Decision:** Small ticks on the corner of a person's icon: two green for trust, one green for liking, light green for warming,
+  none for neutral, orange for wary, one red for angry, two red for hostile, purple for suspicion of you. The word shows on hover.
+- **Why:** The player could not see whether anything they did had changed how anybody felt.
+
+## D-074 — Station Ten, and an answer that changes from game to game (2026-12-27)
+- **Status:** accepted
+- **Decision:**
+  - Station Ten keeps Station Nine's map and idea, with a new story, people, clues and endings.
+  - The dice choose who the answer is at the start of each game. Clues, lies and cases follow from that.
+  - An accusation can be right or wrong by how the story stands. Both can stick.
+  - Being there when somebody does something gives the player that as evidence.
+  - People do their own jobs. They ask the player only for what takes two, or for a decision, and most manage alone in the end.
+  - Things happen on every day of it, whether or not the player has worked anything out.
+- **Why:** Station Nine's answer was obvious early, little happened before the end, and people shrugged at what was theirs to mend.
+
+## D-075 — Two pieces put to somebody at once (2026-12-28)
+- **Status:** accepted
+- **Decision:** (changes D-066, which allowed one)
+  - Confront takes one piece of evidence or two.
+  - A town can write a lie that only two pieces side by side disprove (`together`). Either alone is explained away in the town's
+    words, and the game says that on its own it settles nothing. That costs nothing: it shows what is still to be ruled out.
+  - Half right gets half the result. The piece that tells is answered. One that has nothing to do with it gets nowhere, and costs
+    the regard it would have cost alone.
+  - No more than two: with three or four, bringing everything would be the best way to play.
+  - Somebody sent to have it out with another uses both, if they were given both.
+- **Why:** A confrontation either worked or got nowhere, and an argument with two halves could not be made.
+
+## D-076 — A visit does what it was for (2026-12-28)
+- **Status:** accepted
+- **Decision:** Somebody sent to another person to have something done that the town has written has it done when they meet, whether
+  or not the player is there. Asking for it in talk, with both of them present, does it too. Outside a gathering, people who meet
+  are told only what was said since the player came into that room, and nothing the player looked at.
+- **Why:** The user sent Haruto to have his hands dressed. He went, was handed a list of all the player had looked at that day,
+  and questioned the doctor about the fire instead.
+
+## D-077 — Asking the whole room (2026-12-28)
+- **Status:** accepted
+- **Decision:** Persuade can be aimed at everybody in the room, to come along or to go somewhere. Each person has the roll they would
+  have had alone, so some come and some do not. It takes the time of one exchange, and two of them answer aloud: one who will
+  and one who will not. Asked again, those already along stay on. Anything else asked of people is still for one at a time.
+- **Why:** The user wanted to take everybody out for a test, and asking six people the same thing in turn is only six times the typing.
+
+## D-078 — A sky that matters can be seen (2026-12-28)
+- **Status:** accepted
+- **Decision:** A town can say how the sky looks while the story stands a certain way (`skies`). It is part of the description of every
+  place it can be seen from (`sky = true`), it is what looking up shows, and a short label stands beside the time.
+- **Why:** The compass in Station Ten is no use until the lights stop, and looking at the sky said that it was black.
+
+## D-079 — People keep what they have been shown (2026-12-28)
+- **Status:** accepted. Extends D-069.
+- **Decision:** Whoever hears an accusation remembers the evidence, so what was missing can be brought to them later on its own.
+  They are told how far the case goes before they answer. Everybody who watches a test sees what it showed, and suspects accordingly.
+- **Why:** The user proved one half of a case, then the other half, and was told no each time. Four people had watched the test,
+  and knew only that it had "worked".
+
+## D-080 — A settled accusation stays settled (2026-12-28)
+- **Status:** accepted. Extends D-069 and D-079.
+- **Decision:** Once somebody has been named and it is settled, everybody answers from that, and what was argued before it drops out of
+  the talk. If it opens something for the player to decide, the page says what and where, and there each way it can go is a button.
+  Speaking of it elsewhere points to that place, not back to Accuse.
+- **Why:** The user proved their case, and was then told by the one who had confessed that it had been cleared, and by the one who
+  locked it up that nothing had been shown. Nothing on the page said that there was a choice to make, or where.

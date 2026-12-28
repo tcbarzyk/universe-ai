@@ -12,12 +12,12 @@ from collections.abc import AsyncIterator
 from orchestrator.llm import LLMClient
 
 from . import actions, creation, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on, phones, onair, talk
-from . import accuse, confront, suspicion, tasks, word
+from . import accuse, confront, gather, suspicion, tasks, word
 from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
 from .world import CARRIED
-from .verbs import WHERE_AM_I, perform, roll_line, told_in_words
+from .verbs import WHERE_AM_I, errand, perform, roll_line, told_in_words
 
 MAX_STEPS = 4
 SCENE_TURNS = 2  # how often the player can speak or act before a scene moves on anyway
@@ -246,6 +246,9 @@ def _answered(world: World, cid: str, text: str) -> tuple[dict, str] | None:
     return {**asked["step"], asked["field"]: found.name}, f"{asked['line']} ({found.name})"
 
 
+UP = re.compile(r"(?i)^\s*(?:i )?(?:look|gaze|stare|glance|watch|check|examine|see)(?: up)?(?: at| into| to)?(?: the)?(?: night)? (?:sky|stars)[\s.!]*$|^\s*(?:i )?look up[\s.!]*$")
+
+
 async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator: LLMClient,
                     speaker: LLMClient, text: str = "", direct: dict | None = None,
                     teller: LLMClient | None = None, checker: LLMClient | None = None) -> AsyncIterator[dict]:
@@ -293,12 +296,16 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         chosen = direct if direct and direct.get("action") in ("confront", "persuade", "accuse") else None
         if chosen is None and direct is None:
             if meant := confront.typed(world, cid, text):
-                chosen = {"action": "confront", "target": meant[0], "with": meant[1]}
+                chosen = {"action": "confront", "target": meant[0], "with": meant[1], "words": meant[2]}
             elif asked := confront.asked_to_persuade(world, cid, text):
                 chosen = asked
         if chosen:
             pid, words = str(chosen.get("target") or ""), " ".join(str(chosen.get("words") or "").split())[:400]
             words = confront.ADDRESSED.sub("", words)
+            if pid == confront.ALL and chosen["action"] == "persuade":
+                async for event in gather.persuade(world, cid, chosen, interpreter, speaker):
+                    yield event
+                return
             if pid not in here:
                 yield {"notice": "They are not here."}
                 return
@@ -309,7 +316,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
                     yield event
                 return
             if chosen["action"] == "confront":
-                async for event in confront.told(world, cid, pid, str(chosen.get("with") or ""), speaker, words):
+                brought = chosen.get("with") or []
+                brought = [brought] if isinstance(brought, str) else brought[:confront.PIECES]
+                async for event in confront.told(world, cid, pid, [str(k) for k in brought], speaker, words):
                     yield event
                 return
             want, what = str(chosen.get("want") or "believe"), str(chosen.get("what") or "")
@@ -345,6 +354,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         return
     if direct is None and (ask := overrides.names_nobody(world, cid, text)):
         yield {"notice": ask}
+        return
+    if world.module.setting.skies and (UP.match(text) or (direct or {}).get("action") == "examine" and actions.norm(str(direct.get("target"))) == "sky"):
+        yield {"t": actions.sky(world, world.state.characters[cid].place) or "You cannot see the sky from here."}
         return
     if direct is None and (seen := craft.view(world, cid, text)):
         yield {"t": seen}
@@ -578,7 +590,8 @@ async def scene_turn(world: World, cid: str, speaker: LLMClient,
 
 
 async def aloud(world: World, cid: str, pid: str, cue: str, speaker: LLMClient,
-                teller: LLMClient | None, weighty: bool = False) -> AsyncIterator[dict]:
+                teller: LLMClient | None, weighty: bool = False,
+                got: talk.Weighed | None = None) -> AsyncIterator[dict]:
     """One person speaks up in a scene, and everyone present has heard it."""
     run, name = world.state.running, world.state.things[pid].name
     happening = world.module.happenings[run["id"]]
@@ -590,6 +603,9 @@ async def aloud(world: World, cid: str, pid: str, cue: str, speaker: LLMClient,
                                     cue, voice):
             reply += chunk
             yield {"say": chunk}
+        if got and (more := talk.unsaid(world, cid, got, reply)):
+            reply += f" {more}"
+            yield {"say": f" {more}"}
     except Exception as e:  # the scene goes on without them
         yield {"notice": f"({type(e).__name__})"}
     if reply.strip():
@@ -685,7 +701,7 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
             settled = " ".join(x for x in (got.limit, got.going, got.show and f"This is settled, so show it: {got.show}",
                                            got.clue and npc.clue_note(world, cid, got.clue)) if x)
             async for event in aloud(world, cid, pid, f"Answer {name}. {settled}".strip(), speaker, teller,
-                                     weighty=got.pressed):
+                                     weighty=got.pressed, got=got):
                 yield event
             if len(world.state.scene_log) > before:  # they did answer
                 line = world.state.scene_log[-1]
@@ -726,7 +742,7 @@ def _beats(world: World, meeting: dict) -> list[tuple[str, str]]:
     if purpose := meeting.get("purpose"):
         if meeting["act"] == "visit":
             answer = "Answer it as your own interest and temper would have you, telling only what you know."
-            opening = f"You have come to see {other} to do this, in your own words: {purpose}"
+            opening = f"You have come to see {other} to do this, and you begin with it, in your own words: {purpose}"
         else:
             opening += f" What you mean to do: {purpose}"
         opening += f" Your manner is {meeting.get('tone', 'asking')}."
@@ -749,6 +765,21 @@ async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient
             world.commit(actions.Event(type="beat", data={"meeting": meeting["id"], "beat": 3}))
             if (news := world.module.moves[key].news) and meeting["at"] != here:
                 yield {"notice": f"Word reaches you: {news}"}
+        if judge is not None and meeting.get("act") == "visit" and "deed" not in meeting and "with" in meeting and meeting["beat"] < 3 \
+                and meeting["until"] > world.state.minute and all(world.state.things[p].at == meeting["at"] for p in (meeting["who"], meeting["with"])):
+            found = await errand(world, meeting, judge)
+            world.commit(actions.Event(type="beat", data={"meeting": meeting["id"], "beat": 3 if found else meeting["beat"],
+                                                          "deed": found[1].deed if found else ""}))
+            if found:  # they came to have something done, and it is done, whether or not anybody is there to see it
+                stake, c = found
+                if meeting["at"] == here:
+                    yield {"t": f"\n\n{actions.change(world, cid, c.deed)[1]}"}
+                else:
+                    world.commit(actions.Event(type="changed", character=cid, data={"stake": stake, "to": c.to, "news": c.news,
+                                                                                   "gone": c.gone, "shut_in": c.shut_in}))
+                    if c.news:
+                        yield {"notice": f"Word reaches you: {c.news}"}
+                continue
         if "settled" in meeting:
             if not meeting["beat"]:
                 world.commit(actions.Event(type="beat", data={"meeting": meeting["id"], "beat": 3}))
@@ -761,6 +792,9 @@ async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient
             world.commit(actions.Event(type="beat", data={"meeting": meeting["id"], "beat": 3}))
             move = world.module.moves[meeting["move"]]
             yield {"t": "\n\n" + move.seen}
+            for clue in move.tells:  # seen with your own eyes, it is something you can put to people
+                if clue not in world.state.characters[cid].clues:
+                    yield {"notice": actions.learn(world, cid, clue)}
             others = [p for p in world.module.people if p != move.who and world.state.things[p].at == here]
             if not others:
                 continue
@@ -787,6 +821,8 @@ async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient
             continue
         beats, start = _beats(world, meeting), meeting["beat"]
         first, other = world.state.things[a].name, world.state.things[b].name
+        happening = {"visit": f"{first} has come to see {other}, with others by.", "tell": f"{first} has come to tell {other} something, with others by."
+                     }.get(meeting.get("act"), f"{first} and {other} are having it out, with others by.")
         if not start and not meeting.get("there"):
             yield {"t": f"\n\n{first} comes looking for {other}."}
         end = 2 if not start else 3
@@ -797,7 +833,7 @@ async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient
             yield {"speaker": world.state.things[pid].name}
             said = ""
             try:
-                async for chunk in npc.line(world, cid, pid, f"{first} and {other} are having it out, with others by.",
+                async for chunk in npc.line(world, cid, pid, happening,
                                             cue, voice):
                     said += chunk
                     yield {"say": chunk}
@@ -823,8 +859,6 @@ async def to_your_face(world: World, cid: str, pid: str, reason: dict, speaker: 
     """Somebody who suspects the player comes and says so."""
     name, player = world.state.things[pid].name, world.state.characters[cid].name
     yield {"t": f"\n\n{name} comes to have it out with you."}
-    for note in suspicion.air(world, cid, pid, reason):
-        yield {"notice": note}
     yield {"speaker": name}
     line = ""
     try:
@@ -837,6 +871,8 @@ async def to_your_face(world: World, cid: str, pid: str, reason: dict, speaker: 
         yield {"notice": f"({type(e).__name__})"}
     if line.strip():
         actions.record(world, f'{name} said: "{line.strip()}"')
+        for note in suspicion.air(world, cid, pid, reason):
+            yield {"notice": note}
         actions.remember(world, cid, pid, f"You faced {player} and said: {line.strip()}")
         actions.overhear(world, cid, [(pid, f"{name} said to {player}", line)], but=(pid,))
 
@@ -918,10 +954,12 @@ def _lamp(world: World, cid: str, before: int) -> list[str]:
         return []
     notes = [n for t in actions.observe(world, cid).carried if (n := actions.fuel(world, cid, t.id))]
     now = world.state.characters[cid].light
+    oil = next((s.name for s in world.module.items.values() if s.fuel), "")
+    more = "".join(f" {x}" for x in (oil and f"To fill it you need the {oil}.", world.module.setting.sun) if x)
     if before > 0 and not now:
-        notes.append("WARNING: your lamp has gone out. In the dark every roll is at -3, and moving about is dangerous.")
+        notes.append("WARNING: your lamp has gone out. In the dark every roll is at -3, and moving about is dangerous." + more)
     elif before > LOW >= now:
-        notes.append(f"WARNING: your lamp is burning low. About {now} minutes of light are left.")
+        notes.append(f"WARNING: your lamp is burning low. About {now} minutes of light are left." + more)
     return notes
 
 
@@ -1127,8 +1165,11 @@ async def close_up(world: World, cid: str, target: str, judge: LLMClient) -> Asy
         yield {"notice": str(e)}
         return
     text, notes = actions.look_at(world, cid, thing)
+    if shown := overrides.reading(world, cid, thing.id) if thing.id in {t.id for t in actions.observe(world, cid).carried} else "":
+        text = f"{text.replace(actions.NOTHING_MORE, '').rstrip()}\n{shown}"
     yield {"t": text}
-    actions.record(world, text)
+    if actions.attending(world, cid):  # at a gathering everybody sees what you look at; otherwise it is only yours to know
+        actions.record(world, text)
     for note in notes:
         yield {"notice": note}
 

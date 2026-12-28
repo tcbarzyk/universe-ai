@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, needs, onair, phones, suspicion, sway
+from . import accuse, actions, agency, needs, onair, phones, suspicion, sway
 from .save import World
 from .world import CARRIED
 
@@ -79,7 +79,7 @@ def ties(world: World, pid: str) -> str:
 
 
 def recent_exchanges(world: World, cid: str, pid: str, turns: int = TURNS):
-    return [s for s in world.state.held(pid, "memory") if s.source == cid and s.reply][-turns:]
+    return [s for s in world.state.held(pid, "memory") if s.source == cid and s.reply and s.minute > accuse.since(world)][-turns:]
 
 
 def _ago(minutes: int) -> str:
@@ -242,7 +242,7 @@ def sheet(world: World, cid: str, pid: str, skip: set[int] = frozenset(), fresh:
     """`skip` and `fresh` are memories the prompt already carries some other way."""
     thing, spec = world.state.things[pid], world.module.people.get(pid)
     told, held_back = actions.secrets_open(world, cid, pid)
-    kept = [s for s in world.state.held(pid, "memory") if id(s) not in skip and s.text not in fresh]
+    kept = [s for s in world.state.held(pid, "memory") if id(s) not in skip and s.text not in fresh and not accuse.over(world, s)]
     remembered = [_dated(world, s) for s in kept]
     weighty = [_dated(world, s) for s in kept if s.note == "weighty"]
     return Sheet(
@@ -289,7 +289,7 @@ def _teller(world: World, cid: str, pid: str, history: int) -> str:
         revealed=revealed, want=mine.want or "to get by",
         secret=_secret(world, pid, KEPT_BACK, "nothing in particular."),
         ties=mine.ties, regard=_regard(world, cid, pid), directory=directory(world), deals=mine.deals,
-        now=now_lines(world, pid), place=_where(world, cid, pid, scene), time=scene.time, speaker=world.state.characters[cid].name,
+        now=now_lines(world, pid), place=_where(world, cid, pid, scene), time=actions.hour(world), speaker=world.state.characters[cid].name,
         carrying=(f", who is carrying: {carried}" if carried and not _phoned(world, cid, pid) else "")
         + seen_of(world, cid, pid, _phoned(world, cid, pid)), speech=m.setting.speech,
         memories="\n".join(f"- {x}" for x in recalled(mine)) or "- You have not met them before.")
@@ -341,7 +341,8 @@ def aloud_only(said: str) -> str:
 
 async def line(world: World, cid: str, pid: str, happening: str, cue: str, client: LLMClient) -> AsyncIterator[str]:
     """What one person says aloud in a scene, having heard what has been said and done so far."""
-    so_far = "\n".join(f"- {entry}" for entry in world.state.scene_log[-SCENE_MEMORY:]) or "- nothing yet"
+    log = world.state.scene_log if actions.attending(world, cid) else actions.said_here(world, cid)
+    so_far = "\n".join(f"- {entry}" for entry in log[-SCENE_MEMORY:]) or "- nothing yet"
     prompt = (f"[Not spoken to you by anyone. This is happening now, in front of everyone: {happening}\n"
               f"Said and done so far, which you have all seen and heard:\n{so_far}\n\n{cue} "
               "If something just said or done concerns you, answer it. Do not repeat yourself. "
@@ -614,7 +615,7 @@ def _persona(world: World, cid: str, pid: str) -> str:
         secret=_secret(world, pid, GUARDED, "nothing in particular"), place=_where(world, cid, pid, scene),
         temperament=mine.temperament, voice=mine.voice,
         lines="\n".join(f'- "{l}"' for l in mine.samples) or "- (none)",
-        regard=_regard(world, cid, pid), time=scene.time,
+        regard=_regard(world, cid, pid), time=actions.hour(world),
         knows="\n".join(f"- {actions.by_name(world, k)}" for k in beliefs) or "- Nothing much.",
         speaker=world.state.characters[cid].name,
         carrying=(f", who is carrying: {carried}" if carried and not _phoned(world, cid, pid) else "")
@@ -659,6 +660,16 @@ def clue_note(world: World, cid: str, clue: str) -> str:
                 "or why they think so")
     return ("gets this across in their own words, as part of what they are saying; they know what they mean by it and "
             f"can say so if asked: {c.say or c.text}")
+
+
+COMMON = {"about", "after", "again", "anyone", "because", "before", "being", "could", "every", "might", "never", "nobody", "other",
+          "since", "still", "their", "there", "these", "thing", "things", "think", "those", "where", "which", "while", "would"}
+
+
+def left_out(say: str, reply: str) -> bool:
+    """Not one telling word of what they were to get across is in what they said. Only where the town wrote their own words."""
+    words = set(re.findall(r"[a-z]{5,}", say.lower())) - COMMON
+    return bool(words) and not any(w[:5] in reply.lower() for w in words)
 
 
 async def asked_about(world: World, cid: str, pid: str, said: str, judge: LLMClient | None) -> str | None:
@@ -738,6 +749,9 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
         async for chunk in model.stream(turns, system=system, max_tokens=600 if teller else 250):
             reply += chunk
             yield {"say": chunk}
+        if more := talk.unsaid(world, cid, got, reply):
+            reply += f" {more}"
+            yield {"say": f" {more}"}
     except Exception as e:
         yield {"notice": f"{person.name} can't answer right now ({type(e).__name__})."}
         return  # nothing is remembered for a failed exchange

@@ -100,6 +100,7 @@ class Scene:
     purse: str = ""  # "12 coins", where the module has money
     light: str = ""  # how long the lamp will last, where the module has dark places
     going_on: str = ""  # an event under way here, in a line
+    sky: str = ""  # a few words on a sky that matters, wherever they are
 
 
 def add_person(world: World, cid: str, sheet: dict) -> str:
@@ -327,7 +328,8 @@ def _observe(world: World, cid: str) -> Scene:
         time=clock_text(world.module, s.minute),
         place_id=here,
         place=m.places[here].name,
-        description=m.places[here].description,
+        description=" ".join(x for x in (m.places[here].description, sky(world, here)) if x),
+        sky=now_.label if (now_ := _sky(world)) else "",
         exits=[Exit(d, m.places[d].name, "", tuple(m.places[d].aliases), mins)
                for d, mins in m.exits(here).items()],
         people=[Thing(p.id, (m_ := masks(world)[p.id]).name, m_.description, (*m_.aliases, "figure", "stranger"))
@@ -344,6 +346,15 @@ def _observe(world: World, cid: str) -> Scene:
         purse=f"{s.characters[cid].purse} {m.rules.coin}" if m.rules.purse or m.rules.coin != "coins" else "",
         light=(f"{s.characters[cid].light} minutes" if s.characters[cid].light else "out") if m.rules.light else "",
     )
+
+
+def _sky(world: World):
+    return next((x for x in world.module.setting.skies if holds(world, x.when)), None)
+
+
+def sky(world: World, place: str) -> str:
+    """What is seen overhead from a place, or ""."""
+    return now.text if world.module.places[place].sky and (now := _sky(world)) else ""
 
 
 def norm(text: str) -> str:
@@ -623,6 +634,11 @@ def opening_words(world: World, cid: str) -> str:
 
 DARK = -3  # to every roll made with nothing to see by
 CAP = 2  # the most growth can add to one skill
+
+
+def hour(world: World) -> str:
+    """The day and time as whoever writes or speaks is told them, with whether it is light where the hour would mislead."""
+    return clock_text(world.module, world.state.minute) + (f". {sun.rstrip('.')}" if (sun := world.module.setting.sun) else "")
 
 
 def blind(world: World, cid: str) -> bool:
@@ -1029,6 +1045,9 @@ def look_at(world: World, cid: str, thing: Thing) -> tuple[str, list[str]]:
         lines.append(spec.facts)
     if said := writing(world, tid):
         lines.append(said)
+    if len(lines) == 1:  # what a close look told them once is still there to be seen
+        lines += [c.text for k, c in world.module.clues.items() if c.source == tid and k in s.characters[cid].clues
+                  and not c.played and not c.over and holds(world, c.when)]
     if tid not in s.things or s.things[tid].kind != "item":
         from . import phones  # it builds on this
         if (person := world.module.people.get(tid)) and person.known_as:  # who they are, as the journal has it
@@ -1045,7 +1064,7 @@ def look_at(world: World, cid: str, thing: Thing) -> tuple[str, list[str]]:
     if shut := _still_shut(world, tid):
         lines.append(shut)
     known = s.characters[cid].clues
-    spent = all(k in known or c.catches for k, c in world.module.clues.items() if c.source == tid)
+    spent = all(k in known or c.catches or not holds(world, c.when) for k, c in world.module.clues.items() if c.source == tid)
     if not (found or notes or shut or up) and spent and not lying_in(world, cid, tid) and _had_something(world, tid):
         lines.append(NOTHING_MORE)
     return "\n".join(lines), notes
@@ -1323,7 +1342,7 @@ CLOSED = {"loose": "It is closed only loosely: a hand will open it.",
           "sealed": "It is sealed tight: hands alone will not open it."}
 
 
-def facts(world: World, tid: str) -> str:
+def facts(world: World, tid: str, close: bool = False) -> str:
     """What is true of a thing or place, while it is whole and shut, beyond what is printed: the author's facts and what has since been said of it
     close up. Every model that has to say or judge something about it reads this, so that they agree."""
     s = world.state
@@ -1333,15 +1352,18 @@ def facts(world: World, tid: str) -> str:
     shown = e.description if (e := world.state.things.get(tid)) else getattr(spec, "description", "")
     said = [d for d in world.state.details(tid)[-2:] if d not in shown]
     closed = CLOSED.get(s.shut.get(tid, ""), "")
-    text = " ".join(t.strip() for t in [closed] + ([spec.facts] if spec else []) + said if t)
+    learned = {k for c in s.characters.values() for k in c.clues}  # until it is looked at, only what is done to it brings it up
+    now = [c.text for k, c in world.module.clues.items() if (close or k in learned) and c.source == tid and c.when and not c.played and holds(world, c.when)
+           and tid in world.module.items]
+    text = " ".join(t.strip() for t in [closed] + ([spec.facts] if spec else []) + now + said if t)
     if len(text) <= KNOWN_CHARS:
         return text
     cut = text[:KNOWN_CHARS]
     return cut[:max(cut.rfind(mark) for mark in ".!?") + 1] or cut
 
 
-def known(world: World, thing: Thing) -> str:
-    return f"{thing.description} {facts(world, thing.id)}".strip()
+def known(world: World, thing: Thing, close: bool = False) -> str:
+    return f"{thing.description} {facts(world, thing.id, close)}".strip()
 
 
 def add_detail(world: World, cid: str, thing_id: str, text: str) -> None:
@@ -2199,8 +2221,9 @@ def claimed(world: World, pid: str, cid: str = "") -> str:
 def _open(world: World, cid: str, source: str) -> list[str]:
     """Clue ids from this source that are not yet known and whose earlier clues are."""
     known = world.state.characters[cid].clues
+    seen_only = {k for mv in world.module.moves.values() for k in mv.tells}  # got by being there, never by asking
     return [k for k, c in world.module.clues.items()
-            if c.source == source and k not in known and not c.catches and all(n in known for n in c.needs)
+            if c.source == source and k not in known and k not in seen_only and not c.catches and all(n in known for n in c.needs)
             and holds(world, c.when)
             # a story already shown up is not told again
             and not any(o.catches == k and i in known for i, o in world.module.clues.items())
@@ -2212,6 +2235,24 @@ def _open(world: World, cid: str, source: str) -> list[str]:
 def record(world: World, text: str, turn: bool = False) -> None:
     """Something said or done in front of everyone at a scene."""
     world.commit(Event(type="scene", data={"text": " ".join(text.split()), "turn": turn}))
+
+
+def said_here(world: World, cid: str) -> list[str]:
+    """What has been said and done since this player came to where they are: nobody here heard what went on elsewhere."""
+    out = []
+    for e in reversed(world.history()):
+        if e.type == "moved" and e.character == cid:
+            break
+        if e.type == "scene":
+            out.append(e.data["text"])
+    return out[::-1]
+
+
+def brought_about(world: World, place: str, people: set[str]) -> list[tuple[str, object]]:
+    """(stake, change) for what these people being together here is enough for: no tool, luck, proof or second thoughts."""
+    return [(k, c) for k, s in world.module.stakes.items() for c in s.changes
+            if c.present and set(c.present) <= people and c.at == place and c.to != stake_state(world, k) and holds(world, c.when)
+            and not (c.needs or c.ability or c.knows or c.confirm or c.cost or c.during or c.after or c.unwatched or c.spoken or c.goes)]
 
 
 def clues_on_offer(world: World, cid: str, person: str) -> list[str]:

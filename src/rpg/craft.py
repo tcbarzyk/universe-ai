@@ -143,7 +143,7 @@ async def _ruled(world: World, cid: str, tool_name: str, how: str, target, judge
         return iid, held
     held = " (the player has it in hand)" if tool and world.state.things[tool.id].at.startswith(CARRIED) else ""
     detail = f"The {tool.name}{held}: {actions.known(world, tool)}\n" if tool else ""
-    detail += f"The {target.name}: {actions.known(world, target)}"
+    detail += f"The {target.name}: {actions.known(world, target, close=True)}"
     prompt = REFEREE.format(tool=tool.name if tool else tool_name, how=ABILITIES[how], target=target.name,
                             detail=detail)
     schema, keys = REFEREE_SCHEMA, ["have", "works", "weak", "why"]

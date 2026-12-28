@@ -179,9 +179,13 @@ def problems(m: ModuleDef) -> list[str]:
     known: set[str] = set()
     while more := {k for k, c in m.clues.items() if k not in known and set(c.needs) <= known
                    and (not c.needs_any or known & set(c.needs_any))
-                   and (not c.catches or c.catches in known and any(b in known or b in m.items for b in c.breaks))}:
+                   and (not c.catches or c.catches in known and c.enough([b for b in c.against() if b in known or b in m.items]))}:
         known |= more
     found += [f"Clue {k!r} can never be found: what it needs cannot be found first." for k in m.clues if k not in known]
+
+    found += [f"{m.people[c.source].name} has no answer to {b!r}, which goes against clue {c.catches!r} but is not enough alone: "
+              "write how they explain it away." for c in m.clues.values() if m.rules.confront for part in c.together for b in part
+              if not any(a.who == c.source and b in a.to and not a.when for a in m.answers)]
 
     sources: dict[str, set[str]] = {}
     for c in m.clues.values():
@@ -201,7 +205,8 @@ def problems(m: ModuleDef) -> list[str]:
     for e in m.endings:  # an ending may not wait for what nothing brings about
         found += [f"Ending {e.title!r} waits for {k}={v}, which nothing brings about." for k, v in e.when.items()
                   if v != m.stakes[k].initial and not any(c.to == v for c in m.stakes[k].changes)
-                  and not any(mv.sets.get(k) == v for mv in [*m.moves.values(), *m.needs.values(), *m.deals.values()])]
+                  and not any(mv.sets.get(k) == v for mv in [*m.moves.values(), *m.needs.values(), *m.deals.values(),
+                                                           *(o for h in m.happenings.values() for o in h.outcomes)])]
     dark = any(p.dark for p in m.places.values())
     if dark and not (m.rules.light and any(i.fuel for i in m.items.values())):
         found.append("There are dark places: a character needs light to start with and somewhere to get more.")

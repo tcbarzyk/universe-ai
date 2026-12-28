@@ -70,7 +70,7 @@ def picture(world: World, cid: str) -> str:
     """Everything that bears on what an act would do."""
     s = actions.observe(world, cid)
     listed = lambda xs: "\n".join(f"- {t.name}: {actions.known(world, t)}" for t in xs) or "- nothing"  # noqa: E731
-    things = "\n".join(f"- {t.name}{' (OUT OF REACH)' if craft.out_of_reach(world, t.id, cid) else ''}: {actions.known(world, t)}"
+    things = "\n".join(f"- {t.name}{' (OUT OF REACH)' if craft.out_of_reach(world, t.id, cid) else ''}: {actions.known(world, t, close=True)}"
                        for t in s.items) or "- nothing"
     things += "".join(f"\n- {world.state.things[i].name}: sewn into the {world.state.things[h].name}"
                       for i, h in craft.sewn(world, cid))

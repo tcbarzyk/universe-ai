@@ -30,6 +30,7 @@ class Place(_Strict):
     y: float | None = None
     phone: bool = False  # there is a telephone here
     studio: bool = False  # there is a microphone that goes out on air
+    sky: bool = False  # the sky can be seen from here (see Setting.skies)
 
 
 class Hazard(_Strict):
@@ -99,6 +100,19 @@ class Clue(_Strict):
     numbers: list[str] = []  # people whose numbers it gives you
     catches: str = ""  # a lie (another clue of theirs) that this is the truth behind: got only by catching them out
     breaks: list[str] = []  # clues or things, any one of which disproves that lie
+    # ...or one from each of these lists, side by side: either alone can be explained away (see Answer) (D-075)
+    together: list[list[str]] = []
+
+    def against(self) -> set[str]:
+        """Everything that tells against the lie, whether or not it is enough alone."""
+        return {*self.breaks, *(k for part in self.together for k in part)}
+
+    def enough(self, brought) -> list[str]:
+        """The least of what was brought that disproves the lie; [] if it does not."""
+        if alone := next((k for k in brought if k in self.breaks), ""):
+            return [alone]
+        pair = [next((k for k in brought if k in part), "") for part in self.together]
+        return pair if pair and all(pair) else []
 
 
 class Answer(_Strict):
@@ -262,6 +276,7 @@ class Move(_Strict):
     # person -> what it sets if the lot falls on them. One is drawn by this game's dice, never anybody locked in
     draws: dict[str, dict[str, str]] = {}
     seen: str = ""  # what a player who is there sees
+    tells: list[str] = []  # clues a player who is there has from seeing it
     news: str = ""  # what everyone knows afterwards; empty if it is done quietly
     pardons: bool = False  # whatever is being done about the player is dropped
     settles: list[str] = []  # matters its news closes (see Change.settles)
@@ -595,6 +610,14 @@ class Link(_Strict):
     text: str  # one plain sentence naming both, e.g. "Rafe is Isa's younger brother."
 
 
+class Sky(_Strict):
+    """How the sky looks while the story stands a certain way."""
+
+    text: str  # seen from every place with `sky`, after its description
+    when: dict[str, str]
+    label: str = ""  # shown beside the time while it is so, for a sky that matters
+
+
 class Setting(_Strict):
     """What the engine's prompts need to know about this module's world. All wording lives here, not in the engine."""
 
@@ -603,6 +626,8 @@ class Setting(_Strict):
     description: str = "a place in a story world"  # completes "a person in ..."
     speech: str = "Speak plainly and naturally, in the way this person and their world would."
     look: str = ""  # extra guidance for describing things up close (era, tone, magic level)
+    sun: str = ""  # when it is light and dark, where that is not what the hour would lead anybody to think
+    skies: list[Sky] = []
     never_in_crowds: list[str] = []  # last words of people who must never be picked out of a crowd
     never_found: list[str] = []  # words for things that must be authored, never improvised
 
@@ -730,6 +755,8 @@ class ModuleDef(_Strict):
                 if v not in states.get(stake, ()):
                     raise ValueError(f"deal {k!r} has {stake}={v}, which is not a state of it")
         for k, mv in self.moves.items():
+            if set(mv.tells) - set(self.clues):
+                raise ValueError(f"move {k!r} tells an unknown clue")
             for stir in mv.stirs:
                 kind, _, what = stir.partition(":")
                 if (f"{kind}:" not in TRIGGERS and stir != "state"
@@ -779,6 +806,7 @@ class ModuleDef(_Strict):
                 raise ValueError(f"something known needs a condition, on things that exist: {x.text!r}")
         conditions += [("something known", x.when) for x in [*self.threads, *(y for p in self.people.values() for y in p.knows)]
                        if isinstance(x, Known)]
+        conditions += [("a sky", x.when) for x in self.setting.skies]
         conditions += [(f"deed {c.deed!r}", c.when) for s in self.stakes.values() for c in s.changes]
         conditions += [(f"happening {k!r}", h.when) for k, h in self.happenings.items()]
         conditions += [(f"a stage of {k!r}", s.when) for k, h in self.happenings.items() for s in h.stages]
@@ -872,15 +900,19 @@ class ModuleDef(_Strict):
             if c.source not in self.people and c.source not in self.items and c.source not in self.happenings:
                 raise ValueError(f"clue {kid!r} comes from unknown {c.source!r}")
             if c.source in self.people and not c.catches and not c.topics and not any(r.tells == kid for r in self.reasons.values()) \
+                    and not any(kid in mv.tells for mv in self.moves.values()) \
                     and not any(a.tells == kid for a in self.answers) and not self.people[c.source].account:
                 raise ValueError(f"clue {kid!r} comes from a person and needs topics")
             if unknown := [n for n in c.needs + c.needs_any if n not in self.clues]:
                 raise ValueError(f"clue {kid!r} needs unknown clues {unknown}")
-            if c.catches and (c.catches not in self.clues or self.clues[c.catches].source != c.source or not c.breaks
+            if c.catches and (c.catches not in self.clues or self.clues[c.catches].source != c.source or not c.against()
                               or c.source not in self.people):
                 raise ValueError(f"clue {kid!r} must catch a lie told by the same person, and say what breaks it")
-            if unknown := [b for b in c.breaks if b not in self.clues and b not in self.items]:
+            if unknown := [b for b in sorted(c.against()) if b not in self.clues and b not in self.items]:
                 raise ValueError(f"clue {kid!r} is broken by unknown {unknown}")
+            if c.together and (len(c.together) != 2 or not all(c.together) or set(c.together[0]) & set(c.together[1])
+                               or c.against() - set(c.breaks) != {k for part in c.together for k in part}):
+                raise ValueError(f"clue {kid!r}: `together` is two lists of different things, none of them enough alone")
         for n, a in enumerate(self.answers):
             if a.who not in self.people:
                 raise ValueError(f"answer {n} is given by nobody: {a.who!r}")

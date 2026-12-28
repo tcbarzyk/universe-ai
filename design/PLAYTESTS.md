@@ -8,6 +8,9 @@ One line per run. How to count inventions is in `town_forms/5-play.md`. No spoil
 | 2026-12-27 | Station Nine, run 3 | all Haiku | 3 scripted, 2 blind | 255 | 25 | 9.8 | 3 of 5 | $0.26 |
 | 2026-12-27 | Station Nine, first play by a person | Haiku, Sonnet for some answers | 1 | 304 | 18 | 5.9 | 1 of 1 | $0.59 |
 | 2026-12-27 | Station Nine reworked for suspicion, last run | all Haiku | 1 blind | 75 | 4 (model failures only, see below) | 5.3 | 0 of 1 | $0.12 |
+| 2026-12-27 | Station Ten, run 1 | all Haiku | 1 blind | 75 | 9 | 12.0 | 0 of 1 | $0.11 |
+| 2026-12-28 | Station Ten, first play by a person | Haiku, Sonnet for some answers | 1 | 440 | 8 (model failures only, see below) | 1.8 | 1 of 1 | $0.74 |
+| 2026-12-28 | Station Ten, run 2 | all Haiku | 1 blind | 137 | 3 (model failures only, see below) | 2.2 | 1 of 1 | $0.09 |
 
 - Run 2 was stopped part way to fix what it had already shown, so it has no count.
 - Run 3, split: 7 in 101 scripted turns, 18 in 154 blind ones. Both blind games were stopped by the cost cap, not stuck.
@@ -43,3 +46,20 @@ One line per run. How to count inventions is in `town_forms/5-play.md`. No spoil
 - The table of who was where (D-072): six people asked the same five questions on Haiku, with and without it ($0.11). Answers
   that went against the town or made something up about who was where: about 12 of 30 without, about 6 of 30 with. One run,
   counted by one reader. Most of the 6 are the model misreading a time it was given.
+- Station Ten, run 1, by cause: 7 came from facts the town had not given (how people arrived, what papers there were, what was left of
+  one, that it is dark all day), 2 were the model going against what it had been told. The tester then spent most of the game
+  chasing a paper that was made up, so it saw only the first two and a half hours. No event after those hours has been played
+  with a model. They have only been run without one.
+- It also showed four faults in the game: "take the shovel" was read as digging, things that have to be seen could be learned by
+  asking, a clue could be given that nobody had said aloud, and a wrong "you would have to do that from".
+- Afterwards 8 lines were asked again on Haiku ($0.01): 6 were right. The other 2 were given the missing fact and not asked again.
+- Station Ten, first play by a person: of the 8 model failures, 3 could mislead a player (a test result agreed to that was not
+  so, a job said to be unfinished after it was done, a visit denied straight after it). The other 5 are small. All 8 were Haiku's.
+  Most turns were walking and looking, so the rate per 100 turns looks better than it would for talk alone. Not in the 8: four
+  answers that were wrong because the person had not been told a fact, or had been told a wrong one. The cost may include a few
+  cents of checks made on copies of the save.
+- Station Ten, run 2: 2 of the 3 could mislead (somebody in the room said to be elsewhere, a confession taken back). The third is
+  hands and eyes on things that are not there. Said again, they make about 5 more lines.
+- What the two games showed of the game itself: a vote was counted while the player was still asking questions, a test on one
+  person was refused though the town has it, a test that showed nothing was passed on as having worked, scenes had people speak
+  who were not there, and people put clues to each other that had nothing to do with them.

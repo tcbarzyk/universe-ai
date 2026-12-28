@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 from orchestrator.llm import LLMClient
 
-from . import confront, actions, deeds, grounding, npc, onair, talk
+from . import accuse, confront, actions, deeds, grounding, npc, onair, talk
 from . import past as before_now
 from . import telling
 from .save import World
@@ -176,7 +176,8 @@ def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] =
     out.append(f"Towards {player}: {actions.regard_label(world.state.regard_of(pid, cid))}.")
     if known := actions.known_as(world, cid, pid):
         out.append(f"About {player}: {known}")
-    out += [x for x in (mine.trouble, mine.hurt, mine.meaning.strip(), npc.holding(world, pid)) if x]
+    named_ = any(c.who == pid for c in accuse.decided(world))  # they have more to think of than their everyday troubles
+    out += [x for x in ("" if named_ else mine.trouble, mine.hurt, mine.meaning.strip(), npc.holding(world, pid)) if x]
     out.append((npc.whose(world, pid) + npc.left_word(world, cid, pid) + npc.known_spots(world, pid)).strip())
     memories = npc.recalled(mine)
     if not addressed:  # the latest couple, and the last weighty thing they heard
@@ -369,11 +370,12 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
     asked = asked_already(world, cid, addressed) if addressed else []
     held = [world.state.things[k].name for k in (x.split(":", 1)[1] for x in world.state.characters[cid].confronted
                                                   if x.startswith(f"{addressed}:")) if k in world.state.things] if addressed else []
+    settled = accuse.outcome(world, addressed) if addressed else ""
     hidden = untold(world, cid, addressed, text, " ".join(musts)) if addressed else ""
     return "\n\n".join(part for part in (
         "ALL THE PLACES THERE ARE: " + ", ".join(p.name for p in world.module.places.values()),
         "WAYS between them, and there are no others: " + actions.ways(world) + ".",
-        f"WHERE: {scene.place}. {scene.description} {actions.facts(world, scene.place_id)} It is {scene.time}. "
+        f"WHERE: {scene.place}. {scene.description} {actions.facts(world, scene.place_id)} It is {actions.hour(world)}. "
         f"{world.module.day_name(world.state.minute // (24 * 60) + 1)} is today: people say this morning or tonight, not its name.",
         f"THINGS HERE:\n{described(scene.items)}\nCARRIED BY THE PLAYER:\n{described(scene.carried)}",
         "FOR SALE: " + ("; ".join(o["item"] for o in scene.offers) or "nothing"),
@@ -415,6 +417,9 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
            + "\n".join(f"  * {q}" for q in asked) if asked else "")
         + (f"\n- {who} has already held and read: {', '.join(held)}. They do not ask for it or to see it, and they take what it says as so."
            if held else "") if addressed else "",
+        f"SETTLED NOW, IN FRONT OF EVERYBODY: {settled}\nThis is certain, and it is what {who} answers from. They do not doubt it, ask for "
+        "proof of it, or talk as they did before it was known. Where anything above does not fit with it, this is right."
+        if settled else "",
     ) if part)
 
 
@@ -655,7 +660,7 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
             yield {"t": actions.printed(facts) or "Nothing comes of it."}
             return
         said = spoken(world, cid, told, addressed)
-        if (clue or pressed) and addressed not in said and world.state.things[addressed].at == world.state.characters[cid].place:
+        if (clue or pressed or got and got.airs) and addressed not in said and world.state.things[addressed].at == world.state.characters[cid].place:
             # what they had to say was never written, or was struck out: they still have to say it
             name, answer = world.state.things[addressed].name, ""
             yield {"speaker": name}
@@ -668,6 +673,9 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
                 yield {"notice": f"({type(e).__name__})"}
             if answer.strip():
                 said[addressed] = answer.strip()
+    if addressed in said and (more := talk.unsaid(world, cid, got, said[addressed])):
+        said[addressed] += f" {more}"
+        yield {"t": f'\n\n{world.state.things[addressed].name}: "{more}"'}
     me = world.state.characters[cid].name
     names = {i: world.state.things[i].name for i in said}
     to = f", to {world.state.things[addressed].name}" if addressed else ""
