@@ -185,6 +185,45 @@ async def test_an_answer_that_cannot_be_used_is_asked_for_once_more(tmp_path):
     assert await leverage.read(w, c, "winifred", "x", model) is None and len(model.calls) == 2
 
 
+async def test_a_promise_to_keep_quiet_is_not_an_offer_to_tell(tmp_path):
+    w, c = start(tmp_path, "emil")
+    room(w, c, "kitchen", "winifred")
+    knows(w, c, "owns_haruto")
+    n = next(i for i, o in enumerate(leverage.offers(w, c, "winifred")) if o["id"] == "sell:haruto")
+    line = "I'm not going to sell you out. Tell me what you're holding back and I'll keep it between us."
+    assert (await leverage.read(w, c, "winifred", line, reads(offer=n)))["give"] == "ask"
+    assert (await leverage.read(w, c, "winifred", "I'll tell you about Haruto and that hollow", reads(offer=n)))["give"] == "sell:haruto"
+
+
+def test_what_is_done_while_a_price_is_open_is_not_an_answer_to_it(tmp_path):
+    w, c = start(tmp_path, "emil")
+    room(w, c, "kitchen", "winifred")
+    leverage._mark(w, c, "winifred", deal="tell")
+    for line in ("go to the storeroom", "look at the loose floorboard", "take the knife"):
+        assert not leverage.offering(w, c, line)
+    assert leverage.offering(w, c, "fine, roast it then") == "winifred"
+
+
+async def test_what_does_not_answer_the_line_is_kept_for_another_time(tmp_path):
+    from rpg import talk
+    w, c = start(tmp_path, "emil")
+    room(w, c, "weather_room", "emil")
+    got = talk.Weighed("emil", "Whose hair is that in the scissors?", clue="lamp_haruto")
+    assert talk.unsaid(w, c, got, "They're Winifred's. I borrowed them.") == "" and got.clue is None
+    got = talk.Weighed("emil", "What did you see?", clue="lamp_haruto")
+    assert talk.unsaid(w, c, got, "Haruto's lamp, out past the flags. He came back without his drill.") == "" and got.clue
+    room(w, c, "kitchen", "winifred")
+    got = talk.Weighed("winifred", "Have you put any ginger beer down?", clue=(k := next(k for k, x in w.module.clues.items() if "ginger beer" in x.say)))
+    assert talk.unsaid(w, c, got, "No.") and got.clue == k
+
+
+def test_how_the_others_look_is_known_when_it_comes_up(tmp_path):
+    w, c = start(tmp_path, "emil")
+    room(w, c, "bunkroom", "bea")
+    scene = actions.observe(w, c)
+    assert "red hair" in writer.looks_of_others(w, scene, "Whose is the red hair?") and not writer.looks_of_others(w, scene, "Hello")
+
+
 def test_ordinary_talk_is_not_sent_to_be_read_as_a_bargain(tmp_path):
     w, c = start(tmp_path, "emil")
     room(w, c, "kitchen", "winifred")
@@ -194,7 +233,7 @@ def test_ordinary_talk_is_not_sent_to_be_read_as_a_bargain(tmp_path):
     assert leverage.offering(w, c, "look nobody has to hear about that ok? what have you seen")
     assert not leverage.offering(w, c, "Those tins look good")
     knows(w, c, "owns_winifred")  # what they hide is worth bringing up only once it is known
-    assert leverage.offering(w, c, "Those tins look good")
+    assert leverage.offering(w, c, "You know, those tins look good")
 
 
 async def test_a_need_that_is_met_pays(tmp_path):
@@ -326,3 +365,50 @@ def test_one_word_in_common_is_not_having_said_it():
     from rpg.npc import left_out
     say = "I put down a dozen of ginger beer in April, for when the sun comes back. Under the kitchen sink. If anybody's touched it I'll know."
     assert left_out(say, "I'm standing in a kitchen that smells of burnt porridge.") and not left_out(say, "There's ginger beer under the kitchen sink.")
+
+
+async def test_saying_yes_to_their_price_is_a_deal_and_sells_nobody(tmp_path):
+    w, c = start(tmp_path, "emil")
+    room(w, c, "surgery", "bea")
+    knows(w, c, "owns_haruto")
+    assert "do" not in [o["id"] for o in leverage.offers(w, c, "bea")]  # not before they have named it
+    leverage._price(w, c, "bea", "tell")
+    n = next(i for i, o in enumerate(leverage.offers(w, c, "bea")) if o["id"] == "do")
+    line = "Bea, fine, I'll get Haruto down here. Deal."
+    got = await leverage.read(w, c, "bea", line, reads(offer=n))
+    assert got["give"] == "do"
+    assert (await leverage.read(w, c, "bea", line, reads(offer=0, **{"else": "Getting Haruto Endo down to the couch"})))["give"] == "ask"
+    notices, said, _ = leverage.strike(w, c, "bea", "do", "tell")
+    assert "It is agreed" in notices[0] and not said and leverage.standing(w, "haruto") != "out"
+    assert "keeps their side" in leverage.due(w, c, "bea")[0]
+
+
+async def test_asking_somebody_who_has_nothing_more_to_tell_is_talk(tmp_path):
+    w, c = start(tmp_path, "emil")
+    room(w, c, "surgery", "bea")
+    knows(w, c, w.module.trades[leverage.trade(w, c, "bea")].tells)
+    assert await leverage.read(w, c, "bea", "Give me a name or I talk", reads(offer=0, want=0)) is None
+
+
+def test_nobody_has_set_off_until_they_have(tmp_path):
+    w, c = start(tmp_path, "emil")
+    room(w, c, "mess", "bea")
+    assert not writer.not_moved(w, c, "How did you sleep?")
+    assert "still in The mess" in writer.not_moved(w, c, "Emil, we're at the marker flags now")
+    w.commit(Event(type="favour", character=c, data={"who": "bea", "act": "come", "until": 9999}))
+    assert "Bea Novak will go with the player" in writer.not_moved(w, c, "Go on then")
+
+
+def test_they_hear_of_it_from_somebody_they_have_sat_with_since(tmp_path):
+    from rpg import word
+    for present, hears in ((["bea", "haruto"], True), (["bea", "cormac"], False)):
+        sub = tmp_path / str(hears)
+        sub.mkdir()
+        w, c = start(sub, "emil")
+        for p in ALL:
+            w.state.things[p].at = "garage" if p == "haruto" else "surgery" if p == "bea" else ""
+        w.commit(Event(type="word_out", character=c, data={"holders": ["bea"], "about": ["haruto"], "wrong": "told", "text": "Robin told Bea about the hollow."}))
+        w.state.minute += 60
+        w.commit(Event(type="finished", character=c, data={"key": "lunch@1", "present": present, "leaves": {}}))
+        word.travel(w, c)
+        assert ("haruto" in w.state.words[-1].heard) is hears

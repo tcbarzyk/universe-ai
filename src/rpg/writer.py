@@ -338,6 +338,18 @@ def _this_turn(world: World, cid: str) -> list:
     return new
 
 
+LOOKS = re.compile(r"(?i)\b(hairs?|beard|moustache|eyes|tall|short|scars?|looks? like|describe)\b")
+
+
+def looks_of_others(world: World, scene, text: str) -> str:
+    """How those who are not here look, when the talk is of looks: or somebody makes it up."""
+    here = {p.id for p in scene.people}
+    if not LOOKS.search(text):
+        return ""
+    return "HOW THE OTHERS LOOK, as everybody here knows: " + " ".join(
+        f"{p.name}: {p.description}" for i, p in world.module.people.items() if i not in here and i not in world.state.gone and p.description)
+
+
 def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tuple[str, str]],
           addressed: str, musts: list[str], room: tuple[str, ...] | None = None) -> str:
     """Everything the writer is told about this moment."""
@@ -377,6 +389,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
     words = re.match(r"(?is)^\s*say(?: to [^:]{2,40})?:\s*(?:say:\s*)?(.+)$", text)  # without the command it came in, which is not speech
     said_by = f"says{f' to {who}' if who else ''}: {words[1]}" if words else f"typed: {text}"
     return "\n\n".join(part for part in (
+        looks_of_others(world, scene, text),
         "ALL THE PLACES THERE ARE: " + ", ".join(p.name for p in world.module.places.values()),
         "WAYS between them, and there are no others: " + actions.ways(world) + ".",
         f"WHERE: {scene.place}. {scene.description} {actions.facts(world, scene.place_id)} It is {actions.hour(world)}. "
@@ -405,6 +418,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         "WHAT HAPPENED: " + (actions.briefed(facts) or "Only what was said."),
         untried(world, cid, text, facts),
         not_here(world, cid, text)[0],
+        not_moved(world, cid, text),
         "CHANGED HANDS IN THIS VERY MOMENT (it was otherwise until now, so tell it happening): " + "; ".join(moved) + "."
         if moved else "NOTHING CHANGES HANDS in this moment. Whatever is offered or held out stays where CARRIED and "
         "THINGS HERE have it: nobody takes, drinks, eats or pockets anything.",
@@ -490,6 +504,18 @@ def not_here(world: World, cid: str, text: str) -> tuple[str, list[str]]:
             out.append(f"The {thing.name} is not here. It is in {m.places[thing.at].name}. Nobody here has it, holds it or works on it, "
                        "and if they are asked to they say where it is.")
     return " ".join(dict.fromkeys(out)), [n for _, n in sorted(away)]  # the first they name first
+
+
+def not_moved(world: World, cid: str, text: str) -> str:
+    """Said when somebody has agreed to come, or another place is named: or the walk there is told, and what is found, with nobody gone."""
+    at, places, said = world.state.characters[cid].place, world.module.places, f" {actions.norm(text)} "
+    bare = lambda n: re.sub(r"^the ", "", actions.norm(n))  # noqa: E731
+    coming = [world.state.things[p].name for p, c in world.state.company.items() if c["with"] == cid and world.state.things[p].at == at]
+    named = any(f" {w} " in said for i, p in places.items() if i != at for w in {bare(p.name), bare(p.name).split()[-1]})
+    if not coming and not named:
+        return ""
+    return (f"{' and '.join(coming)} will go with the player when they set off. " if coming else "") + \
+        f"NOBODY HAS SET OFF: everybody is still in {places[at].name}, whatever has been said. Nobody walks, arrives or finds anything elsewhere in this reply."
 
 
 def untried(world: World, cid: str, text: str, facts: list[str]) -> str:

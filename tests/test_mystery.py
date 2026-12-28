@@ -171,7 +171,8 @@ def test_a_clue_from_a_person_needs_topics():
 async def test_a_model_judges_loose_questions_but_only_among_clues_on_offer(world):
     cid = actions.join(world, "Ada")
     actions.move(world, cid, "market")
-    await turn(world, cid, step("talk", "Piers"), json.dumps({"subject": "charms"}), text="why the fuss up the hill?")
+    await turn(world, cid, step("talk", "Piers"), json.dumps({"subject": "charms"}), text="why the fuss up the hill?",
+               speaker=MockLLM().script("The Watchman still climbs that tower stair. Buy a straw charm."))
     assert world.state.characters[cid].clues == ["charms"]
     await turn(world, cid, step("talk", "Piers"), json.dumps({"subject": "tallies"}), nothing, text="and the other thing?")
     assert world.state.characters[cid].clues == ["charms"]  # not one of theirs: refused

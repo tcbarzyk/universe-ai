@@ -84,6 +84,18 @@ def _noticed(world: World, teller: str, pid: str) -> bool:
                for w in world.state.words for who, had in w.heard.items())
 
 
+def _met(world: World, teller: str, pid: str, word) -> bool:
+    """Have these two sat through the same scene, or had it out, since the teller heard? A long wait passes over all of that."""
+    for e in reversed(world.history()):
+        if e.type == "word_out" and word.wrong and e.data["text"] == word.text or \
+                e.type == "passed" and e.data["id"] == word.id and e.data["to"] == teller:
+            return False
+        if e.type == "finished" and {teller, pid} <= set(e.data.get("present", ())) or \
+                e.type == "acted" and {teller, pid} == {e.data["person"], e.data["target"]}:
+            return True
+    return False
+
+
 def travel(world: World, cid: str) -> list[str]:
     """Those standing together pass on what one of them has not heard. Returns what the player sees of it."""
     s, here, seen, told = world.state, world.state.characters[cid].place, [], actions.hidden_away(world)
@@ -93,6 +105,7 @@ def travel(world: World, cid: str) -> list[str]:
                 continue
             for pid in sorted(world.module.people, key=lambda p: (p not in word.about, p)):  # the one it is about before anybody else
                 if (pid in word.heard or pid in told or s.things[pid].at != s.things[teller].at
+                        and not (word.wrong and pid in word.about and _met(world, teller, pid, word))
                         or s.regard.get(f"{teller}|{pid}", 0) < 0 or not _up(world, pid) or _kept_from(world, pid, word)):
                     continue
                 told |= {pid, teller}
@@ -100,7 +113,7 @@ def travel(world: World, cid: str) -> list[str]:
                 if word.wrong and pid in word.about:
                     from . import leverage  # it builds on what is here
                     leverage.found_out(world, cid, pid, word.wrong)
-                if s.things[pid].at == here and not _noticed(world, teller, pid):
+                if s.things[pid].at == here == s.things[teller].at and not _noticed(world, teller, pid):
                     seen.append(f"{_name(world, teller)} has a quiet word with {_name(world, pid)}.")
                 break
     return seen

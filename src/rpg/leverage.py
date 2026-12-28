@@ -15,7 +15,7 @@ from . import accuse, actions, needs, rules, suspicion, sway
 from .save import World
 from .world import Event
 
-ASK, FAVOUR, QUIET, THREAT, SELL = "ask", "favour", "quiet", "threat", "sell"
+ASK, FAVOUR, QUIET, THREAT, SELL, DO = "ask", "favour", "quiet", "threat", "sell", "do"
 TELL, VOTE = "tell", "vote"
 COST = 4  # what they know, or their vote, is worth this much to anybody
 SHAKY = 5  # a vote got by a threat goes back on it at this throw of two dice or less
@@ -82,6 +82,8 @@ def offers(world: World, cid: str, pid: str) -> list[dict]:
     out, spec, state = [{"id": ASK, "name": "Nothing"}], world.module.secrets.get(pid), standing(world, pid)
     if owed(world, pid):
         out.append({"id": FAVOUR, "name": "The favour they owe you"})
+    if world.state.leverage.get(pid, {}).get("deal") and (n := need(world, pid)):  # they have named it as their price
+        out.append({"id": DO, "name": f"Do what they asked for: {n.title}"})
     if known(world, cid, pid) and state != "out":
         if not state:
             out.append({"id": QUIET, "name": f"Keep quiet about {spec.matter}"})
@@ -298,8 +300,14 @@ def strike(world: World, cid: str, pid: str, give: str, want: str, put: int = 0)
     if not offer or not asked:
         return ["That is not something you can offer them, or ask of them, now."], "", ""
     name, of, listening = _name(world, pid), want.partition(":")[2], [p for p in _here(world, cid) if p != pid]
-    if listening and give != ASK and give != FAVOUR:  # a secret is not one with other people standing there
-        return [f"{', '.join(_name(world, p) for p in listening)} would hear. Get {name} alone first."], "", ""
+    if give == DO:  # taken at their price: nothing is told until it is done, and `due` sees to it then
+        _mark(world, cid, pid, deal=want)
+        title = need(world, pid).title
+        actions.wait(world, cid, 1)
+        return [f"It is agreed. {name} will keep their side when this is done: {title}"], "", \
+            f"that it is a deal: you will do as they ask once this is done, and not before, so you tell them nothing of it yet: {title}"
+    if listening and give not in (ASK, FAVOUR):  # a secret is not one with other people standing there
+        return [f"{', '.join(_name(world, p) for p in listening)} would hear. Get {name} alone first: ask them to come somewhere with you, or find them by themselves."], "", ""
     if of and world.module.people[pid].feels.get(of, 0) >= 3 and give != THREAT:
         return [f"{name} will not give you {_name(world, of)}, whatever you offer."], "", f"that nothing would make you name {_name(world, of)}"
     agreed, notices, refusing = _paid(world, cid, pid, give, want, put)
@@ -461,6 +469,9 @@ OFFERING = re.compile(r"(?i)\b(?:in (?:exchange|return)|trade|deal|bargain|swap|
                       r"between (?:us|you and me)|(?:vote|side) (?:against|with)|name (?:him|her|them)|what (?:do|would) you want for|(?:what|how much) (?:would|will|'?ll) it (?:take|cost)|"
                       r"what(?:'s| is) it worth|your price|(?:not|aren'?t) (?:telling|saying)|what (?:do you know|are you (?:hiding|keeping)|have you (?:seen|noticed|heard))|"
                       r"(?:nobody|no one|everybody|everyone) (?:else )?(?:has to|needs? to|will|'?ll|finds? out|hears?|knows?|gets? to)|what you'?(?:ve| have)? ?(?:seen|noticed|know))\b")
+TELLING = re.compile(r"(?i)\b(?:about|something|news|secrets?|know|tell|gossip|word)\b")
+SMALL = {"the", "to", "that", "was", "off", "in", "under", "a", "of"}
+TO_THEM = re.compile(r"(?i)\b(?:i|i'?ll|i'?m|me|my|we|you|your|you'?ll|deal|fine|okay|ok|yes|no)\b")
 READ = """In a story, the player speaks to {name}. Is the player striking a bargain: offering something, threatening, calling in a \
 favour or asking for a price, to get something from {name}?
 
@@ -478,10 +489,11 @@ What the player could want of {name}:
 threat, whoever would be told, and not the promise to keep quiet. News about somebody on the list is the offer to tell about them, even \
 if the player does not say yet what it is
 - want: the number of what they want, or 0 if they do not say and it is not plain from what was said just before
+- Saying yes to what {name} asked for, or promising to do it, is the offer to do what they asked for
 - else: a thing or a piece of work they offer that is not on the list, in a few words, or "". Not a vague promise of a favour
 - put: how well it is put to {name}: 2 clever or touching, with a reason that matters to {name}; 1 decent and friendly; 0 plain; -1 clumsy; -2 insulting
 - bargain: false if it is ordinary talk or only a question about something else
-Reply as JSON."""
+Reply with those five filled in, as JSON, like this: {{"bargain": true, "offer": 2, "want": 1, "else": "", "put": 0}}"""
 READ_SCHEMA = {"type": "object", "properties": {"bargain": {"type": "boolean"}, "offer": {"type": "integer"}, "want": {"type": "integer"},
                                                 "else": {"type": "string"}, "put": {"type": "integer"}},
                "required": ["bargain", "offer", "want", "else", "put"]}
@@ -497,10 +509,14 @@ def offering(world: World, cid: str, text: str) -> str:
     called = [p for p in here if any(f" {actions.norm(n)} " in start for n in (*_name(world, p).split(), *world.module.people[p].aliases))]
     partner = world.state.characters[cid].talking_to
     pid = called[0] if called else partner if partner in here else here[0] if len(here) == 1 else ""
-    if not pid or OFFERING.search(text) or world.state.leverage.get(pid, {}).get("deal"):  # they have named a price: what is said next may be an answer
+    if not pid or OFFERING.search(text):
+        return pid
+    if not called and not m and not TO_THEM.search(text):  # "go to the storeroom" is something to do, and not an answer
+        return ""
+    if world.state.leverage.get(pid, {}).get("deal"):  # they have named a price: what is said next may be an answer
         return pid
     said = set(actions.norm(text).split())
-    hidden = {x for p, s in world.module.secrets.items() if known(world, cid, p) for x in actions.norm(s.matter).split()} - {"the", "to", "that", "was", "off", "in", "under"}
+    hidden = {x for p, s in world.module.secrets.items() if known(world, cid, p) for x in actions.norm(s.matter).split()} - SMALL
     return pid if said & hidden else ""
 
 
@@ -525,12 +541,19 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
     if not got.get("bargain"):
         return None
     give, other = mine[n]["id"] if 0 < n < len(mine) else ASK, str(got.get("else") or "")[:80]
-    if give == ASK and other:  # "something about Cormac", when they have something about Cormac
+    if give == ASK and TELLING.search(other):  # "something about Cormac", when they have something about Cormac
         about = set(actions.norm(other).split())
         give = next((o["id"] for o in mine if o["id"].startswith(f"{SELL}:")
                      and about & set(actions.norm(_name(world, o["id"].partition(":")[2])).split())), ASK)
+    if give.startswith(f"{SELL}:"):  # a promise to keep something quiet is not an offer to tell it: they have to have brought it up
+        about = give.partition(":")[2]
+        words = {*actions.norm(_name(world, about)).split(), *actions.norm(world.module.secrets[about].matter).split()} - SMALL
+        if not words & set(actions.norm(f"{said} {other}").split()):
+            give = ASK
     ids = [x["id"] for x in asked]
     usual = next((x for x in (world.state.leverage.get(pid, {}).get("deal"), TELL) if x in ids), "")  # what was being bargained for already, or what they know
+    if not 0 < w <= len(ids) and not usual:  # they have nothing more to tell: it is talk, and they answer it as talk
+        return None
     return {"action": "bargain", "target": pid, "give": give, "want": ids[w - 1] if 0 < w <= len(ids) else usual,
             "else": "" if give != ASK or "favour" in other or "favor" in other else other, "put": max(-2, min(2, int(got.get("put") or 0))), "words": said}
 
@@ -555,7 +578,8 @@ async def told(world: World, cid: str, chosen: dict, model: LLMClient, judge: LL
         chosen = {**got, **{k: v for k, v in chosen.items() if v}}
     give, want = str(chosen.get("give") or (ASK if words else "")), str(chosen.get("want") or "")
     if words and not want:
-        yield {"notice": f"Say what you want of {_name(world, pid)}: what they know, or their vote against somebody."}
+        yield {"notice": f"Say what you want of {_name(world, pid)}: what they know, or their vote against somebody." if trade(world, cid, pid)
+               else f"{_name(world, pid)} has nothing more to tell you now. You could ask for their vote against somebody."}
         return
     label = lambda i, among: next((x["name"] for x in among if x["id"] == i), "")  # noqa: E731
     offer, asked = label(give, offers(world, cid, pid)), label(want, wants(world, cid, pid))

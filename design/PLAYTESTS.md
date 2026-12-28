@@ -80,3 +80,14 @@ Not yet tested in a whole game.
 for the accused that went against their own story, and twice swapped who stood behind whom. The accused is now given the story they have
 always told. Twelve games walked through with no model: 173 hours, 100 arguments, 69 of them changing what somebody thinks, owns up to or does, 31
 slight, none empty (a finished game before this: 2 of 15). Not yet tested in a whole game with a model.
+
+**Station Ten, a player who works on people, 28 December 2026** (Haiku in every part; `manipulator` in `scripts/playtest.py`; 60 turns, then 36
+starting with three secrets known by `--knows`; $0.18, and about $0.02 of replays). Problematic inventions by the model: **9 in 96 turns**: a
+search in the snow that never happened, a dead man's name for somebody who never existed, two false accounts of who was where or did what
+on the night, two false accounts of who carried what, a wrong colour of hair, and two people who gave away more than they were to. Repeats
+of the same nine: about 9 more turns. Tester stuck in a loop: 11 turns. Left out as missing facts: what absent people look like.
+Faults of the game, all fixed: a promise to keep quiet, and a yes to somebody's price, were both read as selling another person's secret; a
+command typed while a price was open was read as an answer to it; the reader gave its form back empty 8 times in 23 (now told by example: none in 8); what
+somebody had to tell was tacked on to a question it did not answer, or written down unsaid; people told of a walk nobody had taken; word of a
+secret sold never reached the one it was about, because only those standing together as a turn ended could pass it on. After that, the same
+game was carried on: Bea was told, told the leader, and told Haruto over lunch, and Haruto came to the player to have it out.

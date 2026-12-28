@@ -55,6 +55,12 @@ PERSONAS = {
     "stirrer": ("talker",
                 "You are not here to solve anything honestly. Never just ask questions for the truth: every few turns do something that makes trouble, then go and see what came of it. You set people against each other: gossip, half-truths, threats. Order people to go and insult, "
                 "accuse or threaten one another, and follow them to watch."),
+    "manipulator": ("talker",
+                    "You get what you want out of people, and you do not much mind how. Learn what somebody hides, promise to keep it quiet if they "
+                    "tell you something, and then sell it to somebody else all the same. Put your offers and threats in your own words, the way a "
+                    "real person would type them (\"look, nobody has to know, but you've got to give me something\"). Set people on each other and "
+                    "go and see how it went. When somebody comes to you angry, talk your way out: excuses, sorry, blame, another deal. You have "
+                    "first to find things out: look at things, ask, and put what you found to the one it is about while you are alone with them."),
     "schemer": ("talker",
                 "You want to win by working on people, not by collecting proof. Find out what they hide, and use it: keep quiet for something "
                 "in return, threaten, trade, ask favours, get promises. Look at the buttons on your screen and press them. Once you have "
@@ -137,12 +143,17 @@ NEW = ("This game is new and probably buggy, so do not expect things to work. Ke
 
 
 async def play(name: str, turns: int, out: Path, module, models, spent, max_usd: float, god: bool = False,
-               warning: str = "") -> list[dict]:
+               warning: str = "", knows: tuple[str, ...] = ()) -> list[dict]:
     """models(role, task) -> a client. Returns one record per turn taken."""
     preset, habits = PERSONAS[name]
     world = World.create(out / f"{name}.world", module)
     build = {k: v for k, v in creation.PRESETS[preset].items() if k != "label"}
     cid = actions.join(world, "Robin", ["god"] if god and "god" in module.traits else [], build=build)
+    if knows:  # begin once the opening is over, with these found out already
+        while world.state.running:
+            actions.unfold(world, cid)
+        for k in knows:
+            actions.learn(world, cid, k)
     screens, record = [f"{module.intro}\n{screen(world, cid)}"], []
     log = out / f"{name}.txt"
     log.write_text(screens[0] + "\n")
@@ -193,6 +204,7 @@ async def main() -> None:
     p.add_argument("--max-usd", type=float, default=0.20)
     p.add_argument("--lane", default="haiku", help="lane for reading and most speech")
     p.add_argument("--teller", default="sonnet", help="lane for people with an account")
+    p.add_argument("--knows", default="", help="clues found out already, with commas: starts after the opening scene")
     a = p.parse_args()
     names = a.personas or list(PERSONAS)
     if unknown := set(names) - set(PERSONAS):
@@ -214,7 +226,7 @@ async def main() -> None:
     module = load_module(ROOT / "packs" / a.pack)
     print(f"{len(names)} players, up to {a.turns} turns each, cap ${a.max_usd}: {out}", flush=True)
     records = await asyncio.gather(*(play(n, a.turns, out, module, models, spent, a.max_usd, n in a.god,
-                                     NEW if a.buggy else "") for n in names))
+                                     NEW if a.buggy else "", tuple(k for k in a.knows.split(",") if k)) for n in names))
     lines = []
     for n, record in zip(names, records):
         use = log.spent(f"play:{n}")

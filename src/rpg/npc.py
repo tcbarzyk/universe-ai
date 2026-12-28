@@ -673,7 +673,7 @@ def clue_note(world: World, cid: str, clue: str) -> str:
 
 
 COMMON = {"about", "after", "again", "anyone", "because", "before", "being", "could", "every", "might", "never", "nobody", "other",
-          "since", "still", "their", "there", "these", "thing", "things", "think", "those", "where", "which", "while", "would"}
+          "since", "still", "night", "morning", "midnight", "anybody", "somebody", "everybody", "wouldn", "couldn", "didn", "their", "there", "these", "thing", "things", "think", "those", "where", "which", "while", "would"}
 
 
 def left_out(say: str, reply: str) -> bool:
@@ -681,6 +681,11 @@ def left_out(say: str, reply: str) -> bool:
     words = set(re.findall(r"[a-z]{5,}", say.lower())) - COMMON
     said = sum(w[:5] in reply.lower() for w in words)  # one word in common is chance: "kitchen", with nothing said of what is in it
     return bool(words) and said < (2 if len(words) > 6 else 1)
+
+
+def touches(say: str, asked: str) -> bool:
+    """Does a question have even one telling word of what they were to get across? A question is short, so one is enough."""
+    return any(w[:5] in asked.lower() for w in set(re.findall(r"[a-z]{5,}", say.lower())) - COMMON)
 
 
 async def asked_about(world: World, cid: str, pid: str, said: str, judge: LLMClient | None) -> str | None:

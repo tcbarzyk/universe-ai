@@ -27,6 +27,7 @@ LOOSE = ("This was said casually, and you take it as loose talk, whoever it is a
 @dataclass
 class Weighed:
     pid: str
+    asked: str = ""  # the player's line
     notices: list[str] = field(default_factory=list)  # what the game says, ahead of the reply
     show: str = ""  # settled: the reply has to show it
     going: str = ""  # news they were after, which they are to get across as they set off
@@ -49,7 +50,7 @@ def _forced(world: World, cid: str, pid: str, since: int) -> bool:
 async def weigh(world: World, cid: str, pid: str, text: str, judge: LLMClient | None) -> Weighed:
     """Everything a line to this person changes, before they answer it."""
     from . import writer  # it builds on this
-    got = Weighed(pid)
+    got = Weighed(pid, text)
     since = len(world.history())
     strict, pressing = world.module.rules.confront, getattr(world, "pressing", None)
     chat = strict and pressing is None  # asking and talking: nothing is weighed (sway.read sees to it)
@@ -141,7 +142,23 @@ def unsaid(world: World, cid: str, got: Weighed, reply: str) -> str:
         say = "" if suspicion.heard(world, cid, got.pid, got.airs) else got.airs["say"]
     else:
         say = world.module.clues[got.clue].say if got.clue and not got.again else ""
-    return say if reply.strip() and npc.left_out(say, reply) else ""
+    if got.asked and not say and got.clue and not got.again and not got.pressed and npc.left_out(world.module.clues[got.clue].text, reply):
+        got.clue = None  # nothing is written for them to say, and they have not said it
+        return ""
+    if not reply.strip() or not npc.left_out(say, reply):
+        return ""
+    if got.asked and not got.pressed and not _to_the_point(world, got):  # better not said at all than out of nowhere: it keeps for another time
+        got.clue = got.airs = None
+        return ""
+    return say
+
+
+def _to_the_point(world: World, got: Weighed) -> bool:
+    """Is what they have to tell an answer to the line it would be an answer to?"""
+    if got.airs:
+        return bool(suspicion.ASKS.search(got.asked))
+    clue, said = world.module.clues[got.clue], f" {actions.norm(got.asked)} "
+    return any(f" {actions.norm(t)} " in said for t in clue.topics) or npc.touches(clue.say, got.asked)
 
 
 async def teach(world: World, cid: str, got: Weighed, reply: str, judge: LLMClient | None) -> list[str]:

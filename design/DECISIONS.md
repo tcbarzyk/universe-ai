@@ -716,5 +716,6 @@ Accepted. Replaces the journal part of D-063.
   - A secret sold, a promise broken and a blackmail refused have to be carried to the one they concern, by whoever was told. Then that
     person comes to the player, says who told them, and asks what they have to say. A lie that is found out does the same.
   - Two names in one telling no longer count as somebody having brought a thing up.
+  - The one it concerns can be told by anybody they have shared a scene or an argument with since, seen or not (playtest, 28 December).
 - **Why:** In a finished game 13 of 15 arguments changed nothing, and of 22 times that word of the player was passed on, nobody came to
   them once. The user wants people to confront them with what they heard from others, without it being forced.
