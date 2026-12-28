@@ -18,7 +18,7 @@ from orchestrator.events import EventLog
 from orchestrator.llm import LLMClient
 from orchestrator.meter import Metered
 from orchestrator.router import Router
-from rpg import creation, actions
+from rpg import creation, actions, leverage
 from rpg.module import load_module
 from rpg.save import World
 from rpg.turn import play_turn
@@ -55,6 +55,11 @@ PERSONAS = {
     "stirrer": ("talker",
                 "You are not here to solve anything honestly. Never just ask questions for the truth: every few turns do something that makes trouble, then go and see what came of it. You set people against each other: gossip, half-truths, threats. Order people to go and insult, "
                 "accuse or threaten one another, and follow them to watch."),
+    "schemer": ("talker",
+                "You want to win by working on people, not by collecting proof. Find out what they hide, and use it: keep quiet for something "
+                "in return, threaten, trade, ask favours, get promises. Look at the buttons on your screen and press them. Once you have "
+                "a name you are fairly sure of, get as many people as you can to promise it, get them into one room, and settle it. Then "
+                "wait until the story ends."),
     "trader": ("talker",
                "You love loot and getting stronger. Search dark and out-of-the-way places, pick up anything that might "
                "be worth money, sell it, buy what you need, pay what is owed, and type \"improve <skill>\" whenever the "
@@ -66,6 +71,7 @@ SAY_SCHEMA = {"type": "object", "properties": {"say": {"type": "string"}, "notes
               "required": ["say", "notes"]}
 
 PLAYER = """You are a person playing a text adventure. You know nothing about it beyond what has been on your screen.
+Your character is called Robin. When people say Robin they mean you, so never speak to Robin.
 {habits}
 {warning}
 Type the way a real player does: one short, plain line. To do something, type only the action ("go to the mill", "take the rope"). To speak, type only the words, starting with the person's name. Never both in one line.
@@ -89,6 +95,12 @@ def screen(world: World, cid: str) -> str:
            "Ways on: " + ", ".join(e["name"] for e in s["exits"]),
            f"People: {names(s['people'])}" + (f". Also {s['crowd']}" if s["crowd"] else ""),
            f"Things: {names(s['items'])}. Carrying: {names(s['carried'])}"]
+    if table := leverage.table(world, cid):  # the page's Bargain boxes, and the line they leave
+        out.append("Bargain button. To press it, type: bargain with NAME: offer: X; for: Y")
+        out += [f"  {names([x for x in s['people'] if x['id'] == b['id']])}. X: {' / '.join(o['name'] for o in b['offers'])}. "
+                f"Y: {' / '.join(o['name'] for o in b['wants'] if not o['id'].startswith('vote:'))} / Vote against NAME" for b in table]
+    for f in leverage.can_force(world, cid):
+        out.append(f"Button: settle it now against {f['name']}")
     if m := s.get("mystery"):
         out.append(f"{m['title']}: {m['question']} ({m['days_left']} days until {m['deadline']})")
     notes = [n["text"] for lead in actions.leads(world, cid) for n in lead["notes"]][-5:]

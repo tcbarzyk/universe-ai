@@ -11,7 +11,7 @@ from __future__ import annotations
 import random
 import re
 
-from . import actions, agency
+from . import accuse, actions, agency
 from .save import World
 from .world import Event
 
@@ -171,9 +171,9 @@ def caught(world: World, cid: str, pid: str, lie: str, hearers: list[str], truth
                 by = OWNED
                 if before and before[0] != pid and world.module.people[p].feels.get(pid, 0) < 2:
                     by = max(by, before[1] + 1 - score(world, p, pid))
-            take_up(world, p, f"owned:{truth}", pid, by, f"{clues[truth].text.rstrip('.')}. Before being caught out it was another story: {clues[lie].text}")
+            take_up(world, p, f"owned:{truth}", pid, by, f"{clues[truth].text.rstrip('.')}. That is not what {name(world, pid)} told us at first.")
         else:
-            take_up(world, p, f"lied:{lie}", pid, 2, f"{name(world, pid)} lied to us. This was the lie: {clues[lie].text}")
+            take_up(world, p, f"lied:{lie}", pid, 2, f"{name(world, pid)} lied to us. {clues[lie].text.rstrip('.')}, and it is not so.")
         out += _changed(world, p, before)
     return out
 
@@ -217,6 +217,8 @@ def act(world: World, cid: str) -> tuple[str, dict] | None:
         return None
     sure = sorted(((t[1], pid, t) for pid in world.module.people if _awake(world, pid) and (t := top(world, pid)) and t[1] >= ACTS), reverse=True)
     for _, pid, (of, _, best) in sure:
+        if best["key"].startswith(("feud:", "accused:")) and of != PLAYER:
+            continue  # they have had it out already: it is why they are not speaking
         if f"{pid}|{of}|{best['key']}" in s.pressed or any(p["who"] == pid for p in s.plans):
             continue
         if of == PLAYER:
@@ -232,12 +234,60 @@ def act(world: World, cid: str) -> tuple[str, dict] | None:
         there = s.things[of].at == s.things[pid].at
         world.commit(Event(type="intends", data={
             "person": pid, "act": "confront", "target": of, "text": best["say"], "from": name(world, pid), "now": not there, "matter": "",
-            "force": 0, "about": of, "hearsay": True, "own": True, "due": s.minute + (0 if there else agency.hurry(world, pid, s.things[of].at))}))
+            "force": 0, "about": of, "hearsay": True, "own": True, "key": best["key"], "due": s.minute + (0 if there else agency.hurry(world, pid, s.things[of].at))}))
         take_up(world, of, f"accused:{pid}", pid, 1, f"{name(world, pid)} came and accused me to my face. I'd like to know why they are in such a hurry.")
         for p in _around(world, s.things[of].at):
             pass_on(world, p, best, pid)
         return None
     return None
+
+
+def settle(world: World, pid: str, of: str, key: str) -> dict:
+    """How it ends when somebody has it out with another over something they have against them. It always ends in something
+    (D-086): they own up, are believed, point at somebody else, agree to leave each other be, or fall out."""
+    s, m, clues = world.state, world.module, world.module.clues
+    dice, spec = random.Random(f"{s.seed}:{pid}:{of}:{key}:how"), m.reasons.get(key)
+    roll, nerve = dice.randint(1, 6) + dice.randint(1, 6), m.people[of].bold
+    keys = [k for k in (spec.tells, *(spec.seen if len(spec.seen) == 1 else [])) if k] if spec else []
+    got = {"own": True, "evidence": keys[0] if keys else "", "truth": "", "say": ""}
+    done = {a["truth"] for a in s.admitted.get(of, [])}
+    truth = next((k for k, c in clues.items() if c.source == of and c.catches and not c.admits and k not in done
+                  and actions.holds(world, c.when) and c.enough(keys)), "")  # what settles the story is left for the player to get
+    if truth and roll - nerve >= 8:
+        world.commit(Event(type="admitted", data={"person": of, "truth": truth, "to": pid}))
+        take_up(world, pid, f"owned:{truth}", of, 2, f"{clues[truth].text.rstrip('.')}. That is not what {name(world, of)} told us at first.")
+        return got | {"how": "owned", "truth": truth, "say": clues[truth].say or clues[truth].text}
+    answer = next((a for a in m.answers if a.who == of and set(keys) & set(a.to) and actions.holds(world, a.when)), None)
+    back = [h for h in held(world, of) if h["of"] == pid and h["by"] > 0 and not h["key"].startswith("accused:")]
+    other = top(world, of)
+    other = other if other and other[0] != pid and not any(h["key"] == other[2]["key"] for h in s.suspects.get(pid, [])) else None
+    proof = max((h["by"] for h in held(world, pid) if h["key"] == key), default=0) > ACTS  # nobody is talked out of what they saw proved
+    if back and roll <= 5 and not proof:
+        for a, b in ((pid, of), (of, pid)):
+            take_up(world, a, f"truce:{b}:{key}", b, -2, f"{name(world, b)} and I have had it out, and have agreed to leave each other alone.")
+        return got | {"how": "truce", "with": back[-1]["say"]}
+    if other and roll <= 8 and not proof:
+        pass_on(world, pid, other[2], of)
+        take_up(world, pid, f"eased:{key}", of, -2, f"I had that out with {name(world, of)}, and it's somebody else I should be looking at.")
+        return got | {"how": "turned", "to": other[0], "with": other[2]["say"], "key": other[2]["key"]}
+    if answer and roll <= 9 and not proof:
+        take_up(world, pid, f"eased:{key}", of, -2, f"I had that out with {name(world, of)}, and I believe what they told me.")
+        return got | {"how": "believed", "say": answer.say}
+    for a, b, say in ((pid, of, f"I asked {name(world, of)} straight out, and got nothing but shouting."),
+                      (of, pid, f"{name(world, pid)} as good as called me a liar to my face, and I'm not forgetting it.")):
+        take_up(world, a, f"feud:{b}:{key}", b, 2, say)
+        world.commit(Event(type="felt", data={"person": a, "toward": b, "delta": -2}))
+    return got | {"how": "feud", "say": ""}
+
+
+def came_of(world: World, pid: str, of: str, got: dict) -> str:
+    """The same, for the player: what anybody could tell from how the two of them are with each other afterwards."""
+    a, b = name(world, pid), name(world, of)
+    return {"owned": f"{b} has owned up to something. Ask either of them about it.",
+            "truce": "They have agreed to leave each other alone, and neither will say why.",
+            "turned": f"{a} has come away with an eye on {name(world, got['to']) if got.get('to') else 'somebody else'} instead.",
+            "believed": f"{a} believes {b} now.",
+            "feud": "It ended in shouting, and they are not speaking to each other."}[got["how"]]
 
 
 # ---- when everybody is asked for a name ----
@@ -251,6 +301,11 @@ def asking(world: World, cid: str) -> bool:
     """Is the player being asked for a name, here and now?"""
     run, stage = actions.attending(world, cid), _stage(world)
     return bool(run and stage and stage.votes == "ask")
+
+
+def awaited(world: World, cid: str) -> bool:
+    """Is the count waiting for the player's name?"""
+    return asking(world, cid) and world.state.votes.get(cid, {}).get("key") != world.state.running["key"]
 
 
 def choices(world: World, cid: str) -> list[str]:
@@ -321,13 +376,15 @@ def tally(world: World, cid: str, key: str, there: list[str], here: bool) -> tup
     for pid in there:
         t = top(world, pid)
         votes[pid] = t[0] if t else ""
+        if (word := world.state.pledges.get(pid)) and not _out(world, word["of"]):  # they gave the player their word (D-083)
+            votes[pid] = word["of"]
     if here and (mine := world.state.votes.get(cid)) and mine["key"] == key:
         votes[PLAYER] = mine["for"]
     counts = {of: sum(v == of for v in votes.values()) for of in set(votes.values()) - {""}}
     for pid in there:  # whoever has something to hide goes with the crowd, so long as it is not coming for them
         when = world.module.cunning.get(pid)
         others = {of: n for of, n in counts.items() if of not in (pid, votes[pid])}
-        if when is not None and actions.holds(world, when) and others and max(others.values()) >= max(2, counts.get(votes[pid], 0)):
+        if when is not None and pid not in world.state.pledges and actions.holds(world, when) and others and max(others.values()) >= max(2, counts.get(votes[pid], 0)):
             counts[votes[pid]] = counts.get(votes[pid], 0) - 1
             votes[pid] = max(sorted(others), key=others.get)
             counts[votes[pid]] += 1
@@ -382,8 +439,8 @@ def missed(world: World, cid: str) -> list[dict]:
 
 def lines(world: World, pid: str) -> list[str]:
     """For somebody's sheet: whom they suspect and why, so that they always have something to say when asked."""
-    if pid not in world.module.people or not world.module.reasons or world.state.ending is not None:
-        return []
+    if pid not in world.module.people or not world.module.reasons or world.state.ending is not None or accuse.decided(world):
+        return []  # once it is settled nobody is still guessing
     out = []
     if mine := top(world, pid):
         of, total, best = mine
@@ -405,7 +462,7 @@ def lines(world: World, pid: str) -> list[str]:
 def asked(world: World, cid: str, pid: str, text: str) -> tuple[dict | None, str]:
     """Asked what they think: (the reason they give, what their answer must have in it). Nothing is on record until they
     have said it (`air`): on their sheet as already told, it would be left out of the very answer that tells it."""
-    if pid not in world.module.people or not world.module.reasons:
+    if pid not in world.module.people or not world.module.reasons or accuse.decided(world):
         return None, ""
     said = f" {actions.norm(text)} "
     about = [h for h in held(world, pid) if h["by"] > 0 and h["of"] != PLAYER and SAW.search(text)

@@ -36,9 +36,14 @@ Meet each, or say which you did not and why.
   is met early, on the way to other things, and takes work to clear.
 - **Something to lose.** The one behind it does something about being looked for, while the player watches the clock. Things
   get worse if nothing is done, and solving it early sets something off instead of skipping what was planned.
+- **Two ways through.** It can be finished by proof, and by people: what they hide, what they owe, what they want and whom they
+  will name. The second is faster and can be wrong. Each has to reach an ending without the other, and a test shows it.
+- **It pays.** Whatever is persuaded, traded or done for somebody gets the player something they can see at once and use later.
 - **Every lead goes somewhere.**
 - **Things to do** with hands, and two to four people who want something.
 - **People** told apart at a glance, with no stock figure for their trade.
+- **People talk like their time.** `speech` says when it is and how people talked then. The lines written for them matter more, since
+  the model copies those: in a modern town they use short forms (don't, I'm, it's), and so does somebody from abroad.
 - **Plain words.** Say outright what an object or a fact is and why it matters.
 
 Size that has worked: eight to ten places, six people, two or three days.

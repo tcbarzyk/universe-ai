@@ -112,6 +112,9 @@ def settle(world: World, cid: str, nid: str, how: str = "done", thanks: str = ""
                      f"{need.title}" + (f" You have just put your {paid} into their hands in return." if paid else ""))
     out = [thanks or need.thanks or f"{name} is grateful to you."]
     out += [f"{name} puts the {world.state.things[i].name} in your hands." for i in given]
+    if how == "done":
+        from . import leverage  # it builds on what is here
+        out += leverage.due(world, cid, need.who)
     return out
 
 
@@ -181,6 +184,11 @@ def expose(world: World, cid: str) -> list[str]:
             "weight": max(lie_["weight"], 0) + BARRED}))
         world.commit(Event(type="regarded", character=cid, data={"person": to, "delta": -2}))
         actions.remember(world, cid, to, f"You have found out that {world.state.characters[cid].name} lied to you.")
+        if about in world.module.people:  # and they come and say so (D-086)
+            text = f"{world.state.characters[cid].name} lied to {name}: what they said about {world.state.things[about].name} was not true."
+            world.commit(Event(type="word_out", character=cid, data={"text": text, "holders": [about], "about": [to]}))
+            if word := next((w for w in world.state.words if w.text == text and to not in w.heard), None):
+                world.commit(Event(type="passed", character=cid, data={"id": word.id, "from": about, "to": to}))
         source = f" from {world.state.things[about].name}" if about else ""
         out.append(f"Word reaches you: {name} has heard the truth{source}, and knows you lied.")
     return out

@@ -9,6 +9,7 @@ Switched on by `[rules] confront = true`. New towns use it.
 | To get | Write |
 |---|---|
 | a lie that can be broken | the lie as a clue the person states; the truth as a clue with `catches` (the lie) and `breaks` (what disproves it) |
+| people who know the real world beyond the town | `outside = "1986"` in `[setting]`: the year. Without it, nobody has heard of anywhere the town does not list |
 | light or dark that the hour would not lead anybody to expect | `sun` in `[setting]`, one or two sentences. Told to everybody who speaks, beside the time, and to the player when their lamp runs down |
 | a sky that changes, or that something waits on | `skies` in `[setting]`: `text`, `when`, and a `label` to stand beside the time. `sky = true` on each place it is seen from, whose own description then says nothing of the sky |
 | a thing to be tried on people | one stake a person, for everybody who could be brought there, with `not_yet` for too soon; one with `on yourself` in its `deed`; and one that says "somebody" wherever it can never work |
@@ -39,6 +40,29 @@ Switched on by `[rules] confront = true`. New towns use it.
 - `[people.x] taken`: what is seen when the others vote to lock them in. A stake's change may have `goes` (the place it leaves
   the player in) and `tells` (clues it gives).
 - A happening with `closes` may also have `waits`: other stakes that must be decided before the story ends.
+
+## Secrets, trades and promised votes (D-082, D-083); `packs/station_ten` shows it
+The page offers Bargain wherever a town has `[secrets]` or `[trades]`. It can also be typed, there or in ordinary talk (D-085).
+- A clue in `knows` counts only if it comes from a thing or from the person themselves. What somebody else says of them is gossip.
+- A secret can be sold once, and is worth most to the one it `hurts` and to anybody who suspects its owner already.
+- If an offer is not enough, they ask for their open need (`[wants]`) to be met, and pay when it is: give everybody with a trade a need.
+- Do not have every trade point at the culprit. Let some say who it is not, with a reason whose `by` is below zero.
+
+| To get | Write |
+|---|---|
+| something somebody would not have known | `[secrets.<person>]`: `knows` (clues, any one of which is knowing it), `matter` (what it is, to follow "about"), `hurts` (who they would least like to hear it) |
+| something somebody has noticed and will not say for nothing | `[trades.x]`: `who`, `tells` (a clue of theirs, whose `say` is printed), `hint` (what shows, alone with them, that they are keeping it back), `when` |
+| an end reached by promised votes alone | `decides = 3` at the top: how many people in the room must have promised the same name. It leads to the outcome written for that case, true or not |
+
+- A clue named by a trade needs no `topics`: it never comes out in ordinary talk.
+- A need of somebody with a secret or a trade pays by itself: they owe the player a favour once the player has met it.
+- A secret said with anybody else in the room is used up. Nobody bargains over one with somebody else listening.
+- What people sell should be worth having, and not always right: whoever is guilty points at somebody else.
+- Test that the story can be finished by evidence alone and by people alone (`tests/test_leverage.py`).
+
+## Who is there to be told of (D-081)
+- In a scene's words, `{bea: 'Forty,' says Bea.}` is told only with Bea there, and `{!bea: ...}` only without. `{bea,emil: ...}`
+  needs both. A scene held after a vote on the same day must do this for everybody it names, since one of them may be locked in.
 
 ## An answer the dice choose (D-074); `packs/station_ten` shows it
 - A move with `stirs = ["after:0"]` and `[moves.x.draws]` (person = the stakes it sets) picks one person at the start. Everything

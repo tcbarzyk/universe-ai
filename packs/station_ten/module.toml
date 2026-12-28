@@ -20,6 +20,7 @@ start_minute = 480
 first_day = "Tuesday"
 law = "rosalind"
 lockup = "storeroom"
+decides = 3
 theme = { paper = "#17130f", ink = "#ece6dd", soft = "#a09484", line = "#443a30" }
 threads = [
   "At three on Tuesday morning there was a fire in the storeroom. Everybody helped to put it out. It burned the desk where the staff papers were kept.",
@@ -32,7 +33,7 @@ threads = [
   "The names of the people here were on the staff list, and it is burned. The base has another copy, but it is locked in an office in New Zealand.",
   "It was {player} who called the roll in the yard after the fire, and counted seven.",
   "Nothing at Station Ten has a lock except the storeroom, which has a bolt on the outside of its door.",
-  "Emil was on night watch on Monday, and it was Emil who smelled the smoke and rang the bell. Everybody else was in the bunkroom when it rang.",
+  "Emil was on night watch on Monday, and it was Emil who smelled the smoke and rang the bell, at three on Tuesday morning. Everybody else was in the bunkroom when it rang.",
   "Haruto burned both his hands pulling papers out of the fire. They are bandaged, badly, because he did it himself.",
   "The way to the old hut fell in ten days ago. Haruto's instruments are on the other side of it.",
   "Everybody has a pair of knitted gloves with their initials in: Cormac green, Bea purple, Haruto grey, Winifred yellow, Emil white, Rosalind black. Rosalind knitted them.",
@@ -71,9 +72,10 @@ threads = [
 ]
 
 [setting]
+outside = "1986"
 rumours = false
 description = "a small research station on the Antarctic ice in the last dark week of August 1986"
-speech = "Speak like ordinary people who have lived on top of each other for six months: plain, short, joking, sometimes cross. Say what you mean in whole sentences. Everybody here is good at their job and takes it seriously. Nobody speaks in riddles, sayings or hints."
+speech = "It is 1986, and everybody talks like people in 1986: modern, casual English, the way friends talk at work, with short forms all the time (I'm, don't, it's, can't, we'll, you've) and everyday slang. Never formal, old-fashioned or folksy: not \"I do not\", \"I will not\", \"it is\", \"you had better\" or \"I will say this\". That goes for those whose first language is not English too: they have used it at work for years. Speak like ordinary people who have lived on top of each other for six months: plain, short, joking, sometimes cross. Say what you mean in whole sentences. Everybody here is good at their job and takes it seriously. Nobody speaks in riddles, sayings or hints."
 look = "Plywood walls, oil heaters, soot, wet coats, frost on the inside of the windows. 1986. Outside it is dark but for a red line in the north at noon. One person here is not a person, and looks and talks just like one. Nothing else is strange."
 skies = [
   { text = "Curtains of green and red light are moving across the whole sky.", when = { sky = "storm" }, label = "Lights in the sky" },
@@ -401,8 +403,8 @@ post = "in the mess with the station papers"
 persona = "Quick, fair and impatient. Would sooner be wrong today than right on Friday, and says sorry in front of everybody when she is. Knits gloves for people she likes and pretends that it is to use up wool. This is her last winter before she retires, and she wants to bring everybody home. She/her."
 habit = "You start to put your coat on while people are still talking."
 temperament = "Brisk, dry and direct."
-voice = "Short sentences. A little Dutch. Orders that sound like questions."
-lines = ["Good. No. The other one. Go.", "I have decided. If it is wrong, I will say so, and we will do the other thing."]
+voice = "Dutch, with easy, blunt, modern English. Short sentences. Orders that sound like questions."
+lines = ["Good. No. The other one. Go.", "I've decided. If it's wrong, I'll say so, and we'll do the other thing."]
 background = "From Groningen. A surveyor, then a station leader. Six winters on the ice, and two in Greenland. A wife, Annelies, who keeps bees and has a calendar with this Friday ringed on it."
 want = "To put the right six people on that plane."
 shaken = "You read out where the staff list was at supper, to everybody, and by three in the morning it was on fire. You are angry with yourself."
@@ -413,7 +415,7 @@ knows = [
   "You are in charge. If somebody can be shown not to belong here, it is you who has to be told, and you will act on it at once. You want to see how you know that there were only six of you, and how you know who.",
   { text = "The plane has six seats and you will not leave anybody here by drawing lots. You have said so.", when = { verdict = "open" } },
   "Cormac took the message on Monday evening. He read it to you word for word: six seats, for the six who came out.",
-  "Cormac has the new aerial cable ready. He needs a second person at the mast to get it up. If you were ten years younger you would go.",
+  { text = "Cormac has the new aerial cable ready. He needs a second person at the mast to get it up. If you were ten years younger you would go.", when = { aerial = "burnt" } },
   "Bea is a good doctor and she worries about Haruto's hands. You have told him twice to go and see her.",
   "Haruto worked with you in Greenland, or you remember that he did. You are not sure today what that is worth.",
   "Winifred counted the food before you could ask her to. She says that there is enough until Friday, and for a month after for a few.",
@@ -431,7 +433,7 @@ knows = [
 feels = { cormac = 1, bea = 2, haruto = 2, winifred = 2, emil = 1 }
 bold = 2
 powers = ["order"]
-taken = "'Me,' says Rosalind. 'Good. That is quick.' She takes off her watch and gives it to Bea. 'Breakfast is at half past seven. If I am late, start.' She walks into the storeroom, ducks under the burnt beam and pulls the door shut behind her."
+taken = "'Me,' says Rosalind. 'Good. That's quick.' She takes off her watch and gives it to Bea. 'Breakfast is at half past seven. If I'm late, start.' She walks into the storeroom, ducks under the burnt beam and pulls the door shut behind her."
 schedule = [
   { at = "00:00", place = "bunkroom", doing = "asleep", state = "asleep" },
   { at = "06:30", place = "mess", doing = "going through what is left of the papers" },
@@ -452,7 +454,7 @@ post = "working on the radio"
 persona = "Soft-voiced, patient and proud of his radio. Joined forty yards of new cable by hand before breakfast and will tell you about every join. Tells stories that seem to wander and then land on the thing you were avoiding. Hates to be hurried and never lets a job drop. He/him."
 habit = "You begin a story with somebody's cousin."
 temperament = "Slow, kind and stubborn."
-voice = "Irish, low and unhurried."
+voice = "Irish, low and unhurried, like a man telling a story in a pub. No stage Irish."
 lines = [
   "I'd a cousin who trusted a knot. Lovely fella. We still talk about him.",
   "It isn't broken. It's in two halves, and I have both of them.",
@@ -568,8 +570,8 @@ post = "digging out the way to the old hut"
 persona = "Exact, courteous and unable to let a wrong fact go past. Says 'I am sorry, but no' and then explains for ten minutes. Works until he drops and hides it when he is hurt. Never says that he has made a mistake, and minds terribly when he has. He/him."
 habit = "You apologise to a piece of equipment."
 temperament = "Formal, intense and tireless."
-voice = "Careful, correct English. Becomes faster when he is contradicted."
-lines = ["I am sorry, but no. It is eleven metres. I measured it.", "My hands are fine. Please stop looking at my hands."]
+voice = "Japanese, with relaxed, exact English. Polite and a bit nerdy. Gets faster when he is contradicted."
+lines = ["I'm sorry, but no. It's eleven metres. I measured it.", "My hands are fine. Please stop looking at my hands."]
 background = "From Sapporo. A glaciologist, which means that he studies ice. Unmarried. A mother who sends him pickles, and a brother, Kenji, who sells cars."
 want = "To get his instruments out before the plane comes, and to know what he drilled into."
 shaken = "You burned your hands for a handful of ash. You did something on the ice ten days ago, and you have begun to wonder what it has to do with this."
@@ -579,13 +581,15 @@ knows = [
   { text = "Bea has dressed your hands. It is much better, and you have told her so.", when = { burns = "treated" } },
   { text = "The way to the old hut fell in ten days ago. You have propped the roof and dug from two until half past five every day since, and there is only the last block to get through. With burned hands you cannot swing the shovel. You will show anybody where to cut.", before = ["snow_fall"] },
   { text = "The way to the old hut is open again. You have said thank you, and you mean it.", after = ["snow_fall"] },
-  "Your compass and your ice log are in the old hut. It is a surveyor's compass, very sensitive.",
+  { text = "Your compass and your ice log are in the old hut. It is a surveyor's compass, very sensitive.", before = ["snow_fall"] },
+  { text = "You left a compass and an ice log in the old hut, and now that the way is open anybody could have fetched them. It is a surveyor's compass, very sensitive.", after = ["snow_fall"] },
   "A compass is pulled about by any iron near it. Indoors it is useless, and in the yard, because of the generator and the mast. Out at the marker flags there is no iron for half a mile.",
   "Cormac's cable was badly coiled. You told him so. You have since apologised.",
   "Bea means well. She is very loud.",
   "Winifred saves you the burnt rice from the bottom of the pan, because you like it. You did not have to ask.",
   "Emil's figures are good, and his handwriting is not.",
   "Rosalind led the station in Greenland where you did your first winter.",
+  { text = "You do not know what something that is not a person would do to a compass, and nobody does. You do not rule it out, and you never say that it is impossible or that iron in a body is nonsense.", when = { verdict = "open" } },
   { text = "You have asked yourself what a compass would do beside something that is not a person. You would like to see it tried, out by the flags.", when = { sky = "quiet", verdict = "open" } },
   "Something of yours from the winter can still be looked at. There are twenty-four boxes of ice in the garage, one for each week. I wrote every label by hand, with the date and my name. Please do not breathe on them. You say so when somebody asks what you did here, or how they can know that you were here before last week.",
   { text = "Somebody has spoiled the thing you left from the winter, on Tuesday night. You did not do it, and you are angry about it.", when = { framed = "haruto" } },
@@ -601,7 +605,7 @@ knows = [
 ]
 feels = { rosalind = 3, winifred = 2, emil = 1, bea = 0, cormac = 0 }
 bold = 0
-taken = "'I am sorry, but no,' says Haruto. He explains why, in order, for some time, and it is all quite reasonable. Nobody moves. He looks at his bandaged hands. 'I cannot open the door,' he says at last. 'Somebody will have to do it for me.' Cormac does it for him."
+taken = "'I'm sorry, but no,' says Haruto. He explains why, in order, for some time, and it is all quite reasonable. Nobody moves. He looks at his bandaged hands. 'I can't open the door,' he says at last. 'Somebody will have to do it for me.' Cormac does it for him."
 schedule = [
   { at = "00:00", place = "bunkroom", doing = "asleep", state = "asleep" },
   { at = "07:30", place = "mess", doing = "having breakfast" },
@@ -683,10 +687,10 @@ post = "at your charts"
 persona = "Vain about his moustache and nothing else. Gives things away: his chocolate, his turn in the bath, his good socks. Takes the plane's landing as his own personal duty, and is out measuring the runway every morning. Cannot bear to frighten people, and goes vague when the news is bad. He/him."
 habit = "You check your moustache in the back of a spoon."
 temperament = "Charming, generous and evasive about bad news."
-voice = "Chilean, warm and rather theatrical."
+voice = "Chilean, warm, chatty and a bit of a show-off."
 lines = [
   "Take the socks. I insist. They were too beautiful for me.",
-  "The weather is a woman I have known for twenty years, and she has never once told me the truth.",
+  "The weather is a woman I've known for twenty years, and she has never once told me the truth.",
 ]
 background = "From Valparaiso. A weather forecaster for the navy, then for airlines. Divorced twice. A son, Mateo, who is a drummer."
 want = "For the plane to land."
@@ -720,7 +724,7 @@ knows = [
 ]
 feels = { rosalind = 1, cormac = 2, bea = 2, winifred = 1, haruto = 1 }
 bold = 0
-taken = "Emil laughs, and then he sees their faces. He turns up the ends of his moustache, first one and then the other. 'I rang the bell,' he says. 'I would like you to remember, in the night, that I rang the bell.' He gives Winifred his scarf, because the kitchen is cold in the mornings, and goes."
+taken = "Emil laughs, and then he sees their faces. He turns up the ends of his moustache, first one and then the other. 'I rang the bell,' he says. 'I'd like you to remember, in the night, that I rang the bell.' He gives Winifred his scarf, because the kitchen is cold in the mornings, and goes."
 schedule = [
   { at = "00:00", place = "weather_room", doing = "on night watch" },
   { at = "03:00", place = "bunkroom", doing = "asleep", state = "asleep" },
@@ -1009,7 +1013,7 @@ aliases = ["desk", "burnt desk", "staff desk", "ash", "ashes", "drawer"]
 description = "What is left of a desk: two legs, and a drawer full of wet ash."
 portable = false
 breakable = false
-facts = "It burned from the inside of the drawer outward. The drawer smells of lamp oil. There is half a page on top of the ash."
+facts = "It burned from the inside of the drawer outward. The drawer smells of lamp oil."
 
 [items.half_page]
 name = "half a page"
@@ -1325,7 +1329,7 @@ about = "needle"
 source = "haruto"
 text = "Haruto says that his compass is in the old hut, and that it can only be trusted a long way from iron, out by the marker flags."
 concerns = "The needle"
-say = "My compass is in the old hut. But it is no good in here, or in the yard: there is iron everywhere. You would have to go out by the flags. There is nothing there."
+say = "My compass is in the old hut. But it's no good in here, or in the yard: there's iron everywhere. You'd have to go out by the flags. There's nothing there."
 topics = ["compass", "iron", "instruments", "old hut", "needle"]
 asks = "about his compass or his instruments, or where a compass can be trusted"
 about = "needle"
@@ -1392,7 +1396,7 @@ about = "fire"
 source = "haruto"
 text = "Haruto says that every hole he has drilled this winter was solid ice all the way down."
 concerns = "Haruto"
-say = "It was solid. All of them were solid. There is nothing of interest."
+say = "It was solid. All of them were solid. There's nothing of interest."
 topics = ["drill", "drilled", "hole", "ice", "flags", "work"]
 asks = "what he has been drilling, whether he found anything in the ice, or what is out by the flags"
 
@@ -1400,7 +1404,7 @@ asks = "what he has been drilling, whether he found anything in the ice, or what
 source = "haruto"
 text = "Haruto admits that he drilled into a hollow under the ice on Sunday the tenth, that warm air came out, and that he covered it up and told nobody."
 concerns = "Haruto"
-say = "It was not solid. The drill fell two metres into nothing, and the air that came up was warm. I should have told Rosalind that night. I wanted to be sure first. Then the way to my log fell in, and it was ten days."
+say = "It wasn't solid. The drill fell two metres into nothing, and the air that came up was warm. I should have told Rosalind that night. I wanted to be sure first. Then the way to my log fell in, and it was ten days."
 catches = "lie_haruto"
 breaks = ["hole_seen", "log_ice", "lamp_haruto", "saw_haruto", "ice_log", "drill_hole"]
 about = "hole"
@@ -1434,7 +1438,7 @@ asks = "what the weather will be on Friday, or whether the plane will be able to
 source = "emil"
 text = "Emil admits that the barometer has been falling since Sunday, that a storm may stop the plane, and that he rubbed it off the board so as not to frighten people."
 concerns = "Emil"
-say = "The glass is falling. It has fallen since Sunday. There may be a storm on Friday, and there may not. I wrote it up, and I saw Winifred's face, and I rubbed it out again. I am a coward about faces."
+say = "The glass is falling. It has fallen since Sunday. There may be a storm on Friday, and there may not. I wrote it up, and I saw Winifred's face, and I rubbed it out again. I'm a coward about faces."
 catches = "lie_emil"
 breaks = ["saw_emil"]
 together = [["glass_falling", "barometer"], ["board_rubbed", "chalk_emil", "forecast_board"]]
@@ -1689,7 +1693,7 @@ when = { extra = "bea" }
 source = "haruto"
 text = "Haruto says that he has written the label on every box of ice in the garage by hand, one each week since February, with the date and his name."
 concerns = "What people left behind"
-say = "There are twenty-four boxes of ice in the garage, one for each week. I wrote every label by hand, with the date and my name. Please do not breathe on them."
+say = "There are twenty-four boxes of ice in the garage, one for each week. I wrote every label by hand, with the date and my name. Please don't breathe on them."
 topics = ["winter", "march", "april", "may", "prove", "before", "remember", "left", "made", "mended"]
 asks = "what Haruto has made, mended or left behind here during the winter, or what can prove it, or how he can show that he was here before last week. Not who came on the plane, how many came, or who counted them"
 about = "traces"
@@ -1845,7 +1849,7 @@ when = { extra = "winifred" }
 source = "emil"
 text = "Emil says that every Sunday since March he has cut a notch in the yard lamp post to mark the depth of the snow."
 concerns = "What people left behind"
-say = "Every Sunday I cut a notch in the yard lamp post, at the height of the snow. Since the second of March. It is the only honest graph on this station."
+say = "Every Sunday I cut a notch in the yard lamp post, at the height of the snow. Since the second of March. It's the only honest graph on this station."
 topics = ["winter", "march", "april", "may", "prove", "before", "remember", "left", "made", "mended"]
 asks = "what Emil has made, mended or left behind here during the winter, or what can prove it, or how he can show that he was here before last week. Not who came on the plane, how many came, or who counted them"
 about = "traces"
@@ -1945,22 +1949,22 @@ say = "That's mine, right enough. I've been short a glove since Sunday. I though
 [[answers]]
 who = "cormac"
 to = ["swings_cormac"]
-say = "Yes. I saw it too. It is only a needle, though. What do you want to do about it?"
+say = "Yes. I saw it too. It's only a needle, though. What do you want to do about it?"
 
 [[answers]]
 who = "cormac"
 to = ["night_cormac"]
-say = "I could not sleep, and I went out to look at the sky. Was I in my shirt? I do not remember being cold."
+say = "I couldn't sleep, and I went out to look at the sky. Was I in my shirt? I don't remember being cold."
 
 [[answers]]
 who = "cormac"
 to = ["cut_cormac"]
-say = "You were there. I am not going to tell you that you were not."
+say = "You were there. I'm not going to tell you that you weren't."
 
 [[answers]]
 who = "rosalind"
 to = ["wrong_cormac"]
-say = "So Cormac says it was done, and it was not. That is one thing. Bring me a second, and I will act on it."
+say = "So Cormac says it was done, and it wasn't. That's one thing. Bring me a second, and I'll act on it."
 when = { extra = "cormac" }
 
 [[answers]]
@@ -1971,7 +1975,7 @@ say = "It looks bad for Cormac. It also looks as if somebody wanted it to."
 [[answers]]
 who = "rosalind"
 to = ["swings_cormac", "cut_cormac", "night_cormac", "pulse_cormac", "base_cormac"]
-say = "If you are telling me that it is Cormac, then say so, and put everything in front of me."
+say = "If you're telling me that it's Cormac, then say so, and put everything in front of me."
 
 [[answers]]
 who = "winifred"
@@ -1998,22 +2002,22 @@ say = "That's mine. I lost it at the weekend. If I was creeping about at night, 
 [[answers]]
 who = "bea"
 to = ["swings_bea"]
-say = "Yes. I saw it too. It is only a needle, though. What do you want to do about it?"
+say = "Yes. I saw it too. It's only a needle, though. What do you want to do about it?"
 
 [[answers]]
 who = "bea"
 to = ["night_bea"]
-say = "I could not sleep, and I went out to look at the sky. Was I in my shirt? I do not remember being cold."
+say = "I couldn't sleep, and I went out to look at the sky. Was I in my shirt? I don't remember being cold."
 
 [[answers]]
 who = "bea"
 to = ["cut_bea"]
-say = "You were there. I am not going to tell you that you were not."
+say = "You were there. I'm not going to tell you that you weren't."
 
 [[answers]]
 who = "rosalind"
 to = ["wrong_bea"]
-say = "So Bea says it was done, and it was not. That is one thing. Bring me a second, and I will act on it."
+say = "So Bea says it was done, and it wasn't. That's one thing. Bring me a second, and I'll act on it."
 when = { extra = "bea" }
 
 [[answers]]
@@ -2024,7 +2028,7 @@ say = "It looks bad for Bea. It also looks as if somebody wanted it to."
 [[answers]]
 who = "rosalind"
 to = ["swings_bea", "cut_bea", "night_bea", "pulse_bea", "base_bea"]
-say = "If you are telling me that it is Bea, then say so, and put everything in front of me."
+say = "If you're telling me that it's Bea, then say so, and put everything in front of me."
 
 [[answers]]
 who = "bea"
@@ -2036,7 +2040,7 @@ when = { extra = "haruto", round = "done" }
 [[answers]]
 who = "haruto"
 to = ["wrong_haruto"]
-say = "Then somebody has taken my labels off. I am sorry, but I know what I wrote each week."
+say = "Then somebody has taken my labels off. I'm sorry, but I know what I wrote each week."
 
 [[answers]]
 who = "haruto"
@@ -2046,27 +2050,27 @@ say = "Twenty-four weeks. They stamped on it. You can see that it was ice, and y
 [[answers]]
 who = "haruto"
 to = ["glove_haruto"]
-say = "It is mine. I am sorry, but look at my hands. I could not have put it on."
+say = "It's mine. I'm sorry, but look at my hands. I couldn't have put it on."
 
 [[answers]]
 who = "haruto"
 to = ["swings_haruto"]
-say = "Yes. I saw it too. It is only a needle, though. What do you want to do about it?"
+say = "Yes. I saw it too. It's only a needle, though. What do you want to do about it?"
 
 [[answers]]
 who = "haruto"
 to = ["night_haruto"]
-say = "I could not sleep, and I went out to look at the sky. Was I in my shirt? I do not remember being cold."
+say = "I couldn't sleep, and I went out to look at the sky. Was I in my shirt? I don't remember being cold."
 
 [[answers]]
 who = "haruto"
 to = ["cut_haruto"]
-say = "You were there. I am not going to tell you that you were not."
+say = "You were there. I'm not going to tell you that you weren't."
 
 [[answers]]
 who = "rosalind"
 to = ["wrong_haruto"]
-say = "So Haruto says it was done, and it was not. That is one thing. Bring me a second, and I will act on it."
+say = "So Haruto says it was done, and it wasn't. That's one thing. Bring me a second, and I'll act on it."
 when = { extra = "haruto" }
 
 [[answers]]
@@ -2077,7 +2081,7 @@ say = "It looks bad for Haruto. It also looks as if somebody wanted it to."
 [[answers]]
 who = "rosalind"
 to = ["swings_haruto", "cut_haruto", "night_haruto", "pulse_haruto", "base_haruto"]
-say = "If you are telling me that it is Haruto, then say so, and put everything in front of me."
+say = "If you're telling me that it's Haruto, then say so, and put everything in front of me."
 
 [[answers]]
 who = "bea"
@@ -2104,22 +2108,22 @@ say = "Aye, it's mine. It's been missing off the heater since Sunday. Anybody co
 [[answers]]
 who = "winifred"
 to = ["swings_winifred"]
-say = "Yes. I saw it too. It is only a needle, though. What do you want to do about it?"
+say = "Yes. I saw it too. It's only a needle, though. What do you want to do about it?"
 
 [[answers]]
 who = "winifred"
 to = ["night_winifred"]
-say = "I could not sleep, and I went out to look at the sky. Was I in my shirt? I do not remember being cold."
+say = "I couldn't sleep, and I went out to look at the sky. Was I in my shirt? I don't remember being cold."
 
 [[answers]]
 who = "winifred"
 to = ["cut_winifred"]
-say = "You were there. I am not going to tell you that you were not."
+say = "You were there. I'm not going to tell you that you weren't."
 
 [[answers]]
 who = "rosalind"
 to = ["wrong_winifred"]
-say = "So Winifred says it was done, and it was not. That is one thing. Bring me a second, and I will act on it."
+say = "So Winifred says it was done, and it wasn't. That's one thing. Bring me a second, and I'll act on it."
 when = { extra = "winifred" }
 
 [[answers]]
@@ -2130,7 +2134,7 @@ say = "It looks bad for Winifred. It also looks as if somebody wanted it to."
 [[answers]]
 who = "rosalind"
 to = ["swings_winifred", "cut_winifred", "night_winifred", "pulse_winifred", "base_winifred"]
-say = "If you are telling me that it is Winifred, then say so, and put everything in front of me."
+say = "If you're telling me that it's Winifred, then say so, and put everything in front of me."
 
 [[answers]]
 who = "bea"
@@ -2147,32 +2151,32 @@ say = "But I cut them. Every Sunday. Perhaps it was another post. In the dark, y
 [[answers]]
 who = "emil"
 to = ["gone_emil"]
-say = "They have shaved it. Look, there is half a notch still in that piece. Somebody did not want you to count my Sundays."
+say = "They've shaved it. Look, there's half a notch still in that piece. Somebody didn't want you to count my Sundays."
 
 [[answers]]
 who = "emil"
 to = ["glove_emil"]
-say = "My glove! I had been looking everywhere. You do not think... no. You do think. I see."
+say = "My glove! I had been looking everywhere. You don't think... no. You do think. I see."
 
 [[answers]]
 who = "emil"
 to = ["swings_emil"]
-say = "Yes. I saw it too. It is only a needle, though. What do you want to do about it?"
+say = "Yes. I saw it too. It's only a needle, though. What do you want to do about it?"
 
 [[answers]]
 who = "emil"
 to = ["night_emil"]
-say = "I could not sleep, and I went out to look at the sky. Was I in my shirt? I do not remember being cold."
+say = "I couldn't sleep, and I went out to look at the sky. Was I in my shirt? I don't remember being cold."
 
 [[answers]]
 who = "emil"
 to = ["cut_emil"]
-say = "You were there. I am not going to tell you that you were not."
+say = "You were there. I'm not going to tell you that you weren't."
 
 [[answers]]
 who = "rosalind"
 to = ["wrong_emil"]
-say = "So Emil says it was done, and it was not. That is one thing. Bring me a second, and I will act on it."
+say = "So Emil says it was done, and it wasn't. That's one thing. Bring me a second, and I'll act on it."
 when = { extra = "emil" }
 
 [[answers]]
@@ -2183,17 +2187,17 @@ say = "It looks bad for Emil. It also looks as if somebody wanted it to."
 [[answers]]
 who = "rosalind"
 to = ["swings_emil", "cut_emil", "night_emil", "pulse_emil", "base_emil"]
-say = "If you are telling me that it is Emil, then say so, and put everything in front of me."
+say = "If you're telling me that it's Emil, then say so, and put everything in front of me."
 
 [[answers]]
 who = "rosalind"
 to = ["roster", "half_page"]
-say = "That is my signature. Six. I certified six. Then who have I been knitting gloves for?"
+say = "That's my signature. Six. I certified six. Then who have I been knitting gloves for?"
 
 [[answers]]
 who = "rosalind"
 to = ["drills", "drill_book", "sweep"]
-say = "Six again. So one of us was added, and I remember all of you. That does not tell me who."
+say = "Six again. So one of us was added, and I remember all of you. That doesn't tell me who."
 
 [[answers]]
 who = "rosalind"
@@ -2203,33 +2207,33 @@ say = "In the drawer. So it was the list that they wanted to burn, and not us. I
 [[answers]]
 who = "rosalind"
 to = ["magnet_seen", "magnet_why"]
-say = "Since the tenth. Ten days. So whatever it is, it has not been here long."
+say = "Since the tenth. Ten days. So whatever it is, it hasn't been here long."
 
 [[answers]]
 who = "rosalind"
 to = ["hole_seen", "owns_haruto", "log_ice"]
-say = "He should have come to me that night. I would have been angry for ten minutes. Now I will be angry for a week."
+say = "He should have come to me that night. I'd have been angry for ten minutes. Now I'll be angry for a week."
 
 [[answers]]
 who = "rosalind"
 to = ["owns_cormac", "owns_winifred"]
-say = "I see. That is a person being frightened. It is not a crime. I would sooner have been told."
+say = "I see. That's a person being frightened. It isn't a crime. I'd sooner have been told."
 
 [[answers]]
 who = "rosalind"
 to = ["glass_falling", "owns_emil"]
-say = "He might have said. If the plane cannot land on Friday, then I need more food and not more comfort."
+say = "He might have said. If the plane can't land on Friday, then I need more food and not more comfort."
 
 [[answers]]
 who = "haruto"
 to = ["magnet_seen", "magnet_why"]
-say = "Something that is iron, and walks? May I see? Then you could find it with a compass. Mine is in the old hut."
+say = "Something that's iron, and walks? May I see? Then you could find it with a compass. Mine is in the old hut."
 tells = "compass_where"
 
 [[answers]]
 who = "emil"
 to = ["magnet_seen"]
-say = "You see? I thought that it was broken. It is only broken since the tenth."
+say = "You see? I thought that it was broken. It's only broken since the tenth."
 tells = "magnet_why"
 
 [[answers]]
@@ -2275,12 +2279,12 @@ say = "It goes down, it goes up. It has done that all winter. If I shouted every
 [[answers]]
 who = "emil"
 to = ["board_rubbed", "forecast_board"]
-say = "That? That is from the last storm. I am a bad rubber-out of boards."
+say = "That? That's from the last storm. I'm a bad rubber-out of boards."
 
 [[answers]]
 who = "emil"
 to = ["chalk_emil"]
-say = "Yes, a spelling mistake. English has too many letters, and I am generous with them."
+say = "Yes, a spelling mistake. English has too many letters, and I'm generous with them."
 
 [[answers]]
 who = "cormac"
@@ -2295,7 +2299,7 @@ say = "Lamp oil? In the drawer? So it wasn't... Say that again. It started in th
 [[answers]]
 who = "emil"
 to = ["fire_start"]
-say = "Then it was meant. I smelled it at five to three. It cannot have been burning for long."
+say = "Then it was meant. I smelled it at five to three. It can't have been burning for long."
 
 [[answers]]
 who = "haruto"
@@ -2315,7 +2319,7 @@ say = "Sixty? I never could get it to go any faster. I'm a calm sort of a man."
 [[answers]]
 who = "cormac"
 to = ["base_cormac"]
-say = "They are good people, at the base. They keep careful lists. I did not think of that."
+say = "They're good people, at the base. They keep careful lists. I didn't think of that."
 
 [[answers]]
 who = "bea"
@@ -2330,22 +2334,22 @@ say = "Mine? Win must have written it down wrong."
 [[answers]]
 who = "bea"
 to = ["base_bea"]
-say = "They are good people, at the base. They keep careful lists. I did not think of that."
+say = "They're good people, at the base. They keep careful lists. I didn't think of that."
 
 [[answers]]
 who = "haruto"
 to = ["still_haruto"]
-say = "Good. One measurement is not very many, but it is a good one."
+say = "Good. One measurement isn't very many, but it's a good one."
 
 [[answers]]
 who = "haruto"
 to = ["pulse_haruto"]
-say = "It is possible to be fit."
+say = "It's possible to be fit."
 
 [[answers]]
 who = "haruto"
 to = ["base_haruto"]
-say = "They are good people, at the base. They keep careful lists. I did not think of that."
+say = "They're good people, at the base. They keep careful lists. I didn't think of that."
 
 [[answers]]
 who = "winifred"
@@ -2360,22 +2364,22 @@ say = "So I've a slow heart. Is that a crime now?"
 [[answers]]
 who = "winifred"
 to = ["base_winifred"]
-say = "They are good people, at the base. They keep careful lists. I did not think of that."
+say = "They're good people, at the base. They keep careful lists. I didn't think of that."
 
 [[answers]]
 who = "emil"
 to = ["still_emil"]
-say = "You see? The needle has taste. I am only a man."
+say = "You see? The needle has taste. I'm only a man."
 
 [[answers]]
 who = "emil"
 to = ["pulse_emil"]
-say = "I am a very calm person, inside."
+say = "I'm a very calm person, inside."
 
 [[answers]]
 who = "emil"
 to = ["base_emil"]
-say = "They are good people, at the base. They keep careful lists. I did not think of that."
+say = "They're good people, at the base. They keep careful lists. I didn't think of that."
 
 [[answers]]
 who = "bea"
@@ -2403,7 +2407,7 @@ tells = "heard_cormac"
 of = "bea"
 who = ["haruto"]
 by = 3
-say = "When the bell rang I was standing behind Bea. Her hair smelled of cigarettes. She has not smoked since January, and there was a fire."
+say = "When the bell rang I was standing behind Bea. Her hair smelled of cigarettes. She hasn't smoked since January, and there was a fire."
 told = "Haruto stood behind Bea when the bell rang, and her hair smelled of cigarettes. She says that she gave up in January."
 when = { named = "nobody" }
 tells = "smell_bea"
@@ -2412,7 +2416,7 @@ tells = "smell_bea"
 of = "haruto"
 who = ["emil"]
 by = 3
-say = "The night my needle went mad, Haruto was out past the last flag until midnight. I saw his lamp. He came back without his drill, and he would not say why."
+say = "The night my needle went mad, Haruto was out past the last flag until midnight. I saw his lamp. He came back without his drill, and he wouldn't say why."
 told = "Emil saw Haruto's lamp out past the last flag until midnight, the night that the needle went mad. He came back without his drill and would not say why."
 when = { named = "nobody" }
 tells = "lamp_haruto"
@@ -2456,7 +2460,7 @@ when = { named = "nobody", doubt = "haruto" }
 of = "bea"
 who = ["rosalind", "haruto"]
 by = 3
-say = "Bea has not made one joke about the fire. She makes jokes at funerals."
+say = "Bea hasn't made one joke about the fire. She makes jokes at funerals."
 after = 100
 when = { named = "nobody", doubt = "bea" }
 
@@ -2480,7 +2484,7 @@ when = { named = "nobody", doubt = "winifred" }
 of = "emil"
 who = ["rosalind", "cormac"]
 by = 3
-say = "Emil says that he smelled the smoke in the weather room, with the door shut. That is a long way from the storeroom."
+say = "Emil says that he smelled the smoke in the weather room, with the door shut. That's a long way from the storeroom."
 after = 100
 when = { named = "nobody", doubt = "emil" }
 
@@ -2488,7 +2492,7 @@ when = { named = "nobody", doubt = "emil" }
 of = "player"
 who = ["cormac", "winifred"]
 by = 1
-say = "Who is always outside, and in every room? It is {player}, every time."
+say = "Who's always outside, and in every room? It is {player}, every time."
 after = 1500
 when = { named = "nobody" }
 
@@ -2496,7 +2500,7 @@ when = { named = "nobody" }
 of = "cormac"
 who = ["rosalind"]
 by = 4
-say = "I found this in the snow by the yard lamp before breakfast. It has Cormac's initials in it. I knitted it. I would like to hear how it got there."
+say = "I found this in the snow by the yard lamp before breakfast. It has Cormac's initials in it. I knitted it. I'd like to hear how it got there."
 told = "Rosalind found Cormac's glove by the yard lamp on Wednesday morning, beside what was done in the night."
 when = { framed = "cormac" }
 tells = "glove_cormac"
@@ -2554,7 +2558,7 @@ seen = ["pulse_cormac"]
 of = "cormac"
 who = []
 by = 6
-say = "They read out six names, and Cormac was not one of them."
+say = "They read out six names, and Cormac wasn't one of them."
 when = { extra = "cormac" }
 seen = ["base_cormac"]
 
@@ -2562,7 +2566,7 @@ seen = ["base_cormac"]
 of = "cormac"
 who = []
 by = 5
-say = "Cormac was out in the yard in the night with no coat on, and was not breathing."
+say = "Cormac was out in the yard in the night with no coat on, and wasn't breathing."
 when = { extra = "cormac" }
 seen = ["night_cormac"]
 
@@ -2578,7 +2582,7 @@ seen = ["cut_cormac"]
 of = "cormac"
 who = []
 by = -1
-say = "Cormac has owned up to what it was. It was foolish. It was not this."
+say = "Cormac has owned up to what it was. It was foolish. It wasn't this."
 when = { named = "nobody" }
 seen = ["owns_cormac"]
 
@@ -2586,7 +2590,7 @@ seen = ["owns_cormac"]
 of = "bea"
 who = ["rosalind"]
 by = 4
-say = "I found this in the snow by the yard lamp before breakfast. It has Bea's initials in it. I knitted it. I would like to hear how it got there."
+say = "I found this in the snow by the yard lamp before breakfast. It has Bea's initials in it. I knitted it. I'd like to hear how it got there."
 told = "Rosalind found Bea's glove by the yard lamp on Wednesday morning, beside what was done in the night."
 when = { framed = "bea" }
 tells = "glove_bea"
@@ -2644,7 +2648,7 @@ seen = ["pulse_bea"]
 of = "bea"
 who = []
 by = 6
-say = "They read out six names, and Bea was not one of them."
+say = "They read out six names, and Bea wasn't one of them."
 when = { extra = "bea" }
 seen = ["base_bea"]
 
@@ -2652,7 +2656,7 @@ seen = ["base_bea"]
 of = "bea"
 who = []
 by = 5
-say = "Bea was out in the yard in the night with no coat on, and was not breathing."
+say = "Bea was out in the yard in the night with no coat on, and wasn't breathing."
 when = { extra = "bea" }
 seen = ["night_bea"]
 
@@ -2668,7 +2672,7 @@ seen = ["cut_bea"]
 of = "bea"
 who = []
 by = -1
-say = "Bea has owned up to what it was. It was foolish. It was not this."
+say = "Bea has owned up to what it was. It was foolish. It wasn't this."
 when = { named = "nobody" }
 seen = ["owns_bea"]
 
@@ -2676,7 +2680,7 @@ seen = ["owns_bea"]
 of = "haruto"
 who = ["rosalind"]
 by = 4
-say = "I found this in the snow by the yard lamp before breakfast. It has Haruto's initials in it. I knitted it. I would like to hear how it got there."
+say = "I found this in the snow by the yard lamp before breakfast. It has Haruto's initials in it. I knitted it. I'd like to hear how it got there."
 told = "Rosalind found Haruto's glove by the yard lamp on Wednesday morning, beside what was done in the night."
 when = { framed = "haruto" }
 tells = "glove_haruto"
@@ -2734,7 +2738,7 @@ seen = ["pulse_haruto"]
 of = "haruto"
 who = []
 by = 6
-say = "They read out six names, and Haruto was not one of them."
+say = "They read out six names, and Haruto wasn't one of them."
 when = { extra = "haruto" }
 seen = ["base_haruto"]
 
@@ -2742,7 +2746,7 @@ seen = ["base_haruto"]
 of = "haruto"
 who = []
 by = 5
-say = "Haruto was out in the yard in the night with no coat on, and was not breathing."
+say = "Haruto was out in the yard in the night with no coat on, and wasn't breathing."
 when = { extra = "haruto" }
 seen = ["night_haruto"]
 
@@ -2758,7 +2762,7 @@ seen = ["cut_haruto"]
 of = "haruto"
 who = []
 by = -1
-say = "Haruto has owned up to what it was. It was foolish. It was not this."
+say = "Haruto has owned up to what it was. It was foolish. It wasn't this."
 when = { named = "nobody" }
 seen = ["owns_haruto"]
 
@@ -2766,7 +2770,7 @@ seen = ["owns_haruto"]
 of = "winifred"
 who = ["rosalind"]
 by = 4
-say = "I found this in the snow by the yard lamp before breakfast. It has Winifred's initials in it. I knitted it. I would like to hear how it got there."
+say = "I found this in the snow by the yard lamp before breakfast. It has Winifred's initials in it. I knitted it. I'd like to hear how it got there."
 told = "Rosalind found Winifred's glove by the yard lamp on Wednesday morning, beside what was done in the night."
 when = { framed = "winifred" }
 tells = "glove_winifred"
@@ -2824,7 +2828,7 @@ seen = ["pulse_winifred"]
 of = "winifred"
 who = []
 by = 6
-say = "They read out six names, and Winifred was not one of them."
+say = "They read out six names, and Winifred wasn't one of them."
 when = { extra = "winifred" }
 seen = ["base_winifred"]
 
@@ -2832,7 +2836,7 @@ seen = ["base_winifred"]
 of = "winifred"
 who = []
 by = 5
-say = "Winifred was out in the yard in the night with no coat on, and was not breathing."
+say = "Winifred was out in the yard in the night with no coat on, and wasn't breathing."
 when = { extra = "winifred" }
 seen = ["night_winifred"]
 
@@ -2848,7 +2852,7 @@ seen = ["cut_winifred"]
 of = "winifred"
 who = []
 by = -1
-say = "Winifred has owned up to what it was. It was foolish. It was not this."
+say = "Winifred has owned up to what it was. It was foolish. It wasn't this."
 when = { named = "nobody" }
 seen = ["owns_winifred"]
 
@@ -2856,7 +2860,7 @@ seen = ["owns_winifred"]
 of = "emil"
 who = ["rosalind"]
 by = 4
-say = "I found this in the snow by the yard lamp before breakfast. It has Emil's initials in it. I knitted it. I would like to hear how it got there."
+say = "I found this in the snow by the yard lamp before breakfast. It has Emil's initials in it. I knitted it. I'd like to hear how it got there."
 told = "Rosalind found Emil's glove by the yard lamp on Wednesday morning, beside what was done in the night."
 when = { framed = "emil" }
 tells = "glove_emil"
@@ -2914,7 +2918,7 @@ seen = ["pulse_emil"]
 of = "emil"
 who = []
 by = 6
-say = "They read out six names, and Emil was not one of them."
+say = "They read out six names, and Emil wasn't one of them."
 when = { extra = "emil" }
 seen = ["base_emil"]
 
@@ -2922,7 +2926,7 @@ seen = ["base_emil"]
 of = "emil"
 who = []
 by = 5
-say = "Emil was out in the yard in the night with no coat on, and was not breathing."
+say = "Emil was out in the yard in the night with no coat on, and wasn't breathing."
 when = { extra = "emil" }
 seen = ["night_emil"]
 
@@ -2938,7 +2942,7 @@ seen = ["cut_emil"]
 of = "emil"
 who = []
 by = -1
-say = "Emil has owned up to what it was. It was foolish. It was not this."
+say = "Emil has owned up to what it was. It was foolish. It wasn't this."
 when = { named = "nobody" }
 seen = ["owns_emil"]
 
@@ -3118,7 +3122,7 @@ deed = "get Haruto to let Bea dress his burned hands"
 at = "surgery"
 present = ["haruto", "bea"]
 already = "Haruto's hands have been dressed."
-done = "Haruto says that there is really no need. Bea says 'Sit', and he sits. The tea towels come off, and nobody says anything for a while. 'You daft man,' says Bea, very gently, and gets to work. Halfway through he looks away. 'Thank you,' he says. 'I am sorry. It did hurt.'"
+done = "Haruto says that there is really no need. Bea says 'Sit', and he sits. The tea towels come off, and nobody says anything for a while. 'You daft man,' says Bea, very gently, and gets to work. Halfway through he looks away. 'Thank you,' he says. 'I'm sorry. It did hurt.'"
 news = "Bea has dressed Haruto's hands at last."
 
 [stakes.runway]
@@ -3188,7 +3192,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_cormac", "pulse_cormac", "base_cormac", "wrong_cormac", "night_cormac", "cut_cormac", "gone_cormac"]
 when = { extra = "cormac" }
 shut_in = { cormac = "garage" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Cormac listens to every word. He rubs his eyes with the heels of his hands. 'I'd a cousin,' he begins, and stops. 'No,' it says. 'I hadn't, had I? I had all of his stories, and I had none of his cousins.' The accent has gone. Nobody moves. 'I only wanted to come with you,' it says. 'There were so few seats.' Somebody has begun to cry. Rosalind has it walked out to the garage, and it goes like a lamb. 'You found it,' she says to you. 'So you will say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Cormac listens to every word. He rubs his eyes with the heels of his hands. 'I'd a cousin,' he begins, and stops. 'No,' it says. 'I hadn't, had I? I had all of his stories, and I had none of his cousins.' The accent has gone. Nobody moves. 'I only wanted to come with you,' it says. 'There were so few seats.' Somebody has begun to cry. Rosalind has it walked out to the garage, and it goes like a lamb. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Cormac has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -3201,7 +3205,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_cormac", "pulse_cormac", "base_cormac", "wrong_cormac", "night_cormac", "cut_cormac", "gone_cormac"]
 when = { trace_cormac = "true" }
 shut_in = { cormac = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Cormac looks at you for a long time. 'I thought you were a friend of mine,' he says. He asks somebody to write to Aoife if he is not back for the baby. 'It is done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Cormac looks at you for a long time. 'I thought you were a friend of mine,' he says. He asks somebody to write to Aoife if he is not back for the baby. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Cormac has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -3214,7 +3218,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_cormac", "pulse_cormac", "base_cormac", "wrong_cormac", "night_cormac", "cut_cormac", "gone_cormac"]
 when = { trace_cormac = "gone" }
 shut_in = { cormac = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Cormac looks at you for a long time. 'I thought you were a friend of mine,' he says. He asks somebody to write to Aoife if he is not back for the baby. 'It is done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Cormac looks at you for a long time. 'I thought you were a friend of mine,' he says. He asks somebody to write to Aoife if he is not back for the baby. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Cormac has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -3227,7 +3231,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_bea", "pulse_bea", "base_bea", "wrong_bea", "night_bea", "cut_bea", "gone_bea"]
 when = { extra = "bea" }
 shut_in = { bea = "garage" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Bea is about to say something rude, and nothing comes. She takes hold of her own wrist, the way she does with everybody, and counts. 'Sixty,' it says. 'I could never get it to go up. I did try running on the spot.' Nobody moves. 'I only wanted to come with you,' it says. 'There were so few seats.' Somebody has begun to cry. Rosalind has it walked out to the garage, and it goes like a lamb. 'You found it,' she says to you. 'So you will say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Bea is about to say something rude, and nothing comes. She takes hold of her own wrist, the way she does with everybody, and counts. 'Sixty,' it says. 'I could never get it to go up. I did try running on the spot.' Nobody moves. 'I only wanted to come with you,' it says. 'There were so few seats.' Somebody has begun to cry. Rosalind has it walked out to the garage, and it goes like a lamb. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Bea has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -3240,7 +3244,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_bea", "pulse_bea", "base_bea", "wrong_bea", "night_bea", "cut_bea", "gone_bea"]
 when = { trace_bea = "true" }
 shut_in = { bea = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Bea laughs, and then she cries, and then she is furious. 'And who's going to look after you lot?' she shouts, as the bolt goes across. 'It is done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Bea laughs, and then she cries, and then she is furious. 'And who's going to look after you lot?' she shouts, as the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Bea has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -3253,7 +3257,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_bea", "pulse_bea", "base_bea", "wrong_bea", "night_bea", "cut_bea", "gone_bea"]
 when = { trace_bea = "gone" }
 shut_in = { bea = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Bea laughs, and then she cries, and then she is furious. 'And who's going to look after you lot?' she shouts, as the bolt goes across. 'It is done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Bea laughs, and then she cries, and then she is furious. 'And who's going to look after you lot?' she shouts, as the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Bea has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -3266,7 +3270,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_haruto", "pulse_haruto", "base_haruto", "wrong_haruto", "night_haruto", "cut_haruto", "gone_haruto"]
 when = { extra = "haruto" }
 shut_in = { haruto = "garage" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Haruto waits until you have quite finished. 'I am sorry, but yes,' it says. It unwinds the bandages from its hands, one and then the other. The skin under them is new, without a mark. Nobody moves. 'I only wanted to come with you,' it says. 'There were so few seats.' Somebody has begun to cry. Rosalind has it walked out to the garage, and it goes like a lamb. 'You found it,' she says to you. 'So you will say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Haruto waits until you have quite finished. 'I'm sorry, but yes,' it says. It unwinds the bandages from its hands, one and then the other. The skin under them is new, without a mark. Nobody moves. 'I only wanted to come with you,' it says. 'There were so few seats.' Somebody has begun to cry. Rosalind has it walked out to the garage, and it goes like a lamb. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Haruto has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -3279,7 +3283,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_haruto", "pulse_haruto", "base_haruto", "wrong_haruto", "night_haruto", "cut_haruto", "gone_haruto"]
 when = { trace_haruto = "true" }
 shut_in = { haruto = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Haruto explains, very politely, why you are wrong. He is still explaining when the bolt goes across. 'It is done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Haruto explains, very politely, why you are wrong. He is still explaining when the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Haruto has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -3292,7 +3296,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_haruto", "pulse_haruto", "base_haruto", "wrong_haruto", "night_haruto", "cut_haruto", "gone_haruto"]
 when = { trace_haruto = "gone" }
 shut_in = { haruto = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Haruto explains, very politely, why you are wrong. He is still explaining when the bolt goes across. 'It is done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Haruto explains, very politely, why you are wrong. He is still explaining when the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Haruto has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -3305,7 +3309,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_winifred", "pulse_winifred", "base_winifred", "wrong_winifred", "night_winifred", "cut_winifred", "gone_winifred"]
 when = { extra = "winifred" }
 shut_in = { winifred = "garage" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Winifred goes on drying the same plate. 'I got everybody's favourite right,' it says. 'All of you. In one week. I thought that would do it.' It puts the plate on top of the pile. There are seven. Nobody moves. 'I only wanted to come with you,' it says. 'There were so few seats.' Somebody has begun to cry. Rosalind has it walked out to the garage, and it goes like a lamb. 'You found it,' she says to you. 'So you will say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Winifred goes on drying the same plate. 'I got everybody's favourite right,' it says. 'All of you. In one week. I thought that would do it.' It puts the plate on top of the pile. There are seven. Nobody moves. 'I only wanted to come with you,' it says. 'There were so few seats.' Somebody has begun to cry. Rosalind has it walked out to the garage, and it goes like a lamb. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Winifred has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -3318,7 +3322,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_winifred", "pulse_winifred", "base_winifred", "wrong_winifred", "night_winifred", "cut_winifred", "gone_winifred"]
 when = { trace_winifred = "true" }
 shut_in = { winifred = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Winifred does not say anything at all. She gives you a look that you will remember, and goes in by herself. 'It is done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Winifred does not say anything at all. She gives you a look that you will remember, and goes in by herself. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Winifred has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -3331,7 +3335,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_winifred", "pulse_winifred", "base_winifred", "wrong_winifred", "night_winifred", "cut_winifred", "gone_winifred"]
 when = { trace_winifred = "gone" }
 shut_in = { winifred = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Winifred does not say anything at all. She gives you a look that you will remember, and goes in by herself. 'It is done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Winifred does not say anything at all. She gives you a look that you will remember, and goes in by herself. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Winifred has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -3344,7 +3348,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_emil", "pulse_emil", "base_emil", "wrong_emil", "night_emil", "cut_emil", "gone_emil"]
 when = { extra = "emil" }
 shut_in = { emil = "garage" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Emil touches the ends of his moustache. 'It is a very good moustache,' it says. 'You must admit.' It wipes one hand slowly across its lip, and there is no moustache there, and there never was. Nobody moves. 'I only wanted to come with you,' it says. 'There were so few seats.' Somebody has begun to cry. Rosalind has it walked out to the garage, and it goes like a lamb. 'You found it,' she says to you. 'So you will say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Emil touches the ends of his moustache. 'It's a very good moustache,' it says. 'You must admit.' It wipes one hand slowly across its lip, and there is no moustache there, and there never was. Nobody moves. 'I only wanted to come with you,' it says. 'There were so few seats.' Somebody has begun to cry. Rosalind has it walked out to the garage, and it goes like a lamb. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Emil has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -3357,7 +3361,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_emil", "pulse_emil", "base_emil", "wrong_emil", "night_emil", "cut_emil", "gone_emil"]
 when = { trace_emil = "true" }
 shut_in = { emil = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Emil says that there has been a mistake, and he says it so kindly that it is worse than shouting. 'Somebody must watch the glass,' he says, through the door. 'It is done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Emil says that there has been a mistake, and he says it so kindly that it is worse than shouting. 'Somebody must watch the glass,' he says, through the door. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Emil has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -3370,7 +3374,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_emil", "pulse_emil", "base_emil", "wrong_emil", "night_emil", "cut_emil", "gone_emil"]
 when = { trace_emil = "gone" }
 shut_in = { emil = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Emil says that there has been a mistake, and he says it so kindly that it is worse than shouting. 'Somebody must watch the glass,' he says, through the door. 'It is done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Emil says that there has been a mistake, and he says it so kindly that it is worse than shouting. 'Somebody must watch the glass,' he says, through the door. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Emil has been locked in the storeroom as the one who was never here."
 
 [stakes.fate]
@@ -3877,7 +3881,7 @@ delay = 5
 spread = 300
 stirs = ["after:330"]
 when = { named = "nobody" }
-seen = "Haruto is beyond the last flag, kicking snow over a sheet of plywood with the side of his boot. He goes on until it is quite covered. Then he turns round. 'I am sorry,' he says. 'I was looking at the ice.'"
+seen = "Haruto is beyond the last flag, kicking snow over a sheet of plywood with the side of his boot. He goes on until it is quite covered. Then he turns round. 'I'm sorry,' he says. 'I was looking at the ice.'"
 tells = ["saw_haruto"]
 
 [moves.saw_winifred]
@@ -4383,7 +4387,7 @@ news = "Bea has caught Haruto in the storeroom and dressed his hands."
 who = "haruto"
 title = "Haruto wants his ice log from the old hut. He has dug and propped the tunnel, and there is one block left to cut, but he cannot hold a shovel."
 gift = "ice_log"
-thanks = "Haruto takes the blue notebook between his wrists. He sees that you have looked at it, or that you might have. 'Then you know,' he says. 'Good. I am tired of it.'"
+thanks = "Haruto takes the blue notebook between his wrists. He sees that you have looked at it, or that you might have. 'Then you know,' he says. 'Good. I'm tired of it.'"
 tells = ["owns_haruto"]
 
 [[wants.tunnel.phases]]
@@ -4395,7 +4399,7 @@ heard = "there is one block of snow left between you and your instruments, you h
 who = "emil"
 title = "Emil is measuring the runway at the marker flags, from half past ten until noon. He wants somebody to hold the other end of the tape."
 stake = { runway = "paced" }
-thanks = "Emil presses a bar of chocolate into your hand. 'It is the last one,' he says. 'I insist.'"
+thanks = "Emil presses a bar of chocolate into your hand. 'It's the last one,' he says. 'I insist.'"
 
 [[wants.runway_help.phases]]
 day = 0
@@ -4462,7 +4466,7 @@ now = "Everybody remembers all seven of you coming on the plane. The list that w
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 asks = "rosalind"
 tells = ["proof", "cable", "hands"]
-text = "'I told you all where that list was,' says Rosalind. 'At supper. All of you, and nobody else, because there is nobody else.' Bea has got hold of Haruto's sleeve, and he takes it back. Cormac is winding cable round his elbow. 'I'll have the radio by tomorrow, if I can get a pair of legs up that mast,' he says. Rosalind turns to you. 'You are the only one who counted us. So count again. Somebody at this table did not come here in February. I want to know who, before ten o'clock on Friday, and I do not want to hear what anybody remembers.'"
+text = "'I told you all where that list was,' says Rosalind. 'At supper. All of you, and nobody else, because there's nobody else.' Bea has got hold of Haruto's sleeve, and he takes it back. Cormac is winding cable round his elbow. 'I'll have the radio by tomorrow, if I can get a pair of legs up that mast,' he says. Rosalind turns to you. 'You're the only one who counted us. So count again. Somebody at this table didn't come here in February. I want to know who, before ten o'clock on Friday, and I don't want to hear what anybody remembers.'"
 now = "Rosalind has asked you to find out which of you did not come here in February."
 
 [happenings.lunch]
@@ -4477,12 +4481,12 @@ call = "Lunch is on the table in the mess, and everybody is going in."
 [[happenings.lunch.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 votes = "round"
-text = "It is stew. Winifred has sat Bea next to Haruto, and Cormac across from herself. 'So,' says Rosalind. 'You have all had a morning to think. Say it here, and say it to the person.'"
+text = "It is stew. {winifred,bea,haruto,cormac: Winifred has sat Bea next to Haruto, and Cormac across from herself.} 'So,' says Rosalind. 'You have all had a morning to think. Say it here, and say it to the person.'"
 now = "Lunch, with everybody at the table."
 
 [[happenings.lunch.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
-text = "'If it comes to Friday and we do not know,' says Emil, 'who does not get a seat?' Rosalind puts down her spoon. 'Nobody is drawing lots on my station,' she says. But everybody has looked at everybody."
+text = "{emil: 'If it comes to Friday and we don't know,' says Emil, 'who doesn't get a seat?'} {!emil: 'If it comes to Friday and we don't know,' somebody says, 'who doesn't get a seat?'} Rosalind puts down her spoon. 'Nobody is drawing lots on my station,' she says. But everybody has looked at everybody."
 now = "Lunch is finishing, and somebody has asked who will not get a seat."
 
 [happenings.smoke]
@@ -4497,12 +4501,12 @@ call = "Somebody shouts 'Fire!' There is smoke coming from the storeroom again."
 
 [[happenings.smoke.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
-text = "'Fire!' There is grey smoke coming up through the floor of the storeroom, and everybody arrives at once with whatever they were holding. Winifred has a pan of water. Cormac has a wet coat. It is only the ash under the desk that has caught again, and it is out in half a minute. Nobody puts anything down."
+text = "'Fire!' There is grey smoke coming up through the floor of the storeroom, and everybody arrives at once with whatever they were holding. {winifred: Winifred has a pan of water.} {cormac: Cormac has a wet coat.} It is only the ash under the desk that has caught again, and it is out in half a minute. Nobody puts anything down."
 now = "The ash in the storeroom has caught again, and everybody has run to put it out."
 
 [[happenings.smoke.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
-text = "Rosalind pulls the drawer right out and puts her nose to it. 'Lamp oil,' she says. 'Who else can smell that?' Everybody can smell it. 'So it did not start by itself,' says Winifred. Bea sits down on the floor, quite suddenly, and does not make a joke."
+text = "Rosalind pulls the drawer right out and puts her nose to it. 'Lamp oil,' she says. 'Who else can smell that?' Everybody can smell it. {winifred: 'So it didn't start by itself,' says Winifred.} {bea: Bea sits down on the floor, quite suddenly, and does not make a joke.}"
 now = "Rosalind has found that the drawer smells of lamp oil. The fire was set."
 
 [happenings.same_words]
@@ -4516,12 +4520,12 @@ call = "Winifred is calling everybody into the mess. She wants to try something.
 
 [[happenings.same_words.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
-text = "'I want to try something,' says Winifred. 'Everybody say what you remember about the flight. One at a time, and quick.' 'It was rough,' says Cormac, 'and Emil sang.' 'It was rough, and Emil sang,' says Haruto. 'It was rough,' says Bea slowly, 'and Emil sang.' You were going to say the same thing, in the same words."
+text = "'I want to try something,' says Winifred. 'Everybody say what you remember about the flight. One at a time, and quick.' {cormac: 'It was rough,' says Cormac, 'and Emil sang.'} {haruto: 'It was rough, and Emil sang,' says Haruto.} {bea: 'It was rough,' says Bea slowly, 'and Emil sang.'} You were going to say the same thing, in the same words."
 now = "Winifred is asking everybody what they remember about the flight, and they are all saying the same words."
 
 [[happenings.same_words.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
-text = "'What did I sing?' says Emil. Nobody knows. Emil does not know. 'Who was sick?' says Winifred. 'Where did I sit?' Nobody can tell her. It is very quiet. 'So that's not mine,' says Bea, and she puts one hand on the top of her head, as if to keep the rest in. 'Somebody's given me that.'"
+text = "{emil: 'What did I sing?' says Emil. Nobody knows. Emil does not know.} {!emil: 'What did he sing?' says Winifred. Nobody knows.} 'Who was sick?' says Winifred. 'Where did I sit?' Nobody can tell her. It is very quiet. {bea: 'So that's not mine,' says Bea, and she puts one hand on the top of her head, as if to keep the rest in. 'Somebody's given me that.'} {!bea: 'So that's not ours,' says Rosalind. 'Somebody gave us that.'}"
 now = "Nobody can remember anything about the flight but the same six words. It is not a real memory."
 
 [happenings.supper]
@@ -4538,14 +4542,14 @@ warn = "Supper is in the mess {when}. Rosalind wants everybody there, to settle 
 [[happenings.supper.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 votes = "round"
-text = "The lamp over the table smokes a little, and everybody looks at it. Winifred has taken the knives away and put out spoons."
+text = "The lamp over the table smokes a little, and everybody looks at it. {winifred: Winifred has taken the knives away and put out spoons.} {!winifred: There are no knives on the table, only spoons.}"
 now = "Supper, with everybody at the table and only spoons to eat with."
 
 [[happenings.supper.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 votes = "ask"
 asks = "rosalind"
-text = "'Last night somebody got up and lit a fire,' says Rosalind. 'Tonight I want one person behind a bolt. One name from each of you. If I have it wrong, I will say so at breakfast, in front of everybody.' She turns to you."
+text = "'Last night somebody got up and lit a fire,' says Rosalind. 'Tonight I want one person behind a bolt. One name from each of you. If I have it wrong, I'll say so at breakfast, in front of everybody.' She turns to you."
 now = "Rosalind is asking everybody for the name of one person to lock in for the night."
 
 [[happenings.supper.stages]]
@@ -4565,12 +4569,12 @@ call = "Somebody shouts from the yard. 'Come out! Come and look at the sky!'"
 
 [[happenings.lights.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
-text = "The whole sky is moving. Green and red curtains of light run from one side to the other without a sound, and the snow has gone green, and so have all your faces. 'I ought to be used to it,' says Emil. He is whispering."
+text = "The whole sky is moving. Green and red curtains of light run from one side to the other without a sound, and the snow has gone green, and so have all your faces. {emil: 'I ought to be used to it,' says Emil. He is whispering.}"
 now = "The sky is full of coloured lights, and people have come out to look."
 
 [[happenings.lights.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
-text = "Cormac starts to sing something, very low. Winifred leans on Bea. For a few minutes nobody is counting anybody. Then somebody's lamp goes out, and everybody moves apart at once."
+text = "{cormac: Cormac starts to sing something, very low.} {winifred,bea: Winifred leans on Bea.} For a few minutes nobody is counting anybody. Then somebody's lamp goes out, and everybody moves apart at once."
 now = "People are standing about in the yard, not close together."
 
 [happenings.breakfast_two]
@@ -4585,43 +4589,43 @@ call = "Rosalind is calling everybody in to breakfast."
 [[happenings.breakfast_two.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { night = "quiet" }
-text = "'Is everybody here?' says Rosalind. Everybody is here. Everything is where it was. 'So nothing happened in the night,' says Winifred. She looks at the storeroom door, and then at her plate. 'Is that good? Or is that worse?'"
+text = "'Is everybody here?' says Rosalind. Everybody is counted. Everything is where it was. {winifred: 'So nothing happened in the night,' says Winifred. She looks at the storeroom door, and then at her plate. 'Is that good? Or is that worse?'} {!winifred: 'So nothing happened in the night,' says Rosalind, and does not sound glad about it.}"
 now = "Breakfast on Wednesday. Nothing was done in the night."
 
 [[happenings.breakfast_two.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { night = "one", generator = "cut" }
-text = "You can see your breath indoors. The lights are out, and breakfast is by hand lamp. 'The fuel line is cut,' says Rosalind. 'Cut, not split.' Everybody has slept in their clothes. 'So it knows about engines,' says Emil, and then sees who he is looking at."
+text = "You can see your breath indoors. The lights are out, and breakfast is by hand lamp. 'The fuel line is cut,' says Rosalind. 'Cut, not split.' Everybody has slept in their clothes. {emil: 'So it knows about engines,' says Emil, and then sees who he is looking at.}"
 now = "Breakfast on Wednesday, in the cold. Somebody cut the generator's fuel line in the night."
 
 [[happenings.breakfast_two.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { night = "one", cabinet = "robbed" }
-text = "'Forty,' says Bea. She is not being loud. 'Forty sleeping pills, and they were there when I went to bed. So nobody drinks anything they haven't poured themselves.' Seven people look down at seven mugs of tea."
+text = "{bea: 'Forty,' says Bea. She is not being loud. 'Forty sleeping pills, and they were there when I went to bed. So nobody drinks anything they haven't poured themselves.'} {!bea: 'There are forty sleeping pills gone from the surgery,' says Rosalind. 'So nobody drinks anything they haven't poured themselves.'} Everybody looks down at a mug of tea."
 now = "Breakfast on Wednesday. Somebody took all the sleeping pills in the night."
 
 [[happenings.breakfast_two.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { night = "one", flour = "spoiled" }
-text = "There is no bread. Winifred puts the scoop on the table, and everybody can smell it. 'Lamp oil,' she says. 'In the flour. A whole can of it. Who does that? Who does that to food?' It is the first time that anybody here has heard her raise her voice."
+text = "There is no bread. {winifred: Winifred puts the scoop on the table, and everybody can smell it. 'Lamp oil,' she says. 'In the flour. A whole can of it. Who does that? Who does that to food?' It is the first time that anybody here has heard her raise her voice.} {!winifred: Rosalind puts the scoop on the table, and everybody can smell it. 'Lamp oil,' she says. 'In the flour. A whole can of it.'}"
 now = "Breakfast on Wednesday. Somebody poured lamp oil into the flour in the night."
 
 [[happenings.breakfast_two.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { night = "one", tools = "thrown" }
-text = "'Your tools are in the snow,' Cormac says to you. 'All of them. I've brought in what I could find.' He puts a spanner down by your plate. It has ice on it. 'Somebody doesn't want things mended.'"
+text = "{cormac: 'Your tools are in the snow,' Cormac says to you. 'All of them. I've brought in what I could find.' He puts a spanner down by your plate. It has ice on it. 'Somebody doesn't want things mended.'} {!cormac: 'Your tools are in the snow,' Rosalind says to you. 'All of them. Somebody doesn't want things mended.' She puts a spanner down by your plate. It has ice on it.}"
 now = "Breakfast on Wednesday. Somebody threw your tools out into the snow in the night."
 
 [[happenings.breakfast_two.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 votes = "round"
-text = "'Say what you have,' says Rosalind. 'All of you. I will start.'"
+text = "'Say what you have,' says Rosalind. 'All of you. I'll start.'"
 now = "People are saying what they saw, and what they think."
 
 [[happenings.breakfast_two.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 asks = "rosalind"
-text = "Rosalind stops you as the others get up. 'It can make us remember,' she says. 'It cannot be good at everything. If you were here all winter, you left a mark on something. I have dropped a pan of soup on that floor, and there is the dent. So ask each of them what they left. And then go and look at it.' She thinks. 'And look closely. If I were it, I would be out there now with a hammer.'"
+text = "Rosalind stops you as the others get up. 'It can make us remember,' she says. 'It can't be good at everything. If you were here all winter, you left a mark on something. I've dropped a pan of soup on that floor, and there's the dent. So ask each of them what they left. And then go and look at it.' She thinks. 'And look closely. If I were it, I'd be out there now with a hammer.'"
 now = "Rosalind has suggested asking everybody what they left behind them in the winter, and going to look at it."
 
 [happenings.search]
@@ -4636,17 +4640,17 @@ call = "Somebody is beating a pan in the yard and shouting Rosalind's name."
 
 [[happenings.search.stages]]
 present = ["cormac", "bea", "haruto", "winifred", "emil"]
-text = "Winifred is beating a pan with a ladle, and the wind takes the sound away. 'Rosalind!' The snow is blowing sideways, and the lamp is a yellow smear. 'She went to look at the runway,' shouts Emil. 'An hour ago. She had hold of the rope.' You pull on the rope line, and it comes toward you. There is nobody on the end of it."
+text = "{winifred: Winifred is beating a pan with a ladle, and the wind takes the sound away.} 'Rosalind!' The snow is blowing sideways, and the lamp is a yellow smear. 'She went to look at the runway,' somebody shouts. 'An hour ago. She had hold of the rope.' You pull on the rope line, and it comes toward you. There is nobody on the end of it."
 now = "Rosalind is lost out in the blowing snow, and everybody is in the yard calling for her."
 
 [[happenings.search.stages]]
 present = ["cormac", "bea", "haruto", "winifred", "emil"]
-text = "'Hold hands,' says Bea. 'Everybody. One long line, and nobody lets go.' You look at the hand that is being held out to you, and you think about whose it might be. You take it. You all walk out into the white, as far as the line will reach, and swing round slowly like the hand of a clock."
+text = "'Hold hands,' somebody shouts. 'Everybody. One long line, and nobody lets go.' You look at the hand that is being held out to you, and you think about whose it might be. You take it. You all walk out into the white, as far as the line will reach, and swing round slowly like the hand of a clock."
 now = "Everybody is searching for Rosalind in a line, holding hands."
 
 [[happenings.search.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
-text = "Haruto falls over her. She is sitting in the snow with her arms round her knees, as calm as somebody waiting for a bus. 'You took your time,' she says. Her ankle is the size of a loaf. Bea gets her under one arm and Cormac under the other. She looks back at the end of the rope. 'That was a good knot,' she says. 'I tied it.'"
+text = "Somebody falls over her. She is sitting in the snow with her arms round her knees, as calm as somebody waiting for a bus. 'You took your time,' she says. Her ankle is the size of a loaf. Two of you get her under the arms. She looks back at the end of the rope. 'That was a good knot,' she says. 'I tied it.'"
 now = "Rosalind has been found alive, with a bad ankle."
 
 [[happenings.search.outcomes]]
@@ -4674,7 +4678,7 @@ now = "Supper on Wednesday. Everybody has washed their own plate."
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 votes = "ask"
 asks = "rosalind"
-text = "'Again,' says Rosalind. 'One name each. And tonight I want somebody in the radio room, if we have a radio. I would not leave it alone.' She turns to you."
+text = "'Again,' says Rosalind. 'One name each. And tonight I want somebody in the radio room, if we have a radio. I wouldn't leave it alone.' She turns to you."
 now = "Rosalind is asking everybody for the name of one person to lock in for the night."
 
 [[happenings.supper_two.stages]]
@@ -4719,7 +4723,7 @@ now = "Everybody is in the yard, looking at the first red light in the north."
 
 [[happenings.first_light.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
-text = "'Tomorrow,' says Emil. His voice has gone. Bea blows her nose. 'Six months,' says Winifred, 'and I've to share it with one of you that never did a day of it.' It lasts eleven minutes. Then somebody says that the porridge pan is burning, and it is over."
+text = "{emil: 'Tomorrow,' says Emil. His voice has gone.} {bea: Bea blows her nose.} {winifred: 'Six months,' says Winifred, 'and I've to share it with one of you that never did a day of it.'} It lasts eleven minutes. Then somebody says that the porridge pan is burning, and it is over."
 now = "The red light is fading."
 
 [happenings.supper_three]
@@ -4741,7 +4745,7 @@ now = "The last supper before the plane. There are seven bags by the door."
 
 [[happenings.supper_three.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
-text = "'I will say this once,' says Rosalind. 'If I do not know by ten tomorrow, there will be six on that plane, and I will not be one of them. I am the oldest, and I like it here.' Everybody talks at the same time. She lets them. 'So find out,' she says to you, when they have finished."
+text = "'I'll say this once,' says Rosalind. 'If I don't know by ten tomorrow, there will be six on that plane, and I won't be one of them. I'm the oldest, and I like it here.' Everybody talks at the same time. She lets them. 'So find out,' she says to you, when they have finished."
 now = "Rosalind has said that if nobody is named, she will stay behind herself."
 
 [[happenings.supper_three.stages]]
@@ -4776,13 +4780,13 @@ now = "The base has read out six names."
 [[happenings.names_cormac.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { verdict = "open" }
-text = "It is very quiet. 'Cormac Daly,' says somebody into the microphone. 'Read it again. You've left out Cormac.' 'Who?' says the voice. Everybody turns round, slowly, to look at Cormac. He has not moved. 'There'll be a mistake,' he says. Rosalind looks at you. 'Put it to me,' she says. 'Now, and properly.'"
+text = "It is very quiet. 'Cormac Daly,' says somebody into the microphone. 'Read it again. You've left out Cormac.' 'Who?' says the voice. {cormac: Everybody turns round, slowly, to look at Cormac. He has not moved. 'There'll be a mistake,' he says.} {!cormac: Everybody turns round, slowly, to look toward the storeroom, where Cormac is.} Rosalind looks at you. 'Put it to me,' she says. 'Now, and properly.'"
 now = "The base has never heard of Cormac Daly."
 
 [[happenings.names_cormac.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { verdict = "wrong" }
-text = "Nobody breathes. The person in the storeroom is on that list, and Cormac Daly is not. Cormac looks round at all of you. 'You were so sure,' it says to you, quite kindly. It walks out through the kitchen without a coat, and the last that anybody sees of it is a shape going past the flags. Rosalind goes herself to draw the bolt on the storeroom door."
+text = "{cormac: Nobody breathes. The person in the storeroom is on that list, and Cormac Daly is not. Cormac looks round at all of you. 'You were so sure,' it says to you, quite kindly. It walks out through the kitchen without a coat, and the last that anybody sees of it is a shape going past the flags. Rosalind goes herself to draw the bolt on the storeroom door.}"
 now = "Cormac was not on the list, and has walked out on to the ice."
 
 [[happenings.names_cormac.outcomes]]
@@ -4809,13 +4813,13 @@ now = "The base has read out six names."
 [[happenings.names_bea.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { verdict = "open" }
-text = "It is very quiet. 'Bea Novak,' says somebody into the microphone. 'Read it again. You've left out Bea.' 'Who?' says the voice. Everybody turns round, slowly, to look at Bea. She has not moved. 'There'll be a mistake,' she says. Rosalind looks at you. 'Put it to me,' she says. 'Now, and properly.'"
+text = "It is very quiet. 'Bea Novak,' says somebody into the microphone. 'Read it again. You've left out Bea.' 'Who?' says the voice. {bea: Everybody turns round, slowly, to look at Bea. She has not moved. 'There'll be a mistake,' she says.} {!bea: Everybody turns round, slowly, to look toward the storeroom, where Bea is.} Rosalind looks at you. 'Put it to me,' she says. 'Now, and properly.'"
 now = "The base has never heard of Bea Novak."
 
 [[happenings.names_bea.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { verdict = "wrong" }
-text = "Nobody breathes. The person in the storeroom is on that list, and Bea Novak is not. Bea looks round at all of you. 'You were so sure,' it says to you, quite kindly. It walks out through the kitchen without a coat, and the last that anybody sees of it is a shape going past the flags. Rosalind goes herself to draw the bolt on the storeroom door."
+text = "{bea: Nobody breathes. The person in the storeroom is on that list, and Bea Novak is not. Bea looks round at all of you. 'You were so sure,' it says to you, quite kindly. It walks out through the kitchen without a coat, and the last that anybody sees of it is a shape going past the flags. Rosalind goes herself to draw the bolt on the storeroom door.}"
 now = "Bea was not on the list, and has walked out on to the ice."
 
 [[happenings.names_bea.outcomes]]
@@ -4842,13 +4846,13 @@ now = "The base has read out six names."
 [[happenings.names_haruto.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { verdict = "open" }
-text = "It is very quiet. 'Haruto Endo,' says somebody into the microphone. 'Read it again. You've left out Haruto.' 'Who?' says the voice. Everybody turns round, slowly, to look at Haruto. He has not moved. 'There'll be a mistake,' he says. Rosalind looks at you. 'Put it to me,' she says. 'Now, and properly.'"
+text = "It is very quiet. 'Haruto Endo,' says somebody into the microphone. 'Read it again. You've left out Haruto.' 'Who?' says the voice. {haruto: Everybody turns round, slowly, to look at Haruto. He has not moved. 'There'll be a mistake,' he says.} {!haruto: Everybody turns round, slowly, to look toward the storeroom, where Haruto is.} Rosalind looks at you. 'Put it to me,' she says. 'Now, and properly.'"
 now = "The base has never heard of Haruto Endo."
 
 [[happenings.names_haruto.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { verdict = "wrong" }
-text = "Nobody breathes. The person in the storeroom is on that list, and Haruto Endo is not. Haruto looks round at all of you. 'You were so sure,' it says to you, quite kindly. It walks out through the kitchen without a coat, and the last that anybody sees of it is a shape going past the flags. Rosalind goes herself to draw the bolt on the storeroom door."
+text = "{haruto: Nobody breathes. The person in the storeroom is on that list, and Haruto Endo is not. Haruto looks round at all of you. 'You were so sure,' it says to you, quite kindly. It walks out through the kitchen without a coat, and the last that anybody sees of it is a shape going past the flags. Rosalind goes herself to draw the bolt on the storeroom door.}"
 now = "Haruto was not on the list, and has walked out on to the ice."
 
 [[happenings.names_haruto.outcomes]]
@@ -4875,13 +4879,13 @@ now = "The base has read out six names."
 [[happenings.names_winifred.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { verdict = "open" }
-text = "It is very quiet. 'Winifred Tate,' says somebody into the microphone. 'Read it again. You've left out Winifred.' 'Who?' says the voice. Everybody turns round, slowly, to look at Winifred. She has not moved. 'There'll be a mistake,' she says. Rosalind looks at you. 'Put it to me,' she says. 'Now, and properly.'"
+text = "It is very quiet. 'Winifred Tate,' says somebody into the microphone. 'Read it again. You've left out Winifred.' 'Who?' says the voice. {winifred: Everybody turns round, slowly, to look at Winifred. She has not moved. 'There'll be a mistake,' she says.} {!winifred: Everybody turns round, slowly, to look toward the storeroom, where Winifred is.} Rosalind looks at you. 'Put it to me,' she says. 'Now, and properly.'"
 now = "The base has never heard of Winifred Tate."
 
 [[happenings.names_winifred.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { verdict = "wrong" }
-text = "Nobody breathes. The person in the storeroom is on that list, and Winifred Tate is not. Winifred looks round at all of you. 'You were so sure,' it says to you, quite kindly. It walks out through the kitchen without a coat, and the last that anybody sees of it is a shape going past the flags. Rosalind goes herself to draw the bolt on the storeroom door."
+text = "{winifred: Nobody breathes. The person in the storeroom is on that list, and Winifred Tate is not. Winifred looks round at all of you. 'You were so sure,' it says to you, quite kindly. It walks out through the kitchen without a coat, and the last that anybody sees of it is a shape going past the flags. Rosalind goes herself to draw the bolt on the storeroom door.}"
 now = "Winifred was not on the list, and has walked out on to the ice."
 
 [[happenings.names_winifred.outcomes]]
@@ -4908,13 +4912,13 @@ now = "The base has read out six names."
 [[happenings.names_emil.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { verdict = "open" }
-text = "It is very quiet. 'Emil Sandoval,' says somebody into the microphone. 'Read it again. You've left out Emil.' 'Who?' says the voice. Everybody turns round, slowly, to look at Emil. He has not moved. 'There'll be a mistake,' he says. Rosalind looks at you. 'Put it to me,' she says. 'Now, and properly.'"
+text = "It is very quiet. 'Emil Sandoval,' says somebody into the microphone. 'Read it again. You've left out Emil.' 'Who?' says the voice. {emil: Everybody turns round, slowly, to look at Emil. He has not moved. 'There'll be a mistake,' he says.} {!emil: Everybody turns round, slowly, to look toward the storeroom, where Emil is.} Rosalind looks at you. 'Put it to me,' she says. 'Now, and properly.'"
 now = "The base has never heard of Emil Sandoval."
 
 [[happenings.names_emil.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { verdict = "wrong" }
-text = "Nobody breathes. The person in the storeroom is on that list, and Emil Sandoval is not. Emil looks round at all of you. 'You were so sure,' it says to you, quite kindly. It walks out through the kitchen without a coat, and the last that anybody sees of it is a shape going past the flags. Rosalind goes herself to draw the bolt on the storeroom door."
+text = "{emil: Nobody breathes. The person in the storeroom is on that list, and Emil Sandoval is not. Emil looks round at all of you. 'You were so sure,' it says to you, quite kindly. It walks out through the kitchen without a coat, and the last that anybody sees of it is a shape going past the flags. Rosalind goes herself to draw the bolt on the storeroom door.}"
 now = "Emil was not on the list, and has walked out on to the ice."
 
 [[happenings.names_emil.outcomes]]
@@ -5277,3 +5281,478 @@ pointers = [
   ["gone_emil", "glove_emil"],
 ]
 
+
+# ---------------------------------------------------------------- what can be bargained with (D-082, D-083)
+[secrets.cormac]
+knows = ["owns_cormac", "log_seen", "heard_cormac", "saw_cormac"]
+matter = "the private call to the base"
+hurts = "bea"
+
+[secrets.bea]
+knows = ["owns_bea", "saw_bea"]
+matter = "the cigarette in the storeroom"
+hurts = "rosalind"
+
+[secrets.haruto]
+knows = ["owns_haruto", "log_ice", "saw_haruto"]
+matter = "the hollow under the ice"
+hurts = "rosalind"
+
+[secrets.winifred]
+knows = ["owns_winifred", "saw_winifred"]
+matter = "the hidden tins"
+hurts = "rosalind"
+
+[secrets.emil]
+knows = ["owns_emil", "saw_emil"]
+matter = "the storm that was rubbed off the board"
+hurts = "rosalind"
+
+[clues.odd_winifred_cormac]
+source = "winifred"
+text = "Winifred says that for ten days Cormac has thanked her for every dinner, and that she has not once seen him swallow any of it."
+concerns = "Cormac"
+say = "Cormac says thank you for every dinner. I dish it up, and I've not seen him swallow a mouthful since Sunday week. It goes round the plate, and then it's in the bin. I notice plates."
+
+[reasons.odd_winifred_cormac]
+of = "cormac"
+seen = ["odd_winifred_cormac"]
+by = 3
+say = "Winifred says she hasn't seen Cormac swallow a mouthful of food in ten days."
+when = { named = "nobody" }
+
+[clues.odd_winifred_bea]
+source = "winifred"
+text = "Winifred says that for ten days Bea has thanked her for every dinner, and that she has not once seen her swallow any of it."
+concerns = "Bea"
+say = "Bea says thank you for every dinner. I dish it up, and I've not seen her swallow a mouthful since Sunday week. It goes round the plate, and then it's in the bin. I notice plates."
+
+[reasons.odd_winifred_bea]
+of = "bea"
+seen = ["odd_winifred_bea"]
+by = 3
+say = "Winifred says she hasn't seen Bea swallow a mouthful of food in ten days."
+when = { named = "nobody" }
+
+[clues.odd_winifred_emil]
+source = "winifred"
+text = "Winifred says that for ten days Emil has thanked her for every dinner, and that she has not once seen him swallow any of it."
+concerns = "Emil"
+say = "Emil says thank you for every dinner. I dish it up, and I've not seen him swallow a mouthful since Sunday week. It goes round the plate, and then it's in the bin. I notice plates."
+
+[reasons.odd_winifred_emil]
+of = "emil"
+seen = ["odd_winifred_emil"]
+by = 3
+say = "Winifred says she hasn't seen Emil swallow a mouthful of food in ten days."
+when = { named = "nobody" }
+
+[trades.winifred_when_cormac]
+who = "winifred"
+tells = "fine_winifred_emil"
+hint = "Winifred looks as if she is about to say something, and wipes a clean plate instead."
+when = { extra = "cormac", named = "nobody" }
+
+[trades.winifred_when_bea]
+who = "winifred"
+tells = "odd_winifred_bea"
+hint = "Winifred looks as if she is about to say something, and wipes a clean plate instead."
+when = { extra = "bea", named = "nobody" }
+
+[trades.winifred_when_haruto]
+who = "winifred"
+tells = "fine_winifred_bea"
+hint = "Winifred looks as if she is about to say something, and wipes a clean plate instead."
+when = { extra = "haruto", named = "nobody" }
+
+[trades.winifred_when_winifred]
+who = "winifred"
+tells = "odd_winifred_cormac"
+hint = "Winifred looks as if she is about to say something, and wipes a clean plate instead."
+when = { extra = "winifred", named = "nobody" }
+
+[trades.winifred_when_emil]
+who = "winifred"
+tells = "odd_winifred_emil"
+hint = "Winifred looks as if she is about to say something, and wipes a clean plate instead."
+when = { extra = "emil", named = "nobody" }
+
+[clues.odd_cormac_haruto]
+source = "cormac"
+text = "Cormac says that his radio hums whenever Haruto stands near it, that it does it for nobody else, and that it began ten days ago."
+concerns = "Haruto"
+say = "The set hums when Haruto comes in. Low, like when you lay a spanner on top of it. It does it for nobody else, and it never did it before last week. I've been pretending it was a valve."
+
+[reasons.odd_cormac_haruto]
+of = "haruto"
+seen = ["odd_cormac_haruto"]
+by = 3
+say = "Cormac says the radio hums when Haruto stands near it, and does it for nobody else."
+when = { named = "nobody" }
+
+[clues.odd_cormac_emil]
+source = "cormac"
+text = "Cormac says that his radio hums whenever Emil stands near it, that it does it for nobody else, and that it began ten days ago."
+concerns = "Emil"
+say = "The set hums when Emil comes in. Low, like when you lay a spanner on top of it. It does it for nobody else, and it never did it before last week. I've been pretending it was a valve."
+
+[reasons.odd_cormac_emil]
+of = "emil"
+seen = ["odd_cormac_emil"]
+by = 3
+say = "Cormac says the radio hums when Emil stands near it, and does it for nobody else."
+when = { named = "nobody" }
+
+[trades.cormac_when_cormac]
+who = "cormac"
+tells = "odd_cormac_haruto"
+hint = "Cormac opens his mouth, looks at the door, and shuts it again."
+when = { extra = "cormac", named = "nobody" }
+
+[trades.cormac_when_bea]
+who = "cormac"
+tells = "fine_cormac_emil"
+hint = "Cormac opens his mouth, looks at the door, and shuts it again."
+when = { extra = "bea", named = "nobody" }
+
+[trades.cormac_when_haruto]
+who = "cormac"
+tells = "odd_cormac_haruto"
+hint = "Cormac opens his mouth, looks at the door, and shuts it again."
+when = { extra = "haruto", named = "nobody" }
+
+[trades.cormac_when_winifred]
+who = "cormac"
+tells = "fine_cormac_haruto"
+hint = "Cormac opens his mouth, looks at the door, and shuts it again."
+when = { extra = "winifred", named = "nobody" }
+
+[trades.cormac_when_emil]
+who = "cormac"
+tells = "odd_cormac_emil"
+hint = "Cormac opens his mouth, looks at the door, and shuts it again."
+when = { extra = "emil", named = "nobody" }
+
+[clues.odd_bea_cormac]
+source = "bea"
+text = "Bea says that she lies awake listening to people sleep, and that for ten nights she has not been able to hear Cormac breathe."
+concerns = "Cormac"
+say = "I listen to people sleep. It's a doctor thing, you can't switch it off. Everybody snores or whistles or something. Cormac doesn't. Ten nights now. I lie there and I listen, and there's just nothing coming from that bunk."
+
+[reasons.odd_bea_cormac]
+of = "cormac"
+seen = ["odd_bea_cormac"]
+by = 3
+say = "Bea says she can't hear Cormac breathing at night."
+when = { named = "nobody" }
+
+[clues.odd_bea_winifred]
+source = "bea"
+text = "Bea says that she lies awake listening to people sleep, and that for ten nights she has not been able to hear Winifred breathe."
+concerns = "Winifred"
+say = "I listen to people sleep. It's a doctor thing, you can't switch it off. Everybody snores or whistles or something. Winifred doesn't. Ten nights now. I lie there and I listen, and there's just nothing coming from that bunk."
+
+[reasons.odd_bea_winifred]
+of = "winifred"
+seen = ["odd_bea_winifred"]
+by = 3
+say = "Bea says she can't hear Winifred breathing at night."
+when = { named = "nobody" }
+
+[clues.odd_bea_emil]
+source = "bea"
+text = "Bea says that she lies awake listening to people sleep, and that for ten nights she has not been able to hear Emil breathe."
+concerns = "Emil"
+say = "I listen to people sleep. It's a doctor thing, you can't switch it off. Everybody snores or whistles or something. Emil doesn't. Ten nights now. I lie there and I listen, and there's just nothing coming from that bunk."
+
+[reasons.odd_bea_emil]
+of = "emil"
+seen = ["odd_bea_emil"]
+by = 3
+say = "Bea says she can't hear Emil breathing at night."
+when = { named = "nobody" }
+
+[trades.bea_when_cormac]
+who = "bea"
+tells = "odd_bea_cormac"
+hint = "Bea starts a sentence, says 'No, never mind,' and goes red."
+when = { extra = "cormac", named = "nobody" }
+
+[trades.bea_when_bea]
+who = "bea"
+tells = "odd_bea_emil"
+hint = "Bea starts a sentence, says 'No, never mind,' and goes red."
+when = { extra = "bea", named = "nobody" }
+
+[trades.bea_when_haruto]
+who = "bea"
+tells = "fine_bea_cormac"
+hint = "Bea starts a sentence, says 'No, never mind,' and goes red."
+when = { extra = "haruto", named = "nobody" }
+
+[trades.bea_when_winifred]
+who = "bea"
+tells = "odd_bea_winifred"
+hint = "Bea starts a sentence, says 'No, never mind,' and goes red."
+when = { extra = "winifred", named = "nobody" }
+
+[trades.bea_when_emil]
+who = "bea"
+tells = "fine_bea_haruto"
+hint = "Bea starts a sentence, says 'No, never mind,' and goes red."
+when = { extra = "emil", named = "nobody" }
+
+[clues.odd_haruto_cormac]
+source = "haruto"
+text = "Haruto says that he walked behind Cormac on fresh snow, and that his boots went in four times as deep as his own."
+concerns = "Cormac"
+say = "I walked behind Cormac from the flags, on new snow. My boots went in as far as the sole. His went in to the ankle. I measured one. I'm not a light man."
+
+[reasons.odd_haruto_cormac]
+of = "cormac"
+seen = ["odd_haruto_cormac"]
+by = 3
+say = "Haruto says that Cormac leaves footprints four times as deep as his own."
+when = { named = "nobody" }
+
+[clues.odd_haruto_bea]
+source = "haruto"
+text = "Haruto says that he walked behind Bea on fresh snow, and that her boots went in four times as deep as his own."
+concerns = "Bea"
+say = "I walked behind Bea from the flags, on new snow. My boots went in as far as the sole. Hers went in to the ankle. I measured one. I'm not a light man."
+
+[reasons.odd_haruto_bea]
+of = "bea"
+seen = ["odd_haruto_bea"]
+by = 3
+say = "Haruto says that Bea leaves footprints four times as deep as his own."
+when = { named = "nobody" }
+
+[clues.odd_haruto_winifred]
+source = "haruto"
+text = "Haruto says that he walked behind Winifred on fresh snow, and that her boots went in four times as deep as his own."
+concerns = "Winifred"
+say = "I walked behind Winifred from the flags, on new snow. My boots went in as far as the sole. Hers went in to the ankle. I measured one. I'm not a light man."
+
+[reasons.odd_haruto_winifred]
+of = "winifred"
+seen = ["odd_haruto_winifred"]
+by = 3
+say = "Haruto says that Winifred leaves footprints four times as deep as his own."
+when = { named = "nobody" }
+
+[trades.haruto_when_cormac]
+who = "haruto"
+tells = "fine_haruto_bea"
+hint = "Haruto measures something in the air between his two hands, looks at the size of it, and drops them when he sees you looking."
+when = { extra = "cormac", named = "nobody" }
+
+[trades.haruto_when_bea]
+who = "haruto"
+tells = "odd_haruto_bea"
+hint = "Haruto measures something in the air between his two hands, looks at the size of it, and drops them when he sees you looking."
+when = { extra = "bea", named = "nobody" }
+
+[trades.haruto_when_haruto]
+who = "haruto"
+tells = "odd_haruto_cormac"
+hint = "Haruto measures something in the air between his two hands, looks at the size of it, and drops them when he sees you looking."
+when = { extra = "haruto", named = "nobody" }
+
+[trades.haruto_when_winifred]
+who = "haruto"
+tells = "odd_haruto_winifred"
+hint = "Haruto measures something in the air between his two hands, looks at the size of it, and drops them when he sees you looking."
+when = { extra = "winifred", named = "nobody" }
+
+[trades.haruto_when_emil]
+who = "haruto"
+tells = "fine_haruto_winifred"
+hint = "Haruto measures something in the air between his two hands, looks at the size of it, and drops them when he sees you looking."
+when = { extra = "emil", named = "nobody" }
+
+[clues.odd_emil_cormac]
+source = "emil"
+text = "Emil says that he has watched the needle on his chart swing to the door before anybody knocked, and that each time it was Cormac who came in."
+concerns = "Cormac"
+say = "I play a game with my needle. It swings to the door, and I guess who's about to knock. Four times now it has swung before I heard any feet. Each time it was Cormac. I stopped playing."
+
+[reasons.odd_emil_cormac]
+of = "cormac"
+seen = ["odd_emil_cormac"]
+by = 3
+say = "Emil says that his needle swings to the door before Cormac knocks."
+when = { named = "nobody" }
+
+[clues.odd_emil_haruto]
+source = "emil"
+text = "Emil says that he has watched the needle on his chart swing to the door before anybody knocked, and that each time it was Haruto who came in."
+concerns = "Haruto"
+say = "I play a game with my needle. It swings to the door, and I guess who's about to knock. Four times now it has swung before I heard any feet. Each time it was Haruto. I stopped playing."
+
+[reasons.odd_emil_haruto]
+of = "haruto"
+seen = ["odd_emil_haruto"]
+by = 3
+say = "Emil says that his needle swings to the door before Haruto knocks."
+when = { named = "nobody" }
+
+[trades.emil_when_cormac]
+who = "emil"
+tells = "odd_emil_cormac"
+hint = "Emil begins to hum, stops in the middle, and looks at you as if you might have heard something in it."
+when = { extra = "cormac", named = "nobody" }
+
+[trades.emil_when_bea]
+who = "emil"
+tells = "fine_emil_winifred"
+hint = "Emil begins to hum, stops in the middle, and looks at you as if you might have heard something in it."
+when = { extra = "bea", named = "nobody" }
+
+[trades.emil_when_haruto]
+who = "emil"
+tells = "odd_emil_haruto"
+hint = "Emil begins to hum, stops in the middle, and looks at you as if you might have heard something in it."
+when = { extra = "haruto", named = "nobody" }
+
+[trades.emil_when_winifred]
+who = "emil"
+tells = "fine_emil_bea"
+hint = "Emil begins to hum, stops in the middle, and looks at you as if you might have heard something in it."
+when = { extra = "winifred", named = "nobody" }
+
+[trades.emil_when_emil]
+who = "emil"
+tells = "odd_emil_haruto"
+hint = "Emil begins to hum, stops in the middle, and looks at you as if you might have heard something in it."
+when = { extra = "emil", named = "nobody" }
+
+[clues.fine_bea_haruto]
+source = "bea"
+text = "Bea says that Haruto snores and talks in his sleep, every night, and that she has lain awake listening to it for six months."
+concerns = "Haruto"
+say = "Well, it's not Haruto. I know that much. Snores like a tractor and talks in his sleep. I've had six months of it. On Tuesday it was all about a dog. Nobody makes that up."
+
+[clues.fine_haruto_winifred]
+source = "haruto"
+text = "Haruto says that he has measured Winifred's footprints on new snow, and that they are no deeper than they were in March."
+concerns = "Winifred"
+say = "I can tell you about Winifred. I measure footprints. I know, it's a habit. Winifred's are exactly as deep as they were in March. I've got both numbers written down. So I don't worry about Winifred."
+
+[clues.fine_haruto_bea]
+source = "haruto"
+text = "Haruto says that he has measured Bea's footprints on new snow, and that they are no deeper than they were in March."
+concerns = "Bea"
+say = "I can tell you about Bea. I measure footprints. I know, it's a habit. Bea's are exactly as deep as they were in March. I've got both numbers written down. So I don't worry about Bea."
+
+[clues.fine_winifred_emil]
+source = "winifred"
+text = "Winifred says that Emil had three helpings on Sunday, was sick in the sink and then asked for pudding, and that nobody could put that on."
+concerns = "Emil"
+say = "I'll tell you who it isn't. Emil. Three helpings on Sunday, then sick in my sink, then asked if there was pudding. You couldn't fake that. I had to clean it."
+
+[clues.fine_cormac_emil]
+source = "cormac"
+text = "Cormac says that Emil leans on the radio when they talk, and that it has never so much as crackled."
+concerns = "Emil"
+say = "Emil's all right, I'd swear to that. Leans on my set every night, elbows all over it, and it's never so much as crackled. It does crackle, these days. Just not for Emil."
+
+[clues.fine_emil_winifred]
+source = "emil"
+text = "Emil says that Winifred sat beside the magnetic chart for an hour on Monday, and that the needle did not move."
+concerns = "Winifred"
+say = "Winifred came and sat with me on Monday, right beside the chart, a whole hour. We talked about nothing. And the needle was asleep. It didn't move once. So, not Winifred. That makes me happy, you know?"
+
+[clues.fine_bea_cormac]
+source = "bea"
+text = "Bea says that Cormac snores and talks in his sleep, every night, and that she has lain awake listening to it for six months."
+concerns = "Cormac"
+say = "Well, it's not Cormac. I know that much. Snores like a tractor and talks in his sleep. I've had six months of it. On Tuesday it was all about a dog. Nobody makes that up."
+
+[clues.fine_winifred_bea]
+source = "winifred"
+text = "Winifred says that Bea had three helpings on Sunday, was sick in the sink and then asked for pudding, and that nobody could put that on."
+concerns = "Bea"
+say = "I'll tell you who it isn't. Bea. Three helpings on Sunday, then sick in my sink, then asked if there was pudding. You couldn't fake that. I had to clean it."
+
+[clues.fine_cormac_haruto]
+source = "cormac"
+text = "Cormac says that Haruto leans on the radio when they talk, and that it has never so much as crackled."
+concerns = "Haruto"
+say = "Haruto's all right, I'd swear to that. Leans on my set every night, elbows all over it, and it's never so much as crackled. It does crackle, these days. Just not for Haruto."
+
+[clues.fine_emil_bea]
+source = "emil"
+text = "Emil says that Bea sat beside the magnetic chart for an hour on Monday, and that the needle did not move."
+concerns = "Bea"
+say = "Bea came and sat with me on Monday, right beside the chart, a whole hour. We talked about nothing. And the needle was asleep. It didn't move once. So, not Bea. That makes me happy, you know?"
+
+[reasons.fine_bea_haruto]
+of = "haruto"
+seen = ["fine_bea_haruto"]
+by = -2
+say = "Bea says that Haruto snores and talks in his sleep, every night, and that she has lain awake listening to it for six months."
+when = { named = "nobody" }
+
+[reasons.fine_haruto_winifred]
+of = "winifred"
+seen = ["fine_haruto_winifred"]
+by = -2
+say = "Haruto says that he has measured Winifred's footprints on new snow, and that they are no deeper than they were in March."
+when = { named = "nobody" }
+
+[reasons.fine_haruto_bea]
+of = "bea"
+seen = ["fine_haruto_bea"]
+by = -2
+say = "Haruto says that he has measured Bea's footprints on new snow, and that they are no deeper than they were in March."
+when = { named = "nobody" }
+
+[reasons.fine_winifred_emil]
+of = "emil"
+seen = ["fine_winifred_emil"]
+by = -2
+say = "Winifred says that Emil had three helpings on Sunday, was sick in the sink and then asked for pudding, and that nobody could put that on."
+when = { named = "nobody" }
+
+[reasons.fine_cormac_emil]
+of = "emil"
+seen = ["fine_cormac_emil"]
+by = -2
+say = "Cormac says that Emil leans on the radio when they talk, and that it has never so much as crackled."
+when = { named = "nobody" }
+
+[reasons.fine_emil_winifred]
+of = "winifred"
+seen = ["fine_emil_winifred"]
+by = -2
+say = "Emil says that Winifred sat beside the magnetic chart for an hour on Monday, and that the needle did not move."
+when = { named = "nobody" }
+
+[reasons.fine_bea_cormac]
+of = "cormac"
+seen = ["fine_bea_cormac"]
+by = -2
+say = "Bea says that Cormac snores and talks in his sleep, every night, and that she has lain awake listening to it for six months."
+when = { named = "nobody" }
+
+[reasons.fine_winifred_bea]
+of = "bea"
+seen = ["fine_winifred_bea"]
+by = -2
+say = "Winifred says that Bea had three helpings on Sunday, was sick in the sink and then asked for pudding, and that nobody could put that on."
+when = { named = "nobody" }
+
+[reasons.fine_cormac_haruto]
+of = "haruto"
+seen = ["fine_cormac_haruto"]
+by = -2
+say = "Cormac says that Haruto leans on the radio when they talk, and that it has never so much as crackled."
+when = { named = "nobody" }
+
+[reasons.fine_emil_bea]
+of = "bea"
+seen = ["fine_emil_bea"]
+by = -2
+say = "Emil says that Bea sat beside the magnetic chart for an hour on Monday, and that the needle did not move."
+when = { named = "nobody" }

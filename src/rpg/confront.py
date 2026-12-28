@@ -10,7 +10,7 @@ import re
 
 from orchestrator.llm import LLMClient
 
-from . import actions, catching, favours
+from . import actions, catching, favours, suspicion
 from .save import World
 from .world import CARRIED, Event
 
@@ -36,7 +36,7 @@ ADDRESSED = re.compile(r"(?i)^\s*say to [^:]{2,40}:\s*")  # left in the box from
 ATTEMPT = re.compile(r"(?i)\b(accus\w+|liar|you(?:'re| are)? (?:lying|lied)|you did it|will you|would you|can you|could you|"
                      r"may i|help me|give me|you must|you have to|you should)\b")
 ASKS_FACT = re.compile(r"(?i)^\W*(?:say(?: to [^:]{2,40})?:\s*)?(?:(?:so|well|but|and|ok|okay)\b[\s,]*)?(?:who|what|when|where|why|how|which|do|did|does|is|are|was|were)\b"
-                       r"|\b(?:can|could|would) you (?:even|really|just imagine)\b")
+                       r"|\b(?:can|could|would) you (?:even|really|just imagine|name|say|tell me|spell|count|remember|hear|see|smell|feel|think of|guess)\b")
 HINT = "Saying it settles nothing. To talk {name} into something, choose Persuade; to put something you know to them, choose Confront."
 SHOW = re.compile(r"(?i)^\s*(?:i\s+)?show\s+(?P<who>.+?)\s+(?P<what>(?:the|my|his|her|a|an)\s+.+?)[.!]*\s*$")
 COMMON = {"the", "and", "what", "that", "said", "says", "about", "with", "his", "her", "you", "your", "was", "were",
@@ -261,6 +261,15 @@ def label(world: World, key: str) -> str:
     return world.module.clues[key].text if key in world.module.clues else f"the {world.state.things[key].name}"
 
 
+def bears(world: World, target: str, key: str) -> bool:
+    """Has this anything to do with them? Nobody is sent to somebody with a clue about something else (D-081)."""
+    clue = world.module.clues.get(key)
+    if any(key in c.against() for c in world.module.clues.values() if c.source == target) or _answer(world, target, key):
+        return True
+    said = f" {actions.norm(clue.text)} " if clue else ""
+    return any(f" {n} " in said for n in actions.norm(world.state.things[target].name).split())
+
+
 def relay(world: World, pid: str, target: str) -> dict | None:
     """Somebody won over has it out with another, with what you gave them. Settled as if you had: no dice."""
     if pid not in world.state.armed or target not in world.module.people:
@@ -282,7 +291,8 @@ def relay(world: World, pid: str, target: str) -> dict | None:
             if a.tells and a.tells not in known:  # said out of your hearing, it can still be had from them
                 world.commit(Event(type="admitted", data={"person": target, "truth": a.tells, "to": pid}))
             return {"evidence": key, "truth": "", "say": a.say, "tells": a.tells}
-    return {"evidence": keys[0], "truth": "", "say": ""}
+    key = next((k for k in keys if bears(world, target, k)), "")
+    return {"evidence": key, "truth": "", "say": ""} if key else None  # what you gave them was for something else: they go on their own account
 
 
 def hear(world: World, cid: str, pid: str) -> list[str]:
@@ -302,6 +312,20 @@ def witnessed(world: World, cid: str, meeting: dict):
     """One person having it out with another: the game's words if you are there, only that it happened if not."""
     a, b, got = meeting["who"], meeting["with"], meeting["settled"]
     first, other = world.state.things[a].name, world.state.things[b].name
+    if got.get("how"):  # over something of their own (D-086)
+        came = suspicion.came_of(world, a, b, got)
+        if meeting["at"] != world.state.characters[cid].place:
+            yield {"notice": f"Word reaches you: {first} has had it out with {other}. {came}"}
+            return
+        if not meeting.get("there"):
+            yield {"t": f"\n\n{first} comes looking for {other}."}
+        yield {"t": "\n\n" + _spoken(world, a, meeting["about"])}
+        yield {"t": "\n\n" + _spoken(world, b, got["say"])}
+        for k in (got["evidence"], got["truth"]):
+            if k and k not in world.state.characters[cid].clues:
+                yield {"notice": actions.learn(world, cid, k)}
+        yield {"notice": came}
+        return
     if meeting["at"] != world.state.characters[cid].place:
         yield {"notice": f"Word reaches you: {first} has had it out with {other}."}
         return
@@ -379,6 +403,11 @@ def put(world: World, cid: str, pid: str, keys: str | list[str]) -> tuple[list[s
         elif broken and (_against(world, pid, key, claims) or _answer(world, pid, key)):
             notices.append(f"{name} has not answered this: {have[key]}")  # it can still be put to them
             continue
+        elif (a := _answer(world, pid, key)) and any(x.startswith(f"{pid}:") and x.split(":", 1)[1] in a.to for x in c.confronted) \
+                and (not a.tells or a.tells in c.clues):  # the town's words for it are said once (D-081)
+            notices.append(f"{name} has given you their answer to that already: \u201c{a.say}\u201d")
+            answered.append(key)
+            continue
         elif a := _answer(world, pid, key):
             said.append(a.say)
             cues.append("explains it")
@@ -401,11 +430,14 @@ def put(world: World, cid: str, pid: str, keys: str | list[str]) -> tuple[list[s
     for key in answered:
         if f"{pid}:{key}" not in c.confronted:
             world.commit(Event(type="confronted", character=cid, data={"person": pid, "evidence": key}))
-    from . import suspicion  # it builds on what is here
+    from . import leverage, suspicion  # they build on what is here
     others = [p.id for p in actions.observe(world, cid).people if p.id in world.module.people and p.id != pid]
     notices += suspicion.shown(world, cid, keys, [pid, *others])
     if broken:
         notices += suspicion.caught(world, cid, pid, broken[0][0], others, broken[0][1])
+        notices += leverage.out(world, cid, pid, others)
+        if not others and leverage.known(world, cid, pid) and leverage.standing(world, pid) == "":  # said between the two of them, it stays there
+            notices.append("Nobody else heard. Use Bargain to keep it quiet, or to get something for it.")
     shown, answer = " And: ".join(have[k] for k in keys), " ".join(said)
     actions.remember(world, cid, pid, f"{world.state.characters[cid].name} put this to you: {shown} "
                      + (f'You answered: "{answer}"' if said else "You had nothing to say to it."), f"(puts this to them: {shown})", answer)

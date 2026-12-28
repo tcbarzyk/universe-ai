@@ -582,9 +582,12 @@ async def _change(t: Doing) -> None:
         if got["harm"]:
             t.notices += actions.harm(world, cid, got["harm"])
     t.authored.append(happened)  # said in the author's words: a narrator must not decide what was changed
-    outcome = "It worked." if not got or got["tier"] in actions.rules.TIERS[2:] else "It came to nothing."
+    came_off = not got or got["tier"] in actions.rules.TIERS[2:]
     showed = [k for k in world.state.characters[cid].clues if k not in knew]  # what it showed, everybody there saw too
-    deed = " ".join([f"{name} tried to {target}. {outcome}", *(world.module.clues[k].text for k in showed)])
+    # what came of it, and never only that it "worked": a test that showed nothing would be passed on as proof (D-081)
+    outcome = " ".join(world.module.clues[k].text for k in showed) or (
+        f"What everybody there saw, told to {name} as \"you\": {happened}" if came_off else "It came to nothing.")
+    deed = f"{name} tried to {target}. {outcome}"
     took_part = {p for s in world.module.stakes.values() for c in s.changes
                  if actions.norm(c.deed) == actions.norm(target) and (c.at == at or c.spoken) for p in c.present}
     watched = actions.witness(world, cid, deed, tell=True)
@@ -832,6 +835,10 @@ def _by_craft(plain):
 
 
 async def _call(t: Doing) -> None:
+    if not phones.enabled(t.world.module):  # "call them on the radio", where the town has a set and no telephones
+        near = actions.observe(t.world, t.cid).items
+        if on := use_on._named(t.world, [x.id for x in near], t.line)[0]:
+            raise actions.ActionError(f"Nobody answers on the {t.world.state.things[on].name} just now.")
     t.notices += phones.ring(t.world, t.cid, t.target)
     t.stop = not t.then_talk  # words that came with the call are said once they answer
     if t.then_talk and (start := overrides.WITH_THE_CALL.match(t.line)):

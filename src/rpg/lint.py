@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from .module import Item, ModuleDef
+from .record import PIECE
 
 WAYS = 3  # separate sources for each conclusion, so that one missed or refused does not stall the player
 
@@ -71,7 +72,7 @@ def stale(m: ModuleDef) -> list[str]:
         for i, item in m.items.items():
             if (item.place == k or any(o.item == i for o in person.offers)) and (name := _names(item, person.description)):
                 found.append(f"Person {k!r} is described with {name!r}, which they can part with: use `found` on item {i!r}.")
-    return found
+    return found + absent(m)
 
 
 WORKING = re.compile(  # "throw the lever over": a thing somebody works, so a player will try to
@@ -107,7 +108,26 @@ def unreal(m: ModuleDef) -> list[str]:
         for got in WORKING.finditer(text):
             if not set(got[1].lower().split()) & set(deed.lower().split()) and not any(_names(x, got[1]) for x in named):
                 found.append(f"{who} says {got[0]!r}, and there is no such thing: make it an item, or an alias of one.")
-    return found
+    return found + absent(m)
+
+
+QUOTED = re.compile(r"(?<!\w)'(?:[^']|'(?=\w))*'")
+
+
+def absent(m: ModuleDef) -> list[str]:
+    """Scenes held after a vote the same day, telling of somebody who may be locked in by then (D-081)."""
+    counts = [(day, h.minute) for h in m.happenings.values() for day in h.days if any(s.votes == "count" for s in h.stages)]
+    out = []
+    for hid, h in m.happenings.items():
+        if not any(day == d and h.minute > at for day in h.days for d, at in counts):
+            continue
+        for s in h.stages:
+            if len(s.present) < 2:  # with nobody else there it is not played at all
+                continue
+            bare = QUOTED.sub("", PIECE.sub("", s.text))
+            out += [f"Scene {hid!r} tells of {m.people[p].name}, who may be locked in: put it in {{{p}: ...}}."
+                    for p in s.present if p in m.people and p != m.law and re.search(rf"\b{m.people[p].name.split()[0]}\b", bare)]
+    return out
 
 
 def problems(m: ModuleDef) -> list[str]:
@@ -221,4 +241,4 @@ def problems(m: ModuleDef) -> list[str]:
               if c.source in m.happenings and k not in taught]
     if m.goal and (not m.endings or m.endings[-1].when):
         found.append("The goal needs a last ending with no conditions, for when the player does nothing.")
-    return found
+    return found + absent(m)

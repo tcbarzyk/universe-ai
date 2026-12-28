@@ -668,6 +668,12 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
             act, target, willing = "confront", about, True  # nobody had to ask
     elif act and not willing:
         act = ""
+    if act == "confront" and world.module.rules.confront and not threat and target in world.module.people \
+            and not (claim and about == target and held_as == "believe"):
+        from . import confront  # it builds on what is here
+        if not any(confront.bears(world, target, k) for k in world.state.armed.get(pid, [])):  # nobody goes with nothing (D-081)
+            act = ""
+            notices.append(f"{name} will not have it out with {s.things[target].name} without something that has to do with them.")
     show = [refused] if refused else []
     moved = any("means to do something about it" in n for n in notices)
     if claim:
@@ -1133,6 +1139,10 @@ def act_due(world: World) -> list[dict]:
                 from . import confront  # it builds on this
                 if settled := confront.relay(world, pid, target):
                     meet["settled"], gives = settled, bool(settled["truth"])
+                if intent.get("key") and not (settled and settled["evidence"]):  # over something of their own
+                    from . import suspicion
+                    meet["settled"] = suspicion.settle(world, pid, target, intent["key"])
+                    gives = meet["settled"]["how"] == "owned"
             world.commit(Event(type="acted", data={**meet, "gives": gives}))
             if intent.get("ask") and gives:
                 favours.do(world, cid, target, plan)

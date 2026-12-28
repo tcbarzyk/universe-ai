@@ -351,6 +351,23 @@ class Deal(_Strict):
     eases: list[Ease] = []
 
 
+class Secret(_Strict):
+    """What somebody would not have known, which can be kept, held over them, or sold (D-082)."""
+
+    knows: list[str] = Field(min_length=1)  # any one of these clues is enough to know it
+    matter: str  # what it is, to go after "about": "the tins under the bunkroom floor"
+    hurts: str  # who they would least like to hear it
+
+
+class Trade(_Strict):
+    """Something somebody has noticed and will not say for nothing (D-082)."""
+
+    who: str
+    tells: str  # the clue they give up, whose `say` is printed as they say it
+    hint: str  # what shows, with only the two of them there, that they are keeping something back
+    when: dict[str, str] = {}
+
+
 class Reason(_Strict):
     """Something that tells against somebody, in the words of whoever holds it (D-071)."""
 
@@ -626,6 +643,7 @@ class Setting(_Strict):
     description: str = "a place in a story world"  # completes "a person in ..."
     speech: str = "Speak plainly and naturally, in the way this person and their world would."
     look: str = ""  # extra guidance for describing things up close (era, tone, magic level)
+    outside: str = ""  # "1986", where the world beyond is the real one: people know of it what anybody then would (D-084)
     sun: str = ""  # when it is light and dark, where that is not what the hour would lead anybody to think
     skies: list[Sky] = []
     never_in_crowds: list[str] = []  # last words of people who must never be picked out of a crowd
@@ -698,6 +716,9 @@ class ModuleDef(_Strict):
     moves: dict[str, Move] = {}
     needs: dict[str, Need] = {}
     deals: dict[str, Deal] = {}
+    secrets: dict[str, Secret] = {}  # person -> what they hide
+    trades: dict[str, Trade] = {}
+    decides: int = 0  # how many people's promised names settle a case without proof (D-083); 0 for never
     calls: dict[str, Call] = {}
 
     @model_validator(mode="before")
@@ -830,7 +851,13 @@ class ModuleDef(_Strict):
             raise ValueError("a change goes to an unknown place, or tells an unknown clue")
         if set(self.cunning) - set(self.people) or any(s.votes == "count" for h in self.happenings.values() for s in h.stages) and not (self.lockup and self.law):
             raise ValueError("a vote needs a lockup and a law, and only people here can be cunning")
-        conditions += [(f"clue {k!r}", c.when) for k, c in self.clues.items()]
+        conditions += [(f"clue {k!r}", c.when) for k, c in self.clues.items()] + [(f"trade {k!r}", t.when) for k, t in self.trades.items()]
+        for k, t in self.trades.items():
+            if t.who not in self.people or t.tells not in self.clues:
+                raise ValueError(f"trade {k!r} names an unknown person or clue")
+        for k, x in self.secrets.items():
+            if {k, x.hurts} - set(self.people) or set(x.knows) - set(self.clues):
+                raise ValueError(f"the secret of {k!r} names an unknown person or clue")
         for a in self.aftermath:
             if {a.who, a.blamed} - set(self.people) - {""} or a.met and a.met not in self.needs or a.did and a.did not in self.moves:
                 raise ValueError("an aftermath line names an unknown person, need or move")
@@ -900,7 +927,7 @@ class ModuleDef(_Strict):
             if c.source not in self.people and c.source not in self.items and c.source not in self.happenings:
                 raise ValueError(f"clue {kid!r} comes from unknown {c.source!r}")
             if c.source in self.people and not c.catches and not c.topics and not any(r.tells == kid for r in self.reasons.values()) \
-                    and not any(kid in mv.tells for mv in self.moves.values()) \
+                    and not any(kid in mv.tells for mv in self.moves.values()) and not any(kid == t.tells for t in self.trades.values()) \
                     and not any(a.tells == kid for a in self.answers) and not self.people[c.source].account:
                 raise ValueError(f"clue {kid!r} comes from a person and needs topics")
             if unknown := [n for n in c.needs + c.needs_any if n not in self.clues]:

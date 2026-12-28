@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 from orchestrator.llm import LLMClient
 
 from . import actions, creation, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on, phones, onair, talk
-from . import accuse, confront, gather, suspicion, tasks, word
+from . import accuse, confront, gather, leverage, suspicion, tasks, word
 from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
@@ -290,6 +290,17 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     if direct is None and world.module.rules.resolver and re.match(r"(?i)\s*do it(?: anyway)?\W*$", text):
         yield {"notice": "Do what? Say it again."}
         return
+    if direct is None and (bargain := leverage.typed(world, cid, text)):
+        if isinstance(bargain, str):
+            yield {"notice": bargain}
+            return
+        direct = bargain
+    if direct is None and (pid := leverage.offering(world, cid, text)):  # a bargain in their own words (D-085)
+        direct = await leverage.read(world, cid, pid, text, interpreter)
+    if direct and direct.get("action") in ("bargain", "force"):
+        async for event in leverage.told(world, cid, direct, speaker, interpreter):
+            yield event
+        return
     pressing = None  # in a town that holds its evidence strictly, talk settles nothing unless you chose it (D-067)
     if world.module.rules.confront:
         here = {p.id for p in actions.observe(world, cid).people} | set(actions.through_door(world, cid))
@@ -352,7 +363,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         except actions.ActionError as e:
             yield {"notice": str(e)}
         return
-    if direct is None and (ask := overrides.names_nobody(world, cid, text)):
+    if direct is None and (ask := overrides.names_nobody(world, cid, text) or overrides.use_on_what(world, cid, text)):
         yield {"notice": ask}
         return
     if world.module.setting.skies and (UP.match(text) or (direct or {}).get("action") == "examine" and actions.norm(str(direct.get("target"))) == "sky"):
@@ -739,6 +750,24 @@ def _beats(world: World, meeting: dict) -> list[tuple[str, str]]:
         answer = ("You cannot keep it up: you admit what is true in it, as much as you must and no more." if meeting["gives"]
                   else "You stand your ground. Answer as your interest and temper would have you, conceding nothing.")
         opening = f"You have come to have it out with {other} about this: {about} Say it to their face."
+    last = ("Have the last word on it and say what you will do now, promising nothing you have not already made up your mind to.")
+    if (got := meeting.get("settled", {})).get("how"):
+        them = f'You say what you have against them: "{got["with"]}" ' if got.get("with") else ""
+        answer, last = {
+            "truce": (f"{them}You are saying it to {first}, so it is \"you\" and not \"{first}\". You offer to leave it alone if they will.",
+                      f"What {other} has against you is about you, and not about {other}. You agree to that, and do not like it. Say so shortly, and explain nothing about yourself."),
+            "turned": (f"You deny it, and tell them who they ought to be looking at. {them.replace('against them', 'against that one')}",
+                       "You had not thought of that, and it changes your mind. Say so."),
+            "feud": ("You are furious to be asked. You concede nothing, and you give them back as good as you get.",
+                     "You have had enough of them. Say so to their face, and finish it."),
+        }.get(got["how"], (answer, last))
+        clues = world.module.clues  # or the model makes up an alibi for them
+        story = [clues[c.catches].say or clues[c.catches].text for c in clues.values()
+                 if c.source == b and c.catches in clues and not c.admits and actions.holds(world, c.when)]
+        if story:
+            answer += (' What you have always said about yourself, and keep to: "' + '" And: "'.join(dict.fromkeys(story[:2])) +
+                       '" Say nothing else about where you were, when, or what you did.')
+        last += " Claim nothing about them, or about anybody, that has not been said here."
     if purpose := meeting.get("purpose"):
         if meeting["act"] == "visit":
             answer = "Answer it as your own interest and temper would have you, telling only what you know."
@@ -746,14 +775,14 @@ def _beats(world: World, meeting: dict) -> list[tuple[str, str]]:
         else:
             opening += f" What you mean to do: {purpose}"
         opening += f" Your manner is {meeting.get('tone', 'asking')}."
+    opening += " Keep who did what, and who stood where, exactly as it is put there."
     opening += f" You are {first}: where any of this names {first}, it means you, so say \"I\"."
     if meeting.get("words"):
         opening += f' This is how it was put to you: "{meeting["words"]}"'
     if meeting.get("threatened"):
         opening += f" You are only here because {meeting['threatened']} threatened you, and you may let it show."
     return [(a, opening), (b, f"{first} has just said this to you, {other}. {answer} Do not call yourself by name."),
-            (a, f"You have heard {other} out. Have the last word on it and say what you will do now, promising "
-                "nothing you have not already made up your mind to.")]
+            (a, f"You have heard {other} out. {last}")]
 
 
 async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient | None,
@@ -780,8 +809,13 @@ async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient
                     if c.news:
                         yield {"notice": f"Word reaches you: {c.news}"}
                 continue
-        if "settled" in meeting:
-            if not meeting["beat"]:
+        how = meeting.get("settled", {}).get("how", "")
+        if how and not meeting["settled"]["say"] and meeting["at"] == here:
+            pass  # they find the words for it themselves, and the game says what came of it
+        elif how and meeting["beat"] >= 3:
+            continue
+        elif "settled" in meeting:
+            if not meeting["beat"] or how:
                 world.commit(actions.Event(type="beat", data={"meeting": meeting["id"], "beat": 3}))
                 for event in confront.witnessed(world, cid, meeting):
                     yield event
@@ -850,8 +884,12 @@ async def meetings(world: World, cid: str, speaker: LLMClient, teller: LLMClient
                 if judge is not None and not world.module.rules.confront:
                     for line in await sway.overheard(world, cid, pid, b if pid == a else a, said.strip(), judge):
                         yield {"notice": line}
+            if how and pid == a and not start and (k := meeting["settled"]["evidence"]) and k not in world.state.characters[cid].clues:
+                yield {"notice": actions.learn(world, cid, k)}
         if note:
             yield {"notice": note}
+        if how and end == 3:
+            yield {"notice": suspicion.came_of(world, a, b, meeting["settled"])}
 
 
 async def to_your_face(world: World, cid: str, pid: str, reason: dict, speaker: LLMClient,
@@ -966,7 +1004,7 @@ def _lamp(world: World, cid: str, before: int) -> list[str]:
 GOING = ("hurries away", "goes off", "goes to", "sets off", "has left")
 
 
-def _came_and_went(world: World, cid: str, before: set, shown: set, told: list[str]) -> list[str]:
+def _came_and_went(world: World, cid: str, before: set, shown: set, told: list[str], spoke: set = frozenset()) -> list[str]:
     """Who is no longer here, or newly is, and has not been spoken of already."""
     after = set(world.state.people_at(world.state.characters[cid].place))
     names = {pid: world.state.things[pid].name for pid in (before | shown) - after}
@@ -977,7 +1015,7 @@ def _came_and_went(world: World, cid: str, before: set, shown: set, told: list[s
     out = [gone(pid, name) for pid, name in sorted(names.items())
            if not any(name in line and any(g in line for g in GOING) for line in told)]
     return out + [f"{world.state.things[pid].name} arrives." for pid in sorted(after - before)
-                  if world.state.things[pid].origin == "authored"]  # those called out of the crowd are not arrivals
+                  if world.state.things[pid].origin == "authored" and world.state.things[pid].name not in spoke]  # those called out of the crowd are not arrivals
 
 
 def _own_page(world: World, cid: str, text: str) -> list[dict]:
@@ -1076,19 +1114,25 @@ async def _told_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     talking = any(e.type in ("spoke", "scene", "remembered") for e in world.history()[happened:])
     ending = talking and not actions.still_to_come(world)
     spent = turns_in >= (SCENE_TURNS * 3 if ending else SCENE_TURNS)  # events do not wait for ever
+    if suspicion.awaited(world, cid):  # nobody counts the names while the player is still making up their mind (D-081)
+        did = any(e.character == cid and e.type != "waited" for e in world.history()[happened:])
+        lingering = [True]
+        spent = actions.time_up(world) or world.state.minute > minute and not did  # they chose to wait
     away = world.state.running and not actions.attending(world, cid)  # then it goes by the clock
     settled = actions.scene_settled(world) or any(e.type == "voted" for e in world.history()[happened:])  # the answer a scene was waiting for has been given: it ends now
     if len(world.history()) > happened and (not lingering or spent or away or settled):  # otherwise waiting or leaving moves a scene on
         async for event in scene_turn(world, cid, kwargs["speaker"], kwargs.get("teller")):
+            spoke.add(event.get("speaker", ""))
             yield event
     finished = world.module.rules.ends and any(world.module.happenings[k.split("@")[0]].final for k in world.state.over)
     if not finished:  # once the last scene is done nobody else goes about their business
         async for event in deeds_of_others(world, cid, kwargs["speaker"], kwargs.get("teller"), answered, happened,
                                            kwargs.get("interpreter")):
+            spoke.add(event.get("speaker", ""))  # seen and heard already: they do not "arrive" after that
             yield event
     for line in needs.come_about(world, cid):
         yield {"notice": line}
-    for line in needs.notice(world, cid):
+    for line in [*needs.notice(world, cid), *leverage.notice(world, cid)]:
         yield {"notice": line}
     for line in _departures(world, cid):  # anyone who has just arrived and been sent on again
         left.append(line["notice"])
@@ -1096,7 +1140,7 @@ async def _told_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     for note in actions.sounds(world, cid, stood):
         yield {"notice": note}
     if world.state.characters[cid].place == arrived_at:
-        for note in _came_and_went(world, cid, before if arrived_at == place else found_there, found_there, left):
+        for note in _came_and_went(world, cid, before if arrived_at == place else found_there, found_there, left, spoke):
             yield {"notice": note}
     if arrived_at != place and world.state.characters[cid].place == arrived_at \
             and "sharp_eyes" in world.state.characters[cid].talents \

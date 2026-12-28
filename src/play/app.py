@@ -19,7 +19,7 @@ from orchestrator.config import Config
 from orchestrator.events import EventLog
 from orchestrator.meter import Metered
 from orchestrator.router import Router
-from rpg import actions, creation, deeds, onair, phones, confront, accuse, suspicion
+from rpg import actions, creation, deeds, onair, phones, confront, accuse, leverage, suspicion
 from rpg.module import SLOTS, load_module
 from rpg.save import World
 from rpg.turn import play_turn
@@ -90,6 +90,7 @@ def seen(w: World, character: str) -> dict:
                           and (p in here or any(s.source == character for s in w.state.held(p, "memory")))]
     scene["charges"] = [{"id": k, "name": v} for k, v in accuse.charges(w, character).items()] \
         if w.module.cases and w.module.rules.confront else []
+    scene["bargain"], scene["force"] = leverage.table(w, character), leverage.can_force(w, character)
     for p in scene["people"]:
         p["feels"] = suspicion.shows(w, p["id"], character)
         if on := actions.showing(w, p["id"]):
@@ -353,7 +354,7 @@ def keep_transcript(world_file: Path, minute: int, said, shown: list[dict], mark
         if "speaker" in ev:
             out.append(f"\n[{ev['speaker']}] ")
         elif "notice" in ev:
-            out.append(f"\n({ev['notice']})")
+            out.append(f"\n({ev['notice']})\n")
         else:
             out.append(ev.get("t") or ev.get("say") or "")
     with world_file.with_suffix(".turns").open("a") as f:

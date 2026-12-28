@@ -137,7 +137,7 @@ def _caught_lying(world: World, cid: str, who: str, keys: list[str]) -> tuple[st
 def _lied(world: World, cid: str, listener: str, who: str, lie: str, keys: list[str], head: str) -> tuple[list[str], str, str]:
     """A lie shown for one. In the room, they have to answer it, as if it had been put to them; behind their back, it
     only counts against them with whoever hears it, and they can still be caught in it."""
-    from . import confront, suspicion  # they build on what is here
+    from . import confront, leverage, suspicion  # they build on what is here
     clues, name = world.module.clues, world.state.things[who].name
     near = [p.id for p in actions.observe(world, cid).people if p.id in world.module.people]
     shows = " ".join(clues[k].text for k in keys)
@@ -150,7 +150,7 @@ def _lied(world: World, cid: str, listener: str, who: str, lie: str, keys: list[
     actions.remember(world, cid, listener, f"{world.state.characters[cid].name} showed you that {name} lied. {clues[lie].text} "
                      f"Against that: {shows}")
     return ([head, f"That shows it. {clues[lie].text} That does not fit with this: {shows}",
-             *suspicion.caught(world, cid, who, lie, near)], "",
+             *suspicion.caught(world, cid, who, lie, near), *leverage.out(world, cid, who, near)], "",
             f"that they see {name} has told a lie. It does not say what the lie hides, and you do not act on it yet")
 
 

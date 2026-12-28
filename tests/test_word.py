@@ -69,9 +69,10 @@ def test_it_is_brought_up_once(room):
     pass_time(w, c)
     spread(w, c)
     assert "Bring it up" in told(w, "sunil")
+    w.state.characters[c].place = "corridor"
     word.said(w, c, set(), "Sunil shrugs and coils the cable.")
     assert "Bring it up" in told(w, "sunil")  # in the scene, but it did not come up
-    word.said(w, c, set(), "Sunil looks up. 'Dot says you think Augie took it.'")
+    word.said(w, c, set(), 'Sunil looks up. "Dot says you think Augie took it."')
     assert "Dot Hibbert told you" in told(w, "sunil") and "Bring it up" not in told(w, "sunil")
 
 

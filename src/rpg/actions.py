@@ -15,7 +15,7 @@ from dataclasses import dataclass, replace
 from . import creation, rules, accuse
 from .module import SLOTS, Person
 from . import fire
-from .record import lately
+from .record import lately, pieces
 from .lint import PLACED
 from .save import World
 from .world import CARRIED, Event, KEPT_IN, cast, clock_text, time_of_day
@@ -1781,8 +1781,10 @@ def slot(world: World, hid: str) -> tuple[list[int], int]:
 
 
 def told_of(world: World, hid: str, text: str) -> str:
-    """A scene's words, with whoever it is about named."""
-    who = cast(world.state, world.module.happenings[hid], "culprit")
+    """A scene's words, with whoever it is about named, and nothing in them of anybody who is not there (D-081)."""
+    h = world.module.happenings[hid]
+    text = pieces(text, lambda p: world.state.things[cast(world.state, h, p)].at == h.at)
+    who = cast(world.state, h, "culprit")
     return text.replace("{culprit}", world.state.things[who].name) if who else text
 
 
@@ -1906,6 +1908,12 @@ def played_out(world: World) -> int:
     if not run or not world.module.happenings[run["id"]].final or _stage_from(world, run["id"], run["stage"] + 1) is not None:
         return 0
     return max(0, _span(world, run["id"], run["key"])[1] - world.state.minute)
+
+
+def time_up(world: World) -> bool:
+    """Has the scene going on run past its time?"""
+    run = world.state.running
+    return bool(run) and world.state.minute >= _span(world, run["id"], run["key"])[1]
 
 
 def still_to_come(world: World) -> bool:
@@ -2222,6 +2230,7 @@ def _open(world: World, cid: str, source: str) -> list[str]:
     """Clue ids from this source that are not yet known and whose earlier clues are."""
     known = world.state.characters[cid].clues
     seen_only = {k for mv in world.module.moves.values() for k in mv.tells}  # got by being there, never by asking
+    seen_only |= {t.tells for t in world.module.trades.values()}  # nor is what they want something for
     return [k for k, c in world.module.clues.items()
             if c.source == source and k not in known and k not in seen_only and not c.catches and all(n in known for n in c.needs)
             and holds(world, c.when)
@@ -2430,7 +2439,10 @@ def leads(world: World, cid: str) -> list[dict]:
         leads[f"deal:{key}"] = {"id": deal.who, "name": s.things[deal.who].name, "kind": "agreed", "go": "", "seen": set(),
                                 "notes": [{"id": f"deal:{key}", "text": deal.entry, "from": "", "when": "",
                                            "status": "true", "note": ""}]}
-    from . import blackmail, orders, phones  # they build on what is here
+    from . import blackmail, leverage, orders, phones  # they build on what is here
+    for n, (pid, text) in enumerate(leverage.journal(world, cid)):
+        leads[f"leverage:{n}"] = {"id": pid, "name": s.things[pid].name, "kind": "agreed", "go": "", "seen": set(),
+                                  "notes": [{"id": f"leverage:{pid}:{n}", "text": text, "from": "", "when": "", "status": "true", "note": ""}]}
     for n, pid, text in phones.journal(world, cid):
         leads[f"message:{n}"] = {"id": pid, "name": s.things[pid].name, "kind": "message", "go": "", "seen": set(),
                                  "notes": [{"id": f"message:{n}", "text": text, "from": "", "when": "", "status": "true",

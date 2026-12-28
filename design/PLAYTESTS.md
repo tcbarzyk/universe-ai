@@ -11,6 +11,7 @@ One line per run. How to count inventions is in `town_forms/5-play.md`. No spoil
 | 2026-12-27 | Station Ten, run 1 | all Haiku | 1 blind | 75 | 9 | 12.0 | 0 of 1 | $0.11 |
 | 2026-12-28 | Station Ten, first play by a person | Haiku, Sonnet for some answers | 1 | 440 | 8 (model failures only, see below) | 1.8 | 1 of 1 | $0.74 |
 | 2026-12-28 | Station Ten, run 2 | all Haiku | 1 blind | 137 | 3 (model failures only, see below) | 2.2 | 1 of 1 | $0.09 |
+| 2026-12-28 | Station Ten with bargaining, run 3 | all Haiku | 1 blind | 55 | 8 (model failures only, see below) | 14.5 | 0 of 1 | $0.11 |
 
 - Run 2 was stopped part way to fix what it had already shown, so it has no count.
 - Run 3, split: 7 in 101 scripted turns, 18 in 154 blind ones. Both blind games were stopped by the cost cap, not stuck.
@@ -63,3 +64,19 @@ One line per run. How to count inventions is in `town_forms/5-play.md`. No spoil
 - What the two games showed of the game itself: a vote was counted while the player was still asking questions, a test on one
   person was refused though the town has it, a test that showed nothing was passed on as having worked, scenes had people speak
   who were not there, and people put clues to each other that had nothing to do with them.
+- Station Ten, run 3: 5 of the 8 could mislead (a coffee urn that does not exist, and wrong times and places for four people's
+  Monday night). The urn came back in about 6 more lines. Not in the 8: a notebook that a hint mentioned and the town did not have
+  (hint changed). One reader's count.
+- The tester did not know that it was Robin and talked to itself for about 14 turns, and spoke to people in other rooms for 6.
+  It is told its name now. It never used Bargain, so bargaining and promised votes have been run only without a model.
+- It showed why people sometimes answered twice: a telling that began with "You" was not seen as holding their answer. Fixed.
+
+**Typed bargains, 28 December 2026** (no game: up to 14 lines put to the reader on Haiku, three times; $0.04). First pass 2 of 10 misread (a threat taken
+for a promise; news about somebody not matched to what the player knew) and 1 never sent to be read. After the fixes no line was misread, but one answer came
+back unusable and the bargain was lost; an unusable answer is now asked for once more.
+Not yet tested in a whole game.
+
+**Arguments and reckonings, 28 December 2026** (four scenes put on by themselves four times, Haiku and Sonnet; about $0.05). Haiku made up an alibi
+for the accused that went against their own story, and twice swapped who stood behind whom. The accused is now given the story they have
+always told. Twelve games walked through with no model: 173 hours, 100 arguments, 69 of them changing what somebody thinks, owns up to or does, 31
+slight, none empty (a finished game before this: 2 of 15). Not yet tested in a whole game with a model.

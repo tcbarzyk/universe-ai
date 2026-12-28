@@ -120,6 +120,7 @@ Checks against real models cost a few cents each:
 PYTHONPATH=src uv run python scripts/replay.py --cap 0.14   # are typed lines still read correctly?
 PYTHONPATH=src uv run python scripts/playtest.py --pack sallow   # model players try a town
 PYTHONPATH=src uv run python scripts/usage.py               # what play has cost (free)
+PYTHONPATH=src uv run python scripts/between.py saves/w73.world --all   # what people did with each other (free; spoilers)
 ```
 
 | Read | For |

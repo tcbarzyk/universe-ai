@@ -128,13 +128,15 @@
       <div class="bottom">
         <div id="now"></div>
         <div id="doing" hidden>
-          <button type="button" data-mode="say" class="on">Say</button><button type="button" data-mode="confront">Confront</button><button type="button" data-mode="persuade">Persuade</button><button type="button" data-mode="accuse">Accuse</button>
+          <button type="button" data-mode="say" class="on">Say</button><button type="button" data-mode="confront">Confront</button><button type="button" data-mode="persuade">Persuade</button><button type="button" data-mode="bargain">Bargain</button><button type="button" data-mode="accuse">Accuse</button>
         </div>
         <div id="how" hidden>
           <div id="ask">
             <label data-for="accuse">Who<select id="accused"></select></label><label data-for="accuse">What they did<select id="charge"></select></label>
             <label><span id="whom-label">To</span><select id="whom"></select></label>
             <label data-for="persuade">To<select id="want"><option value="believe">Believe this</option><option value="come">Come with me</option><option value="go">Go to</option><option value="see">Go and see</option><option value="confront">Have it out with</option><option value="give">Give me</option><option value="open">Open</option><option value="help">Help me with a job</option></select></label><select id="what" aria-label="Where or who" hidden></select>
+            <label data-for="bargain">You offer<select id="give"></select></label><label data-for="bargain">You want<select id="get"></select></label>
+            <p class="soft" id="hears" hidden></p>
           </div>
           <div id="proof">
             <div id="proof-top"><b id="proof-count"></b><input id="find" placeholder="Search" aria-label="Search evidence" autocomplete="off"><div id="about-whom"></div></div>
@@ -469,6 +471,7 @@ function renderNow(s) {
   const here = (s.choices || []).filter(c => c.at === s.place_id), away = [...new Set((s.choices || []).map(c => c.place))];
   if (away.length) out += `<p class="soft">Decide ${esc(s.choices[0].about)}${here.length ? '' : `: go to ${esc(away.join(' or ').replace(/^The /, 'the '))}`}</p>`;
   out += here.map(c => b(c.deed[0].toUpperCase() + c.deed.slice(1), 'change', c.deed, c.deed)).join('');
+  out += (s.force || []).map(f => b(`Settle it now against ${f.name}`, 'force', f.id, `settle it now against ${f.name}`)).join('');
   out += (s.offers || []).map(o => b(`Trade ${o.price} for the ${o.item} (${o.person})`, 'trade', o.item, `accept the trade for the ${o.item}`)).join('');
   if (s.ringing) out += b('Answer the telephone', 'answer', '', 'answer the telephone');
   if (s.messages) out += b(`Play messages (${s.messages})`, 'messages', '', 'play the messages');
@@ -625,8 +628,8 @@ async function turn(body, shown) {
   if (busy) return; busy = true;
   if (!$('#view-journal').hidden) markSeen();
   say(shown, 'you');
-  const p = say('…'); let got = '', speech = null;
-  const added = [p];
+  const wait = say('…'); let p = null, speech = null;  // everything is shown in the order it happened
+  const added = [], last = el => { $('#log').append(wait); $('#log').scrollTop = 1e9; added.push(el); return el; };
   try {
     const r = await fetch(`/api/worlds/${world}/turn`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ character: cid, ...body }) });
     if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
@@ -637,9 +640,9 @@ async function turn(body, shown) {
       let i; while ((i = buf.indexOf('\n')) >= 0) {
         const ev = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);
         if (ev.open) view(ev.open);
-        if (ev.t) { got += ev.t; p.textContent = got; $('#log').scrollTop = 1e9; }
-        if (ev.notice) { const n = Object.assign(document.createElement('p'), { className:'notice', textContent: ev.notice }); p.before(n); added.push(n); }
-        if (ev.speaker) { speech = say(ev.speaker + ': '); added.push(speech); }
+        if (ev.t && (p || ev.t.trim())) { if (!p) { p = last(say('')); p.textContent = ev.t.trimStart(); } else p.textContent += ev.t; $('#log').scrollTop = 1e9; }
+        if (ev.notice) { last(say(ev.notice, 'notice')); p = speech = null; }
+        if (ev.speaker) { speech = last(say(ev.speaker + ': ')); p = null; }
         if (ev.say && speech) { speech.textContent += ev.say; $('#log').scrollTop = 1e9; }
         if (ev.scene) { renderScene(ev.scene); doing(); }
         if (ev.sheet) renderSheet({ ...ev.sheet, standing: ev.standing });
@@ -647,9 +650,9 @@ async function turn(body, shown) {
         if (ev.usage) renderUsage(ev.usage);
       }
     }
-    if (!got) p.remove();
+    wait.remove();
     added.filter(x => x.isConnected).forEach(linkify);  // once what is here is known
-  } catch (e) { p.className = 'notice'; p.textContent = 'Error: ' + e.message; }
+  } catch (e) { wait.className = 'notice'; wait.textContent = 'Error: ' + e.message; }
   busy = false;
 }
 const act = (action, target, shown) => turn({ direct: { action, target }, said: shown }, shown);
@@ -768,7 +771,7 @@ $('#undo').onclick = async () => {
 let intent = 'say', picked = [], aboutWhom = '';
 const ALL = '*all';  // everybody in the room, asked at once
 const ITEMS = '*';  // what you are carrying, rather than what you know
-const MOST = { accuse: 4, confront: 2, persuade: 1 };  // how many pieces each takes
+const MOST = { accuse: 4, confront: 2, persuade: 1, bargain: 0 };  // how many pieces each takes
 const usable = () => (scene.confront || []).filter(e => intent === 'accuse' ? e.clue : e.not !== $('#whom').value);
 function doing() {
   if (!scene) return;
@@ -777,12 +780,15 @@ function doing() {
   $('#doing').hidden = !strict || !people.length;
   for (const b of document.querySelectorAll('#doing [data-mode]')) b.classList.toggle('on', b.dataset.mode === intent);
   $('[data-mode=accuse]').hidden = !(scene.charges || []).length;
+  const deals = scene.bargain || [];
+  $('[data-mode=bargain]').hidden = !deals.length;
+  if (intent === 'bargain' && !deals.length) return pickMode('say');
   $('#how').hidden = $('#send').hidden = intent === 'say';
   for (const el of document.querySelectorAll('#ask [data-for]')) el.hidden = el.dataset.for !== intent;
   const keep = (el, list) => { const had = el.value; el.innerHTML = list.map(p => option(p.id, p.name)).join(''); if (list.some(p => p.id === had)) el.value = had; };
   const together = intent === 'persuade' && (scene.people || []).length > 1;
-  keep($('#whom'), together ? [...people, { id: ALL, name: 'Everybody here' }] : people); keep($('#accused'), [{ id: '', name: 'Choose' }, ...(scene.known || [])]); keep($('#charge'), scene.charges || []);
-  $('#whom-label').textContent = { accuse: 'Tell', confront: 'Confront', persuade: 'Persuade' }[intent] || '';
+  keep($('#whom'), intent === 'bargain' ? people.filter(p => deals.some(d => d.id === p.id)) : together ? [...people, { id: ALL, name: 'Everybody here' }] : people); keep($('#accused'), [{ id: '', name: 'Choose' }, ...(scene.known || [])]); keep($('#charge'), scene.charges || []);
+  $('#whom-label').textContent = { accuse: 'Tell', confront: 'Confront', persuade: 'Persuade', bargain: 'With' }[intent] || '';
   const all = $('#whom').value === ALL;  // a whole room can be asked along or sent somewhere, and nothing else
   for (const o of $('#want').options) o.hidden = o.disabled = all && !['come', 'go'].includes(o.value);
   if (all && $('#want').selectedOptions[0]?.disabled !== false) $('#want').value = 'come';
@@ -791,6 +797,14 @@ function doing() {
   $('#what').hidden = intent !== 'persuade' || !['go', 'see', 'confront'].includes(want);
   $('#text').placeholder = intent === 'confront' ? 'What you say with it, if anything' : intent !== 'persuade' ? '' : ['come', 'go', 'see', 'confront'].includes(want) ? 'How you put it, if you like' : want === 'give' ? 'Name the thing, and say why' : want === 'open' ? 'Name what to open, and say why' : want === 'help' ? 'What needs doing' : 'What you want them to believe, in your own words';
   $('#form').hidden = intent === 'accuse';  // there is nothing to type
+  const deal = deals.find(d => d.id === $('#whom').value) || { offers: [], wants: [] };
+  const own = { id: '', name: 'In my own words' };
+  keep($('#give'), [own, ...deal.offers]); keep($('#get'), [own, ...deal.wants]);
+  if (intent === 'bargain') $('#text').placeholder = 'Say what you offer and what you want for it';
+  const others = (scene.people || []).filter(p => p.id !== $('#whom').value).map(p => p.name);
+  $('#hears').hidden = !others.length || !['confront', 'bargain'].includes(intent);
+  $('#hears').textContent = `Will hear it too: ${others.join(', ')}`;
+  $('#proof').hidden = intent === 'bargain';
   proofs();
 }
 function proofs() {
@@ -812,10 +826,11 @@ function proofs() {
     || `<p class="soft">${have.length ? 'Nothing matches.' : 'You have no evidence yet.'}</p>`;
   $('#proofs').scrollTop = at;
   $('#go-on').textContent = intent[0].toUpperCase() + intent.slice(1);
-  $('#go-on').disabled = intent === 'confront' && !picked.length || intent === 'accuse' && !$('#accused').value;
+  if (intent === 'bargain') $('#go-on').disabled = !$('#text').value.trim() && (!$('#give').value || !$('#get').value); else $('#go-on').disabled = intent === 'confront' && !picked.length || intent === 'accuse' && !$('#accused').value;
 }
 const pickMode = mode => { intent = mode; proofs(); doing(); $('#proofs').scrollTop = 0; if (mode !== 'accuse') $('#text').focus(); };
 $('#doing').addEventListener('click', e => { if (e.target.dataset.mode) pickMode(e.target.dataset.mode); });
+$('#text').addEventListener('input', () => { if (intent === 'bargain') doing(); });
 $('#never-mind').onclick = () => pickMode('say');
 $('#whom').onchange = $('#want').onchange = () => doing();
 $('#accused').onchange = () => { aboutWhom = $('#accused').value ? $('#accused').selectedOptions[0].textContent : ''; proofs(); $('#proofs').scrollTop = 0; };
@@ -835,6 +850,14 @@ $('#form').onsubmit = e => {
   if (intent === 'accuse') {
     const line = `accuse ${label('#accused')}: ${label('#charge')} — to ${name}`;
     const direct = { action: 'accuse', target, who: $('#accused').value, charge: $('#charge').value, with: picked };
+    pickMode('say'); return turn({ direct, said: line }, line);
+  }
+  if (intent === 'bargain') {
+    const give = $('#give').value, want = $('#get').value;
+    if (!t && !(give && want)) return say('Pick what you offer and what you want, or type it in your own words.', 'notice');
+    const line = give && want ? `bargain with ${name}: offer: ${label('#give')}; for: ${label('#get')}` + (t ? ` \u2014 ${t}` : '') : `say to ${name}: ${t}`;
+    const direct = { action: 'bargain', target, give, want, words: t };
+    $('#text').value = '';
     pickMode('say'); return turn({ direct, said: line }, line);
   }
   if (intent === 'confront' && !what) return say('Choose what you know first.', 'notice');

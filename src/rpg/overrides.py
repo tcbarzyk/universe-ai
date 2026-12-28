@@ -792,6 +792,22 @@ def elsewhere(world: World, cid: str, text: str) -> str:
     return f"You would have to do that from {place[:1].lower()}{place[1:]}."
 
 
+def use_on_what(world: World, cid: str, text: str) -> str:
+    """"Use the compass", when several deeds here want it: ask which, rather than have a model say that nothing comes of it."""
+    if not (m := re.match(r"(?i)\s*use\s+(?:the\s+|my\s+)?([\w' -]+?)[.!]*\s*$", text)):
+        return ""
+    said = actions.norm(m[1])
+    for t in actions.observe(world, cid).carried:
+        spec = world.module.items.get(t.id)
+        if not spec or said not in map(actions.norm, (spec.name, *spec.aliases)):
+            continue
+        wants_it = [[c for c in s.changes if c.needs and c.needs in spec.gives] for s in world.module.stakes.values()]
+        here = world.state.characters[cid].place  # where one of them is done, the deed itself says what is missing
+        if len([x for x in wants_it if x]) > 1 and not any(c.at == here for x in wants_it for c in x):
+            return f"Use the {spec.name} on what, or on whom?"
+    return ""
+
+
 SMALL = set("a an the to on on into in out of and or for until at it can with come is be let".split()) - {"out", "let"}
 
 

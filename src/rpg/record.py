@@ -9,6 +9,8 @@ fails for a kind that is in neither, so nothing new can be left out by accident.
 
 from __future__ import annotations
 
+import re
+
 from pydantic import BaseModel
 
 SAID = 3  # how many of the player's own words and deeds at a scene are remembered
@@ -33,7 +35,7 @@ class Fact(BaseModel):
 SILENT = {
     "told through how they feel or what they were told": "felt regarded heard_of noted eased mended "
     "apologised grudged fulfilled unmet needed filled lied exposed claimed verified asked "
-    "remembered spoke suspects aired argued whispered pressed",
+    "remembered spoke suspects aired argued whispered pressed leverage pledged unpledged hinted",
     "told through how things stand now": "task_step task_joined task_moved accounted npc_took "
     "extorted exposed_hold learned opened lost taken broke lit caught flared doused fell shifted "
     "mounted unseated struck gifted revealed pardoned charged released warned demanded confiscated reclaimed deferred settled",
@@ -299,6 +301,14 @@ def _stood(state, module, event):
         _news(state, event.data["news"], [])
 
 
+PIECE = re.compile(r"\{(!?)([\w, ]+): ((?:[^{}]|\{\w+\})*)\}\s?")
+
+
+def pieces(text: str, there) -> str:
+    """"{bea: 'Forty,' says Bea.}" is told only with Bea there, "{!bea: ...}" only without. With two names, both are needed."""
+    return PIECE.sub(lambda m: f"{m[3]} " if all(there(p.strip()) for p in m[2].split(",")) != bool(m[1]) else "", text).strip()
+
+
 def _finished(state, module, event):
     """What everyone at a scene came away with: that it happened, and what the player did in it."""
     d = event.data
@@ -310,7 +320,7 @@ def _finished(state, module, event):
         return
     happening = module.happenings[d["key"].split("@")[0]]
     shown = [line for line in state.scene_log if " said or did, for all to see: " in line]
-    told = [happening.stages[0].text, *(line[:160] for line in shown[-SAID:])]
+    told = [pieces(happening.stages[0].text, there.__contains__), *(line[:160] for line in shown[-SAID:])]
     text = f"You were there for {happening.title.lower()} at {module.places[happening.at].name}. " + " ".join(told)
     for pid in there:
         _add(state, pid, text, "saw", weight=3)
@@ -342,7 +352,7 @@ def _rescheduled(state, module, event):
 def _locked_up(state, module, event):
     who, room = event.data["who"], module.places[event.data["at"]].name
     _add(state, who, f"They asked everybody for a name, and most of them said yours. They locked you in {room} for the night.", weight=3)
-    _news(state, f"The others voted to lock {_name(state, who)} in {room} for the night.", [])
+    _news(state, f"The others voted to lock {_name(state, who)} in {room} for the night. {_name(state, who)} is bolted in there until morning, and cannot be anywhere else that night.", [])
 
 
 WRITERS = {"locked_up": _locked_up, "rescheduled": _rescheduled, "believed": _believed, "intends": _intends, "unintended": _unintended,

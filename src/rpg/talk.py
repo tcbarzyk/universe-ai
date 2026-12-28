@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 from orchestrator.llm import LLMClient
 
-from . import accuse, actions, agency, blackmail, catching, confront, npc, suspicion, sway, tasks
+from . import accuse, actions, agency, blackmail, catching, confront, npc, suspicion, sway, tasks, word
 from .save import World
 
 
@@ -99,6 +99,10 @@ async def weigh(world: World, cid: str, pid: str, text: str, judge: LLMClient | 
         if other := sway.turns_to(world, pid):
             got.turns_to = f"{name} hears you out, and turns to {other}."
             return got
+    if not got.show and not got.going and word.faced(world, cid, pid):  # they came with something, and this is the answer to it (D-086)
+        got.limit = ("They are answering what you have just come to them about. Take that up and nothing else: say whether it is good enough for "
+                     "you, and why. Promise nothing and do not set off to do anything.")
+        return got
     if not got.show and not got.going:  # asked what they make of it all, they say (D-071)
         got.airs, got.show = suspicion.asked(world, cid, pid, text)
         if got.show:

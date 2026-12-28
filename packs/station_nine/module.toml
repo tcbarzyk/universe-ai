@@ -71,6 +71,7 @@ threads = [
 ]
 
 [setting]
+outside = "1979"
 rumours = false
 description = "a small weather station on the Antarctic ice in the dark of June 1979"
 speech = "Speak like ordinary people who have lived on top of each other for four months: plain, short, joking, sometimes cross. Say what you mean in whole sentences. Nobody speaks in riddles, sayings or hints."

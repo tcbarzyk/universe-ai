@@ -101,6 +101,7 @@ class Word(BaseModel):
     text: str
     claim: str = ""  # the words put to someone, if it was something said
     about: list[str] = []  # people it concerns
+    wrong: str = ""  # what it is to the one it concerns, once they hear: "told", "broke" or "blackmail" (see leverage.found_out)
     heard: dict[str, dict] = {}  # person -> {"from": "" if first hand, "minute", "hops", "raised"}
 
 
@@ -189,6 +190,9 @@ class WorldState(BaseModel):
     whispered: dict[str, int] = {}  # person -> when they last told somebody
     pressed: list[str] = []  # "person|suspect|reason": had out to their face
     last_pressed: int = -10**6
+    leverage: dict[str, dict] = {}  # person -> {"secret", "owed", "pressed", "bought"}: what is between them and the player (rpg/leverage.py)
+    pledges: dict[str, dict] = {}  # person -> {"of", "how"}: whom they have promised to name, and how that was got
+    hinted: list[str] = []  # trades the player has been shown a sign of
     votes: dict[str, dict] = {}  # character -> the name they gave, and at which scene
     counted: list[str] = []  # scenes whose names have been counted
     kept: dict[str, int] = {}  # person -> the minute they are let out again
@@ -867,7 +871,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         held.append({k: d.get(k, 0) for k in ("text", "held", "about", "from", "backing", "matter", "harms")})
         _claim_heard(state, module, event)
     elif event.type == "word_out":
-        _word(state, cid, d["text"], d.get("about", []), d["holders"])
+        _word(state, cid, d["text"], d.get("about", []), d["holders"], wrong=d.get("wrong", ""))
     elif event.type == "passed":
         word = next(w for w in state.words if w.id == d["id"])
         word.heard[d["to"]] = {"from": d["from"], "minute": state.minute, "hops": word.heard[d["from"]]["hops"] + 1}
@@ -876,6 +880,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "sought":
         by = state.characters[cid].name if cid in state.characters else "someone"
         _send(state, d["who"], d["at"], d["until"], f"looking for {by}, because of what is being said about you")
+        if cid in state.characters:
+            state.characters[cid].talking_to = d["who"]  # what is said next is said to them
     elif event.type == "felt":  # how someone feels about a character or another person
         key = f"{d['person']}|{d['toward']}"
         state.regard[key] = max(-3, min(3, state.regard.get(key, 0) + d["delta"]))
@@ -895,6 +901,22 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.votes[cid] = {"for": d["for"], "key": d["key"]}
     elif event.type == "counted":
         state.counted.append(d["key"])
+        state.pledges = {p: v for p, v in state.pledges.items() if p not in d.get("votes", {})}  # a promise is good for one count
+    elif event.type == "leverage":
+        had = state.leverage.setdefault(d["person"], {})
+        for k in ("owed", "pressed"):
+            had[k] = max(0, had.get(k, 0) + d.get(k, 0))
+        for k in ("secret", "deal"):
+            if k in d:
+                had[k] = d[k]
+        if d.get("bought"):
+            had["bought"] = [*had.get("bought", []), d["bought"]]
+    elif event.type == "pledged":
+        state.pledges[d["person"]] = {"of": d["of"], "how": d["how"]}
+    elif event.type == "unpledged":
+        state.pledges = {p: v for p, v in state.pledges.items() if p not in d["people"]}
+    elif event.type == "hinted":
+        state.hinted.append(d["trade"])
     elif event.type == "locked_up":  # by the rest of them, for the night. What they had against them has been answered
         state.company.pop(d["who"], None)
         state.kept[d["who"]] = state.kept_last[d["who"]] = d["until"]
@@ -1078,10 +1100,10 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             raise ValueError(f"unknown event type {event.type!r}")
 
 
-def _word(state: WorldState, by: str, text: str, about: list, holders: list, claim: str = "") -> None:
+def _word(state: WorldState, by: str, text: str, about: list, holders: list, claim: str = "", wrong: str = "") -> None:
     word = next((w for w in state.words if (w.by, w.text) == (by, text)), None)
     if not word:
-        word = Word(id=f"w{len(state.words) + 1}", by=by, text=text, claim=claim, about=[a for a in about if a])
+        word = Word(id=f"w{len(state.words) + 1}", by=by, text=text, claim=claim, about=[a for a in about if a], wrong=wrong)
         state.words.append(word)
     for pid in holders:
         word.heard.setdefault(pid, {"from": "", "minute": state.minute, "hops": 0})

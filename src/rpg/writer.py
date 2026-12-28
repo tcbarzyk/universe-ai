@@ -26,7 +26,7 @@ META = re.compile(r"(?i)(?:(?<=[.!?:\"\u201d])\s+|^)[^.!?\n\"\u201c]*\b(?:(?:per
                   r"(?:forbids?|says?|say|bans?|asks?)|as instructed)\b[^.!?:\n\"\u201c]*(?:[.!?:]|$)")
 QUOTED = re.compile(r'["\u201c]([^"\u201c\u201d]*)["\u201d]')
 TITLES = {"old", "young", "mr", "mrs", "master", "mistress", "sir", "lady", "brother", "sister", "the"}
-ASKING = re.compile(r"(?i)\b(who|why|where|when|what happened|how did|did you|have you|tell me|about|remember)\b")  # facts are wanted
+ASKING = re.compile(r"(?i)\b(who|why|where|when|what happened|how did|did you|have you|tell me|about|remember|name|which|how many)\b")  # facts are wanted
 NUMBER = (r"(?:\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|"
           r"hundred|half a|a few|[a-z]+ty-[a-z]+)")
 BRIEFING = re.compile(r"WHAT HAPPENED|PEOPLE HERE|THINGS HERE|FOR SALE|MUST APPEAR|THE PLAYER|\bThe player\b|(?i:\bnarrat|the player's)")
@@ -287,6 +287,8 @@ def spoken(world: World, cid: str, told: str, addressed: str = "") -> dict[str, 
     out: dict[str, str] = {}
     last = addressed  # a paragraph that names nobody carries on with whoever was last in view
     for paragraph in told.split("\n\n"):
+        while (own := re.match(r'You (?:[^"\u201c.!?]*[.!?]|[^"\u201c.!?]*["\u201c][^"\u201d]*["\u201d][.!?]?)\s+(?=[A-Z])', paragraph)):  # what you do first is not who speaks after it
+            paragraph = paragraph[own.end():]
         quotes = QUOTED.findall(paragraph)
         telling = QUOTED.sub(" ", paragraph).strip()
         named = [(m.start(), pid) for pid, name in people for w in _called(name)
@@ -372,6 +374,8 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
                                                   if x.startswith(f"{addressed}:")) if k in world.state.things] if addressed else []
     settled = accuse.outcome(world, addressed) if addressed else ""
     hidden = untold(world, cid, addressed, text, " ".join(musts)) if addressed else ""
+    words = re.match(r"(?is)^\s*say(?: to [^:]{2,40})?:\s*(?:say:\s*)?(.+)$", text)  # without the command it came in, which is not speech
+    said_by = f"says{f' to {who}' if who else ''}: {words[1]}" if words else f"typed: {text}"
     return "\n\n".join(part for part in (
         "ALL THE PLACES THERE ARE: " + ", ".join(p.name for p in world.module.places.values()),
         "WAYS between them, and there are no others: " + actions.ways(world) + ".",
@@ -385,7 +389,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         npc.elsewhere(world, cid, addressed).strip(),
         f"PEOPLE HERE:\n{people or 'nobody'}",
         "MUST APPEAR:\n" + "\n".join(must) if must else "",
-        f"THE PLAYER (\"you\"; people call them {world.state.characters[cid].name}) typed: {text}",
+        f"THE PLAYER (\"you\"; people call them {me}) {said_by}",
         "HOW THE PLAYER LOOKS NOW (true whatever was said of them before): " + actions.appearance(world, cid) if actions.appearance(world, cid) else "",
         ("They say it to everyone here. " + world.state.things[addressed].name + " answers"
          + "".join(f", and {world.state.things[p].name} may too" for p in room) + "." if room is not None else
@@ -427,9 +431,13 @@ ANSWERING = """HOW {who} ANSWERS:
 - As somebody following this conversation would: to what {me} means by that last line, coming after the ones before it.
 - If it answers something {who} asked, then it is answered. {who} takes it in, says what they make of it, and does not ask for it, \
 or for more of the same, again.
-- {who} thinks: they put it together with one thing written above and say what they conclude or feel about it. The thinking is \
+- A joke, a daft remark or idle talk is taken as that: they laugh, groan, tease or give one back, and answer the question if there is \
+one. They do not treat it as a clue, a confession or a sign that {me} is ill, and do not turn it round to the trouble here.
+- About what is going on here, {who} thinks: they put it together with one thing written above and say what they conclude or feel about it. The thinking is \
 theirs, the facts are not: no event, date, object, habit or past dealing that is not written above, however small. Where the facts \
 run out they say so in a few words and give their opinion.
+- Every answer holds something: a fact, an opinion, a decision, or a refusal and the reason for it. Asking {me} to speak plainly, \
+to prove it or to come back with more is not an answer.
 - One point, made plainly, that follows from the one before. No riddles, no hints at something they will not explain, and nothing \
 said to have happened or been said that is not written above.
 - No pet phrase, gesture or object that is already in the conversation above.
@@ -458,13 +466,18 @@ def elsewhere_told(world: World, cid: str, text: str, paragraph: str) -> str:
     return paragraph if re.search(r"\w", paragraph) else ""
 
 
+ALSO_VERBS = {"can", "saw", "will", "may", "might", "set", "left", "light", "watch", "book", "log", "bear", "rose", "drill", "match", "file", "record"}
+
+
 def not_here(world: World, cid: str, text: str) -> tuple[str, list[str]]:
     """(what the writer must keep to about things the player names that are not in the room, their names). Told only that a
     thing is elsewhere, in a list, a model will still have somebody pick it up and read it out."""
     said, m, scene = f" {actions.norm(text)} ", world.module, actions.observe(world, cid)
     names = lambda i: {actions.norm(n) for n in (world.state.things[i].name, *(m.items[i].aliases if i in m.items else ()))}  # noqa: E731
     here = {n for t in (*scene.items, *scene.carried, *scene.people) for n in names(t.id)}
-    called = lambda i: any(f" {n} " in said for n in names(i) - here)  # noqa: E731
+    # "can you", "I saw": such a word is the thing only with "the" or the like before it
+    says = lambda n: any(f" {w} {n} " in said for w in ("the", "a", "that", "this", "your", "my")) if n in ALSO_VERBS else f" {n} " in said  # noqa: E731
+    called = lambda i: any(says(n) for n in names(i) - here)  # noqa: E731
     out, away = [], []
     for i, spec in m.items.items():
         thing, holder = world.state.things[i], spec.within
@@ -556,6 +569,9 @@ def named(world: World, cid: str, addressed: str, text: str) -> str:
 def unknown(world: World, cid: str, text: str) -> str:
     """A line about any name the player has used that belongs to nobody, so that nobody plays along."""
     names = grounding.strangers(world, cid, text)
+    if names and world.module.setting.outside:
+        return (f"The player names {' and '.join(names)}. Nobody and nothing here is called that, and nobody here goes along with it if they are told "
+                "that it is. If it is something of the wide world, whoever answers knows it as anybody would.")
     return (f"The player names {' and '.join(names)}. There is nobody and nothing of that name here: whoever answers "
             "says they do not know it, and nobody goes along with it.") if names else ""
 
@@ -605,7 +621,7 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         got = await talk.weigh(world, cid, addressed, text, judge)
         for note in got.notices:
             yield {"notice": note}
-        if not NOT_NOW.search(text) and (away := not_here(world, cid, text)[1]):
+        if getattr(world, "pressing", None) is None and not NOT_NOW.search(text) and (away := not_here(world, cid, text)[1]):
             words = {actions.norm(n) for i, spec in world.module.items.items() if world.state.things[i].name == away[0]
                      for n in (away[0], *spec.aliases)}
             if re.search(rf"{WORKING.pattern} (?:\w+ ){{0,3}}(?:{'|'.join(map(re.escape, words))})\b", actions.norm(text)):
@@ -616,7 +632,7 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         musts = [m for m in (got.limit, got.going, got.show and f"shows this outcome: {got.show}",
                              got.clue and npc.clue_note(world, cid, got.clue)) if m]
     clue, pressed = got and not got.again and got.clue, bool(got and got.pressed)
-    system = SYSTEM.format(setting=world.module.setting.description, speech=world.module.setting.speech)
+    system = SYSTEM.format(setting=world.module.setting.description, speech=world.module.setting.speech) + npc.outside(world)
     prompt = brief(world, cid, text, facts, wronged, addressed, musts, room)
     if addressed and getattr(world, "pressing", None) is not None:
         try:

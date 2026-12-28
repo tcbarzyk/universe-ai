@@ -219,7 +219,8 @@ def test_the_first_day_points_at_all_five_alike():
     m = load_module(PACK)
     for p in FIVE:
         assert f"lie_{p}" in m.clues and m.clues[f"owns_{p}"].breaks and f"saw_{p}" in m.clues
-        first = [r for k, r in m.reasons.items() if r.of == p and not {"extra", "framed", f"trace_{p}", f"test_{p}"} & set(r.when) and r.by > 0]
+        first = [r for k, r in m.reasons.items() if r.of == p and not {"extra", "framed", f"trace_{p}", f"test_{p}"} & set(r.when) and r.by > 0
+                 and not k.startswith("odd_")]  # those have to be bargained for, and there is one against each of them from everybody
         assert len(first) == 2, p
 
 

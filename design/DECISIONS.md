@@ -651,3 +651,70 @@ Accepted. Replaces the journal part of D-063.
   Speaking of it elsewhere points to that place, not back to Accuse.
 - **Why:** The user proved their case, and was then told by the one who had confessed that it had been cleared, and by the one who
   locked it up that nothing had been shown. Nothing on the page said that there was a choice to make, or where.
+
+## D-081 — A scene waits for you, and is told once (2026-12-28)
+- **Status:** accepted
+- **Decision:**
+  - When everybody is asked for a name, the count waits until the player has given one, chosen to wait, or left, or the scene's time is up.
+  - Nobody speaks or is described in a scene they are not at. `rpg/lint.py` checks a town for it.
+  - A thing tried on a person that the town has written for that person is that deed, however it was worded.
+  - Whoever watches a test is told what it showed, not that it "worked".
+  - People only put to each other what bears on the one they are talking to. With nothing that does, they do not go.
+  - What the town has written for a moment is said once. After that it is answered in new words.
+  - An answer gives a fact, an opinion, a decision, or a refusal with its reason.
+- **Why:** In the first full game of Station Ten the vote was counted while the player was still asking questions, the test was
+  refused on one person and worked on another, and somebody locked in a storeroom spoke in the yard.
+
+## D-082 — What people know can be traded for (2026-12-28)
+- **Status:** accepted. Extends D-043.
+- **Decision:**
+  - A town can give anybody something they know and a price for it. The price is a favour, a thing, something the player knows, or
+    silence about a secret of theirs. It can be agreed to, refused, talked down, or agreed to and not kept.
+  - A need that is met pays: they tell the player something, or owe them.
+  - A secret found out about somebody can be spent once: said in front of everybody, kept quiet as a favour, held over them, or
+    sold to somebody else. A confrontation in private stays between the two of them until the player tells it.
+  - The page offers blackmail, as it does confronting and persuading, and says who else will hear.
+  - What was gained is shown at once, and the journal keeps what was promised by whom.
+- **Why:** The user met everybody's needs in Station Ten and could not tell that they had got anything. They want favours, trades
+  and blackmail to be a real way to get at what people know.
+
+## D-083 — Votes can be won, and enough of them decide it (2026-12-28)
+- **Status:** accepted
+- **Decision:** Somebody can be persuaded, paid or forced to vote for or against a person, and the page shows who has promised what.
+  With enough of the people in the room promised against one person, the player can have it decided there and then, without proof.
+  The crowd can be wrong: it is then settled wrongly, as a wrong accusation would be.
+- **Why:** There should be two ways to the end. Evidence is slower and safe. Working on people is faster and a gamble.
+
+## D-084 — People know the world they come from (2026-12-28)
+- **Status:** accepted. Narrows the rule that nobody goes along with a name the town does not have.
+- **Decision:** A town set in the real world says its year, and its people know of the wide world what anybody would then. The rule that
+  they know only what is written is about what happened in the town. A joke or idle talk is answered as that, not as evidence.
+- **Why:** Asked about the United States, somebody who had worked in three countries said that she knew of no such place, because
+  the game had told her to. Jokes were taken for signs of guilt or illness.
+
+## D-085 — A bargain is worth what it is worth to them, and can be said (2026-12-28)
+- **Status:** accepted. Extends D-082.
+- **Decision:**
+  - Gossip is not a secret: the player has to have found it out, or been told it by the person themselves.
+  - An offer counts for what it is worth to the one it is made to. What they have heard already is worth nothing. What falls short can
+    still be talked over, by a throw in which how it was put counts.
+  - A secret that is sold is spent. It goes round, and the one it was about knows who told.
+  - Not enough, they say what they would want. Doing that is paid without asking again.
+  - It can all be said in the player's own words, in ordinary talk or under Bargain. A model reads only which of the things on the
+    list is offered and wanted, and how well it is put. The game settles it.
+  - What people know does not all point at one person: some can only say who it is not.
+- **Why:** The user sold one piece of gossip, which had been said aloud in front of the buyer, to the first person they met, and
+  could have sold it to everybody. They want to put a bargain in their own way and not press a fixed button.
+
+## D-086 — An argument ends in something, and what you did gets back to people (2026-12-28)
+- **Status:** accepted. Extends D-071 and D-051.
+- **Decision:**
+  - When somebody has it out with another over something of their own, it always ends in one of five ways: they own up, are believed,
+    turn the other one against somebody else, agree to leave each other alone, or fall out. Seeded dice, their nerve and what the town
+    wrote decide which. The player is told what came of it, seen or not.
+  - What settles the story is never owned up to this way, and nobody is talked out of what they saw proved.
+  - A secret sold, a promise broken and a blackmail refused have to be carried to the one they concern, by whoever was told. Then that
+    person comes to the player, says who told them, and asks what they have to say. A lie that is found out does the same.
+  - Two names in one telling no longer count as somebody having brought a thing up.
+- **Why:** In a finished game 13 of 15 arguments changed nothing, and of 22 times that word of the player was passed on, nobody came to
+  them once. The user wants people to confront them with what they heard from others, without it being forced.

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from orchestrator.llm import LLMClient
 
-from . import accuse, actions, agency, needs, onair, phones, suspicion, sway
+from . import accuse, actions, agency, leverage, needs, onair, phones, suspicion, sway
 from .save import World
 from .world import CARRIED
 
@@ -252,7 +252,7 @@ def sheet(world: World, cid: str, pid: str, skip: set[int] = frozenset(), fresh:
         beliefs=[s.text for s in world.state.held(pid, "belief")],
         out=OUT.format(thing.private) if thing.private and actions.owned_up(world, pid) else "",
         ties=ties(world, pid), deals=deals(world, pid), thoughts=sway.mind(world, pid), stands=[*actions.stands(world, pid), *suspicion.lines(world, pid)],
-        trouble=needs.on_their_mind(world, cid, pid).strip(), hurt=_hurt(world, pid),
+        trouble=(needs.on_their_mind(world, cid, pid) + leverage.on_their_mind(world, cid, pid)).strip(), hurt=_hurt(world, pid),
         meaning=_meaning_to(world, cid, pid), memories=remembered[-MEMORY_WINDOW:], weighty=weighty[-WEIGHTY:])
 
 
@@ -560,7 +560,7 @@ def persona(world: World, cid: str, pid: str) -> str:
     if _phoned(world, cid, pid):
         news_so_far += phones.their_end(world, cid, pid)
     news_so_far += _since(world, cid, pid)
-    return _persona(world, cid, pid) + news_so_far + _right_now(world, pid) + left_word(world, cid, pid) + known_spots(world, pid) + needs.on_their_mind(world, cid, pid) + _meaning_to(world, cid, pid) + NOT_A_HELPER + ANSWER_FIRST + NO_TERMS + "\n\n" + holding(world, pid) + elsewhere(world, cid, pid) + (f"\n\nWhat has happened lately, which everyone here knows. It overrides "
+    return _persona(world, cid, pid) + news_so_far + _right_now(world, pid) + left_word(world, cid, pid) + known_spots(world, pid) + needs.on_their_mind(world, cid, pid) + leverage.on_their_mind(world, cid, pid) + _meaning_to(world, cid, pid) + NOT_A_HELPER + ANSWER_FIRST + outside(world) + NO_TERMS + "\n\n" + holding(world, pid) + elsewhere(world, cid, pid) + (f"\n\nWhat has happened lately, which everyone here knows. It overrides "
                                         f"anything above that says otherwise: {news}" if news else "")
 
 
@@ -568,6 +568,16 @@ NO_TERMS = ("\n\nNever set them a condition: do not say what you would need to s
             "believe or help, unless you have been told that is so. Unconvinced, say you do not believe it, argue or be "
             "upset, and leave it there. What you believe you take as true: do not doubt it, ask who said so or want to "
             "see for yourself.")
+
+
+def outside(world: World) -> str:
+    """What they know of the wide world. Told only what exists here, a model has them never have heard of a country (D-084)."""
+    if not (year := world.module.setting.outside):
+        return ""
+    return (f"\n\nTHE WORLD OUTSIDE is the real one, in {year}. People here know of it what any grown person would then: countries, cities, "
+            "history, what is taught at school, sport, films, songs and well-known people, and nothing from later. Asked or told about "
+            "such a thing, they know it, get it right and answer as they would over a meal. That they know only what is written is a rule about "
+            "what has happened here and to the people here, not about this.")
 
 
 ANSWER_FIRST = ("\n\nAnswer what was asked, or take up what was said, before anything else. What worries you shows in "
@@ -667,9 +677,10 @@ COMMON = {"about", "after", "again", "anyone", "because", "before", "being", "co
 
 
 def left_out(say: str, reply: str) -> bool:
-    """Not one telling word of what they were to get across is in what they said. Only where the town wrote their own words."""
+    """Hardly a telling word of what they were to get across is in what they said. Only where the town wrote their own words."""
     words = set(re.findall(r"[a-z]{5,}", say.lower())) - COMMON
-    return bool(words) and not any(w[:5] in reply.lower() for w in words)
+    said = sum(w[:5] in reply.lower() for w in words)  # one word in common is chance: "kitchen", with nothing said of what is in it
+    return bool(words) and said < (2 if len(words) > 6 else 1)
 
 
 async def asked_about(world: World, cid: str, pid: str, said: str, judge: LLMClient | None) -> str | None:

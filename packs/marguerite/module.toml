@@ -48,6 +48,7 @@ threads = [
 ]
 
 [setting]
+outside = "1962"
 rumours = false
 description = "an old cargo ship stopped dead in mid-Atlantic in October 1962"
 speech = "Speak like ordinary working people in 1962: plain, short, often dry. Say what you mean in whole sentences. Nobody speaks in riddles, sayings or hints."

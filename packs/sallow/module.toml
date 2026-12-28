@@ -29,6 +29,7 @@ threads = [
 ]
 
 [setting]
+outside = "1997"
 rumours = false
 description = "a drought summer in 1997, in the mud of a village drowned fifty years ago and in the houses on the hill above it"
 speech = "Speak like ordinary country people: plain, short and particular. Say what you mean in whole sentences. Nobody speaks in riddles or hints."
