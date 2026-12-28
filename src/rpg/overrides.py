@@ -366,8 +366,10 @@ QUOTED = re.compile(r'\s*["“][^"“”]+["”]\s*')
 
 
 def _said_aloud(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
-    """A line wholly in speech marks, read as nothing at all, is said to whoever you were talking to."""
-    if any(s.get("action") != "nothing" for s in steps) or not QUOTED.fullmatch(text):
+    """A line wholly in speech marks, read as nothing at all, is said to whoever you were talking to. So is one that was
+    typed as speech, "say: I opened his coat. It was Owen", and read as a look at what it talks about."""
+    typed = re.match(r"(?i)\s*say:", text) and all(s.get("action") in ("nothing", "examine", "look") for s in steps)
+    if not typed and (any(s.get("action") != "nothing" for s in steps) or not QUOTED.fullmatch(text)):
         return steps
     people = actions.observe(world, cid).people
     partner = world.state.characters[cid].talking_to

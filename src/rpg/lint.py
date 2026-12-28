@@ -113,7 +113,8 @@ def unreal(m: ModuleDef) -> list[str]:
 def problems(m: ModuleDef) -> list[str]:
     """What is wrong, in plain words. Empty when nothing is."""
     found = stale(m) + unreal(m)
-    from . import accuse  # it uses what uses this
+    from . import accuse, past  # they use what uses this
+    found += past.problems(m)
     found += [f"The case against {x}." for x in accuse.provable(m.cases)]
     found += [f"{x!r} names both a {a} and a {b}: they would be taken for one another."
               for a, b, ids in (("place", "person", set(m.places) & set(m.people)),

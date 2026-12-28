@@ -19,7 +19,7 @@ from orchestrator.config import Config
 from orchestrator.events import EventLog
 from orchestrator.meter import Metered
 from orchestrator.router import Router
-from rpg import actions, creation, deeds, onair, phones, confront, accuse
+from rpg import actions, creation, deeds, onair, phones, confront, accuse, suspicion
 from rpg.module import SLOTS, load_module
 from rpg.save import World
 from rpg.turn import play_turn
@@ -90,6 +90,7 @@ def seen(w: World, character: str) -> dict:
     scene["charges"] = [{"id": k, "name": v} for k, v in accuse.charges(w, character).items()] \
         if w.module.cases and w.module.rules.confront else []
     for p in scene["people"]:
+        p["feels"] = suspicion.shows(w, p["id"], character)
         if on := actions.showing(w, p["id"]):
             p["description"] += f" {on}"
     shut = [list(p.between) for p in w.module.paths if p.barred

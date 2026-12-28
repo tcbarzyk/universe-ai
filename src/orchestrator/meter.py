@@ -8,6 +8,8 @@ from .config import ModelSpec
 from .events import EventLog
 from .llm import USAGE, LLMClient
 
+CHARS_PER_TOKEN = 2.8  # measured over logged Haiku replies
+
 
 class Metered:
     """An LLMClient that logs each call: what it was told, what it said, and the price. All of it stays on this machine."""
@@ -46,4 +48,6 @@ class Metered:
             failed = type(e).__name__
             raise
         finally:  # also when the reader stops early: what was sent is still paid for
-            self._record(box[0], box[1], started, failed, "".join(said), told)
+            text = "".join(said)
+            # The model gives its count last, so a reply stopped early never gets one: go by its length.
+            self._record(box[0], box[1] or round(len(text) / CHARS_PER_TOKEN), started, failed, text, told)

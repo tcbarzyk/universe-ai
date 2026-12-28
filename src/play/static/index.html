@@ -38,7 +38,18 @@
   #doing { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; align-items:center; }
   #doing[hidden], #doing select[hidden] { display:none; }
   #doing .on { background:var(--ink); color:var(--paper); }
-  #with { flex:1; min-width:0; max-width:32ch; }
+  #ask, #send { display:flex; flex-wrap:wrap; gap:8px 14px; margin-bottom:8px; } #ask label { color:var(--soft); } #ask select { margin-left:6px; max-width:26ch; }
+  #proof { border:1px solid var(--line); margin-bottom:8px; }
+  #proof-top { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; padding:6px 10px; border-bottom:1px solid var(--line); }
+  #proof-top b { margin-right:auto; } #find { flex:none; width:16ch; padding:2px 6px; }
+  #about-whom { display:flex; flex-wrap:wrap; gap:2px 12px; width:100%; } #about-whom button { border:0; padding:0; color:var(--soft); }
+  #about-whom button.on { color:var(--ink); text-decoration:underline; text-underline-offset:4px; }
+  #proofs { max-height:30vh; overflow-y:auto; }
+  #proofs label { display:flex; gap:10px; align-items:flex-start; padding:5px 10px; cursor:pointer; }
+  #proofs label:hover, #proofs label.on { background:var(--line); } #proofs label.off { color:var(--soft); cursor:default; background:none; }
+  #proofs input { flex:none; margin-top:4px; accent-color:var(--ink); } #proofs p { padding:6px 10px; }
+  .prompt + #send { margin:8px 0 0; } #go-on:disabled { opacity:.4; cursor:default; }
+  #go-on { background:var(--ink); color:var(--paper); }
   #now { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; align-items:center; }
   .prompt { display:flex; gap:10px; border-bottom:1px solid var(--ink); padding:6px 0; }
   .prompt input { flex:1; border:0; outline:0; padding:0; background:none; }
@@ -54,6 +65,12 @@
   .name { display:inline; text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px; }
   #here .rows { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); column-gap:12px; }
   .rows .name { display:flex; align-items:center; gap:9px; text-decoration:none; }
+  /* how somebody takes you: ticks on the corner of their figure, and the words only on hovering */
+  .icon .tick { stroke:var(--feel); stroke-width:1.7; } .icon { overflow:visible; }
+  .f-warming { --feel:#a9dcb8; } .f-likes, .f-trusts { --feel:#35b765; }
+  .f-wary { --feel:#ec9240; } .f-angry, .f-hostile { --feel:#e5443a; } .f-suspects { --feel:#a987ee; }
+  .light .f-warming { --feel:#74bd8b; } .light .f-likes, .light .f-trusts { --feel:#12853f; }
+  .light .f-wary { --feel:#d9720f; } .light .f-angry, .light .f-hostile { --feel:#c4231a; } .light .f-suspects { --feel:#7444cf; }
   .rows .name span { text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px; }
   .icon { flex:none; width:13px; height:13px; fill:none; stroke:var(--soft); stroke-width:1.2; stroke-linejoin:round; }
   .entry { margin-bottom:8px; }
@@ -111,9 +128,20 @@
         <div id="now"></div>
         <div id="doing" hidden>
           <button type="button" data-mode="say" class="on">Say</button><button type="button" data-mode="confront">Confront</button><button type="button" data-mode="persuade">Persuade</button><button type="button" data-mode="accuse">Accuse</button>
-          <select id="whom" aria-label="Who" hidden></select><select id="want" aria-label="What you want of them" hidden><option value="believe">Believe this</option><option value="come">Come with me</option><option value="go">Go to</option><option value="see">Go and see</option><option value="confront">Have it out with</option><option value="give">Give me</option><option value="open">Open</option><option value="help">Help me with a job</option></select><select id="what" aria-label="Where or who" hidden></select><select id="with" aria-label="Evidence" hidden></select><select id="accused" aria-label="Who did it" hidden></select><select id="charge" aria-label="What they did" hidden></select><select class="also" aria-label="More evidence" hidden></select><select class="also" aria-label="More evidence" hidden></select><select class="also" aria-label="More evidence" hidden></select>
+        </div>
+        <div id="how" hidden>
+          <div id="ask">
+            <label data-for="accuse">Who<select id="accused"></select></label><label data-for="accuse">What they did<select id="charge"></select></label>
+            <label><span id="whom-label">To</span><select id="whom"></select></label>
+            <label data-for="persuade">To<select id="want"><option value="believe">Believe this</option><option value="come">Come with me</option><option value="go">Go to</option><option value="see">Go and see</option><option value="confront">Have it out with</option><option value="give">Give me</option><option value="open">Open</option><option value="help">Help me with a job</option></select></label><select id="what" aria-label="Where or who" hidden></select>
+          </div>
+          <div id="proof">
+            <div id="proof-top"><b id="proof-count"></b><input id="find" placeholder="Search" aria-label="Search evidence" autocomplete="off"><div id="about-whom"></div></div>
+            <div id="proofs"></div>
+          </div>
         </div>
         <form class="prompt" id="form">&gt;<input id="text" autocomplete="off" aria-label="What you do"></form>
+        <div id="send" hidden><button id="go-on" type="submit" form="form"></button><button id="never-mind" type="button">Cancel</button></div>
       </div>
     </main>
     <aside>
@@ -347,10 +375,10 @@ function linkify(p) {
   });
 }
 /* a person or a thing, said at a glance */
-const icon = key => `<svg class="icon" viewBox="0 0 14 14" aria-hidden="true">${key.startsWith('person:')
+const icon = (key, feels = '') => `<svg class="icon" viewBox="0 0 14 14" aria-hidden="true">${key.startsWith('person:')
   ? '<circle cx="7" cy="4" r="2.6"/><path d="M2 13c0-3.2 2.2-5 5-5s5 1.8 5 5"/>'
-  : '<path d="M7 1.5l5 2.7v5.6l-5 2.7-5-2.7V4.2zM2 4.2l5 2.8 5-2.8M7 7v5.5"/>'}</svg>`;
-const nameButton = t => `<button type="button" class="name" data-key="${esc(t.key)}">${icon(t.key)}<span>${esc(t.name)}</span></button>`;
+  : '<path d="M7 1.5l5 2.7v5.6l-5 2.7-5-2.7V4.2zM2 4.2l5 2.8 5-2.8M7 7v5.5"/>'}${feels ? `<path class="tick" d="M10.6 1.6h4${/^(trusts|hostile)/.test(feels) ? 'M10.6 4.6h4' : ''}"/>` : ''}</svg>`;
+const nameButton = t => `<button type="button" class="name${t.feels ? ` f-${t.feels.split(' ')[0]}" title="${esc(t.feels)}` : ''}" data-key="${esc(t.key)}">${icon(t.key, t.feels)}<span>${esc(t.name)}</span></button>`;
 
 function view(name) {
   if (!$('#view-journal').hidden && name !== 'journal') { markSeen(); renderJournal(leads); }
@@ -710,56 +738,79 @@ $('#undo').onclick = async () => {
   busy = false;
 };
 /* what you are doing with your words is chosen, not guessed */
-let intent = 'say';
+let intent = 'say', picked = [], aboutWhom = '';
+const ITEMS = '*';  // what you are carrying, rather than what you know
+const MOST = 4;  // as many pieces as one accusation takes
+const usable = () => (scene.confront || []).filter(e => intent === 'accuse' ? e.clue : e.not !== $('#whom').value);
 function doing() {
   if (!scene) return;
   const strict = !!scene.strict, people = [...(scene.people || []), ...(scene.behind || [])];
   if (!strict || !people.length) intent = 'say';
   $('#doing').hidden = !strict || !people.length;
   for (const b of document.querySelectorAll('#doing [data-mode]')) b.classList.toggle('on', b.dataset.mode === intent);
-  const whom = $('#whom'), had = whom.value;
-  whom.innerHTML = people.map(p => option(p.id, p.name)).join('');
-  if (people.some(p => p.id === had)) whom.value = had;
-  const chosen = $('#with').value;
-  const have = (scene.confront || []).filter(e => e.not !== whom.value);
-  $('#with').innerHTML = option('', intent === 'persuade' ? 'No evidence' : 'Choose what you know') + have.map(e => option(e.id, e.text)).join('');
-  if (have.some(e => e.id === chosen)) $('#with').value = chosen;
-  whom.hidden = $('#with').hidden = intent === 'say';
-  const want = $('#want').value, sel = $('#what'), was = sel.value;
-  const picks = want === 'go' ? (scene.places || []) : (scene.known || []).filter(p => p.id !== whom.value);
-  sel.innerHTML = picks.map(p => option(p.id, p.name)).join('');
-  if (picks.some(p => p.id === was)) sel.value = was;
-  const accusing = intent === 'accuse';
   $('[data-mode=accuse]').hidden = !(scene.charges || []).length;
+  $('#how').hidden = $('#send').hidden = intent === 'say';
+  for (const el of document.querySelectorAll('#ask [data-for]')) el.hidden = el.dataset.for !== intent;
   const keep = (el, list) => { const had = el.value; el.innerHTML = list.map(p => option(p.id, p.name)).join(''); if (list.some(p => p.id === had)) el.value = had; };
-  keep($('#accused'), scene.known || []); keep($('#charge'), scene.charges || []);
-  const found = (scene.confront || []).filter(e => e.clue);
-  if (accusing) { for (const el of [$('#with'), ...document.querySelectorAll('#doing .also')])
-    keep(el, [{ id: '', name: el.id ? 'No evidence' : 'No more evidence' }, ...found.map(e => ({ id: e.id, name: e.text }))]); }
-  for (const el of [$('#accused'), $('#charge'), ...document.querySelectorAll('#doing .also')]) el.hidden = !accusing;
-  $('#want').hidden = intent !== 'persuade';
-  sel.hidden = intent !== 'persuade' || !['go', 'see', 'confront'].includes(want);
-  $('#text').placeholder = intent === 'confront' ? 'What you say with it, if anything' : intent === 'accuse' ? '' : intent !== 'persuade' ? '' : ['come', 'go', 'see', 'confront'].includes(want) ? 'How you put it, if you like' : want === 'give' ? 'Name the thing, and say why' : want === 'open' ? 'Name what to open, and say why' : want === 'help' ? 'What needs doing' : 'What you want them to believe, in your own words';
+  keep($('#whom'), people); keep($('#accused'), [{ id: '', name: 'Choose' }, ...(scene.known || [])]); keep($('#charge'), scene.charges || []);
+  $('#whom-label').textContent = { accuse: 'Tell', confront: 'Confront', persuade: 'Persuade' }[intent] || '';
+  const want = $('#want').value;
+  keep($('#what'), want === 'go' ? (scene.places || []) : (scene.known || []).filter(p => p.id !== $('#whom').value));
+  $('#what').hidden = intent !== 'persuade' || !['go', 'see', 'confront'].includes(want);
+  $('#text').placeholder = intent === 'confront' ? 'What you say with it, if anything' : intent !== 'persuade' ? '' : ['come', 'go', 'see', 'confront'].includes(want) ? 'How you put it, if you like' : want === 'give' ? 'Name the thing, and say why' : want === 'open' ? 'Name what to open, and say why' : want === 'help' ? 'What needs doing' : 'What you want them to believe, in your own words';
+  $('#form').hidden = intent === 'accuse';  // there is nothing to type
+  proofs();
 }
-$('#doing').addEventListener('click', e => { if (e.target.dataset.mode) { intent = e.target.dataset.mode; doing(); $('#text').focus(); } });
+function proofs() {
+  if (intent === 'say') { picked = []; $('#accused').value = ''; aboutWhom = ''; $('#find').value = ''; return; }
+  const have = usable(), most = intent === 'accuse' ? MOST : 1;
+  picked = picked.filter(id => have.some(e => e.id === id)).slice(0, most);
+  const first = n => n.replace(/^(Mr|Mrs|Miss|Ms|Dr|Father|Captain|Old) /, '').split(' ')[0], named = (e, n) => new RegExp(`\\b${first(n)}\\b`, 'i').test(e.text);
+  const names = [...new Set([...(scene.known || []), ...(scene.people || [])].map(p => p.name))].filter(n => have.some(e => named(e, n)));
+  if (have.some(e => !e.clue)) names.push(ITEMS);
+  if (!names.includes(aboutWhom)) aboutWhom = '';
+  $('#about-whom').innerHTML = names.length > 1 ? ['', ...names].map(n => `<button type="button" data-about="${esc(n)}" class="${n === aboutWhom ? 'on' : ''}">${esc(n === ITEMS ? 'Items' : n ? first(n) : 'All')}</button>`).join('') : '';
+  const words = $('#find').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const fits = e => picked.includes(e.id) || (!aboutWhom || (aboutWhom === ITEMS ? !e.clue : named(e, aboutWhom))) && words.every(w => e.text.toLowerCase().includes(w));
+  const list = [...have.filter(e => e.clue).reverse(), ...have.filter(e => !e.clue)].filter(fits), full = most > 1 && picked.length >= most;  // latest first
+  $('#proof-count').textContent = most > 1 ? `Evidence: ${picked.length} of ${most}` : 'Evidence';
+  const at = $('#proofs').scrollTop;
+  $('#proofs').innerHTML = list.map(e => { const on = picked.includes(e.id), off = full && !on;
+    return `<label class="${on ? 'on' : off ? 'off' : ''}"><input type="checkbox" value="${esc(e.id)}"${on ? ' checked' : ''}${off ? ' disabled' : ''}><span>${esc(e.text[0].toUpperCase() + e.text.slice(1))}</span></label>`; }).join('')
+    || `<p class="soft">${have.length ? 'Nothing matches.' : 'You have no evidence yet.'}</p>`;
+  $('#proofs').scrollTop = at;
+  $('#go-on').textContent = intent[0].toUpperCase() + intent.slice(1);
+  $('#go-on').disabled = intent === 'confront' && !picked.length || intent === 'accuse' && !$('#accused').value;
+}
+const pickMode = mode => { intent = mode; proofs(); doing(); $('#proofs').scrollTop = 0; if (mode !== 'accuse') $('#text').focus(); };
+$('#doing').addEventListener('click', e => { if (e.target.dataset.mode) pickMode(e.target.dataset.mode); });
+$('#never-mind').onclick = () => pickMode('say');
 $('#whom').onchange = $('#want').onchange = () => doing();
+$('#accused').onchange = () => { aboutWhom = $('#accused').value ? $('#accused').selectedOptions[0].textContent : ''; proofs(); $('#proofs').scrollTop = 0; };
+$('#find').oninput = () => proofs();
+$('#find').onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
+$('#about-whom').onclick = e => { if (e.target.dataset.about !== undefined) { aboutWhom = e.target.dataset.about; proofs(); $('#proofs').scrollTop = 0; } };
+$('#proofs').onchange = e => {
+  const id = e.target.value, one = intent !== 'accuse';
+  picked = e.target.checked ? (one ? [id] : [...picked, id]) : picked.filter(x => x !== id);
+  proofs(); [...document.querySelectorAll('#proofs input')].find(el => el.value === id)?.focus({ preventScroll: true });
+};
 $('#form').onsubmit = e => {
   e.preventDefault(); const t = $('#text').value.trim(); if (busy) return;
   if (intent === 'say') { if (!t) return; $('#text').value = ''; return turn({ text: t }, t); }
-  const target = $('#whom').value, what = $('#with').value, name = $('#whom').selectedOptions[0]?.textContent;
+  const chosen = usable().filter(x => picked.includes(x.id)), label = sel => $(sel).selectedOptions[0]?.textContent;
+  const target = $('#whom').value, what = chosen[0]?.id || '', name = label('#whom');
   if (intent === 'accuse') {
-    const chosen = [$('#with'), ...document.querySelectorAll('#doing .also')].map(el => el.value).filter(Boolean);
-    const who = $('#accused').value, charge = $('#charge').value;
-    const line = `accuse ${$('#accused').selectedOptions[0]?.textContent}: ${$('#charge').selectedOptions[0]?.textContent} — to ${name}`;
-    $('#text').value = ''; intent = 'say'; doing();
-    return turn({ direct: { action: 'accuse', target, who, charge, with: [...new Set(chosen)] }, said: line }, line);
+    const line = `accuse ${label('#accused')}: ${label('#charge')} — to ${name}`;
+    const direct = { action: 'accuse', target, who: $('#accused').value, charge: $('#charge').value, with: picked };
+    pickMode('say'); return turn({ direct, said: line }, line);
   }
   if (intent === 'confront' && !what) return say('Choose what you know first.', 'notice');
   const want = $('#want').value, to = $('#what').hidden ? '' : $('#what').value;
   if (intent === 'persuade' && !t && ['believe', 'give', 'open', 'help'].includes(want)) return say('Type it in your own words.', 'notice');
-  const shown = `${intent} ${name}` + (intent === 'persuade' ? `: ${$('#want').selectedOptions[0].textContent.toLowerCase()}${to ? ' ' + $('#what').selectedOptions[0].textContent : ''}` : '') + (what ? ` with: ${$('#with').selectedOptions[0].textContent}` : '') + (t ? ` — ${t}` : '');
+  const shown = `${intent} ${name}` + (intent === 'persuade' ? `: ${label('#want').toLowerCase()}${to ? ' ' + label('#what') : ''}` : '') + (what ? ` with: ${chosen[0].text}` : '') + (t ? ` — ${t}` : '');
   const direct = { action: intent, target, with: what, words: t, ...(intent === 'persuade' ? { want, what: to } : {}) };
-  $('#text').value = ''; intent = 'say'; doing(); turn({ direct, said: shown }, shown);
+  $('#text').value = ''; pickMode('say'); turn({ direct, said: shown }, shown);
 };
 theme(null);
 api('/api/packs').then(packs => {

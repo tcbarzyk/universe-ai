@@ -40,3 +40,6 @@ One line per run. How to count inventions is in `town_forms/5-play.md`. No spoil
 - No game since the rework has been played through to an ending with a real model. The endings are tested without one. The
   scripted games did reach the test, the votes and being locked in.
 - Replay: 67 of 69 on one try each. The two that failed passed 4 of 4 when run again.
+- The table of who was where (D-072): six people asked the same five questions on Haiku, with and without it ($0.11). Answers
+  that went against the town or made something up about who was where: about 12 of 30 without, about 6 of 30 with. One run,
+  counted by one reader. Most of the 6 are the model misreading a time it was given.

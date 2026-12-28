@@ -572,3 +572,17 @@ Accepted. Replaces the journal part of D-063.
   - Waiting does not skip a vote the player is sitting at.
 - **Why:** In Station Nine the player was the only one interested in what was going on. Nobody else had a theory, or did
   anything about it, so it played as a hunt for clues.
+
+## D-072 — Who was where before the story is one table (2026-12-27)
+- **Status:** accepted
+- **Decision:**
+  - A town may write `[past]`: a row for every person, and for the player, saying where they were and what they were doing
+    from some hours before the opening up to it. A cover story goes in the same row, beside what is true, with the clue
+    that ends it.
+  - Code works out who was with whom, who was alone and who was asleep, and gives it to whoever is asked, by the
+    question. From the opening on, the game keeps the table itself.
+  - The town check fails a town whose table has a hole, or a cover story that somebody awake would have seen through and
+    has no clue about.
+- **Why:** Written person by person, a gap was only found when a player asked, and the model filled it by making something
+  up. A second model that checks each answer was tried before and flagged nearly everything.
+- **Limits:** It covers whereabouts and company. It does not stop a model going against what it was given.

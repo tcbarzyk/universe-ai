@@ -48,6 +48,7 @@ if there is more than one choice, and the next line answers. Destroying somethin
 | `resolver.py` then `craft.py` | acting on things in a town that sets `resolver = true` (all but `carrick` and `hollin_ford`) | rules: reach, locks, loose and sealed, fire, sharp, sewn in; a referee model only for uses nobody labelled |
 | `deeds.py` | taking, breaking, giving, hitting elsewhere | ownership, witnesses, dice |
 | `improv.py` | anything without a handler | a judge model proposes effects from a short list; code checks each |
+| `past.py` | who was where before the opening | one table per town; code works out who was with whom and checks cover stories |
 
 The first and the other two overlap (two ways to take, break and burn). Merging them means moving the older towns to
 the first set of rules, which changes how they play, so it has not been done.

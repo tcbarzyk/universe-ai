@@ -389,6 +389,27 @@ class Weight(_Strict):
     who: list[str] = []  # who it is on; empty means everyone
 
 
+class Claim(_Strict):
+    """Where somebody says they were, when it is not where they were."""
+
+    place: str
+    doing: str
+    state: Literal["awake", "asleep"] = "awake"
+    until: str = ""  # the clue in which they own up
+    when: dict[str, str] = {}  # stake id -> state: told only while this holds
+
+
+class Was(_Strict):
+    """What somebody was doing before the story opened, from `at` until their next one."""
+
+    at: str = Field(pattern=r"^(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day \d\d:\d\d$")
+    place: str
+    doing: str  # after "you were in the mess,"
+    state: Literal["awake", "asleep"] = "awake"
+    notices: bool = True  # false: too busy, or too dark, to say who else was about
+    claims: Claim | None = None
+
+
 class Person(_Strict):
     name: str
     place: str
@@ -633,6 +654,7 @@ class ModuleDef(_Strict):
     paths: list[PathDef]
     people: dict[str, Person] = {}
     items: dict[str, Item] = {}
+    past: dict[str, list[Was]] = {}  # person id, or "player" -> the hours before the opening (rpg/past.py)
     clues: dict[str, Clue] = {}
     answers: list[Answer] = []
     reasons: dict[str, Reason] = {}
@@ -929,6 +951,20 @@ class ModuleDef(_Strict):
         for i, d in depth.items():
             rows.setdefault(d, []).append(i)
         return {i: (k * 2.0, d * 2.0) for d, ids in rows.items() for k, i in enumerate(ids)}
+
+    @model_validator(mode="after")
+    def _past_makes_sense(self) -> "ModuleDef":
+        if self.past and not self.first_day:
+            raise ValueError("a past is told by the day of the week: say which `first_day` is")
+        for who, row in self.past.items():
+            if who != "player" and who not in self.people:
+                raise ValueError(f"the past has a row for {who!r}, who is nobody here")
+            for w in row:
+                if {w.place, w.claims.place if w.claims else w.place} - set(self.places):
+                    raise ValueError(f"the past of {who!r} has an unknown place at {w.at}")
+                if w.claims and (w.claims.until and w.claims.until not in self.clues or set(w.claims.when) - set(self.stakes)):
+                    raise ValueError(f"the past of {who!r} has a story at {w.at} that ends on something unknown")
+        return self
 
     def day_name(self, day: int) -> str:
         """What the story's nth day is called: "Thursday", or "Day 2" where no weekday is given."""

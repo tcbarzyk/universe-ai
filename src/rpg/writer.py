@@ -12,11 +12,14 @@ from collections.abc import AsyncIterator
 from orchestrator.llm import LLMClient
 
 from . import confront, actions, deeds, grounding, npc, onair, talk
+from . import past as before_now
 from . import telling
 from .save import World
+from .world import clock_text
 
 KEPT = 300  # characters of any one memory or line that goes to an onlooker
-SO_FAR = 6  # lines of a gathering that whoever answers is reminded of
+THREAD = 14  # lines of the conversation that whoever answers has in front of them, whole and in order
+LINE = 700  # characters of any one of them: enough that no question or answer is cut off part way
 STAGED = re.compile(r"\*[^*\n]{0,200}\*\s*")  # *sets down the cup*: the telling is not marked up
 # "Actually, per the rules, I must not begin with glasses": it is talking to itself
 META = re.compile(r"(?i)(?:(?<=[.!?:\"\u201d])\s+|^)[^.!?\n\"\u201c]*\b(?:(?:per|by|under) the (?:rules|spec|brief|instructions)|the (?:spec|rules?|brief|instructions?|prompt) "
@@ -46,8 +49,8 @@ Write plain, everyday English that anyone can follow. Explain any unusual word b
 people say and do; never remark on somebody's tone, and no clever figures of speech. At most 80 words, ending on a \
 finished sentence. Start a new paragraph for each person who speaks or acts, and put speech in quotation marks with \
 the speaker named. Start with what they say more often than with what they do: no looking up, putting things down, wiping \
-hands or taking off glasses before an answer. An answer has something in it that only this person would say: an opinion, a \
-joke at somebody's expense, a worry, a disagreement, a bit of their own life. They do not tell the player to say it plainly or to go \
+hands or taking off glasses before an answer. An answer says something about what was asked that only this person would say: \
+their opinion of it, a joke, a worry or a disagreement. They do not tell the player to say it plainly or to go \
 and find out. Only the one or two people it concerns react. A habit or pet subject shows only now and then, never \
 if it shows in what they remember. Nobody makes the same speech twice or denies having said what they are shown to have said. Nobody says that \
 something listed as theirs is not theirs. The only ways between places are those under WAYS: never another door, \
@@ -90,10 +93,79 @@ happen around what the player did. None of that may say who was where, who did o
 where it is kept: the player will go and look, and take it for a clue."""
 
 
+def _as_said(me: str, typed: str) -> str:
+    """What the player typed, as a line of talk: the words, without the command they came in."""
+    if found := re.match(r"(?is)^\s*say(?: to ([^:]{2,40}))?:\s*(.+)$", typed):
+        inner = re.sub(r"(?i)^say:\s*", "", found[2])
+        return f"{me}{f', to {found[1]}' if found[1] else ''}: {inner}"
+    if found := re.match(r"(?s)^((?:persuade|confront|accuse|show) .+?)(?: \u2014 (?:say to [^:]{2,40}:\s*)?(.+))?$", typed):
+        return f"{me} ({found[1]})" + (f": {found[2]}" if found[2] else "")
+    return f"{me}{' ' if typed.startswith('(') else ': '}{typed}"
+
+
+def _tidy(me: str, entry: str) -> str:
+    """One line of a gathering's record, as a line of talk."""
+    if found := re.match(r'(?s)^(.{2,40}?) said or did, for all to see: "(.*)"$', entry):
+        return _as_said(found[1], found[2])
+    return re.sub(r'(?s)^(.{2,40}?) said: "(.*)"$', r'\1: "\2"', entry)
+
+
+def thread(world: World, cid: str, addressed: str) -> list[str]:
+    """The conversation as it went, latest last: everybody's at a gathering, otherwise the player's with this person."""
+    me = world.state.characters[cid].name
+    if actions.attending(world, cid):
+        lines = [_tidy(me, x) for x in world.state.scene_log[-THREAD:]]
+    elif addressed:
+        name, lines, then = world.state.things[addressed].name, [], None
+        for x in npc.recent_exchanges(world, cid, addressed, THREAD // 2):
+            if then is not None and x.minute - then > 20:
+                lines.append(f"(some time later, {clock_text(world.module, x.minute)})")
+            then = x.minute
+            lines += [_as_said(me, x.said), f'{name}: "{x.reply}"']
+        if then is not None and world.state.minute - then > 20:
+            lines.append("(some time later, now)")
+    else:
+        return []
+    return [" ".join(x.split())[:LINE] for x in lines]
+
+
+ASKED = re.compile(r"(?i)\?$|\b(?:tell me|show me|say (?:it|that) again|(?:give it|hand it|put it|bring me|give me|hand me)\b|i(?:'d| would) (?:like|want) (?:to know|you to|the)|i (?:want|need) to know|i'm asking)\b")
+
+
+def asked_already(world: World, cid: str, pid: str) -> list[str]:
+    """What this person has asked the player in this conversation, and the player has spoken since."""
+    name, me, lines = world.state.things[pid].name, world.state.characters[cid].name, thread(world, cid, pid)
+    last = max((i for i, x in enumerate(lines) if x.startswith(f"{name}: ")), default=-1)
+    out = [s.strip() for x in lines[:last + 1] if x.startswith(f"{name}: ")
+           for s in re.split(r"(?<=[.!?])\s+", x[len(name) + 2:].strip('"')) if ASKED.search(s.strip())]
+    return out[-5:]
+
+
+def _in_thread(world: World, cid: str, pid: str) -> set[int]:
+    """The memories that are only that conversation over again."""
+    said = actions.norm(" ".join(thread(world, cid, pid)))
+    quoted = lambda s: s.reply or next(iter(re.findall(r'"([^"]{20,})', s.text)[-1:]), "")  # noqa: E731
+    return {id(s) for s in world.state.held(pid, "memory") if (q := actions.norm(quoted(s))[:50]) and q in said}
+
+
+def been_shown(world: World, cid: str, pid: str) -> list[str]:
+    """What the player has put in front of them, which they know from then on."""
+    out, clues = [], world.module.clues
+    for key in [k.split(":", 1)[1] for k in world.state.characters[cid].confronted if k.startswith(f"{pid}:")]:
+        if key in clues:
+            out.append(clues[key].text)
+        elif key in world.state.things:  # and what it says, if the player has read it
+            read = [clues[k].text for k in world.state.characters[cid].clues if clues[k].source == key]
+            out.append(" ".join(read) or f"{world.state.things[key].name}: {actions.known(world, world.state.things[key])}")
+    return list(dict.fromkeys(out))
+
+
 def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] = frozenset()) -> str:
     """One person's sheet. Whoever is spoken to gets all of it; an onlooker only how things are with them."""
-    thing, mine = world.state.things[pid], npc.sheet(world, cid, pid, fresh=fresh)
+    thing = world.state.things[pid]
+    mine = npc.sheet(world, cid, pid, _in_thread(world, cid, pid) if addressed else frozenset(), fresh=fresh)
     out = [f"### {thing.name}: {thing.description} {actions.showing(world, pid)} {actions.posture(world, pid)}".rstrip(),
+           f'Outside quotation marks, "you" and "your" on this sheet mean {thing.name}, never the player.',
            f"Manner: {mine.temperament} Talks: {mine.voice}"]
     if mine.character:
         out.append(mine.character)
@@ -117,7 +189,7 @@ def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] =
         return "\n".join(x for x in out if x)
     if mine.want:
         out.append(f"What they want: {mine.want}")
-    if mine.samples:
+    if mine.samples and not any(x.startswith(f"{thing.name}: ") for x in thread(world, cid, pid)):  # then their own words show it, and these get acted out
         out.append("How they sound (never quote or echo these): " + " / ".join(mine.samples))
     out.append("Spoken to, so may draw on this (and on nothing else for facts. Asked for anything else about who was "
                "where, who did or saw what, or where a thing is, they say in their own way that they do not know):")
@@ -126,6 +198,13 @@ def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] =
     if mine.thoughts:
         out.append(f"What has been put to them lately: {mine.thoughts}")
     return "\n".join(x for x in out if x)
+
+
+def told_to(name: str, must: str) -> str:
+    """What somebody must do. Some of it is written to them, as "you", which in the writer's brief is the player."""
+    if re.search(r"\b[Yy]ou(?:r|rself)?\b", re.sub(r'"[^"]*"', "", must)):
+        return f'{name} ("you" here is {name}, not the player): {must}'
+    return f"{name} {must}"
 
 
 def _cue(world: World, cid: str, pid: str, act: str) -> str:
@@ -185,6 +264,20 @@ def unpriced(text: str, coin: str) -> str:
     return "".join(out).strip()
 
 
+def quoted(world: World, cid: str, paragraph: str, addressed: str) -> str:
+    """A line of talk set down as "Name: words" gets its quotation marks: without them it is taken for telling, and struck out."""
+    names = {p.name for p in actions.observe(world, cid).people} | ({world.state.things[addressed].name} if addressed else set())
+    for name in names:  # "Ned: Yes." and "Ned:"Yes." and "Ned" nods, with the name inside the marks
+        paragraph = re.sub(rf'^[{QUOTES}]({re.escape(name)})(?:[{QUOTES}](?=\s)|:\s*(?:[{QUOTES}]\s*(?=\w))?)',
+                           lambda m: m[1] if ":" not in m[0] else f'{m[1]}: "', paragraph.strip())
+    if re.match(r'^[^:"\n]{2,40}: "[^"]+$', paragraph) and paragraph.split(":")[0] in names:  # never closed
+        paragraph += '"'
+    found = re.match(r"(?s)^\**([^:\n\"\u201c]{2,40}?)\**:\**\s*(.+)$", paragraph.strip())
+    if not found or found[1] not in names or re.search(f"[{QUOTES}]", found[2]):
+        return paragraph
+    return f'{found[1]}: "{found[2].strip()}"'
+
+
 def spoken(world: World, cid: str, told: str, addressed: str = "") -> dict[str, str]:
     """What each person here said aloud: the only part of a moment that anyone carries away."""
     people = [(p.id, p.name) for p in actions.observe(world, cid).people]
@@ -200,7 +293,11 @@ def spoken(world: World, cid: str, told: str, addressed: str = "") -> dict[str, 
         if named:
             last = min(named)[1]
         if quotes and last and not telling.startswith("You "):  # those are the player's own words
-            out[last] = f"{out.get(last, '')} {' '.join(quotes)}".strip()
+            for quote in quotes:  # "Yes," she says. "It is." was two sentences
+                so_far = out.get(last, "")
+                if so_far.endswith(",") and quote[:1].isupper():
+                    so_far = so_far[:-1] + "."
+                out[last] = f"{so_far} {quote}".strip()
     return out
 
 
@@ -246,7 +343,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
     said = f" {actions.norm(text)} "  # spoken of to their face, they may answer, and must know what they say about it
     chosen |= {p.id for p in scene.people if p.id in world.module.people and f" {actions.norm(p.name.split()[0])} " in said}
     new = " ".join(f.split(actions.ASIDE)[0] for f in facts if f.startswith(("You take", "You pick")) or f.endswith(  # not so before this moment
-        ("is alight.", "burns.", "breaks.", "comes open.")))
+        ("is alight.", "burns.", "breaks.", "comes open.", "come open.")))
     described = lambda things: "\n".join(  # noqa: E731
         f"- {t.name}{' (changed or picked up only just now)' if t.name in new else ''}: {actions.known(world, t)}"
         for t in things) or "- nothing"
@@ -261,9 +358,18 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
                                          + "\nThey are on their way out as they answer.") if x)
     must = [f"- {world.state.things[pid].name} {_cue(world, cid, pid, act)}"
             for pid, act in wronged if act != "ignore"]
-    must += [f"- {world.state.things[addressed].name} {m}" for m in musts] if addressed else []
+    must += [f"- {told_to(world.state.things[addressed].name, m)}" for m in musts] if addressed else []
     before = earlier(world, addressed, cid, text) if addressed else ""
     changed = actions.changed_for(world, addressed) if addressed else []  # by the question: old answers outweigh it above
+    who, me = world.state.things[addressed].name if addressed else "", world.state.characters[cid].name
+    talk_so_far, line = thread(world, cid, addressed), _as_said(me, text)
+    if talk_so_far and actions.norm(talk_so_far[-1]) == actions.norm(line):  # a gathering has it already
+        talk_so_far.pop()
+    seen = been_shown(world, cid, addressed) if addressed else []
+    asked = asked_already(world, cid, addressed) if addressed else []
+    held = [world.state.things[k].name for k in (x.split(":", 1)[1] for x in world.state.characters[cid].confronted
+                                                  if x.startswith(f"{addressed}:")) if k in world.state.things] if addressed else []
+    hidden = untold(world, cid, addressed, text, " ".join(musts)) if addressed else ""
     return "\n\n".join(part for part in (
         "ALL THE PLACES THERE ARE: " + ", ".join(p.name for p in world.module.places.values()),
         "WAYS between them, and there are no others: " + actions.ways(world) + ".",
@@ -296,8 +402,33 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         "CHANGED HANDS IN THIS VERY MOMENT (it was otherwise until now, so tell it happening): " + "; ".join(moved) + "."
         if moved else "NOTHING CHANGES HANDS in this moment. Whatever is offered or held out stays where CARRIED and "
         "THINGS HERE have it: nobody takes, drinks, eats or pockets anything.",
-        UNKNOWN if addressed else "",
+        f"{who} KNOWS THIS AND HAS NOT TOLD {me}. It has not been asked for outright, so they do not bring it up, but nothing they say "
+        f"goes against it:\n{hidden}" if hidden else "",
+        f"{who} HAS SEEN THIS WITH THEIR OWN EYES, because {me} showed it to them, and knows it, whatever the sheet above says they do not "
+        "know. They do not ask to see it:\n" + "\n".join(f"- {x}" for x in seen)
+        if seen else "",
+        "THE CONVERSATION SO FAR, in order, latest last" + (" (everyone here heard it)" if actions.attending(world, cid) else "")
+        + ":\n" + "\n".join(talk_so_far) if talk_so_far else "",
+        before_now.brief(world, addressed, text) if addressed else "",
+        f"AND NOW {line}\n\n{UNKNOWN}\n\n" + ANSWERING.format(who=who, me=me)
+        + (f"\n- {who} has asked these already, and is done with them. Not one is asked again, in these words or others:\n"
+           + "\n".join(f"  * {q}" for q in asked) if asked else "")
+        + (f"\n- {who} has already held and read: {', '.join(held)}. They do not ask for it or to see it, and they take what it says as so."
+           if held else "") if addressed else "",
     ) if part)
+
+
+ANSWERING = """HOW {who} ANSWERS:
+- As somebody following this conversation would: to what {me} means by that last line, coming after the ones before it.
+- If it answers something {who} asked, then it is answered. {who} takes it in, says what they make of it, and does not ask for it, \
+or for more of the same, again.
+- {who} thinks: they put it together with one thing written above and say what they conclude or feel about it. The thinking is \
+theirs, the facts are not: no event, date, object, habit or past dealing that is not written above, however small. Where the facts \
+run out they say so in a few words and give their opinion.
+- One point, made plainly, that follows from the one before. No riddles, no hints at something they will not explain, and nothing \
+said to have happened or been said that is not written above.
+- No pet phrase, gesture or object that is already in the conversation above.
+- They end on what they think, not by giving {me} a job, asking for the story again or demanding an explanation."""
 
 
 # "let's cut the lining": work on a thing, and not a question about it
@@ -369,7 +500,17 @@ def earlier(world: World, addressed: str, cid: str, text: str) -> str:
     past = npc.recent_exchanges(world, cid, addressed, 12)
     hits = {i for i, x in enumerate(past) if words(text) & words(x.said)}
     hits |= {i + 1 for i in hits if i + 1 < len(past)}  # and what was said straight after, about "him" or "it"
-    return "\n".join(f'- "{past[i].said[:200]}" They answered: "{past[i].reply[:200]}"' for i in sorted(hits)[-3:])
+    shown = actions.norm(" ".join(thread(world, cid, addressed)))  # whole, further down
+    hits = {i for i in hits if actions.norm(past[i].reply)[:50] not in shown}
+    return "\n".join(f'- "{past[i].said[:LINE]}" They answered: "{past[i].reply[:LINE]}"' for i in sorted(hits)[-3:])
+
+
+def untold(world: World, cid: str, pid: str, text: str, told: str) -> str:
+    """What they know that the player's words touch on without asking for it. Not knowing of it, a model says the opposite."""
+    clues, said = world.module.clues, f" {actions.norm(text)} "
+    near = [k for k in actions.clues_on_offer(world, cid, pid) if not clues[k].catches and (clues[k].say or clues[k].text) not in told
+            and any(f" {actions.norm(t)} " in said for t in clues[k].topics)]
+    return "\n".join(f"- {clues[k].text}" for k in near[:3])
 
 
 PLAIN_WORDS = set("what when where which about there their they them this that with have from your been were will would could should does "
@@ -472,8 +613,6 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
     clue, pressed = got and not got.again and got.clue, bool(got and got.pressed)
     system = SYSTEM.format(setting=world.module.setting.description, speech=world.module.setting.speech)
     prompt = brief(world, cid, text, facts, wronged, addressed, musts, room)
-    if in_scene and (so_far := world.state.scene_log[-SO_FAR:]):
-        prompt += "\n\nSAID AND DONE SO FAR, which everyone here saw and heard:\n" + "\n".join(f"- {x[:KEPT]}" for x in so_far)
     if addressed and getattr(world, "pressing", None) is not None:
         try:
             manner, said = await voice_result(world, cid, addressed, prompt, writer)
@@ -490,7 +629,7 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
 
         async def passed(paragraph: str) -> str:
             """What of it may be shown."""
-            paragraph = unpriced(paragraph, world.module.rules.coin)
+            paragraph = unpriced(quoted(world, cid, paragraph, addressed or ""), world.module.rules.coin)
             if not paragraph or BRIEFING.search(paragraph) or not present(world, cid, paragraph, addressed or ""):
                 return ""
             paragraph = META.sub("", STAGED.sub("", paragraph)).strip()
@@ -522,7 +661,7 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
             yield {"speaker": name}
             try:
                 async for chunk in npc.line(world, cid, addressed, f"{world.state.characters[cid].name} said or did this to you: {text}",
-                                            " ".join(f"{name} {m}." for m in musts) + " Say it now.", writer):
+                                            " ".join(f"{told_to(name, m.rstrip('.'))}." for m in musts) + " Say it now.", writer):
                     answer += chunk
                     yield {"say": chunk}
             except Exception as e:
@@ -556,7 +695,7 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
     reply = said.get(addressed) or "(nothing)"
     if in_scene:  # a scene keeps its own record, and talking in it takes no time
         actions.record(world, f'{world.state.things[addressed].name} said: "{reply}"')
-        actions.remember(world, cid, addressed, f"{world.state.characters[cid].name} said or did: {text}. You said: {reply}")
+        actions.remember(world, cid, addressed, f"{world.state.characters[cid].name} said or did: {text}. You said: {reply}", text, reply if addressed in said else "")
     elif note := actions.speak(world, cid, addressed, text, reply):
         yield {"notice": note}
     if addressed in said:

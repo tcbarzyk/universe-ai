@@ -194,6 +194,7 @@ class WorldState(BaseModel):
     kept: dict[str, int] = {}  # person -> the minute they are let out again
     kept_last: dict[str, int] = {}  # person -> the last minute they were locked in, whether or not that has passed
     why: dict[str, list] = {}  # person -> [place, what took them there]; every move records one
+    been: dict[str, list] = {}  # person -> [[from what minute, place], ...] since the opening
     errands: dict[str, list] = {}  # person -> [place, until]: where acting on it has taken them
 
     @property
@@ -312,12 +313,29 @@ def _place_people(state: WorldState, module: ModuleDef) -> None:
                 state.things[pid].at = happening.at
 
 
+def _note_where(state: WorldState, module: ModuleDef, before: int) -> None:
+    """Keep where everybody has been, so that nobody has to make it up (rpg/past.py)."""
+    if not module.past:
+        return
+    for pid, person in module.people.items():
+        row = state.been.setdefault(pid, [[module.start_minute, state.things[pid].at]])
+        if state.minute - before > 30 and pid not in state.errands and pid not in state.gone:  # a long wait: the day's round went on meanwhile
+            for day in range(before // DAY, state.minute // DAY + 1):
+                for b in person.schedule:
+                    at = day * DAY + b.start
+                    if before < at < state.minute and row[-1][1] != b.place:
+                        row.append([at, b.place])
+        if row[-1][1] != state.things[pid].at:
+            row.append([state.minute, state.things[pid].at])
+
+
 def _called(state: WorldState, who: str) -> str:
     if who in state.characters:
         return state.characters[who].name
     return state.things[who].name if who in state.things else "someone"
 
 
+DAY = 24 * 60
 KEPT_IN = 10 ** 9  # the minute somebody shut in for good would be free
 
 
@@ -398,6 +416,7 @@ def apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             if module.places[c.place].dark or module.places[were.get(cid, c.place)].dark:
                 c.light = max(0, c.light - spent)
     _place_people(state, module)
+    _note_where(state, module, before)
     for e in state.things.values():  # whatever leaves someone's hands is no longer on them
         if e.slot and e.at != e.wearer:
             e.slot = e.wearer = ""
@@ -507,7 +526,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "remembered":
         state.statements.append(Statement(kind="memory", text=d["text"], holder=d["person"],
                                           source=cid, status="true", minute=state.minute,
-                                          note="weighty" if d.get("weighty") else ""))
+                                          note="weighty" if d.get("weighty") else "",
+                                          said=d.get("said", ""), reply=d.get("reply", "")))
     elif event.type == "numbered":
         state.characters[cid].numbers.append(d["person"])
     elif event.type == "rang":

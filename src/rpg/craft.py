@@ -37,6 +37,12 @@ OUTCOMES = {  # what may happen to a thing nobody labelled, by what was tried
     "pries": {"breaks": "it is broken", "opens": "it comes open and is not broken"},
     "opens": {"opens": "it comes open"},
 }
+def _verb(name: str, verb: str) -> str:
+    """"The boards behind the stove come open"."""
+    head = re.split(r" (?:of|behind|on|in|under|over|by|for|with|from) ", name)[0]
+    return verb.removesuffix("s") if re.search(r"[^su]s$", head) else verb
+
+
 RESULTS = {"burns": "burns", "lights": "is alight", "breaks": "gives way and breaks", "opens": "comes open"}
 
 
@@ -201,7 +207,7 @@ def _settle(world: World, cid: str, target, how: str) -> list[str]:
         out.append(f"The {target.name} gives way and breaks.")
     else:
         world.commit(Event(type="opened", character=cid, data={"item": target.id}))
-        out.append(f"The {target.name} comes open.")
+        out.append(f"The {target.name} {_verb(target.name, "comes")} open.")
     if spec.worked:
         out.append(spec.worked)
     out += show(world, cid, unseen)
@@ -264,7 +270,7 @@ async def _unplanned(world: World, cid: str, target, how: str, tool_name: str, j
     world.commit(Event(type=kind, character=cid,
                        data={"item": target.id, **({"burnt": True} if outcome == "burns" else {})}))
     lit = fed(world, cid, target.id) if kind == "lit" and world.module.rules.resolver else []
-    return [f"The {target.name} {RESULTS[outcome]}.", *show(world, cid, unseen), *lit]
+    return [f"The {target.name} {RESULTS[outcome].replace('comes', _verb(target.name, 'comes'))}.", *show(world, cid, unseen), *lit]
 
 
 def shut_away(world: World, iid: str) -> list[str]:
@@ -491,7 +497,7 @@ async def use(world: World, cid: str, target_name: str, how: str, tool_name: str
         if closed == "loose":
             unseen = shut_away(world, target.id)
             world.commit(Event(type="opened", character=cid, data={"item": target.id}))
-            return [f"The {target.name} comes open.", *show(world, cid, unseen)]
+            return [f"The {target.name} {_verb(target.name, "comes")} open.", *show(world, cid, unseen)]
         if closed == "sealed" and not tool_name:
             raise actions.ActionError(f"The {target.name} is sealed tight. You would need something to break the seal.")
         if needed not in props and not (how == "pries" and "locked" in props and "breaks" in props):

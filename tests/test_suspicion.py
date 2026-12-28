@@ -112,6 +112,20 @@ def test_suspecting_the_player_makes_them_harder_to_talk_round(game):
     assert suspicion.wary(w, "priya", c) == -3
 
 
+def test_how_somebody_takes_the_player_can_be_seen_in_a_word(game):
+    from play import app
+    w, c = game
+    at(w, c, w.state.things["lorna"].at)
+    seen = lambda: {p["id"]: p["feels"] for p in app.seen(w, c)["people"]}  # noqa: E731
+    assert seen()["lorna"] == ""  # nothing in particular: nothing shown
+    w.commit(Event(type="regarded", character=c, data={"person": "lorna", "delta": 2}))
+    assert seen()["lorna"] == "likes you"
+    suspicion.take_up(w, "lorna", "x", suspicion.PLAYER, 5, "They did it.")
+    assert seen()["lorna"] == "suspects you"  # it counts for more than liking them, and is what they should know
+    w.state.minute, w.state.things["lorna"].at = 24 * 60 + 60, "bunkroom"
+    assert suspicion.shows(w, "lorna", c) == ""  # asleep
+
+
 @pytest.mark.parametrize("who", ["halvard", "desmond", "yusuf", "priya"])
 def test_whoever_was_taken_can_be_told_by_what_they_said_and_by_the_card(game, who):
     w, c = game

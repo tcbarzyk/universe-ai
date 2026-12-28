@@ -121,6 +121,14 @@ async def test_those_present_are_given_to_the_writer_when_nobody_is_spoken_to(wo
     seen = MockLLM()
     [e async for e in play_turn(world, cid, interpreter=judge, narrator=MockLLM(), speaker=seen, text="take the jug")]
     assert "### Old Wenna" in str(seen.calls[0])
+    assert 'on this sheet mean Old Wenna, never the player' in str(seen.calls[0])
+
+
+def test_what_is_written_to_somebody_says_who_you_is():
+    from rpg import talk, writer
+    assert writer.told_to("Old Wenna", talk.NOT_AGREED).startswith('Old Wenna ("you" here is Old Wenna, not the player): You have')
+    assert writer.told_to("Old Wenna", "gives in") == "Old Wenna gives in"
+    assert writer.told_to("Old Wenna", 'is asked again about "I saw you."') == 'Old Wenna is asked again about "I saw you."'
 
 
 def seen(world, cid, item):
@@ -334,3 +342,9 @@ def test_only_typed_blows_are_blows(world, line, target, becomes):
     cid = actions.join(world, "Ada")
     assert filtered(world, cid, line, [{"action": "hit", "target": target}])[0]["action"] == becomes
 
+
+
+def test_more_than_one_thing_comes_open_in_good_english():
+    from rpg import craft
+    assert [craft._verb(n, "comes") for n in ("boards behind the stove", "flour bin", "tin of plums", "pane of glass", "shutters")] == \
+        ["come", "comes", "comes", "comes", "come"]

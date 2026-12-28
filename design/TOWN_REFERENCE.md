@@ -385,3 +385,15 @@ Module-level `[[aftermath]]` lines say what became of each person, by `when`, `b
 - A need's `seen` line may be shown wherever that person is, after the place is described: it names no one else, no
   furniture, and is never their entrance.
 - Name two things a deed uses ("attach bell to winch") and it is that deed, if it has a `confirm`.
+
+## Who was where before the opening: `[past]`
+```toml
+[past]
+ned = [
+  { at = "Monday 19:00", place = "inn", doing = "having supper" },
+  { at = "Monday 22:00", place = "yard", doing = "burying the box", claims = { place = "loft", doing = "asleep", state = "asleep", until = "ned_owns" } },
+]
+```
+Every person needs a row, and so does `player`. All rows start at the same time; the last entry runs up to the opening.
+`doing` follows "you were in the inn,". `state = "asleep"` sees nobody. `notices = false` is for somebody too busy to say
+who came and went. `claims` is the cover story: told until the clue in `until` is known, and only while `when` holds.

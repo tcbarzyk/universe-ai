@@ -39,5 +39,9 @@ The user is on a $20 Claude subscription and may add a few dollars of API credit
 - Open WebUI persists settings in its DB; env vars don't override saved config. Dolphin 3 has no tool support in Ollama, so function calling is set to `legacy`.
 - When the reader gets a line wrong, give it the missing fact before writing a rule. Rules that overrule it live only in
   `rpg/overrides.py`, with tests of lines they change and leave alone.
-- After a change to how lines are read or carried out, run `scripts/replay.py` (real model, a few cents: say so first).
+- Whoever answers gets the conversation whole, once, in order, last in the prompt (`writer.thread`), with what they have already
+  asked and been shown. When talk stops making sense, look for a missing or cut-off fact there before adding a rule.
+- Paid tests are for batches, not for every change. Most changes need only `uv run pytest -q`. After a batch that changes how
+  lines are read, replay the affected lines (`scripts/replay.py --only ...`). One blind game per big batch, on Haiku. Ask
+  before any paid test over $0.25.
 

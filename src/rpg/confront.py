@@ -341,14 +341,58 @@ def put(world: World, cid: str, pid: str, key: str) -> tuple[list[str], str, str
     others = [p.id for p in actions.observe(world, cid).people if p.id in world.module.people and p.id != pid]
     notices += suspicion.shown(world, cid, [key], [pid, *others])
     if broken:
-        notices += suspicion.caught(world, cid, pid, broken[0][0], others)
+        notices += suspicion.caught(world, cid, pid, broken[0][0], others, broken[0][1])
     actions.remember(world, cid, pid, f"{world.state.characters[cid].name} put this to you: {label} "
-                     + (f'You answered: "{said}"' if said else "You had nothing to say to it."))
+                     + (f'You answered: "{said}"' if said else "You had nothing to say to it."), f"(puts this to them: {label})", said)
     return notices, said, cue
+
+
+def owned_up(world: World, cid: str, before: set[str]) -> str:
+    """What somebody has just been caught out in and admitted, if anything."""
+    clues, c = world.module.clues, world.state.characters[cid]
+    return next((k for k in c.clues if k not in before and clues[k].catches and clues[k].catches in c.caught), "")
+
+
+async def react(world: World, cid: str, who: str, truth: str, speaker: LLMClient, first: str = ""):
+    """Somebody has been caught out in front of others, who do not sit there and say nothing: two of them answer."""
+    from . import suspicion, writer  # they build on what is here
+    near = [p.id for p in actions.observe(world, cid).people if p.id in world.module.people and p.id != who]
+    turned = [p for p in near if (t := suspicion.top(world, p)) and t[0] == who]
+    name, clue = world.state.things[who].name, world.module.clues[truth]
+    text = clue.text + (f' {name}\'s own words: "{clue.say}"' if clue.say else "")
+    spoke: list[str] = []
+    for pid in list(dict.fromkeys([*([first] if first in near else []), *turned, *near]))[:2]:
+        if pid in spoke:
+            continue
+        must = (f"answers what {name} has just owned up to in front of everybody ({text}), to {name} or to the room: what they make of "
+                f"it. It is news to them, and matters. They add no facts of their own")
+        if now := suspicion.top(world, pid):
+            must += (f". It has settled it for them: they now suspect {name} most" if now[0] == who else
+                     f". It has not changed whom they suspect most, which is still {suspicion.name(world, now[0])}")
+        try:
+            manner, said = await writer.voice_result(
+                world, cid, pid, writer.brief(world, cid, f"{name} has been caught out. {text}", [], [], pid, [must]), speaker)
+        except Exception:  # what it did to them is settled: only how they sound is lost
+            return
+        if manner:
+            yield {"t": "\n\n" + manner}
+        for i, line in said.items():
+            if i == who or i in spoke:
+                continue
+            spoke.append(i)
+            label = f"{world.state.things[i].name} said"
+            actions.overhear(world, cid, [(i, label, line)], but=(i,))
+            actions.remember(world, cid, i, f'{name} owned up: {clue.text} You said: "{line}"', f"(caught {name} out in front of them: {clue.text})", line)
+            if world.state.running:
+                actions.record(world, f'{label}: "{line}"')
+            yield {"t": "\n\n" + _spoken(world, i, line)}
+        if len(spoke) > 1:
+            return
 
 
 async def told(world: World, cid: str, pid: str, key: str, speaker: LLMClient, words: str = ""):
     """The whole moment, as events for the page."""
+    before = set(world.state.characters[cid].clues)
     notices, said, cue = put(world, cid, pid, key)
     for note in notices:
         yield {"notice": note}
@@ -370,5 +414,13 @@ async def told(world: World, cid: str, pid: str, key: str, speaker: LLMClient, w
     if manner and not re.search(r'["\u201c\u201d]', manner) and not HANDLES.search(manner):
         yield {"t": manner + ("\n\n" if said else "")}
     if said:
-        actions.overhear(world, cid, [(pid, f"{world.state.things[pid].name} said", said)], but=(pid,))
+        truth = owned_up(world, cid, before)
+        actions.overhear(world, cid, [(pid, f"{world.state.things[pid].name} said", said)], but=(pid,), weighty=bool(truth))
+        if world.state.running:
+            me = world.state.characters[cid].name
+            actions.record(world, f'{me} put this to {world.state.things[pid].name}: {evidence(world, cid, pid).get(key, "")}' + (f' {me} said: "{words[:300]}"' if words else ""))
+            actions.record(world, f'{world.state.things[pid].name} {"was caught out and " if truth else ""}said: "{said}"')
         yield {"t": _spoken(world, pid, said)}
+        if truth:
+            async for event in react(world, cid, pid, truth, speaker):
+                yield event

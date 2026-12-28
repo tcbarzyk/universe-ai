@@ -23,7 +23,7 @@ lockup = "storeroom"
 theme = { paper = "#0f1720", ink = "#e6ebef", soft = "#8b9bab", line = "#2f3f4e" }
 threads = [
   "At six on Tuesday morning a stranger was found frozen to death behind the garage, in one of the station's red jackets. The body is in the garage.",
-  "There are seven people at Station Nine and six bunks. Everyone remembers all seven arriving on the same plane on the nineteenth of February, and that it was very loud and Desmond was sick.",
+  "There are seven people at Station Nine and six bunks: one bunk too few, so one person too many. Nobody is missing. Everyone remembers all seven arriving on the same plane on the nineteenth of February, and that it was very loud and Desmond was sick.",
   "Somebody is always up on night watch, so one bunk is always free, and nobody had ever counted them before Tuesday. This week the night watch is Priya's.",
   "The next station, Station Eight, is sending a snow tractor. It arrives at six on Friday morning, and whoever is here can leave on it.",
   "Midwinter dinner is on Thursday at seven in the evening.",
@@ -273,6 +273,70 @@ b = "lorna"
 text = "Halvard Moe and Lorna Cade have worked together on three stations before this one."
 
 # ---------------------------------------------------------------- people
+# Who was where before the story opens. Everyone needs a row that covers all of it (rpg/past.py).
+# See it as a table: PYTHONPATH=src uv run python scripts/past.py packs/station_nine
+[past]
+player = [
+  { at = "Monday 19:00", place = "mess", doing = "having supper, and then playing cards with whoever was in" },
+  { at = "Monday 22:00", place = "bunkroom", doing = "asleep", state = "asleep" },
+  { at = "Tuesday 06:30", place = "mess", doing = "hearing about the man Halvard had found" },
+  { at = "Tuesday 07:15", place = "bunkroom", doing = "counting the bunks" },
+  { at = "Tuesday 07:30", place = "mess", doing = "having breakfast" },
+]
+lorna = [
+  { at = "Monday 19:00", place = "mess", doing = "having supper, and then writing the day's report with your back to the room", notices = false },
+  { at = "Monday 22:30", place = "bunkroom", doing = "asleep", state = "asleep" },
+  { at = "Tuesday 06:15", place = "mess", doing = "woken by Halvard with the news, and deciding what to do" },
+  { at = "Tuesday 07:30", place = "mess", doing = "having breakfast" },
+]
+halvard = [
+  { at = "Monday 19:00", place = "mess", doing = "having supper, and then playing cards with whoever was in" },
+  { at = "Monday 22:00", place = "garage", doing = "sitting with the tractor" },
+  { at = "Monday 23:30", place = "bunkroom", doing = "asleep", state = "asleep" },
+  { at = "Tuesday 06:00", place = "yard", doing = "going out to look at the tractor, and finding the stranger behind the garage" },
+  { at = "Tuesday 06:10", place = "garage", doing = "carrying the stranger in" },
+  { at = "Tuesday 06:25", place = "mess", doing = "telling Lorna and the others" },
+  { at = "Tuesday 06:40", place = "garage", doing = "with the stranger, and then clearing the bench" },
+  { at = "Tuesday 07:15", place = "mess", doing = "having breakfast" },
+]
+desmond = [
+  { at = "Monday 19:00", place = "mess", doing = "having supper" },
+  { at = "Monday 20:30", place = "surgery", doing = "tidying the cabinet" },
+  { at = "Monday 23:00", place = "bunkroom", doing = "in your bunk with a crossword and a torch", notices = false },
+  { at = "Monday 23:20", place = "bunkroom", doing = "asleep", state = "asleep" },
+  { at = "Tuesday 06:20", place = "garage", doing = "looking the stranger over" },
+  { at = "Tuesday 07:00", place = "mess", doing = "taking everybody's temperature before breakfast" },
+  { at = "Tuesday 07:30", place = "mess", doing = "having breakfast" },
+]
+yusuf = [
+  { at = "Monday 19:00", place = "mess", doing = "having supper" },
+  { at = "Monday 20:45", place = "radio_room", doing = "talking to Station Eight on the radio, though not to Owen" },
+  { at = "Monday 21:30", place = "bunkroom", doing = "asleep with your headphones on", state = "asleep" },
+  { at = "Tuesday 06:30", place = "radio_room", doing = "telling Station Eight about the stranger" },
+  { at = "Tuesday 07:15", place = "mess", doing = "having breakfast, with everyone in and out", notices = false },
+  { at = "Tuesday 07:30", place = "radio_room", doing = "looking in and finding the radio dead" },
+  { at = "Tuesday 07:40", place = "mess", doing = "telling everyone about the radio" },
+]
+priya = [
+  { at = "Monday 19:00", place = "mess", doing = "having supper" },
+  { at = "Monday 20:30", place = "weather_room", doing = "on watch, checking the dials" },
+  { at = "Monday 22:00", place = "weather_room", doing = "asleep at your desk", state = "asleep", claims = { place = "weather_room", doing = "awake at your desk, taking a reading every hour", until = "priya_owns" } },
+  { at = "Tuesday 02:00", place = "weather_room", doing = "writing in the readings you had missed, and then taking the rest", claims = { place = "weather_room", doing = "awake at your desk, taking a reading every hour", until = "priya_owns" } },
+  { at = "Tuesday 06:00", place = "mess", doing = "having breakfast, tired from your watch" },
+]
+tully = [
+  { at = "Monday 19:00", place = "mess", doing = "serving supper and joining in the cards" },
+  { at = "Monday 21:30", place = "kitchen", doing = "setting out breakfast" },
+  { at = "Monday 22:00", place = "kitchen", doing = "sitting by the stove", claims = { place = "bunkroom", doing = "asleep", state = "asleep", until = "tully_knock", when = { impostor = "unknown" } } },
+  { at = "Monday 23:00", place = "kitchen", doing = "holding the back door shut against the man who had knocked", claims = { place = "bunkroom", doing = "asleep", state = "asleep", until = "tully_knock", when = { impostor = "unknown" } } },
+  { at = "Monday 23:30", place = "kitchen", doing = "sitting in the dark, and then making cocoa for Priya", claims = { place = "bunkroom", doing = "asleep", state = "asleep", until = "tully_knock", when = { impostor = "unknown" } } },
+  { at = "Tuesday 00:15", place = "bunkroom", doing = "lying very still with your eyes shut", state = "asleep", claims = { place = "bunkroom", doing = "asleep", state = "asleep", until = "tully_knock", when = { impostor = "unknown" } } },
+  { at = "Tuesday 05:30", place = "kitchen", doing = "making porridge" },
+  { at = "Tuesday 07:00", place = "mess", doing = "serving breakfast" },
+  { at = "Tuesday 07:15", place = "radio_room", doing = "taking the fuse, and then seeing to the aerial wire", claims = { place = "kitchen", doing = "frying eggs", when = { impostor = "unknown" } } },
+  { at = "Tuesday 07:30", place = "mess", doing = "serving breakfast" },
+]
+
 [people.lorna]
 name = "Lorna Cade"
 place = "mess"
@@ -296,7 +360,7 @@ knows = [
   { text = "You will not lock anybody up on a feeling.", when = { impostor = "unknown" } },
   { text = "It has been proved to you that Tully is the one, and you do not need to hear it again. What happens to Tully now is not settled. You have asked {player} to settle it, in the kitchen, where Tully is, and you will stand by whatever they choose. You do not like the thought of sending anybody out on to the ice, not even this, and you say so once, but you will not forbid it.", when = { impostor = "tully", fate = "open" } },
   "You have never seen a list of stores, and you did not sign one. The packing was done at Station Eight before you came.",
-  { text = "Shown the cooking rota, or told of it, you say that it is your writing and that you do not remember writing it. You had thought that Tully always cooked.", after = ["stove_boards"], when = { impostor = "unknown" } },
+  { text = "Shown the cooking rota, or told of it, you say that it is your writing and that you do not remember writing it. The six of you are on it, a day each, and Tully is not on it at all. You had thought that Tully always cooked.", after = ["stove_boards"], when = { impostor = "unknown" } },
   "It was {player} who counted the bunks, on Tuesday morning. Nobody else has.",
   "Halvard has wintered with you on three stations before this. You would trust him with anything except a pack of cards.",
   "Priya is the most careful person here, and people mistake it for coldness.",
@@ -304,7 +368,6 @@ knows = [
   { text = "Tully keeps this place cheerful, and you have been grateful for it.", when = { impostor = "unknown" } },
   { text = "Tully is not a person and never was. You are ashamed of how much you still like it.", when = { impostor = "tully" } },
   "You do not know who the stranger is. The jacket is one of ours, but the stores have lent jackets out before.",
-  "On Monday night you went to bed at half past ten and slept through.",
   "{player} told you last week that the food was going down too fast. You said that they must have miscounted. You are sorry about that now.",
   "The station's papers from the start of the winter are in the storeroom with the stores. You have not looked at them since February. In front of you there is only today's report.",
   "You have not been out to look at the stranger. You know only what Halvard and Desmond have told you.",
@@ -461,7 +524,6 @@ knows = [
   "Priya helped you with your exam papers and did not tell anybody that you needed it.",
   { text = "You owe Tully eleven bars of chocolate. You have never won a bet against him.", when = { impostor = "unknown" } },
   { text = "It was you who told Station Eight about Tully, on Saturday. You keep thinking that Owen came because of it.", when = { impostor = "tully" } },
-  "On Monday night you turned in at half past nine with your headphones on.",
   "There was a big photograph in the mess of everybody's first day here, beside the plane, all in hoods and goggles. The pilot took it. You could not say when it went from the wall.",
   { text = "When Station Eight calls you are the one at the set, and you hear every word of it.", when = { radio = "working" } },
   { text = "You are not Yusuf. You took Yusuf's place on Tuesday night. You know what Yusuf looked like, how Yusuf talked and whatever has been said aloud in front of you, and nothing that Yusuf kept private. You mean to be Yusuf. You are calm. You act exactly as Yusuf would, you never hint at any of this, and you deny it if you are accused. You would like people to suspect somebody else. Asked about Tuesday night, you say that you were writing to your mother and saying the words aloud, and that the letter is by the radio log, and you give no other account. You were in the radio room at five with your headphones round your neck, and you own to it. The radio was dead and there was nobody on it.", when = { yusuf_is = "copy" } },

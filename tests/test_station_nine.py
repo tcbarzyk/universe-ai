@@ -482,6 +482,49 @@ def test_a_place_is_gone_to_by_its_other_name(game):
     assert overrides._goes_where_it_says(w, "go to the stores and look about", wrong) == wrong
 
 
+def test_accusing_somebody_of_a_lie_with_what_disproves_it_catches_them(game):
+    w, c = game
+    at(w, c, "mess")
+    knows(w, c, "tully_asleep", "halvard_light", "bunks")
+    wrong = " ".join(accuse.make(w, c, "lorna", "tully", "lied", ["bunks"])[0])
+    assert "does not go against anything Tully Brandt has told you" in wrong
+    for pid in ("lorna", "tully"):  # here, and not before: anything that happens can send them back to their work
+        w.state.things[pid].at = "mess"
+    notices, said, _ = accuse.make(w, c, "lorna", "tully", "lied", ["bunks", "halvard_light"])
+    assert "caught Tully Brandt out" in " ".join(notices) and "Somebody knocked" in said, (notices, said)
+    assert "tully_knock" in w.state.characters[c].clues
+
+
+def test_a_lie_shown_behind_their_back_counts_but_they_have_not_owned_up(game):
+    w, c = game
+    at(w, c, "garage")
+    w.state.things["lorna"].at, w.state.things["tully"].at = "garage", "kitchen"
+    knows(w, c, "tully_asleep", "halvard_light")
+    notices, said, show = accuse.make(w, c, "lorna", "tully", "lied", ["halvard_light"])
+    assert "That shows it" in " ".join(notices) and not said and show
+    assert "tully_knock" not in w.state.characters[c].clues and "tully_asleep" not in w.state.characters[c].caught
+
+
+async def test_the_room_answers_when_somebody_is_caught_out_and_holds_it_against_them(game):
+    from orchestrator.llm import MockLLM
+    from rpg import suspicion
+    w, c = game
+    at(w, c, "mess")
+    knows(w, c, "tully_asleep", "halvard_light")
+    for pid in ("lorna", "halvard"):  # she is fond of Tully, he is not
+        suspicion.take_up(w, pid, "said:x", "desmond", 12, "Desmond hid something.")
+    for pid in ("lorna", "tully", "desmond", "halvard"):
+        w.state.things[pid].at = "mess"
+    model = MockLLM(default=json.dumps({"manner": "Lorna puts her spoon down.", "say": "You shut him out, Tully?",
+                                        "other": "Desmond Achebe", "other_say": "He was alive, then."}))
+    shown = "".join(e.get("t", "") for e in [e async for e in accuse.told(w, c, "lorna", "tully", "lied", ["halvard_light"], model)])
+    assert "Somebody knocked" in shown and "You shut him out, Tully?" in shown and "He was alive, then." in shown
+    assert "owned up to" in str(model.calls[-1])
+    of, _, best = suspicion.top(w, "halvard")
+    assert "held it shut" in suspicion.asked(w, c, "lorna", "What do you make of that?")[1]
+    assert suspicion.top(w, "lorna")[0] == "desmond" and of == "tully" and "held it shut" in best["say"]
+
+
 def test_a_lie_already_caught_is_said_to_be_caught(game):
     w, c = game
     knows(w, c, "tully_asleep", "tully_knock")
@@ -624,9 +667,43 @@ def test_what_was_told_before_is_put_by_the_question(game):
     actions.speak(w, c, "yusuf", "Do you know an Owen?", "Owen Pell? Yes.")
     actions.speak(w, c, "yusuf", "Well he's the frozen guy. I found his ID card.", "Frozen. Right.")
     actions.speak(w, c, "yusuf", "Do you like football?", "Do I!")
-    said = writer.earlier(w, "yusuf", c, "Owen is dead!")
-    assert "frozen guy" in said and "football" not in said
+    said = writer.brief(w, c, "say to Yusuf Rahmani: Owen is dead!", [], [], "yusuf", [])
+    talk = said.split("THE CONVERSATION SO FAR", 1)[1]
+    assert talk.index("frozen guy") < talk.index("football") < talk.index("AND NOW")
+    assert said.count("frozen guy") == 1  # once, where it was said
+    for i in range(8):  # further back than the talk in front of them goes, it is still found
+        actions.speak(w, c, "yusuf", f"Number {i}?", f"That was number {i}, that was.")
+    assert "frozen guy" in writer.earlier(w, "yusuf", c, "Owen is dead!")
     assert writer.earlier(w, "yusuf", c, "Nice hair") == ""
+
+
+def test_whoever_answers_follows_the_conversation(game):
+    from rpg import suspicion, writer
+    w, c = game
+    at(w, c, w.state.things["desmond"].at)
+    name = w.state.things["desmond"].name
+    actions.speak(w, c, "desmond", "I found a card.", "A card? Give it here. I want to know where it came from.")
+    said = writer.brief(w, c, f"say to {name}: In his jacket.", [], [], "desmond", [])
+    assert "has asked these already" in said and "* I want to know where it came from." in said
+    chart = f"say to {name}: What's wrong with Tully's reading on the chart?"
+    assert not suspicion.ASKS.search(chart) and suspicion.ASKS.search("What's wrong with Tully?")
+    assert "nineteen" in writer.untold(w, c, "desmond", chart, "")  # he knows, so he does not say otherwise
+    assert "nineteen" not in writer.untold(w, c, "desmond", "Nice hair", "")
+
+
+def test_talk_without_quotation_marks_is_still_talk(game):
+    from rpg import writer
+    w, c = game
+    at(w, c, w.state.things["yusuf"].at)
+    line = writer.quoted(w, c, "Yusuf Rahmani: Halvard told me I dreamed it.", "yusuf")
+    assert line == 'Yusuf Rahmani: "Halvard told me I dreamed it."'
+    assert writer.present(w, c, line, "yusuf") and writer.spoken(w, c, line, "yusuf")
+    assert writer.quoted(w, c, "He laughs: nothing else.", "yusuf") == "He laughs: nothing else."
+    for slip in ('"Yusuf Rahmani:"Yes, it was.', '"Yusuf Rahmani: Yes, it was."'):
+        assert writer.spoken(w, c, writer.quoted(w, c, slip, "yusuf"), "yusuf")["yusuf"] == "Yes, it was."
+    assert writer.quoted(w, c, '"Yusuf Rahmani" nods. "Yes."', "yusuf") == 'Yusuf Rahmani nods. "Yes."'
+    two = writer.spoken(w, c, 'Yusuf Rahmani: "Right," he says. "It was him."', "yusuf")
+    assert two["yusuf"] == "Right. It was him."
 
 
 def test_the_same_business_before_an_answer_is_told_once(game):

@@ -20,13 +20,14 @@ ACTS = 4  # and to do something about it, or to refuse to be alone with them
 LAG = 30  # minutes between one person's telling somebody and their telling another
 APART = 45  # minutes between one person's going for another and the next
 CLEARED = -3
+OWNED = 5  # what it counts for, at least, when somebody owns up to something grave (a clue that `admits`)
 PLAYER = "player"
 
 ASKS = re.compile(
     r"(?i)\b(suspect\w*|theor(?:y|ies)|who (?:do|would|did) you (?:think|trust|reckon|blame|believe)|do you trust|don'?t you trust|"
     r"any (?:ideas?|thoughts?|guesses)|(?:what|who)(?:'s| is| are)? (?:do )?you(?:r)? (?:think(?:ing)?|reckon|make of|opinion|guess|take)|"
     r"what do you (?:think|make|reckon)|who (?:is|was|could|might)(?: it)?(?: be)?\s*\??$|anyone (?:acting|seem\w*|been) \w+|"
-    r"who(?:'?s| is| has)(?: been)? acting|(?:what'?s|what is) (?:going on|up|the matter|wrong) with|"
+    r"who(?:'?s| is| has)(?: been)? acting|(?:what'?s|what is) (?:going on|up|the matter|wrong) with (?!(?:the|this|that|these|those|your|his|her|their|my|our|it)\b|\w+'s\b|\w+ \w+'s\b)|"
     r"notice(?:d)? (?:any\w*|something)|(?:seen|heard) any(?:thing|one|body) (?:odd|strange|weird|suspicious|funny|off))")
 SAW = re.compile(r"(?i)\b(?:about|saw|see|seen|think|trust|reckon|suspect\w*|against|make of|know|notice\w*|heard?|doing|going on with|wrong with|up with|up to)\b")
 FILLER = set("i id i'd ill we we'd think thinking reckon say said suspect guess choose pick it its it's is was must be has to got gotta definitely probably "
@@ -155,12 +156,21 @@ def told(world: World, cid: str, pid: str, about: str, claim: str, backing: int,
     return shown(world, cid, keys, [pid]) or _changed(world, pid, before)
 
 
-def caught(world: World, cid: str, pid: str, lie: str, hearers: list[str]) -> list[str]:
-    """Everybody there when somebody is caught in a lie holds it against them."""
-    out = []
+def caught(world: World, cid: str, pid: str, lie: str, hearers: list[str], truth: str = "") -> list[str]:
+    """Everybody there when somebody is caught in a lie holds it against them. `truth` is what they owned up to, if they
+    did. If it is grave, it outweighs whatever was only guessed at before, except with those who are fond of them."""
+    out, clues = [], world.module.clues
     for p in hearers:
         before = top(world, p)
-        take_up(world, p, f"lied:{lie}", pid, 2, f"{name(world, pid)} lied to us. This was the lie: {world.module.clues[lie].text}")
+        if truth:
+            by = 2
+            if clues[truth].admits:
+                by = OWNED
+                if before and before[0] != pid and world.module.people[p].feels.get(pid, 0) < 2:
+                    by = max(by, before[1] + 1 - score(world, p, pid))
+            take_up(world, p, f"owned:{truth}", pid, by, f"{clues[truth].text.rstrip('.')}. Before being caught out it was another story: {clues[lie].text}")
+        else:
+            take_up(world, p, f"lied:{lie}", pid, 2, f"{name(world, pid)} lied to us. This was the lie: {clues[lie].text}")
         out += _changed(world, p, before)
     return out
 
@@ -404,7 +414,15 @@ def asked(world: World, cid: str, pid: str, text: str) -> tuple[list[str], str]:
     else:
         return [], ""
     who = "the person they are speaking to" if of == PLAYER else name(world, of)
-    return air(world, cid, pid, best), f"says outright that they suspect {who}, and gives this reason in full, in their own words: {best['say']}"
+    if world.state.aired.get(cid, {}).get(pid, {}).get("say") == best["say"]:
+        must = (f"still suspects {who}, and has told the player why ({best['say']}). They do not recite it again: they answer what "
+                "is asked about it now, such as how sure they are, what else could explain it, or what bothers them most")
+    else:
+        must = f"says outright that they suspect {who}, and gives this reason in full, in their own words: {best['say']}"
+    latest = held(world, pid)[-1]
+    if latest["key"].startswith("owned:") and latest["of"] != of:  # they cannot be asked right after it and not mention it
+        must += f" They also say what they make of what they have just heard, and why it has not changed their mind: {latest['say']}"
+    return air(world, cid, pid, best), must
 
 
 def journal(world: World, cid: str, pid: str) -> list[str]:
@@ -413,6 +431,18 @@ def journal(world: World, cid: str, pid: str) -> list[str]:
     if not seen:
         return []
     return [f"Suspects {'you' if seen['of'] == PLAYER else name(world, seen['of'])}: \u201c{seen['say']}\u201d"]
+
+
+SHOWS = {-3: "hostile to you", -2: "angry with you", -1: "wary of you", 1: "warming to you", 2: "likes you", 3: "trusts you"}
+
+
+def shows(world: World, pid: str, cid: str) -> str:
+    """What the player can see of how somebody takes them, in a word or two; "" for nothing in particular, or asleep. It is
+    what a try at persuading them is weighed with."""
+    block = actions.current_block(world, pid)
+    if pid not in world.module.people or block and block.state == "asleep":
+        return ""
+    return "suspects you" if wary(world, pid, cid) else SHOWS.get(world.state.regard_of(pid, cid), "")
 
 
 def wary(world: World, pid: str, cid: str) -> int:

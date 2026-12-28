@@ -98,3 +98,8 @@ def test_showing_a_thing_is_not_asking_them_along():
     come = {"act": "come", "target": ""}
     assert overrides.giving_not_asking("show wren the ring", come)["act"] == "none"
     assert overrides.giving_not_asking("come with me", come)["act"] == "come"
+
+
+@pytest.mark.parametrize("line,becomes", [("say: I opened the coat. It was Ned Pike", "talk"), ("I opened the coat. It was Ned Pike", "examine")])
+def test_what_was_typed_as_speech_is_not_a_look_at_what_it_names(world, line, becomes):
+    assert after(world, line, action="examine", target="Ned Pike") == [becomes]

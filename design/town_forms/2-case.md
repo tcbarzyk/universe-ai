@@ -1,7 +1,10 @@
 # Stage 2: Case (SPOILERS)
 
 ## What happened
-Minute by minute. Then ask of everyone "why did they not just...?" until there are answers.
+Write it as `[past]` in the pack: a row for every person and for the player, from the evening before (or whenever it
+starts to matter) up to the opening, cover stories beside the truth. Look at it with
+`PYTHONPATH=src uv run python scripts/past.py packs/<id>`; it lists holes and stories somebody would have seen through.
+Do not repeat it in `knows`. Then ask of everyone "why did they not just...?" until there are answers.
 
 ## The questions
 For each mystery: the question as the journal puts it, and the answer.

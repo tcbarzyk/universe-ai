@@ -1349,8 +1349,11 @@ def add_detail(world: World, cid: str, thing_id: str, text: str) -> None:
     world.commit(Event(type="detailed", character=cid, data={"thing": thing_id, "text": text.strip()}))
 
 
-def remember(world: World, cid: str, person: str, text: str) -> None:
-    world.commit(Event(type="remembered", character=cid, data={"person": person, "text": text}))
+def remember(world: World, cid: str, person: str, text: str, said: str = "", reply: str = "") -> None:
+    """`said` and `reply` when it was something the player said or put to them and what they answered: it is part of the
+    conversation between the two, wherever it was had."""
+    world.commit(Event(type="remembered", character=cid, data={
+        "person": person, "text": text, **({"said": said, "reply": reply} if reply else {})}))
 
 
 HEARD_WORDS = 120  # what a bystander keeps of any one thing said, so a question and its answer both fit

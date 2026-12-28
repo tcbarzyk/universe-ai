@@ -29,6 +29,20 @@ async def test_a_streamed_reply_is_priced_from_the_counts_the_api_sends():
     assert abs(spent["cost_usd"] - (1200 * 2 + 50 * 10) / 1e6) < 1e-12
 
 
+async def test_a_reply_stopped_early_is_still_paid_for():
+    body = sse({"type": "message_start", "message": {"usage": {"input_tokens": 1000}}},
+               {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Aye. " * 56}},
+               {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Never read."}},
+               {"type": "message_delta", "usage": {"output_tokens": 500}})
+    client = AnthropicClient(api_key="k", transport=httpx.MockTransport(lambda r: httpx.Response(200, text=body)))
+    log = EventLog()
+    reply = Metered(client, SPEC, log, "teller", "play:t").stream([{"role": "user", "content": "hi"}])
+    await anext(reply)
+    await reply.aclose()
+    spent = log.spent("play:t")
+    assert (spent["tokens_in"], spent["tokens_out"]) == (1000, 100)
+
+
 async def test_each_call_is_logged_once_and_counted_per_world():
     log = EventLog()
     client = Metered(MockLLM().script("one", "two"), SPEC, log, "narrator", "play:a")
