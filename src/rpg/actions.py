@@ -263,6 +263,15 @@ def unmask(world: World, cid: str, named: str) -> list[str]:
     return out
 
 
+def looks_now(world: World) -> dict[str, str]:
+    """What the story has changed the look of -> how it looks now."""
+    out = {}
+    for k, stake in world.module.stakes.items():
+        state = stake_state(world, k)
+        out |= {i: looks[state] for i, looks in {stake.item: stake.looks, **stake.also}.items() if i and state in looks}
+    return out
+
+
 def observe(world: World, cid: str) -> Scene:
     scene = _observe(world, cid)
     if keeper := doorkeeper(world, cid):  # only the doorway, and whoever fills it
@@ -276,8 +285,7 @@ def _observe(world: World, cid: str) -> Scene:
     m, s = world.module, world.state
     here = s.characters[cid].place
 
-    looks = {v.item: v.looks[stake_state(world, k)] for k, v in m.stakes.items()
-             if v.item and stake_state(world, k) in v.looks}
+    looks = looks_now(world)
 
     def _far_side(here: str, things) -> list[Thing]:
         bars = {i for path in m.paths if here in path.between for i in path.barred}
@@ -645,8 +653,9 @@ def growth(world: World, cid: str) -> list[str]:
     new = [x for x in dict.fromkeys(reached) if x not in c.marks]
     for mark in new:
         world.commit(Event(type="milestone", character=cid, data={"mark": mark}))
-    return [f'You are now level {world.state.characters[cid].level}. When you like, type "learn" and a talent, or '
-            f'"improve" and a skill.'] if new else []
+    level = world.state.characters[cid].level
+    how = ' When you like, type "learn" and a talent, or "improve" and a skill.' if level - len(new) < 2 else ""  # said once
+    return [f"You are now level {level}.{how}"] if new else []
 
 
 def improve(world: World, cid: str, skill: str) -> str:
@@ -1022,6 +1031,8 @@ def look_at(world: World, cid: str, thing: Thing) -> tuple[str, list[str]]:
         lines.append(said)
     if tid not in s.things or s.things[tid].kind != "item":
         from . import phones  # it builds on this
+        if (person := world.module.people.get(tid)) and person.known_as:  # who they are, as the journal has it
+            lines.append(person.known_as)
         # looking at somebody gets nothing they would have to be asked for (D-059)
         return "\n".join(lines), phones.noted(world, cid, tid) if tid in s.things else []
     found = search(world, cid, holder=tid)
@@ -1316,7 +1327,7 @@ def facts(world: World, tid: str) -> str:
     """What is true of a thing or place, while it is whole and shut, beyond what is printed: the author's facts and what has since been said of it
     close up. Every model that has to say or judge something about it reads this, so that they agree."""
     s = world.state
-    if tid in s.broken or tid in s.opened or tid in s.alight or tid in s.fires:  # written of it whole and shut: no longer true
+    if tid in looks_now(world) or tid in s.broken or tid in s.opened or tid in s.alight or tid in s.fires:  # written of it whole and shut: no longer true
         return ""
     spec = world.module.items.get(tid) or world.module.places.get(tid)
     shown = e.description if (e := world.state.things.get(tid)) else getattr(spec, "description", "")
@@ -1501,10 +1512,16 @@ def _unheard(world: World) -> list:
             if x.get("move") and not x["beat"] and x["until"] > world.state.minute]
 
 
+def by_name(world: World, text: str) -> str:
+    """A town's words about the player, whose name it cannot know: {player}."""
+    return text if "{player}" not in text else text.replace("{player}", next(iter(world.state.characters.values())).name
+                                                            if world.state.characters else "the newcomer")
+
+
 def common_talk(world: World) -> list[str]:
     """What everyone has heard of, as things stand now."""
     secret = {k for move in _unheard(world) for k in move.sets}
-    return [t if isinstance(t, str) else t.text for t in world.module.threads
+    return [by_name(world, t if isinstance(t, str) else t.text) for t in world.module.threads
             if isinstance(t, str) or still_so(world, t) and not secret & set(t.when)]
 
 
@@ -1531,7 +1548,7 @@ def stands(world: World, pid: str) -> list[str]:
     person, s = world.module.people.get(pid), world.state
     out = [w.text for w in world.module.weighs if s.minute >= w.from_minute and holds(world, w.when) and (not w.who or pid in w.who)]
     out += [person.shaken.strip()] if person and person.shaken and s.ending is None else []
-    out += [k.text for k in (person.knows if person else []) if not isinstance(k, str) and still_so(world, k)]
+    out += [by_name(world, k.text) for k in (person.knows if person else []) if not isinstance(k, str) and still_so(world, k)]
     if world.module.rules.records_claims:
         dropped = _caught_at(world, pid)
         for key, c in s.characters.items():
@@ -1602,7 +1619,7 @@ def owned_up(world: World, pid: str) -> bool:
 
 def confined(world: World, pid: str) -> bool:
     """Not free to go anywhere: shut in for good, or behind something locked that nobody has yet got past."""
-    return world.state.errands.get(pid, ["", 0])[1] >= KEPT_IN or _behind_a_lock(world, pid)
+    return world.state.errands.get(pid, ["", 0])[1] >= KEPT_IN or world.state.kept.get(pid, 0) > world.state.minute or _behind_a_lock(world, pid)
 
 
 def _behind_a_lock(world: World, pid: str) -> bool:
@@ -1646,6 +1663,8 @@ def change(world: World, cid: str, deed: str, using: str = "") -> tuple[dict | N
     Raises if it cannot be attempted at all."""
     alive(world, cid)
     found = [(k, c) for k, c in _possible(world, cid) if norm(c.deed) == norm(deed)]
+    here = world.state.characters[cid].place  # the same deed may go one way with a witness and another without
+    found.sort(key=lambda x: -len(x[1].present) if all(world.state.things[p].at == here for p in x[1].present) else 1)
     if not found:
         raise ActionError("You can't do that here.")
     stake, c = found[0]
@@ -1682,12 +1701,16 @@ def change(world: World, cid: str, deed: str, using: str = "") -> tuple[dict | N
         return got, c.failed or "It does not work."
     world.commit(Event(type="changed", character=cid, data={"stake": stake, "to": c.to, "news": c.news, "gone": c.gone,
                                                                "shut_in": c.shut_in}))
+    if c.goes and c.goes != here:
+        took, _ = route(world, cid, c.goes)
+        world.commit(Event(type="moved", character=cid, data={"to": c.goes, "minutes": took}))
+    told = "".join(f"\n({learn(world, cid, k)})" for k in c.tells if k not in world.state.characters[cid].clues)
     if c.spends and means:
         world.commit(Event(type="lost", character=cid, data={"items": [means]}))
     spec, goal = world.module.stakes[stake], world.module.goal
     if spec.lasts and goal and (goal.deadline_day - 1) * 24 * 60 + goal.deadline_minute - world.state.minute > spec.lasts:
         return got, f"{c.done} It will not last until {goal.deadline}."
-    return got, c.done
+    return got, c.done + told
 
 
 def current_block(world: World, person: str):
@@ -1712,7 +1735,7 @@ def still_so(world: World, known) -> bool:
 def changed_for(world: World, pid: str) -> list[str]:
     """What this person knows now that was not so when the story opened."""
     person, stakes = world.module.people.get(pid), world.module.stakes
-    return [k.text for k in (person.knows if person else []) if not isinstance(k, str) and still_so(world, k)
+    return [by_name(world, k.text) for k in (person.knows if person else []) if not isinstance(k, str) and still_so(world, k)
             and (k.after or any(stakes[i].initial != state for i, state in k.when.items()))]
 
 
@@ -1867,6 +1890,13 @@ def still_to_come(world: World) -> bool:
                           or _stage_from(world, run["id"], run["stage"] + 1) is not None)
 
 
+def vote_ahead(world: World) -> bool:
+    """Is a count of names still to come in what is going on? Nobody sits it out by asking for tomorrow."""
+    run = world.state.running
+    return bool(run) and any(s.votes == "count" for s in world.module.happenings[run["id"]].stages[run["stage"] + 1:]) \
+        and _stage_from(world, run["id"], run["stage"] + 1) is not None
+
+
 def going_on(world: World, cid: str) -> str:
     """What anyone arriving or looking round is told is happening here."""
     if not (run := attending(world, cid)):
@@ -1909,7 +1939,7 @@ def _unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
     if run := s.running:
         hid, h = run["id"], m.happenings[run["id"]]
         present, over = here == h.at, s.minute >= _span(world, hid, run["key"])[1]
-        over = over or bool(h.closes) and stake_state(world, h.closes) != m.stakes[h.closes].initial
+        over = over or decided(world, h)
         nxt = _stage_from(world, hid, run["stage"] + 1)
         # watched to its end it is over, unless it is a gathering, which keeps its seats until its time is up
         # (walking out on its last words ends it too, or its people would be kept there for nobody)
@@ -1971,10 +2001,15 @@ def _next_start(world: World, cid: str) -> int | None:
     return min((x for x in starts if x > 0), default=None) if s.ending is None else None
 
 
+def decided(world: World, h) -> bool:
+    """Has everything this scene was waiting for been decided?"""
+    return bool(h.closes) and all(stake_state(world, k) != world.module.stakes[k].initial for k in (h.closes, *h.waits))
+
+
 def answered(world: World) -> bool:
     """Has the answer the last scene waits for been given, there or before it?"""
     m = world.module
-    return any(h.final and h.closes and stake_state(world, h.closes) != m.stakes[h.closes].initial
+    return any(h.final and decided(world, h)
                for h in m.happenings.values())
 
 
@@ -2134,13 +2169,15 @@ def through_door(world: World, cid: str) -> dict[str, str]:
 def scene_settled(world: World) -> bool:
     """Has what the running scene was waiting for happened?"""
     run = world.state.running
-    stake = world.module.happenings[run["id"]].closes if run else ""
-    return bool(stake) and stake_state(world, stake) != world.module.stakes[stake].initial
+    return bool(run) and decided(world, world.module.happenings[run["id"]])
 
 
 def answers(world: World, cid: str) -> list[str]:
     """What can be given in answer at a last scene: the deeds that belong to it."""
     run = attending(world, cid)
+    from . import suspicion  # it builds on what is here
+    if suspicion.asking(world, cid):
+        return suspicion.choices(world, cid)
     if not run or not world.module.happenings[run["id"]].final:
         return []
     return [c.deed for _, c in _possible(world, cid) if c.during == run["id"]]
@@ -2368,15 +2405,16 @@ def leads(world: World, cid: str) -> list[dict]:
                            "notes": [{"id": f"coming:{i}", "text": text, "from": "", "when": "", "status": "true",
                                       "note": ""} for i, text in enumerate(coming)][::-1]}
     # how things stand: what the town says only while the story is a certain way
-    if stands := [t.text for t in m.threads if not isinstance(t, str) and still_so(world, t)]:
+    if stands := [by_name(world, t.text) for t in m.threads if not isinstance(t, str) and still_so(world, t)]:
         leads["story"] = {"id": "story", "name": "How things stand", "kind": "story", "go": "", "seen": set(),
                           "notes": [{"id": f"story:{i}", "text": text, "from": "", "when": "", "status": "true",
                                      "note": ""} for i, text in enumerate(stands)][::-1]}
     for pid, p in m.people.items():
         if p.known_as:
+            from . import suspicion
             leads[f"who:{pid}"] = {"id": pid, "name": p.name, "kind": "who", "go": "", "seen": set(),
-                                   "notes": [{"id": f"who:{pid}", "text": p.known_as, "from": "", "when": "",
-                                              "status": "true", "note": ""}]}
+                                   "notes": [{"id": f"who:{pid}", "text": text, "from": "", "when": "", "status": "true", "note": ""}
+                                             for text in [*suspicion.journal(world, cid, pid), p.known_as]]}
     out = []
     for lead in leads.values():
         lead.pop("seen")

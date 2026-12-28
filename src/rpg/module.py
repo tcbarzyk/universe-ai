@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import tomllib
 from pathlib import Path
 
@@ -135,6 +136,8 @@ class Change(_Strict):
     unwatched: list[str] = []  # not while any of these is here and awake
     gone: list[str] = []  # people who leave for good once it is done
     shut_in: dict[str, str] = {}  # person -> place they are kept in from then on: found there, and going nowhere
+    tells: list[str] = []  # clues that doing it gives
+    goes: str = ""  # the place it leaves you in, by the ordinary way there
     confirm: str = ""  # it cannot be undone: said, with (y/n), before it is tried
     not_yet: str = ""  # what is seen when it is tried while `when` does not hold
     already: str = ""  # what is seen when it is tried and is done already
@@ -149,6 +152,7 @@ class Stake(_Strict):
     changes: list[Change]
     item: str = ""  # an item whose description follows the state...
     looks: dict[str, str] = {}  # ...state -> description
+    also: dict[str, dict[str, str]] = {}  # other items it changes the look of -> state -> description
     lasts: int = 0  # minutes after which it falls back to its initial state (0 = it stays)
     others: list[str] = []  # states only an ending leaves it in
     kept_from: str = ""  # while it stands as it began, nobody passes on to this person what is being said of them
@@ -169,6 +173,8 @@ class Stage(_Strict):
     asks: str = ""  # who turns to the player: what is next said to nobody by name is said to them
     tells: list[str] = []  # needs its words make plain, which go in the journal
     lines: list[Line] = []
+    # everybody present says whom they suspect; the player is asked for a name; the names are counted (rpg/suspicion.py)
+    votes: Literal["", "round", "ask", "count"] = ""
 
 
 class Mask(_Strict):
@@ -224,6 +230,7 @@ class Happening(_Strict):
     stays: bool = False  # a gathering: people stay its whole time, however soon the watcher has heard it all
     call: str = ""  # what the player hears if they are elsewhere when it starts
     clue: str = ""  # learned by being there
+    waits: list[str] = []  # stakes that must be decided too, before `closes` ends it
     closes: str = ""  # a stake: once it is decided there is nothing left to wait for, and the scene ends
     final: bool = False  # the story's ending is decided when it is over
     early: str = ""  # a person who may be told what `closes` settles before then, wherever they are
@@ -239,20 +246,22 @@ class Happening(_Strict):
 
 
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-TRIGGERS = ("missing:", "arrives:", "after:", "state")  # what may stir somebody, besides believing a matter
+TRIGGERS = ("missing:", "arrives:", "after:", "state", "suspects:")  # what may stir somebody, besides believing a matter
 
 
 class Move(_Strict):
     """Something a person may do about what they want: once stirred, after a while, when the moment suits them."""
 
-    who: str
+    who: str = ""  # nobody: it happens, and no one is seen to do it
     matter: str = ""  # stirred by being convinced or accused of this
     at: str  # where they go to do it
     meets: str = ""  # who it is done to: it waits until they are there
     delay: int = Field(default=30, gt=0)  # minutes before they act
     when: dict[str, str] = {}  # only if this is still so by then
     sets: dict[str, str] = {}
-    seen: str  # what a player who is there sees
+    # person -> what it sets if the lot falls on them. One is drawn by this game's dice, never anybody locked in
+    draws: dict[str, dict[str, str]] = {}
+    seen: str = ""  # what a player who is there sees
     news: str = ""  # what everyone knows afterwards; empty if it is done quietly
     pardons: bool = False  # whatever is being done about the player is dropped
     settles: list[str] = []  # matters its news closes (see Change.settles)
@@ -327,6 +336,21 @@ class Deal(_Strict):
     eases: list[Ease] = []
 
 
+class Reason(_Strict):
+    """Something that tells against somebody, in the words of whoever holds it (D-071)."""
+
+    of: str  # who it tells against: a person, or "player"
+    who: list[str] = []  # who has it for themselves; everybody else has to be told, or shown
+    say: str  # said aloud as written; {player} is filled in. True, or honestly believed
+    told: str = ""  # how somebody puts it who only heard of it: needed when `say` speaks of what "I" saw or did
+    by: int = 2  # how much it weighs
+    after: int = 0  # minutes into the story before it comes up
+    when: dict[str, str] = {}  # it counts only while the story stands this way
+    seen: list[str] = []  # clues or things: whoever is shown one takes it up
+    tells: str = ""  # a clue the player has from hearing it said
+    loose: bool = False  # it happened in the night: not if they were locked in then
+
+
 class Goal(_Strict):
     title: str
     question: str
@@ -387,6 +411,7 @@ class Person(_Strict):
     account: str = ""  # everything they will say to anyone, in prose, addressed to them ("You ...")
     offers: list[Offer] = []
     purse: int = 0  # coins that can be got out of them
+    taken: str = ""  # what is seen as the others vote to lock them in
     bold: int = Field(default=0, ge=-2, le=2)  # -2 runs for help .. 2 settles things themselves
     powers: list[Literal["order", "detain"]] = []  # can order someone seized, or can do the seizing
     buys: bool = False  # pays coin for anything that has a value
@@ -610,6 +635,8 @@ class ModuleDef(_Strict):
     items: dict[str, Item] = {}
     clues: dict[str, Clue] = {}
     answers: list[Answer] = []
+    reasons: dict[str, Reason] = {}
+    cunning: dict[str, dict[str, str]] = {}  # who has something to hide, and while what is so: they vote with the crowd
     charges: dict[str, str] = {}  # id -> what is said they did: "killed Captain Garrow"
     cases: list[Case] = []
     goal: Goal | None = None
@@ -654,7 +681,7 @@ class ModuleDef(_Strict):
     def _stakes_make_sense(self) -> "ModuleDef":
         states = {k: {s.initial, *(c.to for c in s.changes), *s.others} for k, s in self.stakes.items()}
         for k, s in self.stakes.items():
-            if s.item and s.item not in self.items:
+            if {s.item, *s.also} - {""} - set(self.items):
                 raise ValueError(f"stake {k!r} describes unknown item {s.item!r}")
             for c in s.changes:
                 if c.at not in self.places:
@@ -685,15 +712,18 @@ class ModuleDef(_Strict):
                 kind, _, what = stir.partition(":")
                 if (f"{kind}:" not in TRIGGERS and stir != "state"
                         or kind == "missing" and what not in self.items
+                        or kind == "suspects" and what not in {*self.people, "player"}
                         or kind == "arrives" and what != "player" and what not in self.people
                         or kind == "after" and not what.isdigit() or stir == "state" and not mv.when):
                     raise ValueError(f"move {k!r} is stirred by {stir!r}, which can never happen")
             if mv.meets_want and mv.meets_want not in self.needs:
                 raise ValueError(f"move {k!r} fills an unknown need {mv.meets_want!r}")
-            if (mv.who not in self.people or mv.at not in self.places or mv.matter and mv.matter not in self.matters
+            if (mv.who not in self.people and mv.who or mv.at not in self.places or mv.matter and mv.matter not in self.matters
                     or mv.meets and mv.meets not in self.people):
                 raise ValueError(f"move {k!r} names an unknown person, place or matter")
-            for stake, v in mv.sets.items():
+            if set(mv.draws) - set(self.people) or not mv.who and any(x.startswith(("arrives:", "suspects:")) for x in mv.stirs):
+                raise ValueError(f"move {k!r} draws an unknown person, or needs somebody to make it")
+            for stake, v in [*mv.sets.items(), *(x for d in mv.draws.values() for x in d.items())]:
                 if v not in states.get(stake, ()):
                     raise ValueError(f"move {k!r} sets {stake}={v}, which is not a state of it")
         closing = [*self.moves.values(), *self.endings, *(c for s in self.stakes.values() for c in s.changes)]
@@ -737,6 +767,19 @@ class ModuleDef(_Strict):
             if needs - set(self.needs) - {""} or {x.doubts for x in h.shifts} - set(self.people) - {""}:
                 raise ValueError(f"happening {k!r} names an unknown need or person")
         conditions += [("an aftermath line", a.when) for a in self.aftermath]
+        conditions += [(f"reason {k!r}", r.when) for k, r in self.reasons.items()] + [("cunning", w) for w in self.cunning.values()]
+        conditions += [(f"an answer of {a.who}", a.when) for a in self.answers]
+        for k, r in self.reasons.items():
+            if r.of != "player" and r.of not in self.people or set(r.who) - set(self.people) or r.of in r.who \
+                    or set(r.seen) - set(self.clues) - set(self.items) or r.tells and r.tells not in self.clues:
+                raise ValueError(f"reason {k!r} names an unknown person, clue or thing")
+        for k, r in self.reasons.items():
+            if r.who and not r.told and re.search(r"\bI\b|\bI'|\b[Mm]e\b|\b[Mm]y\b", r.say):
+                raise ValueError(f"reason {k!r} says what somebody saw for themselves: say in `told` how others pass it on")
+        if any(c.goes and c.goes not in self.places or set(c.tells) - set(self.clues) for s in self.stakes.values() for c in s.changes):
+            raise ValueError("a change goes to an unknown place, or tells an unknown clue")
+        if set(self.cunning) - set(self.people) or any(s.votes == "count" for h in self.happenings.values() for s in h.stages) and not (self.lockup and self.law):
+            raise ValueError("a vote needs a lockup and a law, and only people here can be cunning")
         conditions += [(f"clue {k!r}", c.when) for k, c in self.clues.items()]
         for a in self.aftermath:
             if {a.who, a.blamed} - set(self.people) - {""} or a.met and a.met not in self.needs or a.did and a.did not in self.moves:
@@ -757,6 +800,8 @@ class ModuleDef(_Strict):
                 if (c.during and c.during not in self.happenings) or set(c.knows) - set(self.clues):
                     raise ValueError(f"deed {c.deed!r} names an unknown happening or clue")
         for hid, h in self.happenings.items():
+            if set(h.waits) - set(self.stakes):
+                raise ValueError(f"happening {hid!r} waits for an unknown stake")
             if h.early and (h.early not in self.people or h.closes not in self.stakes):
                 raise ValueError(f"happening {hid!r} can be answered early by a known person, and only if it closes a stake")
         for e in self.endings:
@@ -804,7 +849,8 @@ class ModuleDef(_Strict):
         for kid, c in self.clues.items():
             if c.source not in self.people and c.source not in self.items and c.source not in self.happenings:
                 raise ValueError(f"clue {kid!r} comes from unknown {c.source!r}")
-            if c.source in self.people and not c.catches and not c.topics and not self.people[c.source].account:
+            if c.source in self.people and not c.catches and not c.topics and not any(r.tells == kid for r in self.reasons.values()) \
+                    and not any(a.tells == kid for a in self.answers) and not self.people[c.source].account:
                 raise ValueError(f"clue {kid!r} comes from a person and needs topics")
             if unknown := [n for n in c.needs + c.needs_any if n not in self.clues]:
                 raise ValueError(f"clue {kid!r} needs unknown clues {unknown}")

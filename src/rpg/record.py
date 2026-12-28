@@ -33,7 +33,7 @@ class Fact(BaseModel):
 SILENT = {
     "told through how they feel or what they were told": "felt regarded heard_of noted eased mended "
     "apologised grudged fulfilled unmet needed filled lied exposed claimed verified asked "
-    "remembered spoke",
+    "remembered spoke suspects aired argued whispered pressed",
     "told through how things stand now": "task_step task_joined task_moved accounted npc_took "
     "extorted exposed_hold learned opened lost taken broke lit caught flared doused fell shifted "
     "mounted unseated struck gifted revealed pardoned charged released warned demanded confiscated reclaimed deferred settled",
@@ -41,7 +41,7 @@ SILENT = {
     "fuelled milestone improved attempted harmed healed met found detailed judged made ruled joined cautioned woken "
     "missed lapsed heard_of told talent_used learned_talent debugged wore",
     "kept with the word that is going about": "word_out passed raised sought",
-    "told when it is played out": "noticed called scene staged unmasked beat hastened hurried planned carried "
+    "told when it is played out": "voted counted noticed called scene staged unmasked beat hastened hurried planned carried "
     "overtaken found_way",
 }
 
@@ -118,6 +118,8 @@ def _acted(state, module, event):
 
 def _resolves(state, module, event):
     move = module.moves[event.data["move"]]
+    if not move.who:
+        return
     _add(state, move.who, f"You gave in, or made up your mind: you will go to {module.places[move.at].name} about it.",
          weight=2, plan=f"move {event.data['move']}")
 
@@ -126,6 +128,10 @@ def _resolved(state, module, event):
     d = event.data
     move = module.moves[d["move"]]
     _done_with(state, f"move {d['move']}", "it was done" if d["done"] else "events overtook it")
+    if not move.who:
+        if d["done"]:
+            _news(state, move.news, move.settles)
+        return
     if not d["done"]:
         _add(state, move.who, "What you had meant to do was overtaken by events, and you did not do it.", weight=2)
         return
@@ -333,7 +339,13 @@ def _rescheduled(state, module, event):
     _news(state, event.data["news"], [])
 
 
-WRITERS = {"rescheduled": _rescheduled, "believed": _believed, "intends": _intends, "unintended": _unintended,
+def _locked_up(state, module, event):
+    who, room = event.data["who"], module.places[event.data["at"]].name
+    _add(state, who, f"They asked everybody for a name, and most of them said yours. They locked you in {room} for the night.", weight=3)
+    _news(state, f"The others voted to lock {_name(state, who)} in {room} for the night.", [])
+
+
+WRITERS = {"locked_up": _locked_up, "rescheduled": _rescheduled, "believed": _believed, "intends": _intends, "unintended": _unintended,
            "acted": _acted, "resolves": _resolves, "resolved": _resolved, "favour": _favour, "parted": _parted, "refused": _refused, "looked": _looked, "came_upon": _came_upon, "traded": _traded, "dropped": _put_down,
            "placed": _put_down, "doubted": _doubted,
            "departed": _departed, "forgone": _forgone, "detained": _detained, "gave": _gave, "sold": _sold,

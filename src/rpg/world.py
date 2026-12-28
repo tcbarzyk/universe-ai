@@ -183,6 +183,16 @@ class WorldState(BaseModel):
     orders: list[dict] = []  # ordinary things people have undertaken to supply (D-046)
     owed: dict[str, str] = {}  # person -> why they could not do what they said, until they have told you
     seed: str = ""  # this game's dice, for what people do of their own accord
+    suspects: dict[str, list[dict]] = {}  # person -> what they have against whom (rpg/suspicion.py)
+    argued: list[str] = []  # "person|reason": said at the table; "character|words": heard by the player
+    aired: dict[str, dict[str, dict]] = {}  # character -> person -> the last thing they were heard to say against anybody
+    whispered: dict[str, int] = {}  # person -> when they last told somebody
+    pressed: list[str] = []  # "person|suspect|reason": had out to their face
+    last_pressed: int = -10**6
+    votes: dict[str, dict] = {}  # character -> the name they gave, and at which scene
+    counted: list[str] = []  # scenes whose names have been counted
+    kept: dict[str, int] = {}  # person -> the minute they are let out again
+    kept_last: dict[str, int] = {}  # person -> the last minute they were locked in, whether or not that has passed
     why: dict[str, list] = {}  # person -> [place, what took them there]; every move records one
     errands: dict[str, list] = {}  # person -> [place, until]: where acting on it has taken them
 
@@ -739,12 +749,14 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.plans = [p for p in state.plans if p.get("move") != d["move"]]
         state.made.append(d["move"])
         if d["done"]:  # not if events overtook them
-            for stake, to in move.sets.items():
+            for stake, to in {**move.sets, **d.get("drawn", {})}.items():
                 state.stakes[stake] = [to, state.minute]
+            state.news = f"{state.news} {move.news}".strip()
+            if not move.who:
+                return
             _send(state, move.who, move.at, d["until"], f"to see to it yourself. {module.needs[move.meets_want].title}" if move.meets_want
                   else f"because you made up your mind to. {move.news}".strip())
             _meet(state, {"id": event_key(move.who, state.minute), "move": d["move"], "who": move.who, "at": move.at})
-            state.news = f"{state.news} {move.news}".strip()
         else:
             _stay(state, move.who)
     elif event.type == "favour":
@@ -845,6 +857,28 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
     elif event.type == "felt":  # how someone feels about a character or another person
         key = f"{d['person']}|{d['toward']}"
         state.regard[key] = max(-3, min(3, state.regard.get(key, 0) + d["delta"]))
+    elif event.type == "suspects":
+        state.suspects.setdefault(d["person"], []).append({k: d[k] for k in ("key", "of", "by", "say", "from")})
+    elif event.type == "aired":
+        state.argued.append(f"{cid}|{d['say']}")
+        state.aired.setdefault(cid, {})[d["person"]] = {"of": d["of"], "say": d["say"], "key": d["key"]}
+    elif event.type == "argued":
+        state.argued.append(f"{d['person']}|{d['key']}")
+    elif event.type == "whispered":
+        state.whispered[d["person"]] = state.whispered[d["to"]] = state.minute
+    elif event.type == "pressed":
+        state.pressed.append(f"{d['person']}|{d['of']}|{d['key']}")
+        state.last_pressed = state.minute
+    elif event.type == "voted":
+        state.votes[cid] = {"for": d["for"], "key": d["key"]}
+    elif event.type == "counted":
+        state.counted.append(d["key"])
+    elif event.type == "locked_up":  # by the rest of them, for the night. What they had against them has been answered
+        state.company.pop(d["who"], None)
+        state.kept[d["who"]] = state.kept_last[d["who"]] = d["until"]
+        _send(state, d["who"], d["at"], d["until"], "because the others voted to lock you in until morning")
+        state.suspects = {p: [{**h, "by": min(h["by"], 1)} if h["of"] == d["who"] else h for h in had]
+                          for p, had in state.suspects.items()}
     elif event.type == "unintended":
         _forgo(state, d["person"])
     elif event.type == "held":  # threatened with being told on

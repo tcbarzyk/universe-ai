@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, needs, onair, phones, sway
+from . import actions, agency, needs, onair, phones, suspicion, sway
 from .save import World
 from .world import CARRIED
 
@@ -23,6 +23,9 @@ SINCE = 30  # minutes after which somebody is reminded that time has passed
 MEMORY_WINDOW = 14  # most recent memories put in the prompt (older ones are not yet summarised)
 SILENT = "SILENT"
 ACCOUNT_TURNS = 6  # people with an account run on a stronger model, which can hold a longer thread without copying itself
+
+SWEARING = ("Swearing is ordinary talk here: nobody remarks on it, minds it or asks for better language. "
+            "They answer what was meant, and an insult still lands as an insult.")
 
 PERSONA = """You are {name}, a person in {setting}. {description}{character}
 Your past (this is true of you; answer questions about yourself from it, briefly and in your own words, and add no \
@@ -40,7 +43,7 @@ What you know or believe (you may be mistaken):
 {knows}
 {secret}
 
-{speech} Let your temperament and voice shape every reply, in 1 to 3 sentences, spoken words only \
+""" + SWEARING + """ {speech} Let your temperament and voice shape every reply, in 1 to 3 sentences, spoken words only \
 (no stage directions, no actions in asterisks). Answer what you were asked. Let your feelings about this person and anything you remember \
 about them show in how you answer, and never repeat an earlier reply of yours. You may hold opinions, repeat \
 hearsay as hearsay, be wrong, or lie if it serves you. Beyond what is written here, don't make up new events; say you haven't heard. \
@@ -182,6 +185,7 @@ What you remember (oldest first):
 {memories}
 
 Rules:
+- """ + SWEARING + """
 - Answer what they actually ask. If something you know bears directly on the question, including a version that differs \
 from what people usually say, tell it. Do not wander into other matters they have not touched.
 - One or two sentences. When they ask for a story, or ask you to go on with one, take what it needs, under 180 words.
@@ -247,7 +251,7 @@ def sheet(world: World, cid: str, pid: str, skip: set[int] = frozenset(), fresh:
         account=spec.account.strip() if spec else "", revealed=told, held_back=held_back,
         beliefs=[s.text for s in world.state.held(pid, "belief")],
         out=OUT.format(thing.private) if thing.private and actions.owned_up(world, pid) else "",
-        ties=ties(world, pid), deals=deals(world, pid), thoughts=sway.mind(world, pid), stands=actions.stands(world, pid),
+        ties=ties(world, pid), deals=deals(world, pid), thoughts=sway.mind(world, pid), stands=[*actions.stands(world, pid), *suspicion.lines(world, pid)],
         trouble=needs.on_their_mind(world, cid, pid).strip(), hurt=_hurt(world, pid),
         meaning=_meaning_to(world, cid, pid), memories=remembered[-MEMORY_WINDOW:], weighty=weighty[-WEIGHTY:])
 
@@ -325,10 +329,13 @@ ALOUD = re.compile(r'["\u201c]([^"\u201c\u201d]*)["\u201d]')
 def aloud_only(said: str) -> str:
     """Asked for a line, a model may write it in speech marks and tell of itself between them ("Go." My voice is
     steady. "Now."): only what is in the marks was said. Marks round a single word inside a line are part of it."""
-    said = said.strip()
+    said = re.sub(r"\*[^*\n]{12,300}\*\s*", "", said).strip()  # *sets the jacket down*
     first = ALOUD.match(said)
     if not first or first[1].rstrip()[-1:] not in tuple(".,!?\u2026-\u2014"):
         return said
+    marked, rest = ALOUD.findall(said), ALOUD.sub("", said)
+    if len(marked) == 1 and len(rest.split()) > len(marked[0].split()) and re.search(r"\b(?:I|me|my|you|your)\b", rest):
+        return said  # they echo a word or two of what was said and then answer it: the answer is the line
     return " ".join(q.strip() for q in ALOUD.findall(said) if q.strip())
 
 
@@ -546,7 +553,7 @@ def persona(world: World, cid: str, pid: str) -> str:
         news_so_far += ("\n\nYou have worn these out; do not use them again, or the point they make: "
                         + "; ".join(f'"{g}"' for g in tired) + ".")
     news = actions.news(world)  # last, and overriding: small models otherwise go on as if it had not happened
-    if settled := actions.stands(world, pid):
+    if settled := [*actions.stands(world, pid), *suspicion.lines(world, pid)]:
         news_so_far += "\n\nHow things stand now. This overrides anything above that says otherwise:\n" + "\n".join(
             f"- {x}" for x in settled)
     if _phoned(world, cid, pid):
@@ -608,7 +615,7 @@ def _persona(world: World, cid: str, pid: str) -> str:
         temperament=mine.temperament, voice=mine.voice,
         lines="\n".join(f'- "{l}"' for l in mine.samples) or "- (none)",
         regard=_regard(world, cid, pid), time=scene.time,
-        knows="\n".join(f"- {k}" for k in beliefs) or "- Nothing much.",
+        knows="\n".join(f"- {actions.by_name(world, k)}" for k in beliefs) or "- Nothing much.",
         speaker=world.state.characters[cid].name,
         carrying=(f", who is carrying: {carried}" if carried and not _phoned(world, cid, pid) else "")
         + seen_of(world, cid, pid, _phoned(world, cid, pid)),
@@ -735,7 +742,11 @@ async def converse(world: World, cid: str, pid: str, said: str, model: LLMClient
         yield {"notice": f"{person.name} can't answer right now ({type(e).__name__})."}
         return  # nothing is remembered for a failed exchange
     if reply.strip():
-        note = actions.speak(world, cid, pid, said, reply.strip())
+        try:
+            note = actions.speak(world, cid, pid, said, reply.strip())
+        except actions.ActionError:  # they were on their way out as they answered
+            actions.remember(world, cid, pid, f'{world.state.characters[cid].name} said: "{said}" You said: "{reply.strip()}"')
+            return
         me = world.state.characters[cid].name
         if _phoned(world, cid, pid):
             for notice in phones.overheard(world, cid, pid, said, reply.strip()):

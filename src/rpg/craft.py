@@ -232,6 +232,9 @@ async def _unplanned(world: World, cid: str, target, how: str, tool_name: str, j
         tool_name = "your hands"  # no lock: a cork, a lid, a knot
     if not tool_name and how != "strikes":
         raise actions.ActionError("You need something to do that with. Bare hands will not.")
+    solid = world.module.items.get(target.id)
+    if how == "pries" and solid and solid.breakable is False and not shut_away(world, target.id):
+        raise actions.ActionError(f"There is nothing on the {target.name} to lever open.")
     _, ruling = await _ruled(world, cid, tool_name or "your boots and fists", how, target, judge, OUTCOMES[how])
     outcome = ruling.get("outcome", "nothing")
     if outcome == "nothing":

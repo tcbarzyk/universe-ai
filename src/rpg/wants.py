@@ -29,6 +29,10 @@ def _triggered(world: World, move: Move, stir: str) -> bool:
         if what == "player":
             return bool(here) and any(c.place == here for c in s.characters.values())
         return bool(here) and s.things[what].at == here
+    if kind == "suspects":  # sure enough of it to act
+        from . import suspicion  # it builds on what is here
+        mine = suspicion.top(world, move.who)
+        return bool(mine) and mine[0] == what and mine[1] >= suspicion.ACTS
     if kind == "after":
         return s.minute - m.start_minute >= int(what)
     return bool(move.when)  # "state": `when` is checked with the rest
@@ -81,10 +85,17 @@ def stir_world(world: World) -> None:
         resolve(world, next(iter(world.state.characters)), key)
 
 
+def drawn(world: World, key: str) -> dict[str, str]:
+    """Whom the lot falls on. Whoever is locked in, or gone, is out of it."""
+    draws = world.module.moves[key].draws
+    able = sorted(p for p in draws if p not in world.state.gone and not actions.confined(world, p))
+    return draws[_dice(world, f"draw:{key}").choice(able)] if able else {}
+
+
 def not_yet(world: World, key: str, due: int) -> bool:
     """They are waiting for a better moment, and have patience left."""
     move = world.module.moves[key]
     if not move.moment or world.state.minute >= due + move.patience:
         return False
-    watched = any(c.place in (move.at, world.state.things[move.who].at) for c in world.state.characters.values())
+    watched = any(c.place in (move.at, world.state.things[move.who].at if move.who else move.at) for c in world.state.characters.values())
     return watched if move.moment == "unwatched" else not watched

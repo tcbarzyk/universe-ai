@@ -53,3 +53,9 @@ def test_nobody_walks_off_while_you_are_talking_with_them(tmp_path):
     assert w.state.things[pid].at == here
     actions.wait(w, c, 30)
     assert w.state.things[pid].at != here
+
+
+def test_everyone_who_speaks_is_told_to_take_swearing_as_ordinary_talk():
+    from rpg import npc, writer
+    for prompt in (npc.PERSONA, npc.TELLER, writer.SYSTEM, writer.ANSWER):
+        assert prompt.count(npc.SWEARING) == 1

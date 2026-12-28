@@ -1,0 +1,421 @@
+"""Who suspects whom, why, and what they do about it without being asked (D-071).
+
+A town writes reasons: something somebody saw or knows that tells against somebody, in the words they would say it in.
+Each person weighs the reasons they have. They tell each other, take in what they are shown, go and have it out with
+whoever they suspect most, and vote when they are all asked for a name. Code decides all of it, so a model never makes
+up evidence: it only gives a voice to somebody's own reasons.
+"""
+
+from __future__ import annotations
+
+import random
+import re
+
+from . import actions, agency
+from .save import World
+from .world import Event
+
+SUSPECTS = 2  # how much it takes to have somebody in mind
+ACTS = 4  # and to do something about it, or to refuse to be alone with them
+LAG = 30  # minutes between one person's telling somebody and their telling another
+APART = 45  # minutes between one person's going for another and the next
+CLEARED = -3
+PLAYER = "player"
+
+ASKS = re.compile(
+    r"(?i)\b(suspect\w*|theor(?:y|ies)|who (?:do|would|did) you (?:think|trust|reckon|blame|believe)|do you trust|don'?t you trust|"
+    r"any (?:ideas?|thoughts?|guesses)|(?:what|who)(?:'s| is| are)? (?:do )?you(?:r)? (?:think(?:ing)?|reckon|make of|opinion|guess|take)|"
+    r"what do you (?:think|make|reckon)|who (?:is|was|could|might)(?: it)?(?: be)?\s*\??$|anyone (?:acting|seem\w*|been) \w+|"
+    r"who(?:'?s| is| has)(?: been)? acting|(?:what'?s|what is) (?:going on|up|the matter|wrong) with|"
+    r"notice(?:d)? (?:any\w*|something)|(?:seen|heard) any(?:thing|one|body) (?:odd|strange|weird|suspicious|funny|off))")
+SAW = re.compile(r"(?i)\b(?:about|saw|see|seen|think|trust|reckon|suspect\w*|against|make of|know|notice\w*|heard?|doing|going on with|wrong with|up with|up to)\b")
+FILLER = set("i id i'd ill we we'd think thinking reckon say said suspect guess choose pick it its it's is was must be has to got gotta definitely probably "
+             "maybe tell to lets just well um er ok okay fine sorry but my answer name the one".split())
+NOBODY = re.compile(r"\b(nobody|no one|noone|none|neither)\b")
+VOTE = re.compile(r"(?i)^\W*(?:say(?: to [^:]{1,40})?:\s*)?(?:i(?:'?ll| will)?\s+)?(?:vote|my vote(?:'s| is)?|lock up|i say|i pick|i choose)\b(?:\s+(?:for|to lock up|goes to|on|is))?\s*:?\s*(?P<who>.*)$")
+
+
+def _own(world: World, cid: str) -> str:
+    return PLAYER if cid in world.state.characters else cid
+
+
+def name(world: World, who: str) -> str:
+    if who == PLAYER:
+        return next(iter(world.state.characters.values())).name if world.state.characters else "the player"
+    return world.state.things[who].name
+
+
+def words(world: World, text: str) -> str:
+    return text.replace("{player}", name(world, PLAYER))
+
+
+def _out(world: World, who: str) -> bool:
+    """No longer among them: gone, or shut in for good."""
+    return who != PLAYER and (who in world.state.gone or world.state.errands.get(who, ["", 0])[1] >= actions.KEPT_IN)
+
+
+def held(world: World, pid: str) -> list[dict]:
+    """The reasons this person has that still count, latest last."""
+    m = world.module
+    return [h for h in world.state.suspects.get(pid, []) if not _out(world, h["of"]) and h["of"] != pid
+            and (h["key"] not in m.reasons or actions.holds(world, m.reasons[h["key"]].when))]
+
+
+def score(world: World, pid: str, of: str) -> int:
+    return sum(h["by"] for h in held(world, pid) if h["of"] == of)
+
+
+def top(world: World, pid: str) -> tuple[str, int, dict] | None:
+    """(whom they suspect most, how much, their best reason), or None. Being fond of somebody weighs against it."""
+    if pid not in world.module.people:
+        return None
+    out = []
+    mine = held(world, pid)
+    fond = world.module.people[pid].feels
+    for of in dict.fromkeys(h["of"] for h in mine):
+        theirs = [h for h in mine if h["of"] == of]
+        total = sum(h["by"] for h in theirs) - max(0, fond.get(of, 0) - 1)
+        if total >= SUSPECTS:
+            # nobody weighs things quite the same from one game to the next
+            total += random.Random(f"{world.state.seed}:{pid}:{of}").choice((0, 0, 1, 2))
+            out.append((total, len(out), of, max(reversed(theirs), key=lambda h: h["by"])))
+    if not out:
+        return None
+    total, _, of, best = max(out, key=lambda x: x[:2])
+    return of, total, best
+
+
+def take_up(world: World, pid: str, key: str, of: str, by: int, say: str, source: str = "") -> bool:
+    """Somebody has this against somebody from now on. False if they had it already, or it is about them."""
+    if pid == of or pid not in world.module.people or any(h["key"] == key for h in world.state.suspects.get(pid, [])):
+        return False
+    world.commit(Event(type="suspects", data={"person": pid, "key": key, "of": of, "by": by, "say": say, "from": source}))
+    return True
+
+
+def pass_on(world: World, pid: str, reason: dict, source: str) -> bool:
+    """Somebody hears it from somebody else, and will put it as a thing they were told."""
+    key, by = reason["key"], reason["by"]
+    if key.startswith("accused:") or by < 0 and key.startswith("said:"):  # that is between the two of them
+        return False
+    spec = world.module.reasons.get(key)
+    say = words(world, spec.told or spec.say) if spec else reason["say"]
+    return take_up(world, pid, key, reason["of"], max(1, by - 1) if by > 0 else by, say, source)
+
+
+def _awake(world: World, pid: str) -> bool:
+    s = world.state
+    return bool(s.things[pid].at) and pid not in s.gone and not actions.confined(world, pid) \
+        and agency.free_at(world, pid, s.minute) == s.minute
+
+
+def _around(world: World, place: str) -> list[str]:
+    return [p for p in world.module.people if world.state.things[p].at == place and _awake(world, p)]
+
+
+def come_up(world: World) -> None:
+    """What people have noticed for themselves by now."""
+    for key, r in world.module.reasons.items():
+        if world.state.minute - world.module.start_minute < r.after or not actions.holds(world, r.when):
+            continue
+        if r.loose and world.state.kept_last.get(r.of, -1) >= world.module.start_minute + r.after - 12 * 60:
+            continue  # they were locked in when they are supposed to have been about
+        for pid in r.who:
+            if pid not in world.state.gone and not _out(world, pid):
+                take_up(world, pid, key, r.of, r.by, words(world, r.say))
+
+
+def shown(world: World, cid: str, keys: list[str], hearers: list[str]) -> list[str]:
+    """Evidence put in front of people is taken in by everybody who sees it."""
+    out = []
+    for pid in hearers:
+        before = top(world, pid)
+        for key, r in world.module.reasons.items():
+            if set(keys) & set(r.seen) and actions.holds(world, r.when):
+                take_up(world, pid, key, r.of, r.by, words(world, r.told or r.say), PLAYER)
+        out += _changed(world, pid, before)
+    return out
+
+
+def _changed(world: World, pid: str, before) -> list[str]:
+    after = top(world, pid)
+    if after and (not before or before[0] != after[0]):
+        return [f"{name(world, pid)} now suspects {'you' if after[0] == PLAYER else name(world, after[0])} most."]
+    return []
+
+
+def told(world: World, cid: str, pid: str, about: str, claim: str, backing: int, harms: bool, keys: list[str]) -> list[str]:
+    """The player has talked somebody round. What they say of a person counts with that person's judge."""
+    before = top(world, pid)
+    about = PLAYER if about == cid else about
+    if about and about != pid:
+        named = any(claim.startswith(w) for p in world.module.people for w in name(world, p).split())
+        said = f"{world.state.characters[cid].name} says that {claim if named else claim[:1].lower() + claim[1:]}".rstrip(". ") + "."
+        take_up(world, pid, f"said:{claim}", about, 2 + min(backing, 2) if harms else CLEARED, said, PLAYER)
+    return shown(world, cid, keys, [pid]) or _changed(world, pid, before)
+
+
+def caught(world: World, cid: str, pid: str, lie: str, hearers: list[str]) -> list[str]:
+    """Everybody there when somebody is caught in a lie holds it against them."""
+    out = []
+    for p in hearers:
+        before = top(world, p)
+        take_up(world, p, f"lied:{lie}", pid, 2, f"{name(world, pid)} lied to us. This was the lie: {world.module.clues[lie].text}")
+        out += _changed(world, p, before)
+    return out
+
+
+def air(world: World, cid: str, pid: str, reason: dict) -> list[str]:
+    """The player has heard it from them: it goes in the journal, with whatever it tells."""
+    world.commit(Event(type="aired", character=cid, data={"person": pid, "key": reason["key"], "of": reason["of"],
+                                                         "say": reason["say"]}))
+    spec = world.module.reasons.get(reason["key"])
+    if spec and spec.tells and pid in spec.who and spec.tells not in world.state.characters[cid].clues:
+        return [actions.learn(world, cid, spec.tells)]
+    return []
+
+
+def spread(world: World, cid: str) -> list[dict]:
+    """People standing together tell each other what they think. What is said in front of the player is heard."""
+    s, here, out, busy = world.state, world.state.characters[cid].place, [], set(actions.seated(world))
+    for pid in world.module.people:
+        if pid in busy or not _awake(world, pid) or s.minute - s.whispered.get(pid, -LAG) < LAG or not (mine := top(world, pid)):
+            continue
+        of, _, best = mine
+        near = [p for p in _around(world, s.things[pid].at) if p not in busy | {pid, of}
+                and not any(h["key"] == best["key"] for h in s.suspects.get(p, []))]
+        if not near or of != PLAYER and s.things[of].at == s.things[pid].at or of == PLAYER and s.things[pid].at == here:
+            continue  # not to their face
+        other = random.Random(f"{s.seed}:{pid}:{s.minute}").choice(near)
+        busy |= {pid, other}
+        world.commit(Event(type="whispered", data={"person": pid, "to": other}))
+        pass_on(world, other, best, pid)
+        actions.remember(world, cid, other, f'{name(world, pid)} said this to you about {name(world, of)}: "{best["say"]}"')
+        if s.things[pid].at == here and f"{cid}|{best['say']}" not in s.argued:  # once is enough to hear it
+            out.append({"t": f'\n\n{name(world, pid)} says to {name(world, other)}, not quite quietly enough: "{best["say"]}"'})
+            out += [{"notice": n} for n in air(world, cid, pid, best)]
+    return out
+
+
+def act(world: World, cid: str) -> tuple[str, dict] | None:
+    """Whoever is sure enough goes and has it out with the one they suspect. Returns (who, reason) if that is the player."""
+    s = world.state
+    if s.running or s.ending is not None or s.minute - s.last_pressed < APART:
+        return None
+    sure = sorted(((t[1], pid, t) for pid in world.module.people if _awake(world, pid) and (t := top(world, pid)) and t[1] >= ACTS), reverse=True)
+    for _, pid, (of, _, best) in sure:
+        if f"{pid}|{of}|{best['key']}" in s.pressed or any(p["who"] == pid for p in s.plans):
+            continue
+        if of == PLAYER:
+            here = s.characters[cid].place
+            if world.module.places[here].wild or world.module.places[here].dark or cid in s.held_until or not agency.reachable(world, s.things[pid].at, here):
+                continue
+        elif not _awake(world, of) or of in actions.seated(world) or not agency.reachable(world, s.things[pid].at, s.things[of].at):
+            continue
+        world.commit(Event(type="pressed", data={"person": pid, "of": of, "key": best["key"]}))
+        if of == PLAYER:
+            world.commit(Event(type="sought", character=cid, data={"who": pid, "at": s.characters[cid].place, "until": s.minute + 20}))
+            return pid, best
+        there = s.things[of].at == s.things[pid].at
+        world.commit(Event(type="intends", data={
+            "person": pid, "act": "confront", "target": of, "text": best["say"], "from": name(world, pid), "now": not there, "matter": "",
+            "force": 0, "about": of, "hearsay": True, "own": True, "due": s.minute + (0 if there else agency.hurry(world, pid, s.things[of].at))}))
+        take_up(world, of, f"accused:{pid}", pid, 1, f"{name(world, pid)} came and accused me to my face. I'd like to know why they are in such a hurry.")
+        for p in _around(world, s.things[of].at):
+            pass_on(world, p, best, pid)
+        return None
+    return None
+
+
+# ---- when everybody is asked for a name ----
+
+def _stage(world: World):
+    run = world.state.running
+    return world.module.happenings[run["id"]].stages[run["stage"]] if run else None
+
+
+def asking(world: World, cid: str) -> bool:
+    """Is the player being asked for a name, here and now?"""
+    run, stage = actions.attending(world, cid), _stage(world)
+    return bool(run and stage and stage.votes == "ask")
+
+
+def choices(world: World, cid: str) -> list[str]:
+    run = world.state.running
+    there = [p for p in actions.seated_in(world, run) if world.state.things[p].at == world.state.characters[cid].place]
+    return [*(f"vote for {name(world, p)}" for p in there), "vote for nobody"]
+
+
+def _bare(world: World, text: str) -> str | None:
+    if "?" in text:
+        return None
+    words_ = actions.norm(re.sub(r"[’']", "", text)).split()
+    names = {w for p in actions.seated_in(world, world.state.running) for n in (name(world, p), *world.module.people[p].aliases)
+             for w in actions.norm(n).split()}
+    asker = set(actions.norm(name(world, _stage(world).asks)).split()) if _stage(world).asks else set()
+    filler = {w.replace("'", "") for w in FILLER}
+    left = [w for w in words_ if w not in filler]
+    if len(left) > 1 and left[0] in asker:  # said to whoever is asking
+        left = left[1:]
+    rest = " ".join(left)
+    if left and all(w in names for w in left) or re.fullmatch(r"(?:nobody|no one|noone|none(?: of (?:them|us|you))?)", rest):
+        return rest
+    return None
+
+
+def ballot(world: World, cid: str, text: str) -> bool | None:
+    """A vote, if the words are one: True once it is cast, False if they name nobody who can be voted for, None if it is no vote."""
+    if found := VOTE.match(text):
+        said = f" {actions.norm(found['who'])} "
+    else:  # just a name, or "I think it's" and a name, is an answer to what was asked. More than that is talk
+        bare = _bare(world, text)
+        if bare is None:
+            return None
+        said = f" {bare} "
+    picked = [p for p in actions.seated_in(world, world.state.running)
+              if any(f" {actions.norm(n)} " in said for n in (name(world, p), *world.module.people[p].aliases, *name(world, p).split()))]
+    if len(set(picked)) != 1 and not NOBODY.search(said):
+        return False
+    world.commit(Event(type="voted", character=cid, data={"for": picked[0] if picked else "", "key": world.state.running["key"]}))
+    return True
+
+
+def round_of(world: World, cid: str, here: bool, limit: int = 4) -> list[dict]:
+    """Everybody at the table says what they think. Those who hear it take it in."""
+    out, said = [], set()
+    there = [p for p in actions.seated_in(world, world.state.running) if world.state.things[p].at == world.module.happenings[world.state.running["id"]].at]
+    for _, pid in sorted(((-t[1], p) for p in there if (t := top(world, p))), key=lambda x: x[0])[:limit]:
+        of, _, _ = top(world, pid)
+        mine = [h for h in held(world, pid) if h["of"] == of and h["by"] > 0 and h["key"] not in said
+                and f"{pid}|{h['key']}" not in world.state.argued]
+        if not mine:  # nothing new to say
+            continue
+        best = max(reversed(mine), key=lambda h: (h["from"] == "", h["by"]))  # what they saw themselves comes first
+        said.add(best["key"])
+        world.commit(Event(type="argued", data={"person": pid, "key": best["key"]}))
+        for p in there:
+            pass_on(world, p, best, pid)
+        actions.record(world, f'{name(world, pid)} said: "{best["say"]}"')
+        if here:
+            out.append({"t": f'\n\n{name(world, pid)}: "{best["say"]}"'})
+            out += [{"notice": n} for n in air(world, cid, pid, best)]
+    return out
+
+
+def tally(world: World, cid: str, key: str, there: list[str], here: bool) -> tuple[dict[str, str], str]:
+    """(who names whom, who is to be locked in). More than anybody else, and at least three hands."""
+    votes = {}
+    for pid in there:
+        t = top(world, pid)
+        votes[pid] = t[0] if t else ""
+    if here and (mine := world.state.votes.get(cid)) and mine["key"] == key:
+        votes[PLAYER] = mine["for"]
+    counts = {of: sum(v == of for v in votes.values()) for of in set(votes.values()) - {""}}
+    for pid in there:  # whoever has something to hide goes with the crowd, so long as it is not coming for them
+        when = world.module.cunning.get(pid)
+        others = {of: n for of, n in counts.items() if of not in (pid, votes[pid])}
+        if when is not None and actions.holds(world, when) and others and max(others.values()) >= max(2, counts.get(votes[pid], 0)):
+            counts[votes[pid]] = counts.get(votes[pid], 0) - 1
+            votes[pid] = max(sorted(others), key=others.get)
+            counts[votes[pid]] += 1
+    counts = {of: n for of, n in counts.items() if n > 0}
+    most = max(counts.values(), default=0)
+    leaders = [of for of, n in counts.items() if n == most]
+    return votes, leaders[0] if most >= 3 and len(leaders) == 1 else ""
+
+
+def count(world: World, cid: str, key: str, there: list[str], here: bool) -> list[dict]:
+    """The names are counted, and whoever has most of them is locked in until morning."""
+    votes, chosen = tally(world, cid, key, there, here)
+    world.commit(Event(type="counted", data={"key": key, "votes": votes, "chosen": chosen}))
+    out = []
+    if here:
+        lines = [f"{'You' if p == PLAYER else name(world, p)}: {('you' if of == PLAYER else name(world, of)) if of else 'nobody'}" for p, of in votes.items()]
+        out.append({"notice": "The names given. " + ". ".join(lines) + "."})
+    if not chosen or chosen == PLAYER and not here:
+        return out + [{"notice": "Nobody has enough names against them. Nobody is locked in tonight." if here else
+                       "Word reaches you: they asked everybody for a name, and could not agree on one."}]
+    room = world.module.places[world.module.lockup].name
+    morning = (world.state.minute // 1440 + 1) * 1440 + agency.SERVED - 60
+    by = world.module.law
+    if chosen == PLAYER:
+        world.commit(Event(type="detained", character=cid, data={"at": world.module.lockup, "until": morning, "by": by}))
+        return [*out, {"notice": f"They have chosen you. You are locked in {_the(room)} until morning. You can wait it out, or try to break out."}]
+    world.commit(Event(type="locked_up", data={"who": chosen, "at": world.module.lockup, "until": morning}))
+    text = f"{name(world, chosen)} is locked in {_the(room)} until morning."
+    if here and (seen := world.module.people[chosen].taken):
+        out.append({"t": seen})
+    return [*out, {"notice": text if here else f"Word reaches you: they asked everybody for a name. {text}"}]
+
+
+def _the(place: str) -> str:
+    return place[0].lower() + place[1:] if place.startswith("The ") else place
+
+
+def missed(world: World, cid: str) -> list[dict]:
+    """They ask for names whether or not the player was there to give one."""
+    out = []
+    for key in world.state.over:
+        h = world.module.happenings[key.split("@")[0]]
+        if key in world.state.counted or not any(st.votes == "count" for st in h.stages):
+            continue
+        there = [p for p in dict.fromkeys(p for st in h.stages for p in st.present) if p in world.module.people
+                 and p not in world.state.gone and not actions.confined(world, p)]
+        out += count(world, cid, key, there, False)
+    return out
+
+
+# ---- what those who speak for them are told ----
+
+def lines(world: World, pid: str) -> list[str]:
+    """For somebody's sheet: whom they suspect and why, so that they always have something to say when asked."""
+    if pid not in world.module.people or not world.module.reasons or world.state.ending is not None:
+        return []
+    out = []
+    if mine := top(world, pid):
+        of, total, best = mine
+        rest = [h["say"] for h in held(world, pid) if h["of"] == of and h is not best and h["by"] > 0][-2:]
+        out.append(f"The one you suspect {'most' if total >= ACTS else 'a little, more than anybody else'} is {name(world, of)}. "
+                   f"Your reason, as you would put it: \"{best['say']}\"" + "".join(f' And: "{r}"' for r in rest)
+                   + " Asked what you think, you say so outright, argue for it, and give no other evidence than this.")
+        if of == PLAYER:
+            out.append("So you are guarded with them, watch their hands, and do not want to be alone with them.")
+        others = [h for h in held(world, pid) if h["of"] != of and h["by"] > 0][-2:]
+        out += [f"You also have this against {name(world, h['of'])}: \"{h['say']}\"" for h in others]
+    else:
+        out.append("You have nobody in particular in mind yet. Asked what you think, you say so, and say which of the things known here bothers you most and what you would look into.")
+    doubters = [p for p in world.module.people if p != pid and (t := top(world, p)) and t[0] == pid and f"{p}|{pid}" in {x.rsplit("|", 1)[0] for x in world.state.pressed}]
+    out += [f"{name(world, p)} has accused you to your face, and it rankles." for p in doubters]
+    return out
+
+
+def asked(world: World, cid: str, pid: str, text: str) -> tuple[list[str], str]:
+    """Asked what they think: (clues it gives, what their answer must have in it)."""
+    if pid not in world.module.people or not world.module.reasons:
+        return [], ""
+    said = f" {actions.norm(text)} "
+    about = [h for h in held(world, pid) if h["by"] > 0 and h["of"] != PLAYER and SAW.search(text)
+             and any(f" {actions.norm(n)} " in said for n in name(world, h["of"]).split())]
+    if about:  # asked about somebody by name, they say what they have against that one
+        best = max(reversed(about), key=lambda h: (h["from"] == "", h["by"]))
+        of = best["of"]
+    elif ASKS.search(text) and (mine := top(world, pid)):
+        of, _, best = mine
+    else:
+        return [], ""
+    who = "the person they are speaking to" if of == PLAYER else name(world, of)
+    return air(world, cid, pid, best), f"says outright that they suspect {who}, and gives this reason in full, in their own words: {best['say']}"
+
+
+def journal(world: World, cid: str, pid: str) -> list[str]:
+    """What the player has heard this person say against anybody."""
+    seen = world.state.aired.get(cid, {}).get(pid)
+    if not seen:
+        return []
+    return [f"Suspects {'you' if seen['of'] == PLAYER else name(world, seen['of'])}: \u201c{seen['say']}\u201d"]
+
+
+def wary(world: World, pid: str, cid: str) -> int:
+    """How much less somebody will do for a player they suspect."""
+    mine = top(world, pid)
+    return -min(4, mine[1]) if mine and mine[0] == PLAYER else 0

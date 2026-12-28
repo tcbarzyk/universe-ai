@@ -157,6 +157,10 @@ async def _apply(world: World, cid: str, change: dict, text: str, judge: LLMClie
     elif do == "climb":
         if thing.id in world.state.broken:
             raise actions.ActionError(f"The {thing.name} is broken; it will not bear you.")
+        steps = next((t for t in actions.observe(world, cid).items if t.id != thing.id and "raises" in craft.abilities(world, t.id)
+                      and any(f" {actions.norm(n)} " in f" {actions.norm(text)} " for n in (t.name, *t.aliases))), None)
+        if steps and "raises" not in craft.abilities(world, thing.id):  # "use the steps to reach the shelf": the steps are climbed
+            thing = steps
         if "raises" not in craft.abilities(world, thing.id) and any(
                 world.state.placed.get(t.id, ["", ""])[1] == thing.id and craft.out_of_reach(world, t.id)
                 for t in actions.observe(world, cid).items):

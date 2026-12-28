@@ -166,7 +166,7 @@ def lost_things(world: World) -> None:
 
 async def take(world: World, cid: str, what: str, judge: LLMClient) -> tuple[str, list[tuple[str, str]]]:
     """Take a thing, or a part of one. Returns (what happened, how witnesses react)."""
-    scene = actions.observe(world, cid)
+    scene, was = actions.observe(world, cid), ""
     part = re.match(r"(?:a |an |some )?(?:handful|piece|bit|little|some|chunk|part|sample) (?:of )?(?:the )?(.+)",
                     what.strip(), re.I)
     try:
@@ -191,16 +191,22 @@ async def take(world: World, cid: str, what: str, judge: LLMClient) -> tuple[str
                 "description": " ".join([f"Taken from the {thing.name}.", *known])}))
         got_name, got_id = portion, thing.id
     else:
+        lay, high = dict(world.state.placed), {i for i, x in world.module.items.items() if x.high and i not in world.state.lowered}
         got = actions.take(world, cid, what)
         got_name, got_id = f"the {got.name}", got.id
+        if (link := lay.get(got.id)) and link[1] in world.state.things:
+            was = f"It was {link[0]} the {world.state.things[link[1]].name}."
+        elif got.id in high:
+            was = "It was high up, out of ordinary reach."
     theirs = owner(world, got_id)
     spec = world.module.items.get(got_id)
     if spec and spec.high and any(n.gift == got_id and k not in world.state.needs_met
                                   for k, n in world.module.needs.items()):
         theirs = ""  # got down for them, who could not get it themselves
+    said = f"You take {got_name}." + (f"{actions.ASIDE}{was}" if was else "")
     if not theirs:
-        return f"You take {got_name}.", []
-    return f"You take {got_name}.", offence(world, cid, "theft", f"took {got_name}", theirs, got_id)
+        return said, []
+    return said, offence(world, cid, "theft", f"took {got_name}", theirs, got_id)
 
 
 async def smash(world: World, cid: str, what: str, judge: LLMClient, using: str = "") -> tuple[str, list[tuple[str, str]], dict | None]:

@@ -16,14 +16,27 @@ from .world import CARRIED, Event
 
 LINE = re.compile(r"(?i)^\s*(?:i\s+)?(?:confront\s+(?P<who>.+?)\s+(?:with|about)\s+(?P<what>.+?)|"
                   r"put\s+(?P<what2>.+?)\s+to\s+(?P<who2>.+?))[.!]*\s*$")
-PERSUADE = re.compile(r"(?i)^\s*persuade\s+(?P<who>[^:,]{2,40})[:,]\s*(?P<words>.+?)\s*$")
+PERSUADE = re.compile(r"(?i)^\s*persuade\s+(?P<who>[^:,]{2,40}?)(?:\s*[:,]\s*|\s+(?=to\s))(?P<words>.+?)\s*$")
+# the page writes what was picked as a line, and undo gives that line back: it has to mean the same when sent again
+PICKED = {"believe": "believe this", "come": "come with me", "go": "go to", "see": "go and see",
+          "confront": "have it out with", "give": "give me", "open": "open", "help": "help me with a job"}
+# "Lorna, come with me", said in the middle of talk, asks for something plain: it is weighed as if it had been picked
+COMES = re.compile(r"(?i)\b(?:come (?:on )?(?:with (?:me|us)|along)|you(?:'re| are)? com(?:e|ing) (?:too|with (?:me|us)|along)|follow me|walk with me|"
+                   r"(?:go|walk|head) (?:[\w']+ ){0,6}with me|(?:grab|get|fetch|put) (?:on )?your coats?(?: on)?|meet me (?:in|at|by|out)|lead the way|"
+                   r"come (?:and |on and )?(?:look|see|check|help)\b(?! me)|(?:are )?you coming(?! from| back)|come on,? (?:now,? )?(?:we(?:'re| are)|let's|to the)|"
+                   r"walking you (?:to|over|out)|let's (?:both )?(?:go|walk|head) (?:to|over|out|back)|come (?:out |over |down |back )?to the)\b")
+ALONG = re.compile(r"(?i)\b(?:com(?:e|ing) (?!from|back from)|follow|with me|with us|join (?:me|us))\b|\bcoming\b")  # worth having read
+NOT_ASKED = re.compile(r"(?i)\b(?:did|does|who|has|have|had|don't|do not|never|won't|if)\b")
+ADDRESSED = re.compile(r"(?i)^\s*say to [^:]{2,40}:\s*")  # left in the box from talking to them
 # only ever suggests the other two: it settles nothing
 ATTEMPT = re.compile(r"(?i)\b(accus\w+|liar|you(?:'re| are)? (?:lying|lied)|you did it|will you|would you|can you|could you|"
                      r"may i|help me|give me|you must|you have to|you should)\b")
+ASKS_FACT = re.compile(r"(?i)^\W*(?:say(?: to [^:]{2,40})?:\s*)?(?:(?:so|well|but|and|ok|okay)\b[\s,]*)?(?:who|what|when|where|why|how|which|do|did|does|is|are|was|were)\b"
+                       r"|\b(?:can|could|would) you (?:even|really|just imagine)\b")
 HINT = "Saying it settles nothing. To talk {name} into something, choose Persuade; to put something you know to them, choose Confront."
 SHOW = re.compile(r"(?i)^\s*(?:i\s+)?show\s+(?P<who>.+?)\s+(?P<what>(?:the|my|his|her|a|an)\s+.+?)[.!]*\s*$")
 COMMON = {"the", "and", "what", "that", "said", "says", "about", "with", "his", "her", "you", "your", "was", "were",
-          "for", "from", "had", "has", "have", "they", "them", "their", "him", "she", "who", "told"}
+          "night", "last", "doing", "for", "from", "had", "has", "have", "they", "them", "their", "him", "she", "who", "told"}
 
 HANDLES = re.compile(r"(?i)\b(takes?|took|taking|snatch\w*|grabs?|pockets (it|the))\b")  # nothing changes hands here
 
@@ -68,20 +81,58 @@ def _meant(world: World, cid: str, pid: str, phrase: str) -> str:
         whole = spec is not None and any(_words(n) and _words(n) <= said for n in (spec.name, *spec.aliases))
         if score := len(said & _words(" ".join(names))) + (10 if whole else 0):
             scores[key] = score
+    if pid and max(scores.values(), default=0) <= 1:  # so few words only mean what was seen of the person they are said to
+        them = _words(world.state.things[pid].name)
+        about = [k for k, label in evidence(world, cid, pid).items() if k in world.module.clues and them & _words(label)]
+        scores = {k: v for k, v in scores.items() if k in about} or (
+            {about[0]: 1} if len(about) == 1 and re.search(r"(?i)\b(?:saw|seen|see|heard)\b", phrase) else {})
     best = [k for k, v in scores.items() if v == max(scores.values())]
     return best[0] if len(best) == 1 else ""
 
 
 def _lies_broken(world: World, pid: str, key: str, lies) -> list[tuple[str, str]]:
     return [(c.catches, k) for k, c in world.module.clues.items()
-            if c.source == pid and c.catches in lies and key in c.breaks]
+            if actions.holds(world, c.when) and c.source == pid and c.catches in lies and key in c.breaks]
 
 
-def asked_to_persuade(world: World, cid: str, text: str) -> tuple[str, str] | None:
-    """(who, the words) for a typed "persuade Aske: ..."."""
+def _asked_along(world: World, cid: str, text: str) -> dict | None:
+    for clause in re.split(r"(?<=[.!?;])\s+", re.sub(r"(?i)^\s*say to ([^:]{2,40}):", r"\1,", text)):
+        if not (asks := COMES.search(clause)) or NOT_ASKED.search(clause):
+            continue
+        here = [p for p in actions.observe(world, cid).people if p.id in world.module.people]
+        before, after = f" {actions.norm(clause[:asks.start()])} ", f" {actions.norm(clause[asks.end():])} "
+        called = lambda p, said: max((said.rfind(f" {actions.norm(n)} ") for n in (p.name, *p.name.split(), *world.module.people[p.id].aliases)), default=-1)  # noqa: E731
+        named = [(at, p.id) for p in here if (at := called(p, before)) >= 0] \
+            or [(-at, p.id) for p in here if (at := called(p, after)) >= 0 and len(after.split()) <= 3]
+        pid = max(named)[1] if named else here[0].id if len(here) == 1 else ""
+        if pid and world.state.company.get(pid, {}).get("with") != cid:
+            return {"action": "persuade", "target": pid, "want": "come", "words": text, "with": ""}
+    return None
+
+
+def asked_to_persuade(world: World, cid: str, text: str) -> dict | None:
+    """What a typed "persuade Aske: ..." or "persuade Aske to ..." asks, as if it had been picked."""
     found = PERSUADE.match(text)
-    pid = _person(world, cid, found["who"]) if found else ""
-    return (pid, found["words"]) if pid else None
+    if not found:
+        return _asked_along(world, cid, text)
+    pid = _person(world, cid, found["who"])
+    if not pid:
+        return None
+    asked, _, words = found["words"].partition(" \u2014 ")
+    asked, _, shown = asked.partition(" with: ")
+    asked = re.sub(r"(?i)^to\s+", "", asked).strip()
+    out = {"action": "persuade", "target": pid, "want": "believe", "words": words or asked,
+           "with": next((k for k, label in evidence(world, cid).items() if shown and label == shown.strip()), "")}
+    want = next((w for w, label in PICKED.items() if re.match(rf"{label}\b", asked, re.I)), "")
+    rest = asked[len(PICKED[want]):].strip(" .!") if want else ""
+    if want == "come":
+        return {**out, "want": want, "words": words or rest}
+    if want in ("go", "see", "confront"):
+        among = world.module.places if want == "go" else world.module.people
+        said = f" {actions.norm(rest)} "
+        named = [(len(n), k) for k, x in among.items() for n in map(actions.norm, (x.name, *x.aliases)) if f" {n} " in said]
+        return {**out, "want": want, "what": max(named)[1], "words": words} if named else out
+    return {**out, "want": want} if want else out
 
 
 def owes(world: World, cid: str, pid: str) -> bool:
@@ -94,6 +145,10 @@ def free(world: World, cid: str, pid: str, tried: dict | None) -> dict | None:
     """Of what plain talk was read as, only what needs no persuading."""
     if (tried or {}).get("act") == "part":
         return tried
+    # asked along in words nobody thought of: left as talk, they say "Fine, I'll come" and stay where they are
+    if (tried or {}).get("act") == "come" and tried.get("trying") and not tried.get("threat") \
+            and world.state.company.get(pid, {}).get("with") != cid:
+        return {**tried, "claim": "", "proof": [], "deal": ""}
     if (tried or {}).get("act") == "give" and not tried.get("threat"):
         plan, _ = favours.can(world, cid, pid, "give", str(tried.get("target") or ""))
         if plan and actions.lent(world, cid, pid, plan["item"]):
@@ -260,6 +315,8 @@ def put(world: World, cid: str, pid: str, key: str) -> tuple[list[str], str, str
                    if any(clue.catches == k and key in clue.breaks for clue in clues.values())), None)
     if untold and not _lies_broken(world, pid, key, standing):  # they commit themselves, and are caught at once
         notices.append(actions.learn(world, cid, untold))
+        if clues[untold].say:  # the lie has to be heard, or being caught in it makes no sense
+            notices.append(f'{name} says: "{clues[untold].say}" That does not fit with what you have just put to them.')
         standing = catching.standing(world, cid, pid)
     if broken := _lies_broken(world, pid, key, standing):
         lie, truth = broken[0]
@@ -280,6 +337,11 @@ def put(world: World, cid: str, pid: str, key: str) -> tuple[list[str], str, str
         notices.append(f"It gets you nowhere with {name}.")
         cue = "has nothing to say to it and does not care for being asked"
     world.commit(Event(type="confronted", character=cid, data={"person": pid, "evidence": key}))
+    from . import suspicion  # it builds on what is here
+    others = [p.id for p in actions.observe(world, cid).people if p.id in world.module.people and p.id != pid]
+    notices += suspicion.shown(world, cid, [key], [pid, *others])
+    if broken:
+        notices += suspicion.caught(world, cid, pid, broken[0][0], others)
     actions.remember(world, cid, pid, f"{world.state.characters[cid].name} put this to you: {label} "
                      + (f'You answered: "{said}"' if said else "You had nothing to say to it."))
     return notices, said, cue

@@ -244,9 +244,18 @@ def lets_go(text: str) -> bool:
 PLAYS = re.compile(r"(?i)^\s*(?:i )?(?:play|listen to|rewind|use|start|turn on|switch on|press play on)\s+(.+?)[\s.!]*$")
 
 
+PRESSED = re.compile(r"(?i)^\s*(?:i )?(?:press|push|hit|flick|turn on|switch on)\s+(?:the |its )?(?:sw[itch]{3,5}|play|play button|button)[\s.!]*$")
+
+
 def _plays(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """"Play the tape", "use the recorder": a thing with something recorded on it is played, if nothing else is named."""
     m, scene = PLAYS.match(text), actions.observe(world, cid)
+    if PRESSED.match(text):  # the only switch in reach is the one on the thing that plays
+        plays = [t.name for t in (*scene.carried, *scene.items)
+                 if t.id in world.module.items and world.module.items[t.id].recording]
+        if len(plays) == 1 and not any("switch" in actions.known(world, t).lower() for t in (*scene.carried, *scene.items)
+                                       if t.name != plays[0]):
+            return [{"action": "play", "target": plays[0]}]
     if not m or len(actions.norm(m[1]).split()) > 4 or any(s.get("action") == "talk" for s in steps):
         return steps
     iid = use_on._named(world, [t.id for t in (*scene.carried, *scene.items)], m[1])[0]
@@ -278,15 +287,74 @@ def _tells(deed: str, name: str) -> bool:
     return bool(re.match(rf"(?:tell|show) {re.escape(actions.norm(name))}\b", actions.norm(deed)))
 
 
+SETS_OFF = re.compile(r"(?i)\b(?:you lead|lead (?:the way|on)|right behind you|after you|on your (?:heels|boots)|in your prints|off we go|"
+                      r"let's (?:go|walk|head|move)|(?:we(?:'re| are)|i'm|i am) (?:now )?(?:going|off|heading|walking)|going (?:out|through|over)|"
+                      r"walking (?:you )?(?:to|over|out)|(?:go|walk|head) (?:to|over|out))\b")
+
+
+def _off_together(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Ok Lorna, you lead to the garage", said to somebody already keeping you company, is setting off. Left as talk, the walk
+    is told and nobody has gone anywhere."""
+    s = world.state
+    if not SETS_OFF.search(text) or re.search(r"(?i)\b(?:stop|not going|don't|do not|never)\b", text) or not any(
+            c["with"] == cid and s.minute < c["until"] and s.things[p].at == s.characters[cid].place for p, c in s.company.items()):
+        return []
+    said, here = f" {actions.norm(text)} ", s.characters[cid].place
+    going = [x for x in steps if x.get("action") == "move"]
+    if going and "?" not in text:
+        return going
+    named = {k: max(at) for k, p in world.module.places.items() if k != here and k in actions.known_places(world, cid)
+             and (at := [said.find(f" {w} {n} ") for n in {actions.norm(p.name).removeprefix("the "), *map(actions.norm, p.aliases)}
+                         for w in ("to the", "to", "through the", "for the") if f" {w} {n} " in said])}
+    return [{"action": "move", "target": world.module.places[min(named, key=named.get)].name}] if named else []
+
+
+def _settles(world: World, cid: str, step: dict, name: str) -> bool:
+    """Is this a deed done to the one spoken to, that is asked about first? "Tully, you can stay with us" decides it."""
+    return any(c.confirm and actions.norm(c.deed) == actions.norm(str(step.get("target") or ""))
+               and any(world.state.things[p].name == name for p in c.present) for _, c in actions._possible(world, cid))
+
+
+HOLDS = re.compile(r"(?i)\b(?:hold|holding|take|try|touch|grip|squeeze|close your (?:hand|fist)|shut your (?:hand|fist)|in your (?:closed |bare )?(?:hand|fist))\b")
+NOT_YET_HELD = re.compile(r"(?i)\b(?:not|don't|won't|never|did|why|if|later|before|after)\b|\bwhat (?:is|does|do)\b")
+
+
+def _held_by_them(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Lorna, hold this card in your hand" is the deed of having Lorna hold it, whatever the reader made of the words. Left as
+    talk, somebody makes up how it came out."""
+    if not HOLDS.search(text) or NOT_YET_HELD.search(text):
+        return steps
+    said = f" {actions.norm(text)} "
+    held = {g for t in actions.observe(world, cid).carried if (spec := world.module.items.get(t.id))
+            and any(f" {actions.norm(n)} " in said for n in (t.name, *spec.aliases)) for g in spec.gives}
+    fit = _tried_on(world, cid, text, list(held)) if held else ""
+    return [{"action": "change", "target": fit}] if fit else steps
+
+
+UNCOVERS = re.compile(r"(?i)\b(?:unlace|unbuckle|unfasten|undo|untie|pull back|peel back|throw back|look under|lift up)\b")
+
+
+def _looks_under(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Unlace the cover on the sledge and look" is a close look at a thing that nothing is shut in."""
+    if not UNCOVERS.search(text) or re.search(r"(?i)\b(?:bring|drag|carry|take|move)\b", text):
+        return steps
+    here = [t.id for t in actions.observe(world, cid).items if t.id in world.module.items
+            and not world.module.items[t.id].portable and not world.module.items[t.id].inside and not world.state.shut.get(t.id)]
+    found = use_on._named(world, here, text)[0]
+    return [{"action": "examine", "target": world.state.things[found].name}] if found else steps
+
+
 def _called_by_name(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """A line that opens with somebody's name is said to them, whatever it tells them."""
     if not (said_to := addressed(world, cid, text)):
         return steps
-    if any(s.get("action") == "change" and _tells(str(s.get("target") or ""), said_to) for s in steps):
+    if any(s.get("action") == "change" and (_tells(str(s.get("target") or ""), said_to) or _settles(world, cid, s, said_to)) for s in steps):
         return steps  # saying it to them is the deed
     words = [{**s, "target": said_to} if s.get("action") == "talk" else s  # whoever else it is about
              for s in steps if s.get("action") in ("talk", "plead", "yield")] or [
         {"action": "talk", "target": said_to}]
+    if walking := _off_together(world, cid, text, steps):
+        return walking
     if OFF_NOW.search(text) and not NOT_YET.search(text) and (gone := [s for s in steps if s.get("action") == "move"]):
         return gone  # said in going: waiting on an answer would keep them where they are
     # calling a name and then saying what you are doing is both: do it, then say it. Buying is done with the one named
@@ -574,14 +642,32 @@ def _does_the_job(world: World, cid: str, text: str, steps: list[dict]) -> list[
     carried = [t.id for t in scene.carried]
     tool = use_on._named(world, carried, text)[0]
     gives = world.module.items[tool].gives if tool in world.module.items else []
-    target = use_on._named(world, [t.id for t in scene.items], text)[0]
     rest = actions.norm(text)
     for name in sorted(use_on._names(world, tool) if tool else [], key=len, reverse=True):
-        rest = rest.replace(name, " ")  # a fire hose sets nothing on fire
+        rest = rest.replace(name, " ")  # a fire hose sets nothing on fire, and the card is not the pack of cards
+    target = use_on._named(world, [t.id for t in scene.items], rest)[0]
+    if gives and not target and not KINDLE.search(rest) and (tried := _tried_on(world, cid, text, gives)):
+        return [{"action": "change", "target": tried, "uses": tool}]
     if not gives or not target or KINDLE.search(rest):
         return steps
     fits = [c.deed for _, c in actions._possible(world, cid) if c.needs in gives and _said(world, target, actions.norm(c.deed))]
     return [{"action": "change", "target": fits[0], "uses": tool}] if len(fits) == 1 else steps
+
+
+def _tried_on(world: World, cid: str, text: str, gives: list[str]) -> str:
+    """"Use the card on Tully": the deed here that takes this thing and is done to them, or to anybody, or ""."""
+    said = actions.norm(text).split()
+    who = [p for p in actions.observe(world, cid).people if actions.norm(p.name).split()[0] in said]
+    if len(who) > 1:  # "Priya, hold this card, with Lorna watching", "Lorna, get Priya to hold it"
+        holds = lambda n: re.search(rf"\b{n} (?:(?:to|please|can|will|would|could|you|now|just) )*(?:hold|take|try|touch|grip|close|shut)\b"  # noqa: E731
+                                    rf"|\b(?:give|hand|on|with) (?:the |this )?(?:\w+ )?{n}\b(?! watch| look| see| here| there)", " ".join(said))
+        who = [p for p in who if holds(re.escape(actions.norm(p.name).split()[0]))]
+    if len(who) != 1:
+        return ""
+    can = [c for _, c in actions._possible(world, cid) if c.needs in gives]
+    named = [c.deed for c in can if who[0].id in c.present and actions.norm(who[0].name).split()[0] in actions.norm(c.deed).split()]
+    fits = list(dict.fromkeys(named)) or [c.deed for c in can if re.search(r"(?i)\b(somebody|someone|anybody)\b", c.deed)]
+    return fits[0] if len(fits) == 1 else ""
 
 
 WORKED = re.compile(r"(?i)^\s*(?:i )?(?:use|start|pull|push|throw|turn|crank|work|flip|press|operate|shift|move)\b")
@@ -640,9 +726,30 @@ def elsewhere(world: World, cid: str, text: str) -> str:
                                           if c.at and c.at != here and c.to != actions.stake_state(world, k)
                                           and actions.holds(world, c.when)])
     if len({c.at for c in fits}) != 1:
+        fits = _done_to_somebody(world, cid, text)
+    if len({c.at for c in fits}) != 1:
         return ""
     place = world.module.places[fits[0].at].name
     return f"You would have to do that from {place[:1].lower()}{place[1:]}."
+
+
+SMALL = set("a an the to on on into in out of and or for until at it can with come is be let".split()) - {"out", "let"}
+
+
+def _done_to_somebody(world: World, cid: str, text: str) -> list:
+    """The deeds done to a person this line names, that ask "go ahead?" first, where that person is now."""
+    if NOT_DOING.search(text) or text.rstrip().endswith("?"):
+        return []
+    said = set(actions.norm(text).split()) - SMALL
+    out = []
+    for k, stake in world.module.stakes.items():
+        for c in stake.changes:
+            names = {w for p in c.present for w in actions.norm(world.state.things[p].name).split()}
+            if c.confirm and names & said and c.to != actions.stake_state(world, k) and actions.holds(world, c.when) \
+                    and all(world.state.things[p].at == c.at for p in c.present) \
+                    and len((set(actions.norm(c.deed).split()) - SMALL - names) & said) > 1:
+                out.append(c)
+    return out
 
 
 SHUTS = re.compile(r"(?i)^\s*(?:i )?(?:close|shut|tighten|fix|fit|put|attach)\b")
@@ -664,6 +771,19 @@ def not_yet(world: World, cid: str, text: str) -> str:
 
 
 EATING = re.compile(r"(?i)^\s*(?:i )?(?:eat|drink|devour|swallow|chew|sip|gulp)s?\b")
+
+
+MEAL = re.compile(r"(?i)^\s*(?:i )?(?:eat|have|finish)\s+(?:my |some |the |a )?(breakfast|lunch|dinner|supper|meal|food)[\s.!]*$")
+
+
+def _sits_down_to_eat(world: World, cid: str, text: str) -> list[dict]:
+    """"Eat lunch" is the meal the others are having, not whatever sealed tin is in your bag."""
+    if not (m := MEAL.match(text)) or use_on._named(world, [t.id for t in actions.observe(world, cid).items], text)[0]:
+        return []
+    eating = [p.id for p in actions.observe(world, cid).people
+              if (b := actions.current_block(world, p.id)) and re.search(r"(?i)\b(breakfast|lunch|dinner|supper)\b", b.doing)]
+    return [{"action": "nothing", "why": f"You sit down and eat {m[1].lower()} with them." if eating
+             else "Nobody is sitting down to a meal here just now."}]
 
 
 def _eaten_not_broken(text: str, steps: list[dict]) -> list[dict]:
@@ -719,7 +839,12 @@ def _not_that_one(world: World, cid: str, text: str, steps: list[dict]) -> list[
 
 def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """The reader's steps, as the game will carry them out."""
+    if meal := _sits_down_to_eat(world, cid, text):
+        return meal
     steps = _tried_on_yourself(world, cid, text, _cuts_open(world, cid, text, _goes_where_it_says(world, text, steps)))
+    steps = _held_by_them(world, cid, text, _looks_under(world, cid, text, steps))
+    if steps and steps[0].get("action") == "change" and _held_by_them(world, cid, text, []) == steps:
+        return steps
     steps = _whole_things(world, text, _eaten_not_broken(text, steps))
     steps = _own_words_on_air(world, cid, text, _bare_time(world, text, steps))
     steps = _said_aloud(world, cid, text, _no_unasked_fire(steps, text))

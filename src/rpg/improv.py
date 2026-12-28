@@ -203,7 +203,9 @@ async def perform(world: World, cid: str, text: str, step: dict, judge: LLMClien
                     if world.state.things[iid].origin != "authored":
                         unlisted.add(iid)
             if not person and (thing is None or thing in scene.carried):
-                out.notices.append(f"There is no {name or 'such thing'} here to take.")
+                # not by a name they have not heard: it may be something they have yet to find
+                heard = set(actions.norm(name).split()) & set(actions.norm(line or text).split())
+                out.notices.append(f"There is no {name if heard else 'such thing'} here to take.")
                 continue
             if not person and not actions.portable(world, thing.id) and name.strip().lower() not in thing.name.lower():
                 e = {**e, "off": thing.id}  # a hammer off the rack, not the rack

@@ -19,6 +19,23 @@ Switched on by `[rules] confront = true`. New towns use it.
 - A wrong accusation can stick only where you write a case for the wrong person: that is the false trail.
 - Persuade needs nothing written. What people will do when asked is decided by their `regard`, `feels` and the dice.
 
+## Who suspects whom (D-071)
+- `[reasons.x]`: `of` (a person or `"player"`), `who` (those who have it for themselves), `say` (their words, said as
+  written; `{player}` is filled in), `told` (how others pass it on; required when `say` speaks of "I"), `by` (weight).
+- It comes up `after` so many minutes, and counts only `when` the story stands so. `seen` lists clues: whoever is shown
+  one takes the reason up. `tells` is a clue the player gets from hearing it from somebody who has it first hand.
+  `loose = true` means it happened in the night, so it is dropped if that person was locked in.
+- 2 is enough to suspect somebody; at 4 they act on it. A negative `by` clears somebody. `feels` above 1 weighs against.
+- Give everybody at least one reason against somebody by the first hour, most of them wrong and all of them fair. No
+  reason may be false as a fact: what somebody saw happened, and the conclusion is theirs.
+- `[moves.x] stirs = ["suspects:<person>"]`: they do it once they are sure enough of that person. A move may have no
+  `who`: it happens, and nobody is seen to do it. `draws` picks one person by the game's dice, never one locked in.
+- A scene's stage may have `votes = "round"` (everybody says whom they suspect), `"ask"` (the player is asked) or
+  `"count"` (names are counted). `[cunning]` lists who votes with the crowd, and while what is so.
+- `[people.x] taken`: what is seen when the others vote to lock them in. A stake's change may have `goes` (the place it leaves
+  the player in) and `tells` (clues it gives).
+- A happening with `closes` may also have `waits`: other stakes that must be decided before the story ends.
+
 ## Checked automatically
 `src/rpg/lint.py`, run over every pack by `tests/test_packs.py`. A generated module would have to pass the same checks.
 - Something in plain view shows what the goal is about (`goal.seen_in`).

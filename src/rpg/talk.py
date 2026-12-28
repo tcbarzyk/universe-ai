@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 from orchestrator.llm import LLMClient
 
-from . import actions, agency, blackmail, catching, confront, npc, sway, tasks
+from . import actions, agency, blackmail, catching, confront, npc, suspicion, sway, tasks
 from .save import World
 
 
@@ -61,7 +61,7 @@ async def weigh(world: World, cid: str, pid: str, text: str, judge: LLMClient | 
         faced = await catching.put(world, cid, pid, text, judge)
         if not faced:
             tried = await sway.read(world, cid, pid, text, judge)
-    if chat and not tried and confront.ATTEMPT.search(text) and not ACCUSING.search(text):
+    if chat and not tried and confront.ATTEMPT.search(text) and not ("?" in text and confront.ASKS_FACT.search(text)) and not ACCUSING.search(text):
         got.notices.append(confront.HINT.format(name=name))
     picked = (pressing or {}).get("want") not in (None, "believe")  # they asked for something: that is what is weighed
     if judge is not None and not picked and (tried or {}).get("act") != "task":  # asked to do a job, they are not being told where to go
@@ -92,6 +92,12 @@ async def weigh(world: World, cid: str, pid: str, text: str, judge: LLMClient | 
             return got
         if other := sway.turns_to(world, pid):
             got.turns_to = f"{name} hears you out, and turns to {other}."
+            return got
+    if not got.show and not got.going:  # asked what they make of it all, they say (D-071)
+        told, got.show = suspicion.asked(world, cid, pid, text)
+        got.notices += told
+        if got.show:
+            got.limit = ""
             return got
     offered = actions.clues_on_offer(world, cid, pid)
     seen_off = bool(tried) and blackmail.is_one(tried) and world.state.holds.get(pid, {}).get("outcome") != "gave"

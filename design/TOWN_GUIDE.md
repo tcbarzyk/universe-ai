@@ -31,6 +31,11 @@ Meet each, or say which you did not and why.
   finding something, and connecting two things nobody connected for you.
 - **Hard enough.** At least three links, learned in at least three places. No trail leads straight to the answer.
   Somebody lies and can be caught, and there is a second reasonable explanation.
+- **Not obvious who.** Count the clues against each person that a player meets in the first hour. If one person has most of
+  them, or is the only one missing from every list, it is given away. At least two others need something against them that
+  is met early, on the way to other things, and takes work to clear.
+- **Something to lose.** The one behind it does something about being looked for, while the player watches the clock. Things
+  get worse if nothing is done, and solving it early sets something off instead of skipping what was planned.
 - **Every lead goes somewhere.**
 - **Things to do** with hands, and two to four people who want something.
 - **People** told apart at a glance, with no stock figure for their trade.

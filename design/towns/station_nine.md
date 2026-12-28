@@ -171,3 +171,28 @@ Left unexplained: what it is, how long it was under the ice, and whether there a
 The pack is `packs/station_nine/module.toml`; where this plan and the pack differ, the pack is right. The test needs only Tully
 and the player in the garage (it is there at half past two each day). Nobody warns the driver: there is no `warned` stake.
 Not done yet: stage 5 with real models, and a read by somebody who did not write it.
+
+# Reworked for suspicion (D-071, 2026-12-27). This overrules what is above
+- Tully is still the extra, but naming him no longer ends it. At 23:25 on Tuesday something takes the place of Halvard,
+  Desmond, Yusuf or Priya (`moves.taken`, drawn by the game's dice, never somebody locked in). The real one is laced
+  into a sleeping bag under the cover of the sledge at the last flag, breathing about once a minute, face under ice.
+- **Day 1:** everybody suspects somebody, for a fair reason. Halvard: Desmond (hand in the jacket). Desmond: Priya, then
+  Halvard. Yusuf: Halvard (the tractor). Priya: Yusuf (the radio), then Tully (the plane). Tully: Priya, and the player.
+  Lunch is where they say so. At supper everybody names one person to be locked in for the night.
+- **In the night** each of the four does something odd, and somebody sees it. It looks the same whether or not they have
+  been taken. Each has an account of it, and the account can be checked:
+
+| Who | Seen by | Says | True (themselves) | False (taken) |
+|---|---|---|---|---|
+| Halvard | Yusuf | closed the dead man's eyes, folded his hands | eyes closed, hands folded | as he was on Tuesday |
+| Desmond | Priya | washed the instruments | washed, laid out by size | dust on the cloth over them |
+| Yusuf | Halvard | writing to his mother aloud | the letter is in the log | his name signed forty times |
+| Priya | Desmond | counting seconds | the counts, with mistakes ringed | readings filled in for Sunday |
+
+- Whoever was taken knows only what has been said aloud. Put their own old secret to them (the battery, the card in the
+  lining, the hand held on the plane, the night she slept) and they do not know it.
+- The card works, but from Wednesday nobody holds it for the player alone: Lorna has to be there, in the garage.
+- **The case** ("is not the person who came here with us"): the sleeper, and either the cold card, or a false account
+  with the one who gave it or with the secret they did not know.
+- The story ends when both are decided, or when the tractor goes. Unnamed, the one who was taken leaves on it.
+- Nobody dies. The sleeper wakes in every ending.

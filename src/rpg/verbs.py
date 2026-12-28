@@ -93,7 +93,8 @@ def pass_time(world: World, cid: str, minutes: int, named: bool = False) -> tupl
             break
         if waited < minutes:
             wrongs.lost_things(world)
-            news = [f"Word reaches you: {world.module.moves[k].news}" for k, done in sway.moves_due(world) if done and world.module.moves[k].news]
+            news = [f"Word reaches you: {world.module.moves[k].news}" for k, done in sway.moves_due(world) if done and world.module.moves[k].news
+                    and not any(m.get("move") == k for m in s.meetings)]  # that is told when it is heard being done
             notices += news
             notices += tasks.run(world, cid)
             sway.act_due(world)
@@ -994,6 +995,25 @@ def _left_behind(world: World, cid: str, what: str) -> None:
             raise actions.ActionError(f"The {spec.name} isn't here.")
 
 
+def _own_clothes(world: World, cid: str, what: str, line: str) -> None:
+    """"Cut the lining", meant for something in another room, must not fall on what the player has on."""
+    said = f" {actions.norm(line)} "
+    try:
+        found = actions.match(what, actions.observe(world, cid).carried, "thing")
+    except actions.ActionError:
+        return
+    if found.id not in world.state.things or not world.state.things[found.id].slot:
+        return
+    own = actions.norm(found.name)
+    if f" {own} " in said or " my " in said:
+        return
+    here = {x.id for x in actions.observe(world, cid).items}
+    for iid, spec in world.module.items.items():
+        if iid not in here and not spec.hidden and any(
+                f" {n} " in said and n not in own.split() for n in map(actions.norm, (spec.name, *spec.aliases))):
+            raise actions.ActionError(f"The {spec.name} isn't here.")
+
+
 async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, text: str = "",
                   line: str = "", reread=None) -> Doing:
     """Run steps in order, stopping at the first that cannot go on. Talking ends the chain."""
@@ -1010,9 +1030,11 @@ async def perform(world: World, cid: str, steps: list[dict], judge: LLMClient, t
         if t.verb == "break" and _workable(world, cid, t.target):
             t.verb, step["how"] = "use", "strikes"
         try:
-            if t.verb != "talk" and len(steps) == 1 and (
+            if t.verb not in ("talk", "wait", "look") and len(steps) == 1 and (
                     early := overrides.not_yet(world, cid, t.text) or t.verb != "change" and overrides.elsewhere(world, cid, t.text)):
                 raise actions.ActionError(early)
+            if free or t.verb in WORKS:
+                _own_clothes(world, cid, t.target, t.line)
             _fill_or_ask(world, cid, t)
             if t.verb == "hit":  # "hit the straw man": if it is a thing and not somebody, that is breaking it
                 t.verb, t.target = await _person_or_thing(world, cid, t.target, judge)

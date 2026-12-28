@@ -19,6 +19,12 @@ A problematic invention is something the model made up that breaks the rules it 
 Harmless colour (a joke, an opinion, a childhood memory) is not counted. Count each made-up thing once per game, from the
 whole transcript, and give the rate per 100 turns, so that towns and versions can be compared.
 
+Then read what the model had been told at that moment (`events.db`) and sort each one. The number that matters most is
+**the model had the right facts and went against them, in a way that could mislead the player**. Give apart from it:
+- facts that were missing or muddled, and acts passed on wrongly: those are the game's or the town's to fix;
+- small details that mislead nobody;
+- repeats of one failure, and any that came from the tester being stuck in a loop or typing something odd.
+
 ## Watch for
 - Misleading the player, and misunderstanding them without saying so. These are the worst faults.
 - A lead that fizzles, or a person asking again for what they have been given.

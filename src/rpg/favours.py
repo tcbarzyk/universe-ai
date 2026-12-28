@@ -113,7 +113,7 @@ def told(world: World, cid: str, pid: str, plan: dict) -> str:
     if plan["act"] == "open":
         return f"{name} opens the {s.things[plan['item']].name}."
     if plan["act"] == "come":
-        return f"{name} will come with you."
+        return f"{name} will come with you. Set off, and {name.split()[0]} will follow."
     if plan["act"] == "task":
         return f"{name} means to {plan['doing']}."
     return f"{name} sets off for {mid(world.module.places[plan['place']].name)}."

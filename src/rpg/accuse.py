@@ -101,6 +101,12 @@ def make(world: World, cid: str, listener: str, who: str, charge: str, keys: lis
             world.commit(Event(type="regarded", character=cid, data={"person": who, "delta": -1}))
             if got.get("empty") and listener != who:
                 world.commit(Event(type="regarded", character=cid, data={"person": listener, "delta": -1}))
+        from . import suspicion  # it builds on what is here
+        near = [p.id for p in actions.observe(world, cid).people if p.id in world.module.people]
+        for pid in near:
+            if got.get("empty"):
+                suspicion.take_up(world, pid, f"slander:{said}", suspicion.PLAYER, 2, f"{world.state.characters[cid].name} accused {name} and had nothing at all to show for it.")
+        got["notices"] += suspicion.shown(world, cid, keys, near)
     player = world.state.characters[cid].name
     actions.remember(world, cid, listener, f"{player} accused {name} to you: {name} {title}. It was not proved.")
     if who != listener:

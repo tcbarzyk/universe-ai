@@ -192,6 +192,24 @@ def test_a_person_turns_the_card_red(game):
     assert "red" in done and "test_tully_black" not in w.state.characters[c].clues
 
 
+def copy_of(w):
+    return next(k for k in ("halvard", "desmond", "yusuf", "priya") if w.state.stakes[f"{k}_is"][0] == "copy")
+
+
+def settle(w, c):
+    """Name whoever was taken on Tuesday night, so that nothing else is waiting to be decided."""
+    if w.state.stakes["swap"][0] == "none":
+        later(w, c, 2, 0, 30)
+    who = copy_of(w)
+    at(w, c, "mess")
+    w.state.things["lorna"].at = "mess"
+    keys = knows(w, c, "sleeper", f"cold_{who}")
+    for _ in range(2):  # it cannot be taken back, so it is asked first
+        got = accuse.make(w, c, "lorna", who, "swapped", keys)
+    assert w.state.stakes["named"][0] == who, got
+    return who
+
+
 @pytest.mark.parametrize("to,title", [("gone", "Six"), ("shut_in", "The old hut"), ("kept", "Seven")])
 def test_what_becomes_of_it_is_the_ending(game, to, title):
     w, c = game
@@ -200,10 +218,12 @@ def test_what_becomes_of_it_is_the_ending(game, to, title):
     assert deed(w, "fate", to, "kitchen") not in actions.deeds_here(w, c)  # not before it is known
     charge(w, c, "tully", knows(w, c, "rota_seen"))
     do(w, c, deed(w, "fate", to, "kitchen"))
+    assert actions.end_due(w) == ""  # that is not the end of it
+    settle(w, c)
     assert actions.end_due(w).startswith(title + ".")
 
 
-@pytest.mark.parametrize("who,title", [("", "Midwinter"), ("tully", "Who's coming")])
+@pytest.mark.parametrize("who,title", [("", "Midwinter"), ("tully", "Everybody accounted for")])
 def test_deciding_nothing_puts_it_on_the_tractor(game, who, title):
     w, c = game
     at(w, c, "bunkroom")
@@ -355,6 +375,7 @@ def test_the_last_scene_is_waited_out_to_an_ending(game):
 def test_the_driver_can_be_answered_where_he_asks(game, to):
     w, c = game
     charge(w, c, "tully", knows(w, c, "rota_seen"))
+    settle(w, c)
     at(w, c, "yard")
     later(w, c, 4, 5, 58)
     play(w, c, action="wait", minutes=10)
@@ -468,3 +489,153 @@ def test_a_lie_already_caught_is_said_to_be_caught(game):
     said = " ".join(accuse.make(w, c, "lorna", "tully", "lied", ["tully_asleep"])[0])
     assert "caught Tully Brandt in a lie already" in said
     assert "they were never" in accuse.make(w, c, "tully", "tully", "never", ["bunks"])[0][0]
+
+
+def test_a_look_at_somebody_says_who_they_are_as_the_journal_does(game):
+    w, c = game
+    at(w, c, w.state.things["lorna"].at)
+    said = carried_out(w, c, "look at Lorna", [{"action": "examine", "target": "Lorna Cade"}])
+    who = w.module.people["lorna"]
+    assert who.description in said and who.known_as in said
+
+
+def test_come_with_me_sent_again_after_undo_brings_them_along(game, monkeypatch):
+    from rpg import sway
+    w, c = game
+    at(w, c, w.state.things["lorna"].at)
+    knows(w, c, "chart_temps")
+
+    async def read(*a):
+        return {"act": "come", "claim": "the charts are odd", "about": "Tully Brandt", "harms": True, "reason": "some"}
+
+    monkeypatch.setattr(sway, "_read", read)
+    monkeypatch.setattr(sway, "_dice", lambda *a: 20)
+    proof = confront.evidence(w, c)["chart_temps"]
+    said = carried_out(w, c, f"persuade Lorna Cade: come with me with: {proof} \u2014 say to Lorna Cade: come on", [])
+    assert "Lorna Cade will come with you." in said and w.state.company["lorna"]["with"] == c
+
+
+# ---- what the first person to play it through ran into
+
+def proved(w, c):
+    w.commit(Event(type="changed", character=c, data={"stake": "impostor", "to": "tully", "news": "", "gone": [],
+                                                      "shut_in": {"tully": "kitchen"}}))
+
+
+@pytest.mark.parametrize("line", ["use colour card on tully", "use the card on Tully", "hold color card on tully",
+                                  "put colour card on tully"])
+def test_the_card_used_on_somebody_is_the_test_however_it_is_put(game, line):
+    w, c = game
+    carry(w, c, "colour_card")
+    wrong = [{"action": "use_on", "target": "Tully Brandt", "uses": "colour card"}]
+    at(w, c, "garage")
+    w.state.things["tully"].at = "garage"
+    assert overrides.apply(w, c, line, wrong)[0]["target"] == deed(w, "test_tully", "yes", "garage")
+    at(w, c, "mess")
+    w.state.things["tully"].at = "mess"
+    assert overrides.apply(w, c, line, wrong)[0]["target"] == deed(w, "warm_test", "yes", "mess")
+
+
+def test_other_things_used_on_somebody_are_not_the_test(game):
+    w, c = game
+    carry(w, c, "colour_card", "tractor_fuse")
+    at(w, c, "garage")
+    w.state.things["tully"].at = "garage"
+    wrong = [{"action": "use_on", "target": "Tully Brandt", "uses": "tractor fuse"}]
+    assert overrides._does_the_job(w, c, "use tractor fuse on tully", wrong) == wrong
+
+
+def test_the_card_only_shown_to_somebody_tells_nothing(game):
+    from rpg import writer
+    w, c = game
+    carry(w, c, "colour_card")
+    at(w, c, w.state.things["lorna"].at)
+    show = "say to Lorna Cade: look at this colour card"
+    assert "sees this and nothing else: The patch is red, but so it was" in writer.brief(w, c, show, [], [], "lorna", [])
+    at(w, c, "garage")
+    w.state.things["lorna"].at = "garage"
+    assert "is only held out or talked about" in writer.brief(w, c, show, [], [], "lorna", [])
+    assert "is only held out" not in writer.brief(w, c, "say to Lorna Cade: hello", [], [], "lorna", [])
+
+
+def test_what_was_mended_looks_mended(game):
+    w, c = game
+    for stake, to in (("generator", "steady"), ("radio", "working")):
+        w.commit(Event(type="changed", character=c, data={"stake": stake, "to": to, "news": ""}))
+    for place, item, gone in (("generator_shed", "generator_item", "clogged"), ("radio_room", "radio", "empty")):
+        at(w, c, place)
+        thing = next(t for t in actions.observe(w, c).items if t.id == item)
+        assert gone not in actions.known(w, thing) and "breath" not in actions.known(w, thing)
+
+
+def test_once_it_is_proved_the_cook_stays_in_the_kitchen_and_is_dealt_with_there(game):
+    w, c = game
+    w.state.company["tully"] = {"with": c}
+    proved(w, c)
+    assert w.state.things["tully"].at == "kitchen" and "tully" not in w.state.company
+    at(w, c, "bunkroom")
+    for line in ("send Tully out onto the ice", "shut tully in the old hut"):
+        assert "kitchen" in overrides.elsewhere(w, c, line)
+    assert overrides.elsewhere(w, c, "say to Lorna: send Tully out on the ice") == ""
+    assert overrides.elsewhere(w, c, "look at Tully") == ""
+    knows = " ".join(actions.stands(w, "lorna"))
+    assert "You will not lock anybody up on a feeling" not in knows and "stand by whatever they choose" in knows
+
+
+def test_nothing_on_the_stove_to_lever_open(game):
+    w, c = game
+    carry(w, c, "crowbar")
+    at(w, c, "kitchen")
+    with pytest.raises(actions.ActionError, match="nothing on the iron stove to lever"):
+        asyncio.run(craft.use(w, c, "iron stove", "pries", "crowbar", JUDGE))
+
+
+def test_a_meal_is_the_one_being_eaten_and_a_switch_is_the_one_in_reach(game):
+    w, c = game
+    carry(w, c, "plums", "tape_recorder")
+    at(w, c, "old_hut")
+    assert overrides.apply(w, c, "eat lunch", [{"action": "use_up", "target": "tin of plums"}])[0]["action"] == "nothing"
+    kept = [{"action": "use_up", "target": "tin of plums"}]
+    assert overrides._sits_down_to_eat(w, c, "eat the plums") == []
+    assert overrides._plays(w, c, "press swtich", kept) == [{"action": "play", "target": "tape recorder"}]
+    assert overrides._plays(w, c, "press the plums", kept) == kept
+
+
+def test_where_a_thing_was_is_told_to_the_writer_and_not_the_player(game):
+    from rpg import deeds
+    w, c = game
+    at(w, c, "garage")
+    w.commit(Event(type="revealed", character=c, data={"items": ["photo_six"], "minutes": 0}))
+    said, _ = asyncio.run(deeds.take(w, c, "February photograph", JUDGE))
+    assert "ash bin" in actions.briefed([said]) and "ash bin" not in actions.printed([said])
+
+
+def test_the_hint_to_persuade_is_not_given_to_a_plain_question():
+    asks = lambda s: bool("?" in s and confront.ASKS_FACT.search(s))  # noqa: E731
+    assert asks("say to Desmond Achebe: How can you be sick when you're the doctor?")
+    assert asks("Can you even bake at this altitude?")
+    assert not asks("can you come to the garage with me?")
+
+
+def test_what_was_told_before_is_put_by_the_question(game):
+    from rpg import writer
+    w, c = game
+    at(w, c, w.state.things["yusuf"].at)
+    actions.speak(w, c, "yusuf", "Do you know an Owen?", "Owen Pell? Yes.")
+    actions.speak(w, c, "yusuf", "Well he's the frozen guy. I found his ID card.", "Frozen. Right.")
+    actions.speak(w, c, "yusuf", "Do you like football?", "Do I!")
+    said = writer.earlier(w, "yusuf", c, "Owen is dead!")
+    assert "frozen guy" in said and "football" not in said
+    assert writer.earlier(w, "yusuf", c, "Nice hair") == ""
+
+
+def test_the_same_business_before_an_answer_is_told_once(game):
+    from rpg import writer
+    w, c = game
+    at(w, c, w.state.things["lorna"].at)
+    first = 'Lorna looks up from the papers and takes her glasses off. "No," she says.'
+    assert writer.fresh_start(w, c, first) == first
+    w.commit(Event(type="told", character=c, data={"place": "mess", "text": first}))
+    assert writer.fresh_start(w, c, 'Lorna sets down her mug and rubs her nose. "Yes," she says.') == 'Lorna Cade: "Yes," she says.'
+    kept = 'Lorna laughs. "Yes," she says.'
+    assert writer.fresh_start(w, c, kept) == kept

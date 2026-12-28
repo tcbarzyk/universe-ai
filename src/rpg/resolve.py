@@ -106,6 +106,9 @@ async def find(world: World, cid: str, target: str, judge: LLMClient) -> str | N
 
     Returns its id, or None if there's nothing to find."""
     scene = actions.observe(world, cid)
+    said, place = f" {actions.norm(target)} ", world.state.characters[cid].place
+    if any(k != place and f" {actions.norm(n)} " in said for k, p in world.module.places.items() for n in (p.name, *p.aliases)):
+        return None  # "the garage bench", asked for in the kitchen
     if actions.hides(world, cid, target) or actions.exists(world, target):
         return None  # authored, hidden here or already somewhere else: not ours to make up
     mentioned = actions.mentioned(world, cid, target)

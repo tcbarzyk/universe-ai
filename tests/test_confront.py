@@ -270,3 +270,43 @@ async def test_persuading_always_prints_a_result_and_only_their_words_come_back(
                     model=reply)
     assert any("Nothing changes with Mr Aske." in e.get("notice", "") for e in out), out
     assert [e["t"].strip() for e in out if "t" in e] == ["He frowns.", 'Mr Aske: "No."']
+
+
+def test_a_persuade_line_given_back_by_undo_still_asks_what_was_picked(game):
+    w, c = game
+    meet(w, c, "captain", "n_alone")
+    label = confront.evidence(w, c)["n_alone"]
+    ask = lambda line: confront.asked_to_persuade(w, c, f"persuade Captain Garrow{line}")  # noqa: E731
+    got = ask(f": come with me with: {label} \u2014 we must look at it")
+    assert (got["want"], got["with"], got["words"]) == ("come", "n_alone", "we must look at it")
+    place = w.module.places["engine_room"].name
+    assert (ask(f": go to {place}")["want"], ask(f": go to {place}")["what"]) == ("go", "engine_room")
+    assert ask(" to come with me to the deck")["want"] == "come"
+    assert ask(": he left the wheel") == {"action": "persuade", "target": "captain", "want": "believe",
+                                          "words": "he left the wheel", "with": ""}
+
+
+def test_a_lie_is_heard_before_they_are_caught_in_it(game):
+    w, c = game
+    meet(w, c, "aske", "n_alone")
+    notices, _, _ = confront.put(w, c, "aske", "n_alone")
+    heard = next(i for i, n in enumerate(notices) if w.module.clues["a_watch"].say in n)
+    assert heard < notices.index("You have caught Mr Aske out.")
+
+
+def test_only_the_right_evidence_gets_the_truth_out_of_a_liar(tmp_path):
+    from rpg import sway
+    from rpg.module import load_module
+    from rpg.save import World
+    w = World.create(tmp_path / "n.world", load_module("packs/station_nine"))
+    c = actions.join(w, "Joe")
+    assert w.module.clues["tully_knock"].admits
+    assert sway.admission(w, c, "tully") == ("", "")
+
+
+def test_an_accusation_about_nothing_in_particular_sets_no_plan_going(tmp_path):
+    from rpg import sway
+    from rpg.module import load_module
+    from rpg.save import World
+    w = World.create(tmp_path / "n.world", load_module("packs/station_nine"))
+    assert sway.stir(w, "tully", "") == [] and not w.state.pending

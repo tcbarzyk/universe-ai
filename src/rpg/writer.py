@@ -18,6 +18,9 @@ from .save import World
 KEPT = 300  # characters of any one memory or line that goes to an onlooker
 SO_FAR = 6  # lines of a gathering that whoever answers is reminded of
 STAGED = re.compile(r"\*[^*\n]{0,200}\*\s*")  # *sets down the cup*: the telling is not marked up
+# "Actually, per the rules, I must not begin with glasses": it is talking to itself
+META = re.compile(r"(?i)(?:(?<=[.!?:\"\u201d])\s+|^)[^.!?\n\"\u201c]*\b(?:(?:per|by|under) the (?:rules|spec|brief|instructions)|the (?:spec|rules?|brief|instructions?|prompt) "
+                  r"(?:forbids?|says?|say|bans?|asks?)|as instructed)\b[^.!?:\n\"\u201c]*(?:[.!?:]|$)")
 QUOTED = re.compile(r'["\u201c]([^"\u201c\u201d]*)["\u201d]')
 TITLES = {"old", "young", "mr", "mrs", "master", "mistress", "sir", "lady", "brother", "sister", "the"}
 ASKING = re.compile(r"(?i)\b(who|why|where|when|what happened|how did|did you|have you|tell me|about|remember)\b")  # facts are wanted
@@ -28,17 +31,24 @@ UNKNOWN = """IF WHAT WAS SAID ASKS FOR A FACT (who, where, when, what somebody d
 whoever answers gives only what is written above about it. For whatever is not written above they say that they do not \
 know, did not see or cannot remember. They never fill it in with a time, a name, a sight or a sound of their own, not even \
 a small one: the player will go and look, and take it for a clue. That is answer enough, in their own manner."""
+# what people are forever doing with their hands before they answer: once is a person, every time is a machine
+STOCK = re.compile(r"(?i)\b(looks? up|sets? (?:down|aside)|sets? [^.]{1,60}? down|puts? (?:down|aside)|puts? [^.]{1,60}? (?:down|back on)|"
+                   r"lays? [^.]{1,60}? down|takes? (?:off )?(?:\w+ ){0,4}(?:glasses|spectacles)|wip(?:es|ing)|rubs?|"
+                   r"(?:long|a) moment|straightens?|pushes? (?:his|her|their) (?:plate|glasses))\b")
 MAX_TOKENS = 600  # room to finish; the length asked for in the prompt is what keeps it short
 
 SYSTEM = """You write one moment of a text adventure set in {setting}. Tell what happens as the player, \
 "you", does or says something: first what they did, then how the people there take it. Always call the player "you" \
 in the telling (people speaking may use their name); if they only spoke, do not repeat their words back. They may answer each other, \
-tease, argue or join in, each in their own way. {speech}
+tease, argue or join in, each in their own way. """ + npc.SWEARING + """ {speech}
 
 Write plain, everyday English that anyone can follow. Explain any unusual word by what it does. Show feeling by what \
 people say and do; never remark on somebody's tone, and no clever figures of speech. At most 80 words, ending on a \
 finished sentence. Start a new paragraph for each person who speaks or acts, and put speech in quotation marks with \
-the speaker named. Only the one or two people it concerns react. A habit or pet subject shows only now and then, never \
+the speaker named. Start with what they say more often than with what they do: no looking up, putting things down, wiping \
+hands or taking off glasses before an answer. An answer has something in it that only this person would say: an opinion, a \
+joke at somebody's expense, a worry, a disagreement, a bit of their own life. They do not tell the player to say it plainly or to go \
+and find out. Only the one or two people it concerns react. A habit or pet subject shows only now and then, never \
 if it shows in what they remember. Nobody makes the same speech twice or denies having said what they are shown to have said. Nobody says that \
 something listed as theirs is not theirs. The only ways between places are those under WAYS: never another door, \
 route or hiding place for a key. Someone who wants help with a job asks only for what their sheet says will get it done: \
@@ -73,6 +83,8 @@ Nobody sets the player a condition: they do not say what they would need to see,
 will believe or help, unless their sheet says so. Not persuaded, they say they do not believe it, argue or are upset, \
 and leave it there. Once they believe something, they take it as true: no doubting it, no asking who said so or where \
 a thing came from, no wanting to see for themselves.
+Asked what they think or whom they suspect, people here have an answer: their sheet says whom, and why. They say it \
+outright, stick to it and argue, instead of saying that they do not know.
 Free to invent: opinions, jokes, grumbles, gossip about each other, tall tales, moods, and small harmless things that \
 happen around what the player did. None of that may say who was where, who did or saw what, who has the use of a thing or \
 where it is kept: the player will go and look, and take it for a clue."""
@@ -231,7 +243,9 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
     """Everything the writer is told about this moment."""
     scene = actions.observe(world, cid)
     chosen = _taking_part(world, scene, wronged, addressed, room or ())
-    new = " ".join(f for f in facts if f.startswith(("You take", "You pick")) or f.endswith(  # not so before this moment
+    said = f" {actions.norm(text)} "  # spoken of to their face, they may answer, and must know what they say about it
+    chosen |= {p.id for p in scene.people if p.id in world.module.people and f" {actions.norm(p.name.split()[0])} " in said}
+    new = " ".join(f.split(actions.ASIDE)[0] for f in facts if f.startswith(("You take", "You pick")) or f.endswith(  # not so before this moment
         ("is alight.", "burns.", "breaks.", "comes open.")))
     described = lambda things: "\n".join(  # noqa: E731
         f"- {t.name}{' (changed or picked up only just now)' if t.name in new else ''}: {actions.known(world, t)}"
@@ -248,6 +262,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
     must = [f"- {world.state.things[pid].name} {_cue(world, cid, pid, act)}"
             for pid, act in wronged if act != "ignore"]
     must += [f"- {world.state.things[addressed].name} {m}" for m in musts] if addressed else []
+    before = earlier(world, addressed, cid, text) if addressed else ""
     changed = actions.changed_for(world, addressed) if addressed else []  # by the question: old answers outweigh it above
     return "\n\n".join(part for part in (
         "ALL THE PLACES THERE ARE: " + ", ".join(p.name for p in world.module.places.values()),
@@ -272,13 +287,110 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         "this, and take back anything they are remembered saying that no longer fits it: " + " ".join(changed)
         if changed else "",
         unknown(world, cid, text),
+        f"ALREADY SAID BETWEEN THEM ON THIS. {world.state.things[addressed].name} remembers it, so what they were told then is not news to "
+        f"them now, and they do not ask it again:\n{before}" if before else "",
         named(world, cid, addressed, text),
         "WHAT HAPPENED: " + (actions.briefed(facts) or "Only what was said."),
+        untried(world, cid, text, facts),
+        not_here(world, cid, text)[0],
         "CHANGED HANDS IN THIS VERY MOMENT (it was otherwise until now, so tell it happening): " + "; ".join(moved) + "."
         if moved else "NOTHING CHANGES HANDS in this moment. Whatever is offered or held out stays where CARRIED and "
         "THINGS HERE have it: nobody takes, drinks, eats or pockets anything.",
         UNKNOWN if addressed else "",
     ) if part)
+
+
+# "let's cut the lining": work on a thing, and not a question about it
+WORKING = re.compile(r"(?i)\b(cut(?:ting)?|open(?:ing)?|rip|tear|pull|hold|lift|fetch|bring|tilt|turn|unpick|hand me|give me|show me|read)\b")
+
+
+NOT_NOW = re.compile(r"(?i)\b(?:not|nobody|nothing|don't|won't|isn't|never|till|until|before|when|if)\b|\?")
+
+
+def elsewhere_told(world: World, cid: str, text: str, paragraph: str) -> str:
+    """The paragraph without any telling of a thing that is in another room, when the player has just named it. Speech stays."""
+    away = not_here(world, cid, text)[1]
+    words = {actions.norm(n) for i, spec in world.module.items.items() if world.state.things[i].name in away
+             for n in (world.state.things[i].name, *spec.aliases)}
+    if not words:
+        return paragraph
+    told = re.compile(rf"(?i)\b(?:the|that|this) (?:[\w']+ ){{0,2}}(?:{'|'.join(map(re.escape, sorted(words, key=len, reverse=True)))})\b")
+    for start, end, shown in reversed(telling._sentences(paragraph)):
+        if told.search(shown):
+            kept = " ".join(q[0] for q in telling.QUOTED.finditer(paragraph[start:end]))
+            paragraph = f"{paragraph[:start].rstrip()} {kept} {paragraph[end:].lstrip()}".strip()
+    return paragraph if re.search(r"\w", paragraph) else ""
+
+
+def not_here(world: World, cid: str, text: str) -> tuple[str, list[str]]:
+    """(what the writer must keep to about things the player names that are not in the room, their names). Told only that a
+    thing is elsewhere, in a list, a model will still have somebody pick it up and read it out."""
+    said, m, scene = f" {actions.norm(text)} ", world.module, actions.observe(world, cid)
+    names = lambda i: {actions.norm(n) for n in (world.state.things[i].name, *(m.items[i].aliases if i in m.items else ()))}  # noqa: E731
+    here = {n for t in (*scene.items, *scene.carried, *scene.people) for n in names(t.id)}
+    called = lambda i: any(f" {n} " in said for n in names(i) - here)  # noqa: E731
+    out, away = [], []
+    for i, spec in m.items.items():
+        thing, holder = world.state.things[i], spec.within
+        if thing.hidden is not None:
+            if holder and spec.shows and (called(i) or called(holder)):
+                out.append(f"What is shut up in the {world.state.things[holder].name} has never been got out. Nobody has seen it, holds "
+                           "it or can say what it is or what is on it, whatever was said before.")
+        elif thing.at in m.places and thing.at != scene.place_id and called(i):
+            away.append((min(at for n in names(i) - here if (at := said.find(f" {n} ")) >= 0), thing.name))
+            out.append(f"The {thing.name} is not here. It is in {m.places[thing.at].name}. Nobody here has it, holds it or works on it, "
+                       "and if they are asked to they say where it is.")
+    return " ".join(dict.fromkeys(out)), [n for _, n in sorted(away)]  # the first they name first
+
+
+def untried(world: World, cid: str, text: str, facts: list[str]) -> str:
+    """A thing that tells something when it is used the right way, only shown or spoken of: nobody makes up what it told."""
+    if any(e.type == "changed" for e in _this_turn(world, cid)) or any(not f.startswith("You try to handle") for f in facts):
+        return ""
+    needs, items = {c.needs for s in world.module.stakes.values() for c in s.changes if c.needs}, world.module.items
+    said = actions.norm(text)
+    for t in actions.observe(world, cid).carried:
+        spec = items.get(t.id)
+        if spec and needs & set(spec.gives) and any(f" {actions.norm(n)} " in f" {said} " for n in (t.name, *spec.aliases)):
+            anybody = next((c.already or c.done for _, c in actions._possible(world, cid) if c.needs in spec.gives
+                            and re.search(r"(?i)\b(somebody|someone|anybody)\b", c.deed)), "")
+            if anybody:  # what it does here, whoever touches it: the town has written that down
+                return f"Whoever looks at the {t.name} or touches it here sees this and nothing else: {anybody}"
+            return (f"The {t.name} is only held out or talked about in this moment. It is not tried on anybody, nobody touches it, and "
+                    "it shows, changes and proves nothing: never tell what it does or what it says about anyone.")
+    return ""
+
+
+def earlier(world: World, addressed: str, cid: str, text: str) -> str:
+    """What the player has already told or asked them on this. Far up among all they remember, it was taken for news."""
+    words = lambda s: {w for w in actions.norm(s).split() if len(w) > 3 and w not in PLAIN_WORDS} - names  # noqa: E731
+    person = world.state.things[addressed]
+    names = set(actions.norm(f"{person.name} {world.state.characters[cid].name}").split())
+    past = npc.recent_exchanges(world, cid, addressed, 12)
+    hits = {i for i, x in enumerate(past) if words(text) & words(x.said)}
+    hits |= {i + 1 for i in hits if i + 1 < len(past)}  # and what was said straight after, about "him" or "it"
+    return "\n".join(f'- "{past[i].said[:200]}" They answered: "{past[i].reply[:200]}"' for i in sorted(hits)[-3:])
+
+
+PLAIN_WORDS = set("what when where which about there their they them this that with have from your been were will would could should does "
+                  "didn know think tell said just like well okay want need some someone anything something".split())
+
+
+def fresh_start(world: World, cid: str, paragraph: str) -> str:
+    """Without the sentence of looking up and putting things down before an answer, if the last few tellings had one too."""
+    first = QUOTED.search(paragraph)
+    if not first or not (lead := paragraph[:first.start()]).strip() or lead.rstrip().endswith((",", ":")):
+        return paragraph
+    lately = [e.data["text"] for e in world.history() if e.type == "told" and e.character == cid and QUOTED.search(e.data["text"])][-3:]
+    kept = [s for s in re.split(r"(?<=[.!?])\s+", lead.strip()) if not STOCK.search(s)]
+    if not any(STOCK.search(QUOTED.sub(" ", t)) for t in lately) or len(kept) == len(re.split(r"(?<=[.!?])\s+", lead.strip())):
+        return paragraph
+    rest = paragraph[first.start():]
+    after = QUOTED.sub(" ", rest)
+    who = next((p.name for p in actions.observe(world, cid).people if any(re.search(rf"\b{re.escape(w)}\b", lead) for w in _called(p.name))), "")
+    if kept or not who or any(re.search(rf"\b{re.escape(w)}\b", after) for w in _called(who)):
+        return " ".join([*kept, rest])
+    return f"{who}: {rest}"
 
 
 def named(world: World, cid: str, addressed: str, text: str) -> str:
@@ -303,7 +415,7 @@ def unknown(world: World, cid: str, text: str) -> str:
 
 
 ANSWER = """You write how one person in a text adventure set in {setting} answers what the player has just asked of \
-them. {speech} Write plain, everyday English that anyone can follow. Reply as JSON.
+them. """ + npc.SWEARING + """ {speech} Write plain, everyday English that anyone can follow. Reply as JSON.
 manner: one or two sentences on what {name} does or how they look as they take it. No speech, no quotation marks, no new \
 facts, no other people. Call the player "you", and {name} "he" or "she" as their description makes plain. Nothing changes \
 hands, and {name} does not leave or set off.
@@ -347,6 +459,11 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         got = await talk.weigh(world, cid, addressed, text, judge)
         for note in got.notices:
             yield {"notice": note}
+        if not NOT_NOW.search(text) and (away := not_here(world, cid, text)[1]):
+            words = {actions.norm(n) for i, spec in world.module.items.items() if world.state.things[i].name == away[0]
+                     for n in (away[0], *spec.aliases)}
+            if re.search(rf"{WORKING.pattern} (?:\w+ ){{0,3}}(?:{'|'.join(map(re.escape, words))})\b", actions.norm(text)):
+                yield {"notice": f"The {away[0]} {'are' if re.search('[^s]s$', away[0]) else 'is'}n't here."}
         if set_line := got.part or got.turns_to:  # left to a model, they repeat whatever they said to it last time
             yield {"t": set_line}
             return
@@ -376,7 +493,8 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
             paragraph = unpriced(paragraph, world.module.rules.coin)
             if not paragraph or BRIEFING.search(paragraph) or not present(world, cid, paragraph, addressed or ""):
                 return ""
-            paragraph = STAGED.sub("", paragraph).strip()
+            paragraph = META.sub("", STAGED.sub("", paragraph)).strip()
+            paragraph = elsewhere_told(world, cid, text, fresh_start(world, cid, paragraph))
             return await telling.true_only(world, cid, paragraph, new, judge) if judge is not None else paragraph
 
         try:

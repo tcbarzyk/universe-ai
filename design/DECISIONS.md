@@ -552,3 +552,23 @@ Accepted. Replaces the journal part of D-063.
   changes nothing. How much the person sees is asked at the start; by default they play blind, knowing only the setting
   and the people.
 - **Why:** The less is improvised in play, the more the framework for making a town has to hold.
+
+## D-071 — People suspect each other, for reasons the game holds (2026-12-27)
+- **Status:** accepted
+- **Decision:**
+  - A town may write reasons: something one person has against another (or against the player), in the words they would
+    say it in. The game decides who holds which, who suspects whom most, and what they do about it. The model only gives
+    it a voice, so it never makes up evidence.
+  - Asked what they think, people give a name and their reason. "I don't know" is for somebody who has nothing yet.
+  - They act without being asked: they tell each other, go and accuse the one they suspect, or come for the player.
+    What was only heard is passed on as heard, never as seen.
+  - Evidence put to somebody turns everybody who sees it. Talking somebody round about a person counts with them.
+    Somebody who suspects the player does less for them.
+  - At set scenes everybody says whom they suspect, the player is asked for a name, and the names are counted. Whoever
+    has the most, and at least three, is locked in until morning: anybody, the player too.
+  - None of this decides the case. That is still for Accuse (D-069).
+  - Asking somebody to come with you counts however it is worded, in plain talk too (an exception to D-067). It is weighed as
+    if it had been picked. Once they agree they stay with you, and anything else they meant to do waits.
+  - Waiting does not skip a vote the player is sitting at.
+- **Why:** In Station Nine the player was the only one interested in what was going on. Nobody else had a theory, or did
+  anything about it, so it played as a hunt for clues.

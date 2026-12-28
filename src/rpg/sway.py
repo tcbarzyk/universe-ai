@@ -318,7 +318,7 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
     from . import confront  # it builds on what is here
     pressing = getattr(world, "pressing", None)
     if pressing is None:
-        if not confront.owes(world, cid, pid):
+        if not confront.owes(world, cid, pid) and not confront.ALONG.search(said):
             return None
         return confront.free(world, cid, pid, await _read(world, cid, pid, said, judge))
     tried = await _read(world, cid, pid, said, judge)
@@ -521,7 +521,7 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     if not claim and not act and not deed:
         return [], ""
     owns = ("", "")
-    moves_them = any(m.who == pid and m.matter == matter for m in world.module.moves.values())  # that way is settled
+    moves_them = matter and any(m.who == pid and m.matter == matter for m in world.module.moves.values())  # that way is settled
     if claim and about == pid and harms and not act and not deed and not moves_them:  # will they own to it?
         owns = admission(world, cid, pid)
     if about == pid and not matter and not act and not deed and not owns[0]:  # nothing they could give up
@@ -535,6 +535,10 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
             "what suits them": 0 if owns[0] else SUITS.get(got.get("suits"), 0),
             "what you can back it with": 2 * min(backing, 2),
             "what they think of you": s.regard_of(pid, cid), "what they think of the other": loyalty}
+    if act == "come" or deed:
+        from . import suspicion  # it builds on what is here
+        if doubt := suspicion.wary(world, pid, cid):
+            mods["they suspect you"] = doubt
     # a favour is weighed the same however often it is asked: only something new changes the answer
     if threat:  # fear weighs other things than reasons do
         bold = world.module.people[pid].bold
@@ -632,6 +636,11 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
         if other != cid:
             notices.append(f"{name} thinks worse of {s.things[other].name}.")
 
+    if claim and held_as == "believe" and about != pid and not accused:
+        from . import confront, suspicion  # they build on what is here
+        ids = confront.found_ids(world, cid)
+        notices += suspicion.told(world, cid, pid, about, claim, backing, harms,
+                                  [ids[n - 1] for n in got.get("proof") or [] if isinstance(n, int) and 0 < n <= len(ids)])
     if claim:
         world.commit(Event(type="believed", data={"person": pid, "text": claim, "held": held_as, "about": about,
                                                   "from": player, "backing": backing,
@@ -664,6 +673,9 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     if claim:
         show.append(f"You {held_as} this: {claim}" if not accused else
                     f"You are being accused: {claim} Answer it as your own interest and temper would have you.")
+        if held_as == "believe" and not accused:
+            show.append("Your words must say outright that you believe it, however careful you usually are: no doubting it and no "
+                        "asking for more proof. What to do about it is another matter, and you may say so.")
     if moved:
         show.append("It has got to you and you are going to act on it: you take it as true: you do not deny or doubt it or ask to see for yourself, though you need not say more.")
     if deed:
@@ -806,6 +818,8 @@ def admission(world: World, cid: str, pid: str) -> tuple[str, str]:
                 and actions.holds(world, move.when):
             return "move", key
     for key, clue in world.module.clues.items():
+        if clue.catches and world.module.rules.confront:
+            continue  # there, only the evidence that breaks a lie gets the truth out of anybody (rpg/confront.py)
         if clue.admits and clue.source == pid and key not in s.characters[cid].clues:
             return "clue", key
     return "", ""
@@ -828,6 +842,8 @@ def own_up(world: World, cid: str, pid: str, kind: str, key: str) -> tuple[list[
 def stir(world: World, pid: str, matter: str) -> list[str]:
     """Being convinced of a matter, or accused of it, may set someone doing something about it."""
     s, notices = world.state, []
+    if not matter:  # about nothing in particular: a move with no matter of its own is not set off by it
+        return []
     stirred = [k for k, move in world.module.moves.items() if move.who == pid and move.matter == matter]
     for key in wants.pick(world, stirred):
         wants.resolve(world, "", key)
@@ -842,12 +858,16 @@ def moves_due(world: World) -> list[tuple[str, bool]]:
     for key, due in sorted(world.state.pending.items(), key=lambda x: (x[1], x[0])):
         s, move = world.state, world.module.moves[key]
         alone = move.meets and move.meets not in s.gone and s.things[move.meets].at != move.at
+        along = s.company.get(move.who)
+        if along and s.minute < along["until"] and s.things[move.who].at != move.at:
+            continue  # they said that they would come with you, and they do that first
         if move.who in actions.seated(world) or s.ending is not None or s.minute < due or actions.confined(world, move.who) or alone:
             continue
         done = move.who not in s.gone and actions.holds(world, move.when) and not wants._overtaken(world, move)
         if done and wants.not_yet(world, key, due):
             continue
-        world.commit(Event(type="resolved", data={"move": key, "done": done, "until": s.minute + STAY}))
+        world.commit(Event(type="resolved", data={"move": key, "done": done, "until": s.minute + STAY,
+                                                       **({"drawn": wants.drawn(world, key)} if done and move.draws else {})}))
         if done and (nid := move.meets_want):  # they have seen to it themselves: nothing for the player
             if gift := world.module.needs[nid].gift:
                 world.commit(Event(type="npc_took", data={"who": move.who, "item": gift}))
@@ -1116,8 +1136,8 @@ def act_due(world: World) -> list[dict]:
             world.commit(Event(type="acted", data={**meet, "gives": gives}))
             if intent.get("ask") and gives:
                 favours.do(world, cid, target, plan)
-            actions.remember(world, cid, target, f"{names[pid]} {verb}: {text} "
-                                                 f"They had it from {intent['from']}.")
+            actions.remember(world, cid, target, f"{names[pid]} {verb}: {text}"
+                             + ("" if intent.get("own") else f" They had it from {intent['from']}."))
             actions.remember(world, cid, pid, f"Since then you have been to {names[target]}, so that is done: you said "
                                               f"your piece to them about this: {text}")
             testify(world, cid, target, pid, text)  # the one come to says what they themselves saw
