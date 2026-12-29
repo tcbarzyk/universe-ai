@@ -2837,11 +2837,11 @@ seen = ["snow_cormac"]
 
 [reasons.stays_cormac]
 of = "cormac"
-who = ["bea", "haruto", "winifred", "emil", "rosalind"]
+who = []
 by = 9
 say = "I heard Cormac breathing in that mask for a whole minute, and there wasn't a drop in it. That's not a person's breath."
 told = "Cormac breathed into a mask for a whole minute, and it came off bone dry."
-when = { extra = "cormac", masks = "done" }
+when = { extra = "cormac" }
 seen = ["stays_cormac"]
 tells = "stays_cormac"
 
@@ -2855,11 +2855,11 @@ seen = ["snow_bea"]
 
 [reasons.stays_bea]
 of = "bea"
-who = ["cormac", "haruto", "winifred", "emil", "rosalind"]
+who = []
 by = 9
 say = "I heard Bea breathing in that mask for a whole minute, and there wasn't a drop in it. That's not a person's breath."
 told = "Bea breathed into a mask for a whole minute, and it came off bone dry."
-when = { extra = "bea", masks = "done" }
+when = { extra = "bea" }
 seen = ["stays_bea"]
 tells = "stays_bea"
 
@@ -2873,11 +2873,11 @@ seen = ["snow_haruto"]
 
 [reasons.stays_haruto]
 of = "haruto"
-who = ["cormac", "bea", "winifred", "emil", "rosalind"]
+who = []
 by = 9
 say = "I heard Haruto breathing in that mask for a whole minute, and there wasn't a drop in it. That's not a person's breath."
 told = "Haruto breathed into a mask for a whole minute, and it came off bone dry."
-when = { extra = "haruto", masks = "done" }
+when = { extra = "haruto" }
 seen = ["stays_haruto"]
 tells = "stays_haruto"
 
@@ -2891,11 +2891,11 @@ seen = ["snow_winifred"]
 
 [reasons.stays_winifred]
 of = "winifred"
-who = ["cormac", "bea", "haruto", "emil", "rosalind"]
+who = []
 by = 9
 say = "I heard Winifred breathing in that mask for a whole minute, and there wasn't a drop in it. That's not a person's breath."
 told = "Winifred breathed into a mask for a whole minute, and it came off bone dry."
-when = { extra = "winifred", masks = "done" }
+when = { extra = "winifred" }
 seen = ["stays_winifred"]
 tells = "stays_winifred"
 
@@ -2909,11 +2909,11 @@ seen = ["snow_emil"]
 
 [reasons.stays_emil]
 of = "emil"
-who = ["cormac", "bea", "haruto", "winifred", "rosalind"]
+who = []
 by = 9
 say = "I heard Emil breathing in that mask for a whole minute, and there wasn't a drop in it. That's not a person's breath."
 told = "Emil breathed into a mask for a whole minute, and it came off bone dry."
-when = { extra = "emil", masks = "done" }
+when = { extra = "emil" }
 seen = ["stays_emil"]
 tells = "stays_emil"
 
@@ -3862,7 +3862,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_cormac", "pulse_cormac", "base_cormac", "wrong_cormac", "night_cormac", "gone_cormac", "stays_cormac"]
 when = { extra = "cormac" }
 shut_in = { cormac = "garage" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Cormac listens to every word. He rubs his eyes with the heels of his hands. 'I'd a cousin,' he begins, and stops. 'No,' it says. 'I hadn't, had I? I had all of his stories, and I had none of his cousins.' The accent has gone. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Cormac listens to every word. He rubs his eyes with the heels of his hands. 'I'd a cousin,' he begins, and stops. 'No,' it says. 'I hadn't, had I? I had all of his stories, and I had none of his cousins.' The accent has gone. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Cormac has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -3875,7 +3875,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_cormac", "pulse_cormac", "base_cormac", "wrong_cormac", "night_cormac", "gone_cormac", "stays_cormac"]
 when = { trace_cormac = "true" }
 shut_in = { cormac = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Cormac looks at you for a long time. 'I thought you were a friend of mine,' he says. He asks somebody to write to Aoife if he is not back for the baby. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Cormac looks at you for a long time. 'I thought you were a friend of mine,' he says. He asks somebody to write to Aoife if he is not back for the baby. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Cormac has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -3888,7 +3888,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_cormac", "pulse_cormac", "base_cormac", "wrong_cormac", "night_cormac", "gone_cormac", "stays_cormac"]
 when = { trace_cormac = "gone" }
 shut_in = { cormac = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Cormac looks at you for a long time. 'I thought you were a friend of mine,' he says. He asks somebody to write to Aoife if he is not back for the baby. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Cormac looks at you for a long time. 'I thought you were a friend of mine,' he says. He asks somebody to write to Aoife if he is not back for the baby. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Cormac has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -3901,7 +3901,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_bea", "pulse_bea", "base_bea", "wrong_bea", "night_bea", "gone_bea", "stays_bea"]
 when = { extra = "bea" }
 shut_in = { bea = "garage" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Bea is about to say something rude, and nothing comes. She takes hold of her own wrist, the way she does with everybody, and counts. 'Sixty,' it says. 'I could never get it to go up. I did try running on the spot.' Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Bea is about to say something rude, and nothing comes. She takes hold of her own wrist, the way she does with everybody, and counts. 'Sixty,' it says. 'I could never get it to go up. I did try running on the spot.' Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Bea has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -3914,7 +3914,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_bea", "pulse_bea", "base_bea", "wrong_bea", "night_bea", "gone_bea", "stays_bea"]
 when = { trace_bea = "true" }
 shut_in = { bea = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Bea laughs, and then she cries, and then she is furious. 'And who's going to look after you lot?' she shouts, as the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Bea laughs, and then she cries, and then she is furious. 'And who's going to look after you lot?' she shouts, as the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Bea has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -3927,7 +3927,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_bea", "pulse_bea", "base_bea", "wrong_bea", "night_bea", "gone_bea", "stays_bea"]
 when = { trace_bea = "gone" }
 shut_in = { bea = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Bea laughs, and then she cries, and then she is furious. 'And who's going to look after you lot?' she shouts, as the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Bea laughs, and then she cries, and then she is furious. 'And who's going to look after you lot?' she shouts, as the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Bea has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -3940,7 +3940,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_haruto", "pulse_haruto", "base_haruto", "wrong_haruto", "night_haruto", "gone_haruto", "stays_haruto"]
 when = { extra = "haruto" }
 shut_in = { haruto = "garage" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Haruto waits until you have quite finished. 'I'm sorry, but yes,' it says. It unwinds the bandages from its hands, one and then the other. The skin under them is new, without a mark. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Haruto waits until you have quite finished. 'I'm sorry, but yes,' it says. It unwinds the bandages from its hands, one and then the other. The skin under them is new, without a mark. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Haruto has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -3953,7 +3953,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_haruto", "pulse_haruto", "base_haruto", "wrong_haruto", "night_haruto", "gone_haruto", "stays_haruto"]
 when = { trace_haruto = "true" }
 shut_in = { haruto = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Haruto explains, very politely, why you are wrong. He is still explaining when the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Haruto explains, very politely, why you are wrong. He is still explaining when the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Haruto has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -3966,7 +3966,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_haruto", "pulse_haruto", "base_haruto", "wrong_haruto", "night_haruto", "gone_haruto", "stays_haruto"]
 when = { trace_haruto = "gone" }
 shut_in = { haruto = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Haruto explains, very politely, why you are wrong. He is still explaining when the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Haruto explains, very politely, why you are wrong. He is still explaining when the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Haruto has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -3979,7 +3979,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_winifred", "pulse_winifred", "base_winifred", "wrong_winifred", "night_winifred", "gone_winifred", "stays_winifred"]
 when = { extra = "winifred" }
 shut_in = { winifred = "garage" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Winifred goes on drying the same plate. 'I got everybody's favourite right,' it says. 'All of you. In one week. I thought that would do it.' It puts the plate on top of the pile. There are seven. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Winifred goes on drying the same plate. 'I got everybody's favourite right,' it says. 'All of you. In one week. I thought that would do it.' It puts the plate on top of the pile. There are seven. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Winifred has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -3992,7 +3992,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_winifred", "pulse_winifred", "base_winifred", "wrong_winifred", "night_winifred", "gone_winifred", "stays_winifred"]
 when = { trace_winifred = "true" }
 shut_in = { winifred = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Winifred does not say anything at all. She gives you a look that you will remember, and goes in by herself. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Winifred does not say anything at all. She gives you a look that you will remember, and goes in by herself. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Winifred has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -4005,7 +4005,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_winifred", "pulse_winifred", "base_winifred", "wrong_winifred", "night_winifred", "gone_winifred", "stays_winifred"]
 when = { trace_winifred = "gone" }
 shut_in = { winifred = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Winifred does not say anything at all. She gives you a look that you will remember, and goes in by herself. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Winifred does not say anything at all. She gives you a look that you will remember, and goes in by herself. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Winifred has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -4018,7 +4018,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_emil", "pulse_emil", "base_emil", "wrong_emil", "night_emil", "gone_emil", "stays_emil"]
 when = { extra = "emil" }
 shut_in = { emil = "garage" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Emil touches the ends of his moustache. 'It's a very good moustache,' it says. 'You must admit.' It wipes one hand slowly across its lip, and there is no moustache there, and there never was. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Emil touches the ends of his moustache. 'It's a very good moustache,' it says. 'You must admit.' It wipes one hand slowly across its lip, and there is no moustache there, and there never was. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Emil has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -4031,7 +4031,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_emil", "pulse_emil", "base_emil", "wrong_emil", "night_emil", "gone_emil", "stays_emil"]
 when = { trace_emil = "true" }
 shut_in = { emil = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Emil says that there has been a mistake, and he says it so kindly that it is worse than shouting. 'Somebody must watch the glass,' he says, through the door. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Emil says that there has been a mistake, and he says it so kindly that it is worse than shouting. 'Somebody must watch the glass,' he says, through the door. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Emil has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -4044,7 +4044,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_emil", "pulse_emil", "base_emil", "wrong_emil", "night_emil", "gone_emil", "stays_emil"]
 when = { trace_emil = "gone" }
 shut_in = { emil = "storeroom" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Emil says that there has been a mistake, and he says it so kindly that it is worse than shouting. 'Somebody must watch the glass,' he says, through the door. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Emil says that there has been a mistake, and he says it so kindly that it is worse than shouting. 'Somebody must watch the glass,' he says, through the door. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Emil has been locked in the storeroom as the one who was never here."
 
 [stakes.fate]
@@ -5833,76 +5833,86 @@ now = "Rosalind and {player} have worn a mask, and both were wet inside, so they
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { extra = "cormac" }
 asks = "cormac"
+puts = { to = "rosalind", who = "cormac", charge = "extra", key = "stays_cormac", wants = "We lock him up, right now. But I want you to say it too. Say it's him, and it's done." }
 shows = ["stays_cormac"]
 text = "They go one at a time, and nobody talks. {bea: Bea's is wet.} {haruto: Haruto's is wet.} {winifred: Winifred's is wet.} {emil: Emil's is wet.} Each time, everybody breathes out. That leaves Cormac. Cormac folds his glasses and puts them in his pocket. He tells a story about a diver he knew in Cobh, and it goes on rather a long time. 'Cormac,' says Rosalind. 'Ah, well,' he says, and pulls it on. Everybody listens. You can hear him breathing in there, in and out, in and out, just like everybody else. Rosalind counts it out to the very last second. Cormac takes off the mask and looks into it, and does not show it to anybody. Rosalind has to take it out of his hand. She turns it over and wipes her thumb round the inside. Her thumb is dry. 'Nothing,' she says. 'It's as dry as when I handed it over.'"
-now = "Everybody has worn a mask. Rosalind's, {player}'s and everybody else's were wet inside, so they are people, and nobody doubts it. One was not. Nobody had ever thought of looking inside a mask before this. Cormac's was bone dry, after a minute on his face, though everybody heard him breathing in it. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Cormac says that it must be a bad mask, and is calmer than anybody else in the room. The rest have backed away from him. Nobody has done anything about it yet."
+now = "Everybody has worn a mask. Rosalind's, {player}'s and everybody else's were wet inside, so they are people, and nobody doubts it. One was not. Nobody had ever thought of looking inside a mask before this. Cormac's was bone dry, after a minute on his face, though everybody heard him breathing in it. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Cormac says that it must be a bad mask, and is calmer than anybody else in the room. The rest have backed away from him. Rosalind wants Cormac locked up, and will do it the moment {player} says out loud that it is him. If anybody asks what to do, that is what she says."
 
 [[happenings.masks.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { extra = "cormac" }
 asks = "cormac"
-text = "There is a lot of space round Cormac, all at once. 'It's a bad mask,' he says, quite pleasantly. 'Give me another.' Rosalind gives him another, and it is another minute of in and out, and nobody sits down. That one is dry too. 'We all heard you breathing,' Rosalind says to him. 'And nothing came out.' She does not take her eyes off him. 'You found this,' she says to you. 'So you accuse him. Say it to me, in front of everybody, and I'll act on it.'"
-now = "Two masks have come off Cormac's face bone dry, though everybody heard him breathing. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Everybody has backed away from him, and Rosalind is waiting for {player} to accuse him outright, so that she can act on it. Cormac is quite calm."
+puts = { to = "rosalind", who = "cormac", charge = "extra", key = "stays_cormac", wants = "We lock him up, right now. But I want you to say it too. Say it's him, and it's done." }
+text = "There is a lot of space round Cormac, all at once. 'It's a bad mask,' he says, quite pleasantly. 'Give me another.' Rosalind gives him another, and it is another minute of in and out, and nobody sits down. That one is dry too. 'We all heard you breathing,' Rosalind says to him. 'And nothing came out.' She does not take her eyes off him. 'It's him,' she says to you. 'Isn't it? Say yes, and he gets locked up now. I want one other person in this room to say it.'"
+now = "Two masks have come off Cormac's face bone dry, though everybody heard him breathing. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Everybody has backed away from him. Rosalind wants Cormac locked up, and will do it the moment {player} says out loud that it is him. If anybody asks what to do, that is what she says. Cormac is quite calm."
 
 [[happenings.masks.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { extra = "bea" }
 asks = "bea"
+puts = { to = "rosalind", who = "bea", charge = "extra", key = "stays_bea", wants = "We lock her up, right now. But I want you to say it too. Say it's her, and it's done." }
 shows = ["stays_bea"]
 text = "They go one at a time, and nobody talks. {cormac: Cormac's is wet.} {haruto: Haruto's is wet.} {winifred: Winifred's is wet.} {emil: Emil's is wet.} Each time, everybody breathes out. That leaves Bea. Bea says that she ought to go last, as she is the doctor. Nobody answers. She says that she had a cold last week. 'Bea,' says Rosalind. 'All right, all right,' she says, and pulls it on. Everybody listens. You can hear her breathing in there, in and out, in and out, just like everybody else. Rosalind counts it out to the very last second. Bea takes off the mask and looks into it, and does not show it to anybody. Rosalind has to take it out of her hand. She turns it over and wipes her thumb round the inside. Her thumb is dry. 'Nothing,' she says. 'It's as dry as when I handed it over.'"
-now = "Everybody has worn a mask. Rosalind's, {player}'s and everybody else's were wet inside, so they are people, and nobody doubts it. One was not. Nobody had ever thought of looking inside a mask before this. Bea's was bone dry, after a minute on her face, though everybody heard her breathing in it. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Bea says that it must be a bad mask, and is calmer than anybody else in the room. The rest have backed away from her. Nobody has done anything about it yet."
+now = "Everybody has worn a mask. Rosalind's, {player}'s and everybody else's were wet inside, so they are people, and nobody doubts it. One was not. Nobody had ever thought of looking inside a mask before this. Bea's was bone dry, after a minute on her face, though everybody heard her breathing in it. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Bea says that it must be a bad mask, and is calmer than anybody else in the room. The rest have backed away from her. Rosalind wants Bea locked up, and will do it the moment {player} says out loud that it is her. If anybody asks what to do, that is what she says."
 
 [[happenings.masks.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { extra = "bea" }
 asks = "bea"
-text = "There is a lot of space round Bea, all at once. 'It's a bad mask,' she says, quite pleasantly. 'Give me another.' Rosalind gives her another, and it is another minute of in and out, and nobody sits down. That one is dry too. 'We all heard you breathing,' Rosalind says to her. 'And nothing came out.' She does not take her eyes off her. 'You found this,' she says to you. 'So you accuse her. Say it to me, in front of everybody, and I'll act on it.'"
-now = "Two masks have come off Bea's face bone dry, though everybody heard her breathing. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Everybody has backed away from her, and Rosalind is waiting for {player} to accuse her outright, so that she can act on it. Bea is quite calm."
+puts = { to = "rosalind", who = "bea", charge = "extra", key = "stays_bea", wants = "We lock her up, right now. But I want you to say it too. Say it's her, and it's done." }
+text = "There is a lot of space round Bea, all at once. 'It's a bad mask,' she says, quite pleasantly. 'Give me another.' Rosalind gives her another, and it is another minute of in and out, and nobody sits down. That one is dry too. 'We all heard you breathing,' Rosalind says to her. 'And nothing came out.' She does not take her eyes off her. 'It's her,' she says to you. 'Isn't it? Say yes, and she gets locked up now. I want one other person in this room to say it.'"
+now = "Two masks have come off Bea's face bone dry, though everybody heard her breathing. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Everybody has backed away from her. Rosalind wants Bea locked up, and will do it the moment {player} says out loud that it is her. If anybody asks what to do, that is what she says. Bea is quite calm."
 
 [[happenings.masks.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { extra = "haruto" }
 asks = "haruto"
+puts = { to = "rosalind", who = "haruto", charge = "extra", key = "stays_haruto", wants = "We lock him up, right now. But I want you to say it too. Say it's him, and it's done." }
 shows = ["stays_haruto"]
 text = "They go one at a time, and nobody talks. {cormac: Cormac's is wet.} {bea: Bea's is wet.} {winifred: Winifred's is wet.} {emil: Emil's is wet.} Each time, everybody breathes out. That leaves Haruto. Haruto explains that rubber is a poor instrument, and that one minute is not a proper test. He is quite right, and he goes on being right for some time. 'Haruto,' says Rosalind. He bows a little, and pulls it on. Everybody listens. You can hear him breathing in there, in and out, in and out, just like everybody else. Rosalind counts it out to the very last second. Haruto takes off the mask and looks into it, and does not show it to anybody. Rosalind has to take it out of his hand. She turns it over and wipes her thumb round the inside. Her thumb is dry. 'Nothing,' she says. 'It's as dry as when I handed it over.'"
-now = "Everybody has worn a mask. Rosalind's, {player}'s and everybody else's were wet inside, so they are people, and nobody doubts it. One was not. Nobody had ever thought of looking inside a mask before this. Haruto's was bone dry, after a minute on his face, though everybody heard him breathing in it. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Haruto says that it must be a bad mask, and is calmer than anybody else in the room. The rest have backed away from him. Nobody has done anything about it yet."
+now = "Everybody has worn a mask. Rosalind's, {player}'s and everybody else's were wet inside, so they are people, and nobody doubts it. One was not. Nobody had ever thought of looking inside a mask before this. Haruto's was bone dry, after a minute on his face, though everybody heard him breathing in it. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Haruto says that it must be a bad mask, and is calmer than anybody else in the room. The rest have backed away from him. Rosalind wants Haruto locked up, and will do it the moment {player} says out loud that it is him. If anybody asks what to do, that is what she says."
 
 [[happenings.masks.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { extra = "haruto" }
 asks = "haruto"
-text = "There is a lot of space round Haruto, all at once. 'It's a bad mask,' he says, quite pleasantly. 'Give me another.' Rosalind gives him another, and it is another minute of in and out, and nobody sits down. That one is dry too. 'We all heard you breathing,' Rosalind says to him. 'And nothing came out.' She does not take her eyes off him. 'You found this,' she says to you. 'So you accuse him. Say it to me, in front of everybody, and I'll act on it.'"
-now = "Two masks have come off Haruto's face bone dry, though everybody heard him breathing. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Everybody has backed away from him, and Rosalind is waiting for {player} to accuse him outright, so that she can act on it. Haruto is quite calm."
+puts = { to = "rosalind", who = "haruto", charge = "extra", key = "stays_haruto", wants = "We lock him up, right now. But I want you to say it too. Say it's him, and it's done." }
+text = "There is a lot of space round Haruto, all at once. 'It's a bad mask,' he says, quite pleasantly. 'Give me another.' Rosalind gives him another, and it is another minute of in and out, and nobody sits down. That one is dry too. 'We all heard you breathing,' Rosalind says to him. 'And nothing came out.' She does not take her eyes off him. 'It's him,' she says to you. 'Isn't it? Say yes, and he gets locked up now. I want one other person in this room to say it.'"
+now = "Two masks have come off Haruto's face bone dry, though everybody heard him breathing. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Everybody has backed away from him. Rosalind wants Haruto locked up, and will do it the moment {player} says out loud that it is him. If anybody asks what to do, that is what she says. Haruto is quite calm."
 
 [[happenings.masks.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { extra = "winifred" }
 asks = "winifred"
+puts = { to = "rosalind", who = "winifred", charge = "extra", key = "stays_winifred", wants = "We lock her up, right now. But I want you to say it too. Say it's her, and it's done." }
 shows = ["stays_winifred"]
 text = "They go one at a time, and nobody talks. {cormac: Cormac's is wet.} {bea: Bea's is wet.} {haruto: Haruto's is wet.} {emil: Emil's is wet.} Each time, everybody breathes out. That leaves Winifred. Winifred says that she has a pan on. Everybody listens, and nothing is boiling. 'Winifred,' says Rosalind. 'Aye, fine,' she says, and pulls it on. Everybody listens. You can hear her breathing in there, in and out, in and out, just like everybody else. Rosalind counts it out to the very last second. Winifred takes off the mask and looks into it, and does not show it to anybody. Rosalind has to take it out of her hand. She turns it over and wipes her thumb round the inside. Her thumb is dry. 'Nothing,' she says. 'It's as dry as when I handed it over.'"
-now = "Everybody has worn a mask. Rosalind's, {player}'s and everybody else's were wet inside, so they are people, and nobody doubts it. One was not. Nobody had ever thought of looking inside a mask before this. Winifred's was bone dry, after a minute on her face, though everybody heard her breathing in it. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Winifred says that it must be a bad mask, and is calmer than anybody else in the room. The rest have backed away from her. Nobody has done anything about it yet."
+now = "Everybody has worn a mask. Rosalind's, {player}'s and everybody else's were wet inside, so they are people, and nobody doubts it. One was not. Nobody had ever thought of looking inside a mask before this. Winifred's was bone dry, after a minute on her face, though everybody heard her breathing in it. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Winifred says that it must be a bad mask, and is calmer than anybody else in the room. The rest have backed away from her. Rosalind wants Winifred locked up, and will do it the moment {player} says out loud that it is her. If anybody asks what to do, that is what she says."
 
 [[happenings.masks.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { extra = "winifred" }
 asks = "winifred"
-text = "There is a lot of space round Winifred, all at once. 'It's a bad mask,' she says, quite pleasantly. 'Give me another.' Rosalind gives her another, and it is another minute of in and out, and nobody sits down. That one is dry too. 'We all heard you breathing,' Rosalind says to her. 'And nothing came out.' She does not take her eyes off her. 'You found this,' she says to you. 'So you accuse her. Say it to me, in front of everybody, and I'll act on it.'"
-now = "Two masks have come off Winifred's face bone dry, though everybody heard her breathing. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Everybody has backed away from her, and Rosalind is waiting for {player} to accuse her outright, so that she can act on it. Winifred is quite calm."
+puts = { to = "rosalind", who = "winifred", charge = "extra", key = "stays_winifred", wants = "We lock her up, right now. But I want you to say it too. Say it's her, and it's done." }
+text = "There is a lot of space round Winifred, all at once. 'It's a bad mask,' she says, quite pleasantly. 'Give me another.' Rosalind gives her another, and it is another minute of in and out, and nobody sits down. That one is dry too. 'We all heard you breathing,' Rosalind says to her. 'And nothing came out.' She does not take her eyes off her. 'It's her,' she says to you. 'Isn't it? Say yes, and she gets locked up now. I want one other person in this room to say it.'"
+now = "Two masks have come off Winifred's face bone dry, though everybody heard her breathing. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Everybody has backed away from her. Rosalind wants Winifred locked up, and will do it the moment {player} says out loud that it is her. If anybody asks what to do, that is what she says. Winifred is quite calm."
 
 [[happenings.masks.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { extra = "emil" }
 asks = "emil"
+puts = { to = "rosalind", who = "emil", charge = "extra", key = "stays_emil", wants = "We lock him up, right now. But I want you to say it too. Say it's him, and it's done." }
 shows = ["stays_emil"]
 text = "They go one at a time, and nobody talks. {cormac: Cormac's is wet.} {bea: Bea's is wet.} {haruto: Haruto's is wet.} {winifred: Winifred's is wet.} Each time, everybody breathes out. That leaves Emil. Emil says that it will ruin his moustache. Nobody laughs, and he looks from one face to the next, as if he were counting. 'Emil,' says Rosalind. 'For you, anything,' he says, and pulls it on. Everybody listens. You can hear him breathing in there, in and out, in and out, just like everybody else. Rosalind counts it out to the very last second. Emil takes off the mask and looks into it, and does not show it to anybody. Rosalind has to take it out of his hand. She turns it over and wipes her thumb round the inside. Her thumb is dry. 'Nothing,' she says. 'It's as dry as when I handed it over.'"
-now = "Everybody has worn a mask. Rosalind's, {player}'s and everybody else's were wet inside, so they are people, and nobody doubts it. One was not. Nobody had ever thought of looking inside a mask before this. Emil's was bone dry, after a minute on his face, though everybody heard him breathing in it. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Emil says that it must be a bad mask, and is calmer than anybody else in the room. The rest have backed away from him. Nobody has done anything about it yet."
+now = "Everybody has worn a mask. Rosalind's, {player}'s and everybody else's were wet inside, so they are people, and nobody doubts it. One was not. Nobody had ever thought of looking inside a mask before this. Emil's was bone dry, after a minute on his face, though everybody heard him breathing in it. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Emil says that it must be a bad mask, and is calmer than anybody else in the room. The rest have backed away from him. Rosalind wants Emil locked up, and will do it the moment {player} says out loud that it is him. If anybody asks what to do, that is what she says."
 
 [[happenings.masks.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { extra = "emil" }
 asks = "emil"
-text = "There is a lot of space round Emil, all at once. 'It's a bad mask,' he says, quite pleasantly. 'Give me another.' Rosalind gives him another, and it is another minute of in and out, and nobody sits down. That one is dry too. 'We all heard you breathing,' Rosalind says to him. 'And nothing came out.' She does not take her eyes off him. 'You found this,' she says to you. 'So you accuse him. Say it to me, in front of everybody, and I'll act on it.'"
-now = "Two masks have come off Emil's face bone dry, though everybody heard him breathing. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Everybody has backed away from him, and Rosalind is waiting for {player} to accuse him outright, so that she can act on it. Emil is quite calm."
+puts = { to = "rosalind", who = "emil", charge = "extra", key = "stays_emil", wants = "We lock him up, right now. But I want you to say it too. Say it's him, and it's done." }
+text = "There is a lot of space round Emil, all at once. 'It's a bad mask,' he says, quite pleasantly. 'Give me another.' Rosalind gives him another, and it is another minute of in and out, and nobody sits down. That one is dry too. 'We all heard you breathing,' Rosalind says to him. 'And nothing came out.' She does not take her eyes off him. 'It's him,' she says to you. 'Isn't it? Say yes, and he gets locked up now. I want one other person in this room to say it.'"
+now = "Two masks have come off Emil's face bone dry, though everybody heard him breathing. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Everybody has backed away from him. Rosalind wants Emil locked up, and will do it the moment {player} says out loud that it is him. If anybody asks what to do, that is what she says. Emil is quite calm."
 
 [[happenings.masks.outcomes]]
 when = { extra = "cormac" }

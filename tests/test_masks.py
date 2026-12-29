@@ -199,3 +199,50 @@ async def test_a_mask_can_be_put_on_at_any_time_until_they_are_cut_up(tmp_path):
         assert "wet inside" in await typed(w, c, text=line), line
     w.state.stakes["masks"] = ["cut", w.state.minute]
     assert "wet inside" not in await typed(w, c, text="put on mask")
+
+
+async def shown_up(tmp_path):
+    w, c = murdered(tmp_path, "emil", "haruto")
+    agreed(w, c, "haruto")
+    out = ""
+    while "stays_emil" not in w.state.characters[c].clues:
+        out = await typed(w, c, direct={"action": "wait", "minutes": 1})
+    assert "To accuse Emil Sandoval in front of everybody, say yes" in out
+    return w, c
+
+
+@pytest.mark.parametrize("line", ["yes", "say: It's Emil!", "say to Rosalind Achterberg: it's him", "say: Lock him up", "say: Kill him!", "say to Rosalind: Emil did it", "I accuse Emil"])
+async def test_once_a_mask_is_dry_saying_so_is_enough(tmp_path, line):
+    w, c = await shown_up(tmp_path)
+    await typed(w, c, text=line)
+    assert w.state.stakes["named"][0] == "emil", line
+
+
+@pytest.mark.parametrize("line", ["say: So Emil what do you have to say?", "say to Rosalind Achterberg: what should we do?", "say: is it him?",
+                                  "say: don't lock him up", "say: It's Bea!", "say: maybe it's a bad mask", "say: I'm not sure it's him"])
+async def test_but_not_a_question_a_doubt_or_somebody_else(tmp_path, line):
+    w, c = await shown_up(tmp_path)
+    out = await typed(w, c, text=line)
+    assert w.state.stakes["named"][0] == "nobody", line
+    assert "settles nothing" not in out and suspicion.top(w, "rosalind")[0] == "emil"  # and she has seen it for herself
+
+
+@pytest.mark.parametrize("line, on", [("say: Fine, just put your masks on", True), ("say: Cormac next!", True), ("say: let's get on with it. Get on with it!", True),
+                                      ("say: We kill them! We bury them in the ice!", False), ("say: who goes next?", False), ("say: I'm scared", False), ("say: don't start", False)])
+async def test_telling_them_to_get_on_with_it_gets_them_on_with_it(tmp_path, line, on):
+    w, c = murdered(tmp_path, "emil", "haruto")
+    agreed(w, c, "haruto")
+    await typed(w, c, direct={"action": "wait", "minutes": 1})
+    assert w.state.running["id"] == "masks"
+    assert overrides.urges(w, c, line) is on
+    out = await typed(w, c, text=line)
+    assert "use Accuse" not in out
+    assert not on or "Then it is your turn" in out
+
+
+@pytest.mark.parametrize("line, is_it", [("say to Rosalind Achterberg: what should we do?", True), ("say: what now?", True), ("say: what do we do now", True), ("say: Rosalind, what are we going to do?", True),
+                                         ("say: So Emil what do you have to say?", False), ("say: what are you?", False), ("say: what do you think?", False)])
+async def test_asked_what_to_do_she_says_what_she_wants_done(tmp_path, line, is_it):
+    w, c = await shown_up(tmp_path)
+    out = await typed(w, c, text=line)
+    assert ("We lock him up, right now" in out) is is_it, line
