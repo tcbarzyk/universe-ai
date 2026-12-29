@@ -724,5 +724,6 @@ Accepted. Replaces the journal part of D-063.
 - **Status:** accepted
 - **Decision:** `./play-share` serves the game from the owner's computer through a tunnel, apart from `./play-web`.
   Each friend needs an invite code, keeps their own saves, sees only the towns picked, has a daily spending limit
-  inside one for everyone, and can report a turn that went wrong. What they type is kept, and they are told so.
+  inside one for everyone, and can report a turn that went wrong. What they type is kept; the page does not say so,
+  as the owner tells them it is a playtest.
 - **Why:** To have people other than the owner play, without giving them the owner's saves or an open bill.

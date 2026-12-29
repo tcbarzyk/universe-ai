@@ -21,6 +21,8 @@ from urllib.parse import parse_qs
 
 COOKIE = "invite"
 WORLDS = 20  # games one friend may keep
+NEARLY = 0.8  # of a day's money: when a player is warned
+WARNING = "You are close to today's limit. A few more turns, then your game waits until tomorrow."
 player: ContextVar[str] = ContextVar("player", default="")  # who is asking; "" when the game is not shared
 
 START = """# Who may play, and what it may cost. Not for committing: the codes are keys.
@@ -60,6 +62,13 @@ def spent_up(log, settings: Settings) -> str:
     if log.cost_since("play:", since) >= settings.everyone_a_day:
         return "The game has used up today's turns for everyone. Your game is saved: come back tomorrow."
     return ""
+
+
+def nearly(log, settings: Settings) -> tuple[bool, bool]:
+    """(this friend, everyone): who is past the point of being warned."""
+    since = midnight()
+    return (log.cost_since(f"play:{player.get()}/", since) >= NEARLY * settings.friend_a_day,
+            log.cost_since("play:", since) >= NEARLY * settings.everyone_a_day)
 
 
 class Door:

@@ -49,6 +49,7 @@
   #proofs label:hover, #proofs label.on { background:var(--line); } #proofs label.off { color:var(--soft); cursor:default; background:none; }
   #proofs input { flex:none; margin-top:4px; accent-color:var(--ink); } #proofs p { padding:6px 10px; }
   .prompt + #send { margin:8px 0 0; } #go-on:disabled { opacity:.4; cursor:default; }
+  #undo:disabled { opacity:.4; cursor:default; }
   #go-on { background:var(--ink); color:var(--paper); }
   #now { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; align-items:center; }
   .prompt { display:flex; gap:10px; border-bottom:1px solid var(--ink); padding:6px 0; }
@@ -99,7 +100,6 @@
 <div id="start">
   <button type="button" class="mode" style="justify-self:end">Light</button>
   <h1 id="title">Play</h1>
-  <p id="saved-note" class="soft" hidden>What you type is saved, and read by the person who invited you.</p>
   <form id="fresh">
     <div class="row"><label for="qtown">Town</label><select id="qtown"></select></div>
     <div class="row"><label for="qname">You are</label><input id="qname" autocomplete="off"></div>
@@ -643,6 +643,8 @@ async function turn(body, shown) {
         if (ev.open) view(ev.open);
         if (ev.t && (p || ev.t.trim())) { if (!p) { p = last(say('')); p.textContent = ev.t.trimStart(); } else p.textContent += ev.t; $('#log').scrollTop = 1e9; }
         if (ev.notice) { last(say(ev.notice, 'notice')); p = speech = null; }
+        if (ev.out) { $('#text').value = body.text || body.direct?.words || ''; $('#undo').disabled = true; }  // not lost
+        if (ev.scene) $('#undo').disabled = false;
         if (ev.speaker) { speech = last(say(ev.speaker + ': ')); p = null; }
         if (ev.say && speech) { speech.textContent += ev.say; $('#log').scrollTop = 1e9; }
         if (ev.scene) { renderScene(ev.scene); doing(); }
@@ -765,7 +767,6 @@ $('#report').onclick = async () => {
   try { await api(`/api/worlds/${world}/report`, { character: cid, comment: comment.trim() }); say('Report saved.', 'notice'); }
   catch (e) { say(e.message, 'notice'); }
 };
-api('/api/me').then(me => { $('#saved-note').hidden = !me.shared; }).catch(() => {});
 $('#undo').onclick = async () => {
   if (busy) return; busy = true;
   try {

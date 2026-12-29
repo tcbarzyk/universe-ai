@@ -145,6 +145,19 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
     def broke() -> str:
         return share.spent_up(log, share.read(shared)) if shared else ""
 
+    def near() -> tuple[bool, bool]:
+        return share.nearly(log, share.read(shared)) if shared else (False, False)
+
+    told: set[tuple[str, float]] = set()  # who the owner has heard ran out, by day
+
+    def tell_owner(why: str) -> None:
+        if (key := (share.player.get(), share.midnight())) not in told:
+            told.add(key)
+            logging.getLogger("uvicorn.error").warning("%s ran out of turns: %s", key[0], why)
+            saves.mkdir(parents=True, exist_ok=True)
+            with (saves / "reports.jsonl").open("a") as f:
+                f.write(json.dumps({"ts": time.time(), "player": key[0], "ran_out": why}) + "\n")
+
     def open_world(world: str) -> World:
         p = path(world)
         if not p.exists():
@@ -317,6 +330,8 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
     @app.post("/api/worlds/{world}/undo")
     async def undo(world: str):
         """Take back the latest turn. What it showed is set aside, not thrown away: it is how faults are traced."""
+        if broke():  # a turn taken back now could not be played again today
+            raise HTTPException(429, "You cannot undo once today's turns are used up.")
         async with locks[str(path(world))]:
             kept = path(world).with_suffix(".turns")
             lines = kept.read_text().splitlines() if kept.exists() else []
@@ -365,8 +380,10 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
                 w = open_world(world)  # reload inside the lock: another turn may have run
                 try:
                     if why := broke():
-                        yield json.dumps({"notice": why}) + "\n"
+                        tell_owner(why)
+                        yield json.dumps({"notice": why, "out": True}) + "\n"
                         return
+                    was_near = near()
                     task = task_for(world)
                     before = log.spent(task)["last_id"]
 
@@ -389,6 +406,8 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
                     except Exception as e:  # never a blank turn: say so, and leave the trace in the log
                         logging.getLogger("uvicorn.error").exception("turn failed in %s", world)
                         yield json.dumps({"notice": f"Something went wrong with that turn ({type(e).__name__})."}) + "\n"
+                    if any(now and not before_ for now, before_ in zip(near(), was_near)):  # said once, on crossing
+                        yield json.dumps({"notice": share.WARNING}) + "\n"
                     keep_transcript(path(world), w.state.minute, text or body.said or body.direct, shown, mark)
                     yield json.dumps({"scene": seen(w, body.character),
                                       "journal": actions.leads(w, body.character),
