@@ -24,13 +24,20 @@ decides = 3
 theme = { paper = "#17130f", ink = "#ece6dd", soft = "#a09484", line = "#443a30" }
 threads = [
   "At three on Tuesday morning there was a fire in the storeroom. Everybody helped to put it out. It burned the desk where the staff papers were kept.",
-  "There are seven people at Station Ten, and the plane that is coming for them has six seats, because the base says that six people came in February. Everyone remembers all seven coming on the same plane, and that it was a rough flight.",
+  { text = "There are six of you left at Station Ten, and six seats on the plane. There is room for everybody now, and everybody has thought of it.", when = { grief = "yes", verdict = "open" } },
+  "There were seven people at Station Ten when this began, and the plane that is coming for them has six seats, because the base says that six people came in February. Everyone remembers all seven coming on the same plane, and that it was a rough flight.",
   "The plane from the base lands on the ice by the marker flags at ten on Friday morning, when the sun is back. There will not be another for a month.",
   "On Monday at supper Rosalind told everybody that the staff list was in the storeroom desk, and that she would fetch it in the morning.",
   "Nobody was counted off the plane in February, and nobody signed in. There was no passenger list or manifest, no arrival sheet and no roll. The staff list was the only paper with names on it, and the plane's pilot went straight back.",
   "What is left of the staff list is the bottom half of a page. It says 'persons in all: 6', with the date and Rosalind's signature. Not one letter of anybody's name is left on it. After the fire it was left on the ash in the drawer of the burnt desk in the storeroom. The desk had one drawer.",
   "It is dark outside at every hour, day and night, but for a red glow in the north at noon.",
   "The names of the people here were on the staff list, and it is burned. The base has another copy, but it is locked in an office in New Zealand.",
+  { text = "Somebody in a cold-weather suit and a mask went for {player} with a steel pipe on Wednesday night. {player} got away.", when = { hunted = "yes" } },
+  { text = "Cormac Daly is dead. Cormac was murdered in the yard on Tuesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Cormac as somebody who has died.", when = { found = "cormac" } },
+  { text = "Bea Novak is dead. Bea was murdered in the yard on Tuesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Bea as somebody who has died.", when = { found = "bea" } },
+  { text = "Haruto Endo is dead. Haruto was murdered in the yard on Tuesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Haruto as somebody who has died.", when = { found = "haruto" } },
+  { text = "Winifred Tate is dead. Winifred was murdered in the yard on Tuesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Winifred as somebody who has died.", when = { found = "winifred" } },
+  { text = "Emil Sandoval is dead. Emil was murdered in the yard on Tuesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Emil as somebody who has died.", when = { found = "emil" } },
   "It was {player} who called the roll in the yard after the fire, and counted seven.",
   "Nothing at Station Ten has a lock except the storeroom, which has a bolt on the outside of its door.",
   "Emil was on night watch on Monday, and it was Emil who smelled the smoke and rang the bell, at three on Tuesday morning. Everybody else was in the bunkroom when it rang.",
@@ -47,7 +54,7 @@ threads = [
   { text = "The sleeping pills have been taken from the surgery cabinet, all of them.", when = { cabinet = "robbed" } },
   { text = "Somebody has poured lamp oil into the flour, so there is no more bread.", when = { flour = "spoiled" } },
   { text = "Somebody has thrown {player}'s tools out of the garage into the snow.", when = { tools = "thrown" } },
-  { text = "Bea and Winifred have taken everybody's pulse. The sheet is in the surgery, with letters on it and no names.", when = { round = "done" } },
+  { text = "Bea has taken everybody's pulse. The sheet is in the surgery, with letters on it and no names.", when = { round = "done" } },
   { text = "Rosalind was lost outside on Wednesday when the rope line came away. She has hurt her ankle, and gets about with a stick.", when = { rosalind = "hurt" } },
   { text = "The lamps for the runway have been smashed.", when = { lamps = "smashed" } },
   { text = "New runway lamps have been made out of soup tins.", when = { lamps = "mended" } },
@@ -57,7 +64,8 @@ threads = [
   { text = "The one who was never here has been found and has owned to it, and is in the garage with the door shut.", when = { verdict = "right" } },
   { text = "It has been sent out on the ice.", when = { fate = "gone" } },
   { text = "It is to be left behind at the station when the plane goes.", when = { fate = "left" } },
-  { text = "It is to fly home in {player}'s seat, and {player} is staying.", when = { fate = "flown" } },
+  { text = "It is to fly home in {player}'s seat, and {player} is staying.", when = { fate = "flown", murder = "none" } },
+  { text = "It is to fly home on the plane with everybody else.", when = { fate = "flown", murder = "done" } },
   { text = "The base read out the six names. The one who was not on the list got up and walked out on to the ice.", when = { fate = "fled" } },
   { text = "The one named was Cormac.", when = { named = "cormac" } },
   { text = "The one named was Bea.", when = { named = "bea" } },
@@ -121,7 +129,11 @@ grope = "Dexterity"
 
 [[weighs]]
 text = "One of the seven of you did not come here in February, whatever everyone remembers, and somebody set fire to the only list. The plane has six seats."
-when = { verdict = "open" }
+when = { verdict = "open", murder = "none" }
+
+[[weighs]]
+text = "One of you never came here in February, whatever everyone remembers, and has now killed somebody. There are six of you left, and six seats on the plane, so nobody has to stay behind any more. What is wrong is that one of the six did it, and would be sitting next to you."
+when = { verdict = "open", murder = "done" }
 
 [[weighs]]
 text = "Something was done in the night by somebody at this table. People have stopped turning their backs to each other."
@@ -413,7 +425,7 @@ knows = [
   "On Monday at supper you told everybody that the staff list was in the storeroom desk and that you would fetch it in the morning. Everybody was there.",
   "The staff list had the names on it, and your signature. You typed it yourself in February, and you have not looked at it since. You had forgotten what number it said. You remember seven people, so before the fire you would have said seven, but you never wrote seven anywhere.",
   "You are in charge. If somebody can be shown not to belong here, it is you who has to be told, and you will act on it at once. When somebody is accused outright, you want to see how anybody knows that there were only six of you, and how they know who. Until then you are as much in the dark as everybody else, and you like to think aloud with somebody sensible.",
-  { text = "The plane has six seats and you will not leave anybody here by drawing lots. You have said so.", when = { verdict = "open" } },
+  { text = "The plane has six seats and you will not leave anybody here by drawing lots. You have said so.", when = { verdict = "open", murder = "none" } },
   "Cormac took the message on Monday evening. He read it to you word for word: six seats, for the six who came out.",
   { text = "Cormac has the new aerial cable ready. He needs a second person at the mast to get it up. If you were ten years younger you would go.", when = { aerial = "burnt" } },
   "Bea is a good doctor and she worries about Haruto's hands. You have told him twice to go and see her.",
@@ -434,6 +446,7 @@ knows = [
   { text = "Asked what should become of it: You would leave it here when the plane goes, with the door nailed up, and tell the base never to send anybody again. You know that they will send somebody. You will not have it on that plane with your people. You poured its tea for ten days, and you are too angry to be sorry for it.", when = { named = "haruto", verdict = "right", fate = "open" } },
   { text = "Asked what should become of it: You would leave it here when the plane goes, with the door nailed up, and tell the base never to send anybody again. You know that they will send somebody. You will not have it on that plane with your people. You poured its tea for ten days, and you are too angry to be sorry for it.", when = { named = "winifred", verdict = "right", fate = "open" } },
   { text = "Asked what should become of it: You would leave it here when the plane goes, with the door nailed up, and tell the base never to send anybody again. You know that they will send somebody. You will not have it on that plane with your people. You poured its tea for ten days, and you are too angry to be sorry for it.", when = { named = "emil", verdict = "right", fate = "open" } },
+  { text = "Somebody was murdered in your station, and you had picked who was to be locked in that night. You will not forgive yourself, and you have no time for it now. Nobody is to be alone after supper. There are six of you and six seats now, so everybody could go home on Friday and nobody would have to stay. You know that, and it makes you sick, because one of the six did it. You will not sit on a plane with whoever it was, and you say so to anybody who hints at it.", when = { grief = "yes", verdict = "open" } },
 ]
 feels = { cormac = 1, bea = 2, haruto = 2, winifred = 2, emil = 1 }
 bold = 2
@@ -494,6 +507,10 @@ knows = [
   { text = "Asked what should become of it: You want it dead, if it can be killed, and if it cannot, back down the hole with the plywood nailed over it. Your grandchild is due in September. It sat and listened to you talk about her, and you cannot bear that it knows she is coming.", when = { named = "haruto", verdict = "right", fate = "open" } },
   { text = "Asked what should become of it: You want it dead, if it can be killed, and if it cannot, back down the hole with the plywood nailed over it. Your grandchild is due in September. It sat and listened to you talk about her, and you cannot bear that it knows she is coming.", when = { named = "winifred", verdict = "right", fate = "open" } },
   { text = "Asked what should become of it: You want it dead, if it can be killed, and if it cannot, back down the hole with the plywood nailed over it. Your grandchild is due in September. It sat and listened to you talk about her, and you cannot bear that it knows she is coming.", when = { named = "emil", verdict = "right", fate = "open" } },
+  { text = "There has been a murder, and there are six of you and six seats. You are the one who says it out loud: you could all just get on the plane. You have a grandchild coming. You are ashamed of it as soon as you have said it, and you still half mean it.", when = { grief = "yes", verdict = "open" } },
+  { text = "It was you who did the murder. You put on one of the suits, and you hit them from behind with a steel ice bar, in the yard. You keep that to yourself. Asked where you were, you were asleep.", when = { extra = "cormac", grief = "yes", verdict = "open" } },
+  { text = "You did the murder on Tuesday night, and you own to it. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "cormac", murder = "done", verdict = "right" } },
+  { text = "It was you who went for {player} with a steel pipe on Wednesday night, because {player} would not stop looking.", when = { extra = "cormac", hunted = "yes", verdict = "right" } },
 ]
 feels = { winifred = 2, bea = 2, rosalind = 1, emil = 1, haruto = 0 }
 bold = 0
@@ -557,6 +574,10 @@ knows = [
   { text = "Asked what should become of it: You look at it and you still see your friend. You want to go and sit with it, and you half want to give it a seat. You know that this is just what it would like you to feel, and you cannot make it stop. You tell people not to listen to you about it.", when = { named = "haruto", verdict = "right", fate = "open" } },
   { text = "Asked what should become of it: You look at it and you still see your friend. You want to go and sit with it, and you half want to give it a seat. You know that this is just what it would like you to feel, and you cannot make it stop. You tell people not to listen to you about it.", when = { named = "winifred", verdict = "right", fate = "open" } },
   { text = "Asked what should become of it: You look at it and you still see your friend. You want to go and sit with it, and you half want to give it a seat. You know that this is just what it would like you to feel, and you cannot make it stop. You tell people not to listen to you about it.", when = { named = "emil", verdict = "right", fate = "open" } },
+  { text = "There has been a murder. You looked at the body: one blow, from behind, and it was over at once. They had dressed to go out, and turned their back on somebody. You are the doctor, and there was nothing for you to do. You are very angry, and you make worse jokes than usual.", when = { grief = "yes", verdict = "open" } },
+  { text = "It was you who did the murder. You put on one of the suits, and you hit them from behind with a steel ice bar, in the yard. You keep that to yourself. Asked where you were, you were asleep.", when = { extra = "bea", grief = "yes", verdict = "open" } },
+  { text = "You did the murder on Tuesday night, and you own to it. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "bea", murder = "done", verdict = "right" } },
+  { text = "It was you who went for {player} with a steel pipe on Wednesday night, because {player} would not stop looking.", when = { extra = "bea", hunted = "yes", verdict = "right" } },
 ]
 feels = { winifred = 2, cormac = 2, rosalind = 1, haruto = 1, emil = 1 }
 bold = 1
@@ -619,6 +640,10 @@ knows = [
   { text = "Asked what should become of it: You want to keep it and study it, and you would take it home on the plane under guard if they would let you. Nobody has ever met such a thing. You know that it would probably like that, and that this ought to worry you more than it does.", when = { named = "bea", verdict = "right", fate = "open" } },
   { text = "Asked what should become of it: You want to keep it and study it, and you would take it home on the plane under guard if they would let you. Nobody has ever met such a thing. You know that it would probably like that, and that this ought to worry you more than it does.", when = { named = "winifred", verdict = "right", fate = "open" } },
   { text = "Asked what should become of it: You want to keep it and study it, and you would take it home on the plane under guard if they would let you. Nobody has ever met such a thing. You know that it would probably like that, and that this ought to worry you more than it does.", when = { named = "emil", verdict = "right", fate = "open" } },
+  { text = "There has been a murder, and you see why. There were seven people for six seats, and now there are six. Somebody has made the numbers right so that everybody will stop counting. You say this to people, exactly, and it upsets them.", when = { grief = "yes", verdict = "open" } },
+  { text = "It was you who did the murder. You put on one of the suits, and you hit them from behind with a steel ice bar, in the yard. You keep that to yourself. Asked where you were, you were asleep.", when = { extra = "haruto", grief = "yes", verdict = "open" } },
+  { text = "You did the murder on Tuesday night, and you own to it. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "haruto", murder = "done", verdict = "right" } },
+  { text = "It was you who went for {player} with a steel pipe on Wednesday night, because {player} would not stop looking.", when = { extra = "haruto", hunted = "yes", verdict = "right" } },
 ]
 feels = { rosalind = 3, winifred = 2, emil = 1, bea = 0, cormac = 0 }
 bold = 0
@@ -678,6 +703,10 @@ knows = [
   { text = "Asked what should become of it: You want it out on the ice tonight, and you will hold the door. You cooked for it for ten days and it sat there and praised the gravy, and it does not even eat. You do not want anybody talking to it alone, {player} included, because it is good at that.", when = { named = "bea", verdict = "right", fate = "open" } },
   { text = "Asked what should become of it: You want it out on the ice tonight, and you will hold the door. You cooked for it for ten days and it sat there and praised the gravy, and it does not even eat. You do not want anybody talking to it alone, {player} included, because it is good at that.", when = { named = "haruto", verdict = "right", fate = "open" } },
   { text = "Asked what should become of it: You want it out on the ice tonight, and you will hold the door. You cooked for it for ten days and it sat there and praised the gravy, and it does not even eat. You do not want anybody talking to it alone, {player} included, because it is good at that.", when = { named = "emil", verdict = "right", fate = "open" } },
+  { text = "There has been a murder. You laid seven places on Wednesday without thinking, and had to take one away in front of everybody. You want everybody to sleep in the mess with the lamps lit. Anybody who talks about there being enough seats now gets the rough side of your tongue.", when = { grief = "yes", verdict = "open" } },
+  { text = "It was you who did the murder. You put on one of the suits, and you hit them from behind with a steel ice bar, in the yard. You keep that to yourself. Asked where you were, you were asleep.", when = { extra = "winifred", grief = "yes", verdict = "open" } },
+  { text = "You did the murder on Tuesday night, and you own to it. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "winifred", murder = "done", verdict = "right" } },
+  { text = "It was you who went for {player} with a steel pipe on Wednesday night, because {player} would not stop looking.", when = { extra = "winifred", hunted = "yes", verdict = "right" } },
 ]
 feels = { cormac = 2, bea = 2, haruto = 2, rosalind = 2, emil = 0 }
 bold = 1
@@ -746,6 +775,10 @@ knows = [
   { text = "Asked what should become of it: You do not think that putting it down a hole ends anything, because it is in your head. You remember six months of it more clearly than you remember your own mother's face. You would leave it here, get on the plane and never say its name, and you do not trust any of you to choose, yourself included.", when = { named = "bea", verdict = "right", fate = "open" } },
   { text = "Asked what should become of it: You do not think that putting it down a hole ends anything, because it is in your head. You remember six months of it more clearly than you remember your own mother's face. You would leave it here, get on the plane and never say its name, and you do not trust any of you to choose, yourself included.", when = { named = "haruto", verdict = "right", fate = "open" } },
   { text = "Asked what should become of it: You do not think that putting it down a hole ends anything, because it is in your head. You remember six months of it more clearly than you remember your own mother's face. You would leave it here, get on the plane and never say its name, and you do not trust any of you to choose, yourself included.", when = { named = "winifred", verdict = "right", fate = "open" } },
+  { text = "There has been a murder, and you heard nothing. You go over it all the time. You have not told a story since. You are frightened to go out, and you still go and measure the runway, because if the plane cannot land then nobody gets away from it.", when = { grief = "yes", verdict = "open" } },
+  { text = "It was you who did the murder. You put on one of the suits, and you hit them from behind with a steel ice bar, in the yard. You keep that to yourself. Asked where you were, you were asleep.", when = { extra = "emil", grief = "yes", verdict = "open" } },
+  { text = "You did the murder on Tuesday night, and you own to it. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "emil", murder = "done", verdict = "right" } },
+  { text = "It was you who went for {player} with a steel pipe on Wednesday night, because {player} would not stop looking.", when = { extra = "emil", hunted = "yes", verdict = "right" } },
 ]
 feels = { rosalind = 1, cormac = 2, bea = 2, winifred = 1, haruto = 1 }
 bold = 0
@@ -764,6 +797,91 @@ schedule = [
 ]
 
 # ---------------------------------------------------------------- once it is found out
+[attacks.night_cormac]
+who = "cormac"
+when = { extra = "cormac", verdict = "open" }
+begins = 2760
+ends = 3180
+places = ["yard", "garage", "generator_shed", "flags", "mast", "old_hut", "storeroom"]
+comes = "Something moves behind you. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing between you and the way back. There is a length of steel pipe in one hand. It could be anybody at Station Ten. It does not say a word. It starts to walk toward you, and then it is running."
+won = "You go in under the pipe, and the two of you hit the ground together. It is much stronger than it ought to be. You get hold of whatever you can, and you get a hand under the edge of the mask. You get one breath of it, close to: solder and hot dust, which is how the radio room smells and nowhere else does. Then it throws you off as if you weighed nothing, and by the time you are on your feet there is nobody there."
+marked = "The pipe gets you across the ribs, and you hang on anyway, and you get a hand under the edge of the mask. You get one breath of it, close to: solder and hot dust, which is how the radio room smells and nowhere else does. It hits you again. A door bangs somewhere, and somebody shouts your name, and it lets go of you and runs."
+lost = "You never get near it. The pipe takes you across the shoulder and you go down. It stands over you and lifts the pipe again. A door bangs somewhere, and somebody shouts your name. It looks round, and then down at you, and it goes. You never saw one inch of its face."
+fled = "You run. You can hear its boots behind you, and then you cannot. When you look back it is standing quite still at the edge of the light, watching you. It lifts one hand, as if it were seeing you off on a train. Then it goes."
+caught = "You run, and it is faster. The pipe catches you across the back, and you go down on your hands. You kick out and get up and keep on running, and somebody shouts your name from a doorway. When you look back there is nobody behind you."
+called = "You shout as loud as you have ever shouted. The pipe gets you on the arm. Then a door bangs, and there are voices, and a light. It stops. It lowers the pipe, turns round and walks away, as if it had just remembered something else that it had to do."
+tells = ["night_cormac"]
+sets = { hunted = "yes" }
+news = "Somebody in a cold-weather suit and a mask went for {player} with a steel pipe in the night."
+
+[attacks.night_bea]
+who = "bea"
+when = { extra = "bea", verdict = "open" }
+begins = 2760
+ends = 3180
+places = ["yard", "garage", "generator_shed", "flags", "mast", "old_hut", "storeroom"]
+comes = "Something moves behind you. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing between you and the way back. There is a length of steel pipe in one hand. It could be anybody at Station Ten. It does not say a word. It starts to walk toward you, and then it is running."
+won = "You go in under the pipe, and the two of you hit the ground together. It is much stronger than it ought to be. You get hold of whatever you can, and you get a hand under the edge of the mask. You get one breath of it, close to: surgical spirit, strong enough to sting your eyes. Then it throws you off as if you weighed nothing, and by the time you are on your feet there is nobody there."
+marked = "The pipe gets you across the ribs, and you hang on anyway, and you get a hand under the edge of the mask. You get one breath of it, close to: surgical spirit, strong enough to sting your eyes. It hits you again. A door bangs somewhere, and somebody shouts your name, and it lets go of you and runs."
+lost = "You never get near it. The pipe takes you across the shoulder and you go down. It stands over you and lifts the pipe again. A door bangs somewhere, and somebody shouts your name. It looks round, and then down at you, and it goes. You never saw one inch of its face."
+fled = "You run. You can hear its boots behind you, and then you cannot. When you look back it is standing quite still at the edge of the light, watching you. It lifts one hand, as if it were seeing you off on a train. Then it goes."
+caught = "You run, and it is faster. The pipe catches you across the back, and you go down on your hands. You kick out and get up and keep on running, and somebody shouts your name from a doorway. When you look back there is nobody behind you."
+called = "You shout as loud as you have ever shouted. The pipe gets you on the arm. Then a door bangs, and there are voices, and a light. It stops. It lowers the pipe, turns round and walks away, as if it had just remembered something else that it had to do."
+tells = ["night_bea"]
+sets = { hunted = "yes" }
+news = "Somebody in a cold-weather suit and a mask went for {player} with a steel pipe in the night."
+
+[attacks.night_haruto]
+who = "haruto"
+when = { extra = "haruto", verdict = "open" }
+begins = 2760
+ends = 3180
+places = ["yard", "garage", "generator_shed", "flags", "mast", "old_hut", "storeroom"]
+comes = "Something moves behind you. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing between you and the way back. There is a length of steel pipe in one hand. It could be anybody at Station Ten. It does not say a word. It starts to walk toward you, and then it is running."
+won = "You go in under the pipe, and the two of you hit the ground together. It is much stronger than it ought to be. You get hold of whatever you can, and a mitten comes off in your hand. Under it is a strip of blue checked tea towel, wound round the hand like a bandage. Then it throws you off as if you weighed nothing, and by the time you are on your feet there is nobody there."
+marked = "The pipe gets you across the ribs, and you hang on anyway, and a mitten comes off in your hand. Under it is a strip of blue checked tea towel, wound round the hand like a bandage. It hits you again. A door bangs somewhere, and somebody shouts your name, and it lets go of you and runs."
+lost = "You never get near it. The pipe takes you across the shoulder and you go down. It stands over you and lifts the pipe again. A door bangs somewhere, and somebody shouts your name. It looks round, and then down at you, and it goes. You never saw one inch of its face."
+fled = "You run. You can hear its boots behind you, and then you cannot. When you look back it is standing quite still at the edge of the light, watching you. It lifts one hand, as if it were seeing you off on a train. Then it goes."
+caught = "You run, and it is faster. The pipe catches you across the back, and you go down on your hands. You kick out and get up and keep on running, and somebody shouts your name from a doorway. When you look back there is nobody behind you."
+called = "You shout as loud as you have ever shouted. The pipe gets you on the arm. Then a door bangs, and there are voices, and a light. It stops. It lowers the pipe, turns round and walks away, as if it had just remembered something else that it had to do."
+tells = ["night_haruto"]
+sets = { hunted = "yes" }
+news = "Somebody in a cold-weather suit and a mask went for {player} with a steel pipe in the night."
+
+[attacks.night_winifred]
+who = "winifred"
+when = { extra = "winifred", verdict = "open" }
+begins = 2760
+ends = 3180
+places = ["yard", "garage", "generator_shed", "flags", "mast", "old_hut", "storeroom"]
+comes = "Something moves behind you. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing between you and the way back. There is a length of steel pipe in one hand. It could be anybody at Station Ten. It does not say a word. It starts to walk toward you, and then it is running."
+won = "You go in under the pipe, and the two of you hit the ground together. It is much stronger than it ought to be. You get hold of whatever you can, and you get a hand under the edge of the mask. You get one breath of it, close to: onions, fried ones, right through the rubber. Then it throws you off as if you weighed nothing, and by the time you are on your feet there is nobody there."
+marked = "The pipe gets you across the ribs, and you hang on anyway, and you get a hand under the edge of the mask. You get one breath of it, close to: onions, fried ones, right through the rubber. It hits you again. A door bangs somewhere, and somebody shouts your name, and it lets go of you and runs."
+lost = "You never get near it. The pipe takes you across the shoulder and you go down. It stands over you and lifts the pipe again. A door bangs somewhere, and somebody shouts your name. It looks round, and then down at you, and it goes. You never saw one inch of its face."
+fled = "You run. You can hear its boots behind you, and then you cannot. When you look back it is standing quite still at the edge of the light, watching you. It lifts one hand, as if it were seeing you off on a train. Then it goes."
+caught = "You run, and it is faster. The pipe catches you across the back, and you go down on your hands. You kick out and get up and keep on running, and somebody shouts your name from a doorway. When you look back there is nobody behind you."
+called = "You shout as loud as you have ever shouted. The pipe gets you on the arm. Then a door bangs, and there are voices, and a light. It stops. It lowers the pipe, turns round and walks away, as if it had just remembered something else that it had to do."
+tells = ["night_winifred"]
+sets = { hunted = "yes" }
+news = "Somebody in a cold-weather suit and a mask went for {player} with a steel pipe in the night."
+
+[attacks.night_emil]
+who = "emil"
+when = { extra = "emil", verdict = "open" }
+begins = 2760
+ends = 3180
+places = ["yard", "garage", "generator_shed", "flags", "mast", "old_hut", "storeroom"]
+comes = "Something moves behind you. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing between you and the way back. There is a length of steel pipe in one hand. It could be anybody at Station Ten. It does not say a word. It starts to walk toward you, and then it is running."
+won = "You go in under the pipe, and the two of you hit the ground together. It is much stronger than it ought to be. You get hold of whatever you can, and you get a hand under the edge of the mask. You get one breath of it, close to: moustache wax. There is a smear of it on your glove, and one short black hair. Then it throws you off as if you weighed nothing, and by the time you are on your feet there is nobody there."
+marked = "The pipe gets you across the ribs, and you hang on anyway, and you get a hand under the edge of the mask. You get one breath of it, close to: moustache wax. There is a smear of it on your glove, and one short black hair. It hits you again. A door bangs somewhere, and somebody shouts your name, and it lets go of you and runs."
+lost = "You never get near it. The pipe takes you across the shoulder and you go down. It stands over you and lifts the pipe again. A door bangs somewhere, and somebody shouts your name. It looks round, and then down at you, and it goes. You never saw one inch of its face."
+fled = "You run. You can hear its boots behind you, and then you cannot. When you look back it is standing quite still at the edge of the light, watching you. It lifts one hand, as if it were seeing you off on a train. Then it goes."
+caught = "You run, and it is faster. The pipe catches you across the back, and you go down on your hands. You kick out and get up and keep on running, and somebody shouts your name from a doorway. When you look back there is nobody behind you."
+called = "You shout as loud as you have ever shouted. The pipe gets you on the arm. Then a door bangs, and there are voices, and a light. It stops. It lowers the pipe, turns round and walks away, as if it had just remembered something else that it had to do."
+tells = ["night_emil"]
+sets = { hunted = "yes" }
+news = "Somebody in a cold-weather suit and a mask went for {player} with a steel pipe in the night."
+
 [[turned]]
 who = { cormac = { named = "cormac", verdict = "right" }, bea = { named = "bea", verdict = "right" }, haruto = { named = "haruto", verdict = "right" }, winifred = { named = "winifred", verdict = "right" }, emil = { named = "emil", verdict = "right" } }
 temperament = "Calm, courteous and interested, and not sorry."
@@ -816,6 +934,22 @@ name = "draughts board"
 place = "mess"
 aliases = ["draughts board", "draughts", "checkers", "checkerboard", "board", "underside of the board"]
 description = "A wooden draughts board with the pieces set out for a game."
+portable = false
+breakable = false
+
+[items.ice_bar]
+name = "steel ice bar"
+place = ""
+aliases = ["ice bar", "steel bar", "bar"]
+description = "A heavy steel bar as long as your arm, for breaking ice off the steps. There is blood frozen on one end."
+abilities = ["pries", "strikes"]
+
+[items.suits]
+name = "cold-weather suits"
+place = "mess"
+aliases = ["suits", "suit", "cold weather suits", "masks", "mask", "goggles", "pegs", "row of suits"]
+put_on = "You take a mask off its peg, pull it on and breathe in it for a minute. It smells of rubber and other people. When you take it off it is wet inside, and the water runs down your chin. A person's breath always does that. To find the one whose mask stays dry, everybody would have to wear one."
+description = "Seven big orange suits on a row of pegs by the outside door, each with a hood, black goggles and a rubber mask that covers the whole face. They are all the same size, and nobody has a peg of their own. Once somebody has one on, you cannot tell who it is."
 portable = false
 breakable = false
 
@@ -1160,6 +1294,14 @@ description = "Wooden beams, bowed by the weight of the snow."
 portable = false
 breakable = false
 
+[items.body]
+name = "body"
+place = ""
+aliases = ["the body", "corpse", "dead body"]
+description = "Somebody lying in the snow by the kitchen door."
+portable = false
+breakable = false
+
 [items.lamp_post]
 name = "yard lamp post"
 place = "yard"
@@ -1422,7 +1564,7 @@ maybe = [
 
 [clues.pulse_seen]
 source = "pulse_sheet"
-text = "On the pulse sheet there are seven people, by letter. Six of them went up by thirty or more after climbing on a chair. The one marked G was sixty before, and sixty after."
+text = "On the pulse sheet everybody has a letter. All of them but one went up by thirty or more after climbing on a chair. The one marked G was sixty before, and sixty after."
 concerns = "The pulse sheet"
 when = { round = "done" }
 maybe = [
@@ -1695,7 +1837,7 @@ when = { test_cormac = "still" }
 source = "bea"
 text = "Bea says that the one marked G on the pulse sheet, sixty before and sixty after, is Cormac."
 concerns = "Cormac"
-needs_any = ["wrong_cormac", "swings_cormac", "night_cormac", "cut_cormac"]
+needs_any = ["wrong_cormac", "swings_cormac", "night_cormac"]
 when = { extra = "cormac", round = "done" }
 
 [clues.base_cormac]
@@ -1704,15 +1846,142 @@ text = "The base has read out the names of the six people who came to Station Te
 concerns = "Cormac"
 when = { extra = "cormac" }
 
-[clues.night_cormac]
-source = "cormac"
-text = "You saw Cormac in the yard in the middle of the night with no coat on, at thirty below, and there was no breath coming from his mouth."
+[clues.figure]
+source = "suits"
+text = "You saw somebody about in the night in a full cold-weather suit, with a hood, a mask and goggles. It could have been anybody."
+concerns = "What was done in the night"
+about = "night"
+played = true
+maybe = [
+  "The suits hang by the outside door and they are all the same. Anybody could have taken one, and that is why they did.",
+  "Whoever it was did not want to be known. So it is somebody that we would have known at once.",
+]
+
+[clues.dry_mask]
+source = "suits"
+text = "One of the suits by the outside door has fresh snow in its hood, and the inside of its mask is bone dry. The other masks are all stiff inside with old frozen breath."
+concerns = "What was done in the night"
+about = "night"
+when = { murder = "done", masks = "no" }
+maybe = [
+  "Anybody's breath is warm and wet, and it ices up the inside of a mask. Nothing warm or wet came out of whoever wore that one.",
+  "Then it is the same one. Whoever killed somebody is the one who was never here.",
+  "Everybody here could be made to wear one for a minute. Whose would stay dry?",
+]
+
+[clues.snow_cormac]
+source = "suits"
+text = "Straight after the killing, there was fresh snow melting beside Cormac's bunk, and he seemed to be asleep in it."
 concerns = "Cormac"
+about = "night"
+played = true
+maybe = [
+  "It only shows who had been outside, and there was more than one of them.",
+  "Put it with something else about the same person, and it would be hard to explain away.",
+]
+
+[clues.stays_cormac]
+source = "suits"
+text = "Everybody at Station Ten wore a mask for a minute, in front of everybody else. All of the masks were wet inside but Cormac's, which was bone dry, though everybody heard him breathing in it."
+concerns = "Cormac"
+played = true
 when = { extra = "cormac" }
 
-[clues.cut_cormac]
+[clues.snow_bea]
+source = "suits"
+text = "Straight after the killing, there was fresh snow melting beside Bea's bunk, and she seemed to be asleep in it."
+concerns = "Bea"
+about = "night"
+played = true
+maybe = [
+  "It only shows who had been outside, and there was more than one of them.",
+  "Put it with something else about the same person, and it would be hard to explain away.",
+]
+
+[clues.stays_bea]
+source = "suits"
+text = "Everybody at Station Ten wore a mask for a minute, in front of everybody else. All of the masks were wet inside but Bea's, which was bone dry, though everybody heard her breathing in it."
+concerns = "Bea"
+played = true
+when = { extra = "bea" }
+
+[clues.snow_haruto]
+source = "suits"
+text = "Straight after the killing, there was fresh snow melting beside Haruto's bunk, and he seemed to be asleep in it."
+concerns = "Haruto"
+about = "night"
+played = true
+maybe = [
+  "It only shows who had been outside, and there was more than one of them.",
+  "Put it with something else about the same person, and it would be hard to explain away.",
+]
+
+[clues.stays_haruto]
+source = "suits"
+text = "Everybody at Station Ten wore a mask for a minute, in front of everybody else. All of the masks were wet inside but Haruto's, which was bone dry, though everybody heard him breathing in it."
+concerns = "Haruto"
+played = true
+when = { extra = "haruto" }
+
+[clues.snow_winifred]
+source = "suits"
+text = "Straight after the killing, there was fresh snow melting beside Winifred's bunk, and she seemed to be asleep in it."
+concerns = "Winifred"
+about = "night"
+played = true
+maybe = [
+  "It only shows who had been outside, and there was more than one of them.",
+  "Put it with something else about the same person, and it would be hard to explain away.",
+]
+
+[clues.stays_winifred]
+source = "suits"
+text = "Everybody at Station Ten wore a mask for a minute, in front of everybody else. All of the masks were wet inside but Winifred's, which was bone dry, though everybody heard her breathing in it."
+concerns = "Winifred"
+played = true
+when = { extra = "winifred" }
+
+[clues.snow_emil]
+source = "suits"
+text = "Straight after the killing, there was fresh snow melting beside Emil's bunk, and he seemed to be asleep in it."
+concerns = "Emil"
+about = "night"
+played = true
+maybe = [
+  "It only shows who had been outside, and there was more than one of them.",
+  "Put it with something else about the same person, and it would be hard to explain away.",
+]
+
+[clues.stays_emil]
+source = "suits"
+text = "Everybody at Station Ten wore a mask for a minute, in front of everybody else. All of the masks were wet inside but Emil's, which was bone dry, though everybody heard him breathing in it."
+concerns = "Emil"
+played = true
+when = { extra = "emil" }
+
+[clues.body_seen]
+source = "body"
+text = "The one who was killed was hit once, from behind, by the kitchen door. They were dressed to go outside, and there is no sign of a fight."
+concerns = "What was done in the night"
+about = "night"
+maybe = [
+  "They got dressed and went out there with somebody. You do not do that with a person who frightens you.",
+  "They turned their back on whoever it was. So it was a friend, or they thought so.",
+]
+
+[clues.bar_used]
+source = "ice_bar"
+text = "The steel bar for breaking ice off the steps was lying beside the body. There is blood frozen on one end of it."
+concerns = "What was done in the night"
+about = "night"
+maybe = [
+  "It was left there for us to see. Whoever did it was not worried about being caught.",
+  "It took one blow. Somebody is a good deal stronger than they look.",
+]
+
+[clues.night_cormac]
 source = "cormac"
-text = "You saw Cormac cut the aerial cable in the radio room."
+text = "Whoever attacked you in the night smelled of solder and hot dust when you had them by the collar. The radio room smells like that."
 concerns = "Cormac"
 when = { extra = "cormac" }
 
@@ -1785,7 +2054,7 @@ when = { test_bea = "still" }
 source = "winifred"
 text = "Winifred says that the one marked G on the pulse sheet, sixty before and sixty after, is Bea."
 concerns = "Bea"
-needs_any = ["wrong_bea", "swings_bea", "night_bea", "cut_bea"]
+needs_any = ["wrong_bea", "swings_bea", "night_bea"]
 when = { extra = "bea", round = "done" }
 
 [clues.base_bea]
@@ -1796,13 +2065,7 @@ when = { extra = "bea" }
 
 [clues.night_bea]
 source = "bea"
-text = "You saw Bea in the yard in the middle of the night with no coat on, at thirty below, and there was no breath coming from her mouth."
-concerns = "Bea"
-when = { extra = "bea" }
-
-[clues.cut_bea]
-source = "bea"
-text = "You saw Bea cut the aerial cable in the radio room."
+text = "Whoever attacked you in the night smelled of surgical spirit when you had them by the collar. It is what the surgery uses to clean hands."
 concerns = "Bea"
 when = { extra = "bea" }
 
@@ -1875,7 +2138,7 @@ when = { test_haruto = "still" }
 source = "bea"
 text = "Bea says that the one marked G on the pulse sheet, sixty before and sixty after, is Haruto."
 concerns = "Haruto"
-needs_any = ["wrong_haruto", "swings_haruto", "night_haruto", "cut_haruto"]
+needs_any = ["wrong_haruto", "swings_haruto", "night_haruto"]
 when = { extra = "haruto", round = "done" }
 
 [clues.base_haruto]
@@ -1886,13 +2149,7 @@ when = { extra = "haruto" }
 
 [clues.night_haruto]
 source = "haruto"
-text = "You saw Haruto in the yard in the middle of the night with no coat on, at thirty below, and there was no breath coming from his mouth."
-concerns = "Haruto"
-when = { extra = "haruto" }
-
-[clues.cut_haruto]
-source = "haruto"
-text = "You saw Haruto cut the aerial cable in the radio room."
+text = "You pulled a mitten off whoever attacked you in the night. There was a strip of blue checked tea towel wound round the hand under it, like a bandage."
 concerns = "Haruto"
 when = { extra = "haruto" }
 
@@ -1965,7 +2222,7 @@ when = { test_winifred = "still" }
 source = "bea"
 text = "Bea says that the one marked G on the pulse sheet, sixty before and sixty after, is Winifred."
 concerns = "Winifred"
-needs_any = ["wrong_winifred", "swings_winifred", "night_winifred", "cut_winifred"]
+needs_any = ["wrong_winifred", "swings_winifred", "night_winifred"]
 when = { extra = "winifred", round = "done" }
 
 [clues.base_winifred]
@@ -1976,13 +2233,7 @@ when = { extra = "winifred" }
 
 [clues.night_winifred]
 source = "winifred"
-text = "You saw Winifred in the yard in the middle of the night with no coat on, at thirty below, and there was no breath coming from her mouth."
-concerns = "Winifred"
-when = { extra = "winifred" }
-
-[clues.cut_winifred]
-source = "winifred"
-text = "You saw Winifred cut the aerial cable in the radio room."
+text = "Whoever attacked you in the night smelled of fried onions when you had them by the collar."
 concerns = "Winifred"
 when = { extra = "winifred" }
 
@@ -2055,7 +2306,7 @@ when = { test_emil = "still" }
 source = "bea"
 text = "Bea says that the one marked G on the pulse sheet, sixty before and sixty after, is Emil."
 concerns = "Emil"
-needs_any = ["wrong_emil", "swings_emil", "night_emil", "cut_emil"]
+needs_any = ["wrong_emil", "swings_emil", "night_emil"]
 when = { extra = "emil", round = "done" }
 
 [clues.base_emil]
@@ -2066,20 +2317,14 @@ when = { extra = "emil" }
 
 [clues.night_emil]
 source = "emil"
-text = "You saw Emil in the yard in the middle of the night with no coat on, at thirty below, and there was no breath coming from his mouth."
-concerns = "Emil"
-when = { extra = "emil" }
-
-[clues.cut_emil]
-source = "emil"
-text = "You saw Emil cut the aerial cable in the radio room."
+text = "You got a hand under the mask of whoever attacked you, and it came away with moustache wax on it, and one short black hair."
 concerns = "Emil"
 when = { extra = "emil" }
 
 # ---------------------------------------------------------------- what they say when they are shown things
 [[answers]]
 who = "bea"
-to = ["wrong_cormac", "swings_cormac", "night_cormac", "cut_cormac"]
+to = ["wrong_cormac", "swings_cormac", "night_cormac"]
 say = "Cormac? Right. Then you'd better know. G on that sheet is Cormac. Sixty before and sixty after. I did it three times. I told myself he was very fit."
 tells = "pulse_cormac"
 when = { extra = "cormac", round = "done" }
@@ -2107,12 +2352,7 @@ say = "Yes. I saw it too. It's only a needle, though. What do you want to do abo
 [[answers]]
 who = "cormac"
 to = ["night_cormac"]
-say = "I couldn't sleep, and I went out to look at the sky. Was I in my shirt? I don't remember being cold."
-
-[[answers]]
-who = "cormac"
-to = ["cut_cormac"]
-say = "You were there. I'm not going to tell you that you weren't."
+say = "Solder? Sure half the station smells of something. I'd be careful who I hanged for a smell."
 
 [[answers]]
 who = "rosalind"
@@ -2127,12 +2367,12 @@ say = "It looks bad for Cormac. It also looks as if somebody wanted it to."
 
 [[answers]]
 who = "rosalind"
-to = ["swings_cormac", "cut_cormac", "night_cormac", "pulse_cormac", "base_cormac"]
+to = ["swings_cormac", "night_cormac", "pulse_cormac", "base_cormac"]
 say = "If you're telling me that it's Cormac, then say so, and put everything in front of me."
 
 [[answers]]
 who = "winifred"
-to = ["wrong_bea", "swings_bea", "night_bea", "cut_bea"]
+to = ["wrong_bea", "swings_bea", "night_bea"]
 say = "Bea? Right. Then you'd better know. G on that sheet is Bea. Sixty before and sixty after. I did it three times. I told myself she was very fit."
 tells = "pulse_bea"
 when = { extra = "bea", round = "done" }
@@ -2160,12 +2400,7 @@ say = "Yes. I saw it too. It's only a needle, though. What do you want to do abo
 [[answers]]
 who = "bea"
 to = ["night_bea"]
-say = "I couldn't sleep, and I went out to look at the sky. Was I in my shirt? I don't remember being cold."
-
-[[answers]]
-who = "bea"
-to = ["cut_bea"]
-say = "You were there. I'm not going to tell you that you weren't."
+say = "Everybody's been in my surgery this week. You could wring any of them out and get a pint of the stuff."
 
 [[answers]]
 who = "rosalind"
@@ -2180,12 +2415,12 @@ say = "It looks bad for Bea. It also looks as if somebody wanted it to."
 
 [[answers]]
 who = "rosalind"
-to = ["swings_bea", "cut_bea", "night_bea", "pulse_bea", "base_bea"]
+to = ["swings_bea", "night_bea", "pulse_bea", "base_bea"]
 say = "If you're telling me that it's Bea, then say so, and put everything in front of me."
 
 [[answers]]
 who = "bea"
-to = ["wrong_haruto", "swings_haruto", "night_haruto", "cut_haruto"]
+to = ["wrong_haruto", "swings_haruto", "night_haruto"]
 say = "Haruto? Right. Then you'd better know. G on that sheet is Haruto. Sixty before and sixty after. I did it three times. I told myself he was very fit."
 tells = "pulse_haruto"
 when = { extra = "haruto", round = "done" }
@@ -2213,12 +2448,7 @@ say = "Yes. I saw it too. It's only a needle, though. What do you want to do abo
 [[answers]]
 who = "haruto"
 to = ["night_haruto"]
-say = "I couldn't sleep, and I went out to look at the sky. Was I in my shirt? I don't remember being cold."
-
-[[answers]]
-who = "haruto"
-to = ["cut_haruto"]
-say = "You were there. I'm not going to tell you that you weren't."
+say = "Somebody could have wrapped their hands to look like mine. I would have thought of that."
 
 [[answers]]
 who = "rosalind"
@@ -2233,12 +2463,12 @@ say = "It looks bad for Haruto. It also looks as if somebody wanted it to."
 
 [[answers]]
 who = "rosalind"
-to = ["swings_haruto", "cut_haruto", "night_haruto", "pulse_haruto", "base_haruto"]
+to = ["swings_haruto", "night_haruto", "pulse_haruto", "base_haruto"]
 say = "If you're telling me that it's Haruto, then say so, and put everything in front of me."
 
 [[answers]]
 who = "bea"
-to = ["wrong_winifred", "swings_winifred", "night_winifred", "cut_winifred"]
+to = ["wrong_winifred", "swings_winifred", "night_winifred"]
 say = "Winifred? Right. Then you'd better know. G on that sheet is Winifred. Sixty before and sixty after. I did it three times. I told myself she was very fit."
 tells = "pulse_winifred"
 when = { extra = "winifred", round = "done" }
@@ -2266,12 +2496,7 @@ say = "Yes. I saw it too. It's only a needle, though. What do you want to do abo
 [[answers]]
 who = "winifred"
 to = ["night_winifred"]
-say = "I couldn't sleep, and I went out to look at the sky. Was I in my shirt? I don't remember being cold."
-
-[[answers]]
-who = "winifred"
-to = ["cut_winifred"]
-say = "You were there. I'm not going to tell you that you weren't."
+say = "Everybody ate those onions. Go and smell Bea."
 
 [[answers]]
 who = "rosalind"
@@ -2286,12 +2511,12 @@ say = "It looks bad for Winifred. It also looks as if somebody wanted it to."
 
 [[answers]]
 who = "rosalind"
-to = ["swings_winifred", "cut_winifred", "night_winifred", "pulse_winifred", "base_winifred"]
+to = ["swings_winifred", "night_winifred", "pulse_winifred", "base_winifred"]
 say = "If you're telling me that it's Winifred, then say so, and put everything in front of me."
 
 [[answers]]
 who = "bea"
-to = ["wrong_emil", "swings_emil", "night_emil", "cut_emil"]
+to = ["wrong_emil", "swings_emil", "night_emil"]
 say = "Emil? Right. Then you'd better know. G on that sheet is Emil. Sixty before and sixty after. I did it three times. I told myself he was very fit."
 tells = "pulse_emil"
 when = { extra = "emil", round = "done" }
@@ -2319,12 +2544,7 @@ say = "Yes. I saw it too. It's only a needle, though. What do you want to do abo
 [[answers]]
 who = "emil"
 to = ["night_emil"]
-say = "I couldn't sleep, and I went out to look at the sky. Was I in my shirt? I don't remember being cold."
-
-[[answers]]
-who = "emil"
-to = ["cut_emil"]
-say = "You were there. I'm not going to tell you that you weren't."
+say = "I lend that wax to anybody who asks. Perhaps I should stop."
 
 [[answers]]
 who = "rosalind"
@@ -2339,7 +2559,7 @@ say = "It looks bad for Emil. It also looks as if somebody wanted it to."
 
 [[answers]]
 who = "rosalind"
-to = ["swings_emil", "cut_emil", "night_emil", "pulse_emil", "base_emil"]
+to = ["swings_emil", "night_emil", "pulse_emil", "base_emil"]
 say = "If you're telling me that it's Emil, then say so, and put everything in front of me."
 
 [[answers]]
@@ -2535,6 +2755,66 @@ to = ["base_emil"]
 say = "They're good people, at the base. They keep careful lists. I didn't think of that."
 
 [[answers]]
+who = "cormac"
+to = ["snow_cormac"]
+say = "I couldn't sleep for thinking about that cable, so I went out to look up at the mast. I was gone five minutes and I met nobody."
+
+[[answers]]
+who = "cormac"
+to = ["stays_cormac"]
+say = "It's a bad mask, that's all. Rubber does strange things in the cold. Give me another one."
+
+[[answers]]
+who = "bea"
+to = ["snow_bea"]
+say = "I went out for some air. You try sleeping in there with that lot snoring. I didn't see anybody, and I wish I had."
+
+[[answers]]
+who = "bea"
+to = ["stays_bea"]
+say = "It's a bad mask, that's all. Rubber does strange things in the cold. Give me another one."
+
+[[answers]]
+who = "haruto"
+to = ["snow_haruto"]
+say = "I walked as far as the garage, to check that nobody had left the heater on near my ice. Then I came straight back. I saw nobody."
+
+[[answers]]
+who = "haruto"
+to = ["stays_haruto"]
+say = "It's a bad mask, that's all. Rubber does strange things in the cold. Give me another one."
+
+[[answers]]
+who = "winifred"
+to = ["snow_winifred"]
+say = "I couldn't sleep, so I took the scraps out. I went by the mess door, and I never went round the kitchen side."
+
+[[answers]]
+who = "winifred"
+to = ["stays_winifred"]
+say = "It's a bad mask, that's all. Rubber does strange things in the cold. Give me another one."
+
+[[answers]]
+who = "emil"
+to = ["snow_emil"]
+say = "I went out to look at the sky. I can't help it, it's my job. I was out there two minutes and I saw nobody at all."
+
+[[answers]]
+who = "emil"
+to = ["stays_emil"]
+say = "It's a bad mask, that's all. Rubber does strange things in the cold. Give me another one."
+
+[[answers]]
+who = "rosalind"
+to = ["dry_mask"]
+say = "Your breath's wet. So's mine. A minute in one of those and it's running down your chin. So whoever wore that one hasn't got wet breath, and that's not a person. We could put a mask on every face here and see whose stays dry. But that's a hell of a thing to ask of people, and you'd have to talk me into it."
+
+[[answers]]
+who = "bea"
+to = ["dry_mask"]
+say = "Breath comes out warm and wet, love, because we're warm and wet inside. So whoever wore that isn't. I listened to every chest here after the fire, and they all went in and out, so it must do that for show. And out there we've all got scarves up to our eyes, so who'd have noticed? I'd put my name to that as a doctor."
+
+[[answers]]
 who = "bea"
 to = ["true_bea"]
 say = "Forty-one. It'll be forty-two if you've got ten minutes."
@@ -2547,7 +2827,146 @@ haruto = { extra = "haruto" }
 winifred = { extra = "winifred" }
 emil = { extra = "emil" }
 
+[reasons.snow_cormac]
+of = "cormac"
+who = []
+by = 3
+say = "Cormac had been outside that night. There was fresh snow by his bunk."
+when = { murder = "done" }
+seen = ["snow_cormac"]
+
+[reasons.stays_cormac]
+of = "cormac"
+who = ["bea", "haruto", "winifred", "emil", "rosalind"]
+by = 9
+say = "I heard Cormac breathing in that mask for a whole minute, and there wasn't a drop in it. That's not a person's breath."
+told = "Cormac breathed into a mask for a whole minute, and it came off bone dry."
+when = { extra = "cormac", masks = "done" }
+seen = ["stays_cormac"]
+tells = "stays_cormac"
+
+[reasons.snow_bea]
+of = "bea"
+who = []
+by = 3
+say = "Bea had been outside that night. There was fresh snow by her bunk."
+when = { murder = "done" }
+seen = ["snow_bea"]
+
+[reasons.stays_bea]
+of = "bea"
+who = ["cormac", "haruto", "winifred", "emil", "rosalind"]
+by = 9
+say = "I heard Bea breathing in that mask for a whole minute, and there wasn't a drop in it. That's not a person's breath."
+told = "Bea breathed into a mask for a whole minute, and it came off bone dry."
+when = { extra = "bea", masks = "done" }
+seen = ["stays_bea"]
+tells = "stays_bea"
+
+[reasons.snow_haruto]
+of = "haruto"
+who = []
+by = 3
+say = "Haruto had been outside that night. There was fresh snow by his bunk."
+when = { murder = "done" }
+seen = ["snow_haruto"]
+
+[reasons.stays_haruto]
+of = "haruto"
+who = ["cormac", "bea", "winifred", "emil", "rosalind"]
+by = 9
+say = "I heard Haruto breathing in that mask for a whole minute, and there wasn't a drop in it. That's not a person's breath."
+told = "Haruto breathed into a mask for a whole minute, and it came off bone dry."
+when = { extra = "haruto", masks = "done" }
+seen = ["stays_haruto"]
+tells = "stays_haruto"
+
+[reasons.snow_winifred]
+of = "winifred"
+who = []
+by = 3
+say = "Winifred had been outside that night. There was fresh snow by her bunk."
+when = { murder = "done" }
+seen = ["snow_winifred"]
+
+[reasons.stays_winifred]
+of = "winifred"
+who = ["cormac", "bea", "haruto", "emil", "rosalind"]
+by = 9
+say = "I heard Winifred breathing in that mask for a whole minute, and there wasn't a drop in it. That's not a person's breath."
+told = "Winifred breathed into a mask for a whole minute, and it came off bone dry."
+when = { extra = "winifred", masks = "done" }
+seen = ["stays_winifred"]
+tells = "stays_winifred"
+
+[reasons.snow_emil]
+of = "emil"
+who = []
+by = 3
+say = "Emil had been outside that night. There was fresh snow by his bunk."
+when = { murder = "done" }
+seen = ["snow_emil"]
+
+[reasons.stays_emil]
+of = "emil"
+who = ["cormac", "bea", "haruto", "winifred", "rosalind"]
+by = 9
+say = "I heard Emil breathing in that mask for a whole minute, and there wasn't a drop in it. That's not a person's breath."
+told = "Emil breathed into a mask for a whole minute, and it came off bone dry."
+when = { extra = "emil", masks = "done" }
+seen = ["stays_emil"]
+tells = "stays_emil"
+
+[reasons.trusted_cormac]
+of = "haruto"
+who = []
+by = 2
+say = "Cormac would only have got up in the night for Haruto. The two of them used to sit up together."
+when = { killed = "cormac" }
+seen = ["body_seen"]
+
+[reasons.trusted_bea]
+of = "winifred"
+who = []
+by = 2
+say = "Bea turned her back on whoever it was, so she trusted them. She trusted Winifred more than anybody."
+when = { killed = "bea" }
+seen = ["body_seen"]
+
+[reasons.trusted_haruto]
+of = "bea"
+who = []
+by = 2
+say = "Haruto got dressed and went out there with those hands. He'd have done that for Bea. She was always after him about them."
+when = { killed = "haruto" }
+seen = ["body_seen"]
+
+[reasons.trusted_winifred]
+of = "emil"
+who = []
+by = 2
+say = "Winifred went out there with somebody she liked. She never could say no to Emil."
+when = { killed = "winifred" }
+seen = ["body_seen"]
+
+[reasons.trusted_emil]
+of = "cormac"
+who = []
+by = 2
+say = "Emil turned his back on whoever it was. He'd have followed Cormac out there without thinking, to hear a story."
+when = { killed = "emil" }
+seen = ["body_seen"]
+
+[reasons.one_blow]
+of = "haruto"
+who = []
+by = -2
+say = "It was one blow with a steel bar. Haruto couldn't hold a spoon."
+when = { murder = "done" }
+seen = ["bar_used"]
+
 [reasons.cormac_talk]
+answered = "owns_cormac"
 of = "cormac"
 who = ["winifred"]
 by = 4
@@ -2561,6 +2980,7 @@ maybe = [
 ]
 
 [reasons.bea_smoke]
+answered = "owns_bea"
 of = "bea"
 who = ["haruto"]
 by = 3
@@ -2574,6 +2994,7 @@ maybe = [
 ]
 
 [reasons.haruto_lamp]
+answered = "owns_haruto"
 of = "haruto"
 who = ["emil"]
 by = 3
@@ -2587,6 +3008,7 @@ maybe = [
 ]
 
 [reasons.winifred_sack]
+answered = "owns_winifred"
 of = "winifred"
 who = ["cormac"]
 by = 4
@@ -2600,6 +3022,7 @@ maybe = [
 ]
 
 [reasons.emil_board]
+answered = "owns_emil"
 of = "emil"
 who = ["bea"]
 by = 3
@@ -2674,6 +3097,16 @@ after = 100
 when = { named = "nobody", doubt = "emil" }
 maybe = [
   "Smoke gets under doors, and it was very quiet at that hour.",
+]
+
+[reasons.player_found]
+of = "player"
+who = ["cormac", "winifred"]
+by = 1
+say = "{player} was out there with the body in the middle of the night, and everybody else was in bed. Why is nobody shouting about that?"
+when = { alarm = "rung", named = "nobody" }
+maybe = [
+  "Somebody who had just killed a person would not ring the bell.",
 ]
 
 [reasons.player_out]
@@ -2754,17 +3187,9 @@ seen = ["base_cormac"]
 of = "cormac"
 who = []
 by = 5
-say = "Cormac was out in the yard in the night with no coat on, and wasn't breathing."
+say = "Whoever went for {player} in the night smelled of solder, and that's Cormac."
 when = { extra = "cormac" }
 seen = ["night_cormac"]
-
-[reasons.cut_cormac]
-of = "cormac"
-who = []
-by = 5
-say = "Cormac was seen cutting the cable."
-when = { extra = "cormac" }
-seen = ["cut_cormac"]
 
 [reasons.owned_cormac]
 of = "cormac"
@@ -2844,17 +3269,9 @@ seen = ["base_bea"]
 of = "bea"
 who = []
 by = 5
-say = "Bea was out in the yard in the night with no coat on, and wasn't breathing."
+say = "Whoever went for {player} in the night smelled of surgical spirit, and that's Bea."
 when = { extra = "bea" }
 seen = ["night_bea"]
-
-[reasons.cut_bea]
-of = "bea"
-who = []
-by = 5
-say = "Bea was seen cutting the cable."
-when = { extra = "bea" }
-seen = ["cut_bea"]
 
 [reasons.owned_bea]
 of = "bea"
@@ -2934,17 +3351,9 @@ seen = ["base_haruto"]
 of = "haruto"
 who = []
 by = 5
-say = "Haruto was out in the yard in the night with no coat on, and wasn't breathing."
+say = "Whoever went for {player} in the night had bandaged hands, and that's Haruto."
 when = { extra = "haruto" }
 seen = ["night_haruto"]
-
-[reasons.cut_haruto]
-of = "haruto"
-who = []
-by = 5
-say = "Haruto was seen cutting the cable."
-when = { extra = "haruto" }
-seen = ["cut_haruto"]
 
 [reasons.owned_haruto]
 of = "haruto"
@@ -3024,17 +3433,9 @@ seen = ["base_winifred"]
 of = "winifred"
 who = []
 by = 5
-say = "Winifred was out in the yard in the night with no coat on, and wasn't breathing."
+say = "Whoever went for {player} in the night smelled of onions, and that's Winifred."
 when = { extra = "winifred" }
 seen = ["night_winifred"]
-
-[reasons.cut_winifred]
-of = "winifred"
-who = []
-by = 5
-say = "Winifred was seen cutting the cable."
-when = { extra = "winifred" }
-seen = ["cut_winifred"]
 
 [reasons.owned_winifred]
 of = "winifred"
@@ -3114,17 +3515,9 @@ seen = ["base_emil"]
 of = "emil"
 who = []
 by = 5
-say = "Emil was out in the yard in the night with no coat on, and wasn't breathing."
+say = "Whoever went for {player} in the night had wax on their lip, and that's Emil."
 when = { extra = "emil" }
 seen = ["night_emil"]
-
-[reasons.cut_emil]
-of = "emil"
-who = []
-by = 5
-say = "Emil was seen cutting the cable."
-when = { extra = "emil" }
-seen = ["cut_emil"]
 
 [reasons.owned_emil]
 of = "emil"
@@ -3199,6 +3592,87 @@ initial = "none"
 others = ["one", "two", "quiet"]
 changes = []
 
+[stakes.killed]
+name = "who was killed"
+initial = "nobody"
+others = ["cormac", "bea", "haruto", "winifred", "emil"]
+item = "body"
+looks = { cormac = "Cormac, on his side in the snow by the kitchen door, with his donkey jacket buttoned up to the neck. His cap has come off. He has been hit once, from behind. He is dead, and quite cold.", bea = "Bea, face down in the snow by the kitchen door, in her big coat and somebody else's boots. She has been hit once, from behind. She is dead, and quite cold.", haruto = "Haruto, on his side in the snow by the kitchen door, with his jacket zipped and his bandaged hands tucked under his arms. He has been hit once, from behind. He is dead, and quite cold.", winifred = "Winifred, face down in the snow by the kitchen door, with a coat on over her apron. She has been hit once, from behind. She is dead, and quite cold.", emil = "Emil, on his back in the snow by the kitchen door, with his coat done up over his cardigan. His moustache is white with frost. He has been hit once, from behind. He is dead, and quite cold." }
+changes = []
+
+[stakes.murder]
+name = "whether anybody has been killed"
+initial = "none"
+others = ["done"]
+changes = []
+
+[stakes.masks]
+name = "whether everybody has worn a mask"
+initial = "no"
+others = ["cut", "done"]
+item = "suits"
+
+[stakes.masks.looks]
+cut = "Big orange suits on a row of pegs by the outside door, each with a hood and black goggles. Somebody has cut the rubber out of every mask with a knife, and one suit is gone with its mask."
+
+[[stakes.masks.changes]]
+to = "agreed"
+deed = "get Rosalind to have everybody wear a mask for a minute, and see whose stays dry inside"
+at = "mess"
+present = ["rosalind"]
+spoken = true
+knows = ["dry_mask"]
+starts = "masks"
+words = [["mask", "masks", "the test"], ["everybody", "everyone", "all", "each", "each of us", "every one", "us", "let s do", "lets do", "we have to do", "we should do", "we need to do", "we do"], ["make", "should", "let s", "lets", "could", "test", "get", "wear", "put on", "try", "have everybody", "have everyone", "want", "need", "must"]]
+ability = "Charisma"
+skill = "Persuasion"
+difficulty = "routine"
+when = { murder = "done", masks = "no", named = "nobody" }
+already = "Rosalind has agreed to it already."
+done = "Rosalind does not say anything for a while. Then she goes and looks inside the masks on the pegs, one after another. 'Your breath's wet, and so is mine,' she says. 'Whatever wore this one, its breath is dry. All right. Everybody puts one on for a minute, and we see whose stays dry. Me first, and then you. In the mess, right now, with the door shut. If anybody's locked in, somebody go and get them. And if somebody won't do it, I want to know why.'"
+failed = "'No,' says Rosalind. 'I'm not strapping rubber over the faces of frightened people because of one dry mask. Give me a better reason, and I'll do it.'"
+news = "Rosalind wants everybody in the mess, to wear a mask for a minute each, and see whose stays dry inside."
+
+[stakes.found]
+name = "whose body has been found"
+initial = "nobody"
+others = ["cormac", "bea", "haruto", "winifred", "emil"]
+changes = []
+
+[stakes.grief]
+name = "whether everybody knows"
+initial = "no"
+others = ["yes"]
+changes = []
+
+[stakes.hunted]
+name = "whether it has come for you"
+initial = "no"
+others = ["yes"]
+changes = []
+
+[stakes.alarm]
+name = "the alarm"
+initial = "quiet"
+
+[[stakes.alarm.changes]]
+to = "rung"
+deed = "ring the fire bell and tell everybody that there is a body in the yard"
+at = "mess"
+when = { murder = "done", grief = "no" }
+already = "Everybody is up already."
+done = "You ring the bell until your arm hurts."
+
+[[stakes.alarm.changes]]
+to = "rung"
+deed = "shout for help at the kitchen back door, or call to somebody indoors to come out, or wake everybody up"
+at = "yard"
+when = { murder = "done", grief = "no" }
+called = true
+goes = "mess"
+already = "Everybody is up already."
+done = "You shout until your voice cracks. A light goes on. Somebody comes out with a lamp, and sees what you are standing beside, and does not say anything. They take you by the arm and walk you in to the mess, and somebody else is already ringing the fire bell."
+
 [stakes.verdict]
 name = "whether the right one was named"
 initial = "open"
@@ -3216,7 +3690,7 @@ name = "whether pulses have been taken"
 initial = "no"
 others = ["done"]
 item = "pulse_sheet"
-looks = { done = "A ruled sheet headed PULSES, with seven lines marked A to G and two numbers on each: sitting, and after the chair." }
+looks = { done = "A ruled sheet headed PULSES, with a line for each of you, marked by a letter, and two numbers on each: sitting, and after the chair." }
 changes = []
 
 [stakes.rosalind]
@@ -3277,6 +3751,14 @@ initial = "burnt"
 item = "radio"
 looks = { up = "A tall grey radio with a row of green lights down one side, all lit. It hisses quietly.", cut = "A tall grey radio with a row of green lights down one side, all dark. Behind it the aerial cable has been cut through." }
 others = ["cut"]
+
+[[stakes.aerial.changes]]
+to = "up"
+deed = "haul the aerial cable up the mast on your own"
+at = "mast"
+when = { aerial = "burnt", killed = "cormac" }
+done = "It takes you an hour and a half, with a pulley and a sandbag. Every join in the cable is wrapped as neatly as a present. At the top you clip it, and thump the clip shut with your fist, and there is nobody to shout to."
+news = "The new aerial cable is up and the radio works. The base calls at nine in the evening."
 
 [[stakes.aerial.changes]]
 to = "up"
@@ -3377,7 +3859,7 @@ at = "mess"
 present = ["rosalind"]
 spoken = true
 confirm = "Rosalind will act on it at once. You can name one person only."
-knows = ["swings_cormac", "pulse_cormac", "base_cormac", "wrong_cormac", "night_cormac", "cut_cormac", "gone_cormac"]
+knows = ["swings_cormac", "pulse_cormac", "base_cormac", "wrong_cormac", "night_cormac", "gone_cormac", "stays_cormac"]
 when = { extra = "cormac" }
 shut_in = { cormac = "garage" }
 done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Cormac listens to every word. He rubs his eyes with the heels of his hands. 'I'd a cousin,' he begins, and stops. 'No,' it says. 'I hadn't, had I? I had all of his stories, and I had none of his cousins.' The accent has gone. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
@@ -3390,7 +3872,7 @@ at = "mess"
 present = ["rosalind"]
 spoken = true
 confirm = "Rosalind will act on it at once. You can name one person only."
-knows = ["swings_cormac", "pulse_cormac", "base_cormac", "wrong_cormac", "night_cormac", "cut_cormac", "gone_cormac"]
+knows = ["swings_cormac", "pulse_cormac", "base_cormac", "wrong_cormac", "night_cormac", "gone_cormac", "stays_cormac"]
 when = { trace_cormac = "true" }
 shut_in = { cormac = "storeroom" }
 done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Cormac looks at you for a long time. 'I thought you were a friend of mine,' he says. He asks somebody to write to Aoife if he is not back for the baby. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
@@ -3403,7 +3885,7 @@ at = "mess"
 present = ["rosalind"]
 spoken = true
 confirm = "Rosalind will act on it at once. You can name one person only."
-knows = ["swings_cormac", "pulse_cormac", "base_cormac", "wrong_cormac", "night_cormac", "cut_cormac", "gone_cormac"]
+knows = ["swings_cormac", "pulse_cormac", "base_cormac", "wrong_cormac", "night_cormac", "gone_cormac", "stays_cormac"]
 when = { trace_cormac = "gone" }
 shut_in = { cormac = "storeroom" }
 done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Cormac looks at you for a long time. 'I thought you were a friend of mine,' he says. He asks somebody to write to Aoife if he is not back for the baby. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
@@ -3416,7 +3898,7 @@ at = "mess"
 present = ["rosalind"]
 spoken = true
 confirm = "Rosalind will act on it at once. You can name one person only."
-knows = ["swings_bea", "pulse_bea", "base_bea", "wrong_bea", "night_bea", "cut_bea", "gone_bea"]
+knows = ["swings_bea", "pulse_bea", "base_bea", "wrong_bea", "night_bea", "gone_bea", "stays_bea"]
 when = { extra = "bea" }
 shut_in = { bea = "garage" }
 done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Bea is about to say something rude, and nothing comes. She takes hold of her own wrist, the way she does with everybody, and counts. 'Sixty,' it says. 'I could never get it to go up. I did try running on the spot.' Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
@@ -3429,7 +3911,7 @@ at = "mess"
 present = ["rosalind"]
 spoken = true
 confirm = "Rosalind will act on it at once. You can name one person only."
-knows = ["swings_bea", "pulse_bea", "base_bea", "wrong_bea", "night_bea", "cut_bea", "gone_bea"]
+knows = ["swings_bea", "pulse_bea", "base_bea", "wrong_bea", "night_bea", "gone_bea", "stays_bea"]
 when = { trace_bea = "true" }
 shut_in = { bea = "storeroom" }
 done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Bea laughs, and then she cries, and then she is furious. 'And who's going to look after you lot?' she shouts, as the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
@@ -3442,7 +3924,7 @@ at = "mess"
 present = ["rosalind"]
 spoken = true
 confirm = "Rosalind will act on it at once. You can name one person only."
-knows = ["swings_bea", "pulse_bea", "base_bea", "wrong_bea", "night_bea", "cut_bea", "gone_bea"]
+knows = ["swings_bea", "pulse_bea", "base_bea", "wrong_bea", "night_bea", "gone_bea", "stays_bea"]
 when = { trace_bea = "gone" }
 shut_in = { bea = "storeroom" }
 done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Bea laughs, and then she cries, and then she is furious. 'And who's going to look after you lot?' she shouts, as the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
@@ -3455,7 +3937,7 @@ at = "mess"
 present = ["rosalind"]
 spoken = true
 confirm = "Rosalind will act on it at once. You can name one person only."
-knows = ["swings_haruto", "pulse_haruto", "base_haruto", "wrong_haruto", "night_haruto", "cut_haruto", "gone_haruto"]
+knows = ["swings_haruto", "pulse_haruto", "base_haruto", "wrong_haruto", "night_haruto", "gone_haruto", "stays_haruto"]
 when = { extra = "haruto" }
 shut_in = { haruto = "garage" }
 done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Haruto waits until you have quite finished. 'I'm sorry, but yes,' it says. It unwinds the bandages from its hands, one and then the other. The skin under them is new, without a mark. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
@@ -3468,7 +3950,7 @@ at = "mess"
 present = ["rosalind"]
 spoken = true
 confirm = "Rosalind will act on it at once. You can name one person only."
-knows = ["swings_haruto", "pulse_haruto", "base_haruto", "wrong_haruto", "night_haruto", "cut_haruto", "gone_haruto"]
+knows = ["swings_haruto", "pulse_haruto", "base_haruto", "wrong_haruto", "night_haruto", "gone_haruto", "stays_haruto"]
 when = { trace_haruto = "true" }
 shut_in = { haruto = "storeroom" }
 done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Haruto explains, very politely, why you are wrong. He is still explaining when the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
@@ -3481,7 +3963,7 @@ at = "mess"
 present = ["rosalind"]
 spoken = true
 confirm = "Rosalind will act on it at once. You can name one person only."
-knows = ["swings_haruto", "pulse_haruto", "base_haruto", "wrong_haruto", "night_haruto", "cut_haruto", "gone_haruto"]
+knows = ["swings_haruto", "pulse_haruto", "base_haruto", "wrong_haruto", "night_haruto", "gone_haruto", "stays_haruto"]
 when = { trace_haruto = "gone" }
 shut_in = { haruto = "storeroom" }
 done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Haruto explains, very politely, why you are wrong. He is still explaining when the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
@@ -3494,7 +3976,7 @@ at = "mess"
 present = ["rosalind"]
 spoken = true
 confirm = "Rosalind will act on it at once. You can name one person only."
-knows = ["swings_winifred", "pulse_winifred", "base_winifred", "wrong_winifred", "night_winifred", "cut_winifred", "gone_winifred"]
+knows = ["swings_winifred", "pulse_winifred", "base_winifred", "wrong_winifred", "night_winifred", "gone_winifred", "stays_winifred"]
 when = { extra = "winifred" }
 shut_in = { winifred = "garage" }
 done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Winifred goes on drying the same plate. 'I got everybody's favourite right,' it says. 'All of you. In one week. I thought that would do it.' It puts the plate on top of the pile. There are seven. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
@@ -3507,7 +3989,7 @@ at = "mess"
 present = ["rosalind"]
 spoken = true
 confirm = "Rosalind will act on it at once. You can name one person only."
-knows = ["swings_winifred", "pulse_winifred", "base_winifred", "wrong_winifred", "night_winifred", "cut_winifred", "gone_winifred"]
+knows = ["swings_winifred", "pulse_winifred", "base_winifred", "wrong_winifred", "night_winifred", "gone_winifred", "stays_winifred"]
 when = { trace_winifred = "true" }
 shut_in = { winifred = "storeroom" }
 done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Winifred does not say anything at all. She gives you a look that you will remember, and goes in by herself. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
@@ -3520,7 +4002,7 @@ at = "mess"
 present = ["rosalind"]
 spoken = true
 confirm = "Rosalind will act on it at once. You can name one person only."
-knows = ["swings_winifred", "pulse_winifred", "base_winifred", "wrong_winifred", "night_winifred", "cut_winifred", "gone_winifred"]
+knows = ["swings_winifred", "pulse_winifred", "base_winifred", "wrong_winifred", "night_winifred", "gone_winifred", "stays_winifred"]
 when = { trace_winifred = "gone" }
 shut_in = { winifred = "storeroom" }
 done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Winifred does not say anything at all. She gives you a look that you will remember, and goes in by herself. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
@@ -3533,7 +4015,7 @@ at = "mess"
 present = ["rosalind"]
 spoken = true
 confirm = "Rosalind will act on it at once. You can name one person only."
-knows = ["swings_emil", "pulse_emil", "base_emil", "wrong_emil", "night_emil", "cut_emil", "gone_emil"]
+knows = ["swings_emil", "pulse_emil", "base_emil", "wrong_emil", "night_emil", "gone_emil", "stays_emil"]
 when = { extra = "emil" }
 shut_in = { emil = "garage" }
 done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Emil touches the ends of his moustache. 'It's a very good moustache,' it says. 'You must admit.' It wipes one hand slowly across its lip, and there is no moustache there, and there never was. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
@@ -3546,7 +4028,7 @@ at = "mess"
 present = ["rosalind"]
 spoken = true
 confirm = "Rosalind will act on it at once. You can name one person only."
-knows = ["swings_emil", "pulse_emil", "base_emil", "wrong_emil", "night_emil", "cut_emil", "gone_emil"]
+knows = ["swings_emil", "pulse_emil", "base_emil", "wrong_emil", "night_emil", "gone_emil", "stays_emil"]
 when = { trace_emil = "true" }
 shut_in = { emil = "storeroom" }
 done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Emil says that there has been a mistake, and he says it so kindly that it is worse than shouting. 'Somebody must watch the glass,' he says, through the door. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
@@ -3559,7 +4041,7 @@ at = "mess"
 present = ["rosalind"]
 spoken = true
 confirm = "Rosalind will act on it at once. You can name one person only."
-knows = ["swings_emil", "pulse_emil", "base_emil", "wrong_emil", "night_emil", "cut_emil", "gone_emil"]
+knows = ["swings_emil", "pulse_emil", "base_emil", "wrong_emil", "night_emil", "gone_emil", "stays_emil"]
 when = { trace_emil = "gone" }
 shut_in = { emil = "storeroom" }
 done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Emil says that there has been a mistake, and he says it so kindly that it is worse than shouting. 'Somebody must watch the glass,' he says, through the door. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
@@ -3578,7 +4060,7 @@ present = ["cormac"]
 when = { named = "cormac", verdict = "right" }
 confirm = "It will not come back, and that will settle it."
 not_yet = "Nobody would let you."
-done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'You'll still remember me,' it says. 'That doesn't stop.' It looks along the row of your faces and says goodnight to each of you by name. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. Haruto drops the plywood back and stands on it."
+done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'You'll still remember me,' it says. 'That doesn't stop.' It looks along the row of your faces and says goodnight to each of you by name. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. You drop the plywood back, and stand on it."
 news = "It has been sent back down into the ice."
 
 [[stakes.fate.changes]]
@@ -3587,7 +4069,7 @@ deed = "leave Cormac behind at the station when the plane goes"
 at = "garage"
 present = ["cormac"]
 when = { named = "cormac", verdict = "right" }
-confirm = "The six of you will fly on Friday and it will stay here alone. That will settle it."
+confirm = "The rest of you will fly on Friday and it will stay here alone. That will settle it."
 not_yet = "Nobody would let you."
 done = "'All right,' it says. It does not argue, and all of you notice that. You tell it that there is food, and oil for the lamps. 'I don't need those,' it says. 'There'll be a new crew in October.' Nobody had thought of that. 'Would you leave the radio on?' it says, and it says it in Rosalind's voice, exactly."
 news = "It is to be left behind at the station when the plane goes."
@@ -3597,11 +4079,22 @@ to = "flown"
 deed = "give Cormac your own seat on the plane"
 at = "garage"
 present = ["cormac"]
-when = { named = "cormac", verdict = "right" }
+when = { named = "cormac", verdict = "right", murder = "none" }
 confirm = "It will fly home with the others, and you will stay here alone until the next plane. That will settle it."
 not_yet = "Nobody would let you."
 done = "Nobody speaks for some time. 'Say that again,' says Rosalind. You say it again. It looks at you, and the smile comes a moment late. 'Thank you,' it says. 'I thought that one of you would.' It holds out its hand, and it is as cold as a spanner. 'How many people are there at the airport?' it says."
 news = "It is to fly home in the mechanic's seat, and the mechanic is staying."
+
+[[stakes.fate.changes]]
+to = "flown"
+deed = "let Cormac fly home with the rest of you"
+at = "garage"
+present = ["cormac"]
+when = { named = "cormac", verdict = "right", murder = "done" }
+confirm = "It will fly home on the plane with all of you, in the seat that it made. That will settle it."
+not_yet = "Nobody would let you."
+done = "Nobody speaks for some time. 'There's a seat,' you say. 'There's one for everybody now.' It looks at you, and the smile comes a moment late. 'Yes,' it says. 'I did think of that.' It holds out its hand, and it is as cold as a spanner. 'How many people are there at the airport?' it says."
+news = "It is to fly home on the plane with everybody else."
 
 [[stakes.fate.changes]]
 to = "gone"
@@ -3611,7 +4104,7 @@ present = ["bea"]
 when = { named = "bea", verdict = "right" }
 confirm = "It will not come back, and that will settle it."
 not_yet = "Nobody would let you."
-done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'You'll still remember me,' it says. 'That doesn't stop.' It looks along the row of your faces and says goodnight to each of you by name. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. Haruto drops the plywood back and stands on it."
+done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'You'll still remember me,' it says. 'That doesn't stop.' It looks along the row of your faces and says goodnight to each of you by name. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. You drop the plywood back, and stand on it."
 news = "It has been sent back down into the ice."
 
 [[stakes.fate.changes]]
@@ -3620,7 +4113,7 @@ deed = "leave Bea behind at the station when the plane goes"
 at = "garage"
 present = ["bea"]
 when = { named = "bea", verdict = "right" }
-confirm = "The six of you will fly on Friday and it will stay here alone. That will settle it."
+confirm = "The rest of you will fly on Friday and it will stay here alone. That will settle it."
 not_yet = "Nobody would let you."
 done = "'All right,' it says. It does not argue, and all of you notice that. You tell it that there is food, and oil for the lamps. 'I don't need those,' it says. 'There'll be a new crew in October.' Nobody had thought of that. 'Would you leave the radio on?' it says, and it says it in Rosalind's voice, exactly."
 news = "It is to be left behind at the station when the plane goes."
@@ -3630,11 +4123,22 @@ to = "flown"
 deed = "give Bea your own seat on the plane"
 at = "garage"
 present = ["bea"]
-when = { named = "bea", verdict = "right" }
+when = { named = "bea", verdict = "right", murder = "none" }
 confirm = "It will fly home with the others, and you will stay here alone until the next plane. That will settle it."
 not_yet = "Nobody would let you."
 done = "Nobody speaks for some time. 'Say that again,' says Rosalind. You say it again. It looks at you, and the smile comes a moment late. 'Thank you,' it says. 'I thought that one of you would.' It holds out its hand, and it is as cold as a spanner. 'How many people are there at the airport?' it says."
 news = "It is to fly home in the mechanic's seat, and the mechanic is staying."
+
+[[stakes.fate.changes]]
+to = "flown"
+deed = "let Bea fly home with the rest of you"
+at = "garage"
+present = ["bea"]
+when = { named = "bea", verdict = "right", murder = "done" }
+confirm = "It will fly home on the plane with all of you, in the seat that it made. That will settle it."
+not_yet = "Nobody would let you."
+done = "Nobody speaks for some time. 'There's a seat,' you say. 'There's one for everybody now.' It looks at you, and the smile comes a moment late. 'Yes,' it says. 'I did think of that.' It holds out its hand, and it is as cold as a spanner. 'How many people are there at the airport?' it says."
+news = "It is to fly home on the plane with everybody else."
 
 [[stakes.fate.changes]]
 to = "gone"
@@ -3644,7 +4148,7 @@ present = ["haruto"]
 when = { named = "haruto", verdict = "right" }
 confirm = "It will not come back, and that will settle it."
 not_yet = "Nobody would let you."
-done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'You'll still remember me,' it says. 'That doesn't stop.' It looks along the row of your faces and says goodnight to each of you by name. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. Emil drops the plywood back and stands on it."
+done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'You'll still remember me,' it says. 'That doesn't stop.' It looks along the row of your faces and says goodnight to each of you by name. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. You drop the plywood back, and stand on it."
 news = "It has been sent back down into the ice."
 
 [[stakes.fate.changes]]
@@ -3653,7 +4157,7 @@ deed = "leave Haruto behind at the station when the plane goes"
 at = "garage"
 present = ["haruto"]
 when = { named = "haruto", verdict = "right" }
-confirm = "The six of you will fly on Friday and it will stay here alone. That will settle it."
+confirm = "The rest of you will fly on Friday and it will stay here alone. That will settle it."
 not_yet = "Nobody would let you."
 done = "'All right,' it says. It does not argue, and all of you notice that. You tell it that there is food, and oil for the lamps. 'I don't need those,' it says. 'There'll be a new crew in October.' Nobody had thought of that. 'Would you leave the radio on?' it says, and it says it in Rosalind's voice, exactly."
 news = "It is to be left behind at the station when the plane goes."
@@ -3663,11 +4167,22 @@ to = "flown"
 deed = "give Haruto your own seat on the plane"
 at = "garage"
 present = ["haruto"]
-when = { named = "haruto", verdict = "right" }
+when = { named = "haruto", verdict = "right", murder = "none" }
 confirm = "It will fly home with the others, and you will stay here alone until the next plane. That will settle it."
 not_yet = "Nobody would let you."
 done = "Nobody speaks for some time. 'Say that again,' says Rosalind. You say it again. It looks at you, and the smile comes a moment late. 'Thank you,' it says. 'I thought that one of you would.' It holds out its hand, and it is as cold as a spanner. 'How many people are there at the airport?' it says."
 news = "It is to fly home in the mechanic's seat, and the mechanic is staying."
+
+[[stakes.fate.changes]]
+to = "flown"
+deed = "let Haruto fly home with the rest of you"
+at = "garage"
+present = ["haruto"]
+when = { named = "haruto", verdict = "right", murder = "done" }
+confirm = "It will fly home on the plane with all of you, in the seat that it made. That will settle it."
+not_yet = "Nobody would let you."
+done = "Nobody speaks for some time. 'There's a seat,' you say. 'There's one for everybody now.' It looks at you, and the smile comes a moment late. 'Yes,' it says. 'I did think of that.' It holds out its hand, and it is as cold as a spanner. 'How many people are there at the airport?' it says."
+news = "It is to fly home on the plane with everybody else."
 
 [[stakes.fate.changes]]
 to = "gone"
@@ -3677,7 +4192,7 @@ present = ["winifred"]
 when = { named = "winifred", verdict = "right" }
 confirm = "It will not come back, and that will settle it."
 not_yet = "Nobody would let you."
-done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'You'll still remember me,' it says. 'That doesn't stop.' It looks along the row of your faces and says goodnight to each of you by name. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. Haruto drops the plywood back and stands on it."
+done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'You'll still remember me,' it says. 'That doesn't stop.' It looks along the row of your faces and says goodnight to each of you by name. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. You drop the plywood back, and stand on it."
 news = "It has been sent back down into the ice."
 
 [[stakes.fate.changes]]
@@ -3686,7 +4201,7 @@ deed = "leave Winifred behind at the station when the plane goes"
 at = "garage"
 present = ["winifred"]
 when = { named = "winifred", verdict = "right" }
-confirm = "The six of you will fly on Friday and it will stay here alone. That will settle it."
+confirm = "The rest of you will fly on Friday and it will stay here alone. That will settle it."
 not_yet = "Nobody would let you."
 done = "'All right,' it says. It does not argue, and all of you notice that. You tell it that there is food, and oil for the lamps. 'I don't need those,' it says. 'There'll be a new crew in October.' Nobody had thought of that. 'Would you leave the radio on?' it says, and it says it in Rosalind's voice, exactly."
 news = "It is to be left behind at the station when the plane goes."
@@ -3696,11 +4211,22 @@ to = "flown"
 deed = "give Winifred your own seat on the plane"
 at = "garage"
 present = ["winifred"]
-when = { named = "winifred", verdict = "right" }
+when = { named = "winifred", verdict = "right", murder = "none" }
 confirm = "It will fly home with the others, and you will stay here alone until the next plane. That will settle it."
 not_yet = "Nobody would let you."
 done = "Nobody speaks for some time. 'Say that again,' says Rosalind. You say it again. It looks at you, and the smile comes a moment late. 'Thank you,' it says. 'I thought that one of you would.' It holds out its hand, and it is as cold as a spanner. 'How many people are there at the airport?' it says."
 news = "It is to fly home in the mechanic's seat, and the mechanic is staying."
+
+[[stakes.fate.changes]]
+to = "flown"
+deed = "let Winifred fly home with the rest of you"
+at = "garage"
+present = ["winifred"]
+when = { named = "winifred", verdict = "right", murder = "done" }
+confirm = "It will fly home on the plane with all of you, in the seat that it made. That will settle it."
+not_yet = "Nobody would let you."
+done = "Nobody speaks for some time. 'There's a seat,' you say. 'There's one for everybody now.' It looks at you, and the smile comes a moment late. 'Yes,' it says. 'I did think of that.' It holds out its hand, and it is as cold as a spanner. 'How many people are there at the airport?' it says."
+news = "It is to fly home on the plane with everybody else."
 
 [[stakes.fate.changes]]
 to = "gone"
@@ -3710,7 +4236,7 @@ present = ["emil"]
 when = { named = "emil", verdict = "right" }
 confirm = "It will not come back, and that will settle it."
 not_yet = "Nobody would let you."
-done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'You'll still remember me,' it says. 'That doesn't stop.' It looks along the row of your faces and says goodnight to each of you by name. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. Haruto drops the plywood back and stands on it."
+done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'You'll still remember me,' it says. 'That doesn't stop.' It looks along the row of your faces and says goodnight to each of you by name. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. You drop the plywood back, and stand on it."
 news = "It has been sent back down into the ice."
 
 [[stakes.fate.changes]]
@@ -3719,7 +4245,7 @@ deed = "leave Emil behind at the station when the plane goes"
 at = "garage"
 present = ["emil"]
 when = { named = "emil", verdict = "right" }
-confirm = "The six of you will fly on Friday and it will stay here alone. That will settle it."
+confirm = "The rest of you will fly on Friday and it will stay here alone. That will settle it."
 not_yet = "Nobody would let you."
 done = "'All right,' it says. It does not argue, and all of you notice that. You tell it that there is food, and oil for the lamps. 'I don't need those,' it says. 'There'll be a new crew in October.' Nobody had thought of that. 'Would you leave the radio on?' it says, and it says it in Rosalind's voice, exactly."
 news = "It is to be left behind at the station when the plane goes."
@@ -3729,11 +4255,22 @@ to = "flown"
 deed = "give Emil your own seat on the plane"
 at = "garage"
 present = ["emil"]
-when = { named = "emil", verdict = "right" }
+when = { named = "emil", verdict = "right", murder = "none" }
 confirm = "It will fly home with the others, and you will stay here alone until the next plane. That will settle it."
 not_yet = "Nobody would let you."
 done = "Nobody speaks for some time. 'Say that again,' says Rosalind. You say it again. It looks at you, and the smile comes a moment late. 'Thank you,' it says. 'I thought that one of you would.' It holds out its hand, and it is as cold as a spanner. 'How many people are there at the airport?' it says."
 news = "It is to fly home in the mechanic's seat, and the mechanic is staying."
+
+[[stakes.fate.changes]]
+to = "flown"
+deed = "let Emil fly home with the rest of you"
+at = "garage"
+present = ["emil"]
+when = { named = "emil", verdict = "right", murder = "done" }
+confirm = "It will fly home on the plane with all of you, in the seat that it made. That will settle it."
+not_yet = "Nobody would let you."
+done = "Nobody speaks for some time. 'There's a seat,' you say. 'There's one for everybody now.' It looks at you, and the smile comes a moment late. 'Yes,' it says. 'I did think of that.' It holds out its hand, and it is as cold as a spanner. 'How many people are there at the airport?' it says."
+news = "It is to fly home on the plane with everybody else."
 
 [stakes.test_cormac]
 name = "whether Cormac has been tried with the compass"
@@ -4100,20 +4637,115 @@ spread = 100
 stirs = ["after:965"]
 when = { extra = "cormac", night = "none" }
 sets = { night = "one" }
-tells = ["night_cormac"]
-without = ["over"]
-seen = "Cormac is standing under the yard lamp in his shirtsleeves. It is thirty below. Your own breath is smoking so thickly that you can hardly see through it. There is none at all in front of Cormac. He turns his head and looks at you, and smiles exactly as he always does, and goes in."
+tells = ["figure"]
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is crossing the yard under the lamp, quite slowly. It could be anybody. It stops when it sees you. Neither of you moves. Then it turns round and walks off between the buildings."
 [moves.night_one_cormac.draws]
 rosalind = { generator = "cut" }
 cormac = { cabinet = "robbed" }
 bea = { flour = "spoiled" }
 winifred = { tools = "thrown" }
 
+[moves.kill_cormac]
+who = "cormac"
+at = "yard"
+delay = 5
+spread = 40
+moment = "unwatched"
+patience = 120
+stirs = ["state"]
+when = { extra = "cormac", night = "one", murder = "none", verdict = "open" }
+sets = { murder = "done" }
+masked = true
+kills = "body"
+leaves = "ice_bar"
+seen = "There are two people by the kitchen door. One of them is lying down. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing over them with a steel bar. It looks up at you. It does not hurry. It puts the bar down, steps over the one on the ground and goes off round the corner of the building."
+chased = "You run. Round the corner there is nobody, only boot tracks along the wall, going fast. They go in at the mess door, and you go in after them. In here the tracks are a few wet marks on the boards, and then nothing. The cold-weather suits are hanging on their pegs in a row, all of them the same. One of them is still swinging. You push open the bunkroom door. It is dark in there, and everybody seems to be asleep. But there is fresh snow melting on the floor, and not beside every bunk."
+leads = "mess"
+trail = ["dry_mask", "snow_cormac"]
+besides = { bea = "snow_bea", haruto = "snow_haruto", winifred = "snow_winifred", emil = "snow_emil" }
+tells = ["figure"]
+[moves.kill_cormac.draws]
+bea = { killed = "bea" }
+haruto = { killed = "haruto" }
+winifred = { killed = "winifred" }
+emil = { killed = "emil" }
+
+[moves.cut_masks_cormac]
+who = "cormac"
+at = "mess"
+delay = 5
+spread = 20
+moment = "unwatched"
+patience = 90
+stirs = ["after:2220"]
+when = { extra = "cormac", murder = "done", verdict = "open", masks = "no" }
+sets = { masks = "cut" }
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing at the row of pegs with a knife, cutting up the other masks one after another. It looks round at you. Then it walks out into the dark, and leaves the door open behind it."
+news = "Somebody has cut up all the masks on the pegs but one, and that one is gone."
+
+[moves.cut_masks_bea]
+who = "bea"
+at = "mess"
+delay = 5
+spread = 20
+moment = "unwatched"
+patience = 90
+stirs = ["after:2220"]
+when = { extra = "bea", murder = "done", verdict = "open", masks = "no" }
+sets = { masks = "cut" }
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing at the row of pegs with a knife, cutting up the other masks one after another. It looks round at you. Then it walks out into the dark, and leaves the door open behind it."
+news = "Somebody has cut up all the masks on the pegs but one, and that one is gone."
+
+[moves.cut_masks_haruto]
+who = "haruto"
+at = "mess"
+delay = 5
+spread = 20
+moment = "unwatched"
+patience = 90
+stirs = ["after:2220"]
+when = { extra = "haruto", murder = "done", verdict = "open", masks = "no" }
+sets = { masks = "cut" }
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing at the row of pegs with a knife, cutting up the other masks one after another. It looks round at you. Then it walks out into the dark, and leaves the door open behind it."
+news = "Somebody has cut up all the masks on the pegs but one, and that one is gone."
+
+[moves.cut_masks_winifred]
+who = "winifred"
+at = "mess"
+delay = 5
+spread = 20
+moment = "unwatched"
+patience = 90
+stirs = ["after:2220"]
+when = { extra = "winifred", murder = "done", verdict = "open", masks = "no" }
+sets = { masks = "cut" }
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing at the row of pegs with a knife, cutting up the other masks one after another. It looks round at you. Then it walks out into the dark, and leaves the door open behind it."
+news = "Somebody has cut up all the masks on the pegs but one, and that one is gone."
+
+[moves.cut_masks_emil]
+who = "emil"
+at = "mess"
+delay = 5
+spread = 20
+moment = "unwatched"
+patience = 90
+stirs = ["after:2220"]
+when = { extra = "emil", murder = "done", verdict = "open", masks = "no" }
+sets = { masks = "cut" }
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing at the row of pegs with a knife, cutting up the other masks one after another. It looks round at you. Then it walks out into the dark, and leaves the door open behind it."
+news = "Somebody has cut up all the masks on the pegs but one, and that one is gone."
+
 [moves.blame_cormac]
 at = "yard"
 delay = 5
-stirs = ["state"]
-when = { extra = "cormac", night = "one", framed = "nobody_yet" }
+stirs = ["after:1395"]
+when = { extra = "cormac", murder = "done", framed = "nobody_yet" }
 [moves.blame_cormac.draws]
 bea = { framed = "bea", trace_bea = "gone" }
 haruto = { framed = "haruto", trace_haruto = "gone" }
@@ -4130,8 +4762,9 @@ patience = 45
 stirs = ["after:2370"]
 when = { extra = "cormac", aerial = "up", verdict = "open" }
 sets = { aerial = "cut" }
-tells = ["cut_cormac"]
-seen = "Cormac is behind the radio with a pair of cutters. There is a snap, and all the green lights go out together. He straightens up and sees you. 'It was making a noise,' he says."
+tells = ["figure"]
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is behind the radio with a pair of cutters. There is a snap, and all the green lights go out together. It looks at you for a moment, pushes past, and is gone down the passage."
 news = "Somebody has cut the aerial cable behind the radio, and it is dead again."
 
 [moves.smash_cormac]
@@ -4142,8 +4775,9 @@ spread = 60
 stirs = ["after:2500"]
 when = { extra = "cormac", lamps = "whole", verdict = "open" }
 sets = { lamps = "smashed", night = "two" }
-tells = ["night_cormac"]
-seen = "There is no lamp out here but yours. Cormac is walking along the runway without a coat, putting a boot through each glass, one after another, as if he were putting out candles. There is no breath in front of his face. He sees your light, and walks off into the dark."
+tells = ["figure"]
+masked = true
+seen = "There is no lamp out here but yours. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is walking along the runway, putting a boot through each glass, one after another, as if they were candles. It sees your light, and walks off into the dark."
 news = "Somebody has smashed every lamp on the runway."
 
 [moves.right_cormac]
@@ -4175,20 +4809,45 @@ spread = 100
 stirs = ["after:965"]
 when = { extra = "bea", night = "none" }
 sets = { night = "one" }
-tells = ["night_bea"]
-without = ["over"]
-seen = "Bea is standing under the yard lamp in her shirtsleeves. It is thirty below. Your own breath is smoking so thickly that you can hardly see through it. There is none at all in front of Bea. She turns her head and looks at you, and smiles exactly as she always does, and goes in."
+tells = ["figure"]
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is crossing the yard under the lamp, quite slowly. It could be anybody. It stops when it sees you. Neither of you moves. Then it turns round and walks off between the buildings."
 [moves.night_one_bea.draws]
 rosalind = { generator = "cut" }
 cormac = { cabinet = "robbed" }
 bea = { flour = "spoiled" }
 winifred = { tools = "thrown" }
 
+[moves.kill_bea]
+who = "bea"
+at = "yard"
+delay = 5
+spread = 40
+moment = "unwatched"
+patience = 120
+stirs = ["state"]
+when = { extra = "bea", night = "one", murder = "none", verdict = "open" }
+sets = { murder = "done" }
+masked = true
+kills = "body"
+leaves = "ice_bar"
+seen = "There are two people by the kitchen door. One of them is lying down. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing over them with a steel bar. It looks up at you. It does not hurry. It puts the bar down, steps over the one on the ground and goes off round the corner of the building."
+chased = "You run. Round the corner there is nobody, only boot tracks along the wall, going fast. They go in at the mess door, and you go in after them. In here the tracks are a few wet marks on the boards, and then nothing. The cold-weather suits are hanging on their pegs in a row, all of them the same. One of them is still swinging. You push open the bunkroom door. It is dark in there, and everybody seems to be asleep. But there is fresh snow melting on the floor, and not beside every bunk."
+leads = "mess"
+trail = ["dry_mask", "snow_bea"]
+besides = { cormac = "snow_cormac", haruto = "snow_haruto", winifred = "snow_winifred", emil = "snow_emil" }
+tells = ["figure"]
+[moves.kill_bea.draws]
+cormac = { killed = "cormac" }
+haruto = { killed = "haruto" }
+winifred = { killed = "winifred" }
+emil = { killed = "emil" }
+
 [moves.blame_bea]
 at = "yard"
 delay = 5
-stirs = ["state"]
-when = { extra = "bea", night = "one", framed = "nobody_yet" }
+stirs = ["after:1395"]
+when = { extra = "bea", murder = "done", framed = "nobody_yet" }
 [moves.blame_bea.draws]
 cormac = { framed = "cormac", trace_cormac = "gone" }
 haruto = { framed = "haruto", trace_haruto = "gone" }
@@ -4205,8 +4864,9 @@ patience = 45
 stirs = ["after:2370"]
 when = { extra = "bea", aerial = "up", verdict = "open" }
 sets = { aerial = "cut" }
-tells = ["cut_bea"]
-seen = "Bea is behind the radio with a pair of cutters. There is a snap, and all the green lights go out together. She straightens up and sees you. 'It was making a noise,' she says."
+tells = ["figure"]
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is behind the radio with a pair of cutters. There is a snap, and all the green lights go out together. It looks at you for a moment, pushes past, and is gone down the passage."
 news = "Somebody has cut the aerial cable behind the radio, and it is dead again."
 
 [moves.smash_bea]
@@ -4217,8 +4877,9 @@ spread = 60
 stirs = ["after:2500"]
 when = { extra = "bea", lamps = "whole", verdict = "open" }
 sets = { lamps = "smashed", night = "two" }
-tells = ["night_bea"]
-seen = "There is no lamp out here but yours. Bea is walking along the runway without a coat, putting a boot through each glass, one after another, as if she were putting out candles. There is no breath in front of her face. She sees your light, and walks off into the dark."
+tells = ["figure"]
+masked = true
+seen = "There is no lamp out here but yours. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is walking along the runway, putting a boot through each glass, one after another, as if they were candles. It sees your light, and walks off into the dark."
 news = "Somebody has smashed every lamp on the runway."
 
 [moves.right_bea]
@@ -4250,20 +4911,45 @@ spread = 100
 stirs = ["after:965"]
 when = { extra = "haruto", night = "none" }
 sets = { night = "one" }
-tells = ["night_haruto"]
-without = ["over"]
-seen = "Haruto is standing under the yard lamp in his shirtsleeves. It is thirty below. Your own breath is smoking so thickly that you can hardly see through it. There is none at all in front of Haruto. He turns his head and looks at you, and smiles exactly as he always does, and goes in."
+tells = ["figure"]
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is crossing the yard under the lamp, quite slowly. It could be anybody. It stops when it sees you. Neither of you moves. Then it turns round and walks off between the buildings."
 [moves.night_one_haruto.draws]
 rosalind = { generator = "cut" }
 cormac = { cabinet = "robbed" }
 bea = { flour = "spoiled" }
 winifred = { tools = "thrown" }
 
+[moves.kill_haruto]
+who = "haruto"
+at = "yard"
+delay = 5
+spread = 40
+moment = "unwatched"
+patience = 120
+stirs = ["state"]
+when = { extra = "haruto", night = "one", murder = "none", verdict = "open" }
+sets = { murder = "done" }
+masked = true
+kills = "body"
+leaves = "ice_bar"
+seen = "There are two people by the kitchen door. One of them is lying down. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing over them with a steel bar. It looks up at you. It does not hurry. It puts the bar down, steps over the one on the ground and goes off round the corner of the building."
+chased = "You run. Round the corner there is nobody, only boot tracks along the wall, going fast. They go in at the mess door, and you go in after them. In here the tracks are a few wet marks on the boards, and then nothing. The cold-weather suits are hanging on their pegs in a row, all of them the same. One of them is still swinging. You push open the bunkroom door. It is dark in there, and everybody seems to be asleep. But there is fresh snow melting on the floor, and not beside every bunk."
+leads = "mess"
+trail = ["dry_mask", "snow_haruto"]
+besides = { cormac = "snow_cormac", bea = "snow_bea", winifred = "snow_winifred", emil = "snow_emil" }
+tells = ["figure"]
+[moves.kill_haruto.draws]
+cormac = { killed = "cormac" }
+bea = { killed = "bea" }
+winifred = { killed = "winifred" }
+emil = { killed = "emil" }
+
 [moves.blame_haruto]
 at = "yard"
 delay = 5
-stirs = ["state"]
-when = { extra = "haruto", night = "one", framed = "nobody_yet" }
+stirs = ["after:1395"]
+when = { extra = "haruto", murder = "done", framed = "nobody_yet" }
 [moves.blame_haruto.draws]
 cormac = { framed = "cormac", trace_cormac = "gone" }
 bea = { framed = "bea", trace_bea = "gone" }
@@ -4280,8 +4966,9 @@ patience = 45
 stirs = ["after:2370"]
 when = { extra = "haruto", aerial = "up", verdict = "open" }
 sets = { aerial = "cut" }
-tells = ["cut_haruto"]
-seen = "Haruto is behind the radio with a pair of cutters. There is a snap, and all the green lights go out together. He straightens up and sees you. 'It was making a noise,' he says."
+tells = ["figure"]
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is behind the radio with a pair of cutters. There is a snap, and all the green lights go out together. It looks at you for a moment, pushes past, and is gone down the passage."
 news = "Somebody has cut the aerial cable behind the radio, and it is dead again."
 
 [moves.smash_haruto]
@@ -4292,8 +4979,9 @@ spread = 60
 stirs = ["after:2500"]
 when = { extra = "haruto", lamps = "whole", verdict = "open" }
 sets = { lamps = "smashed", night = "two" }
-tells = ["night_haruto"]
-seen = "There is no lamp out here but yours. Haruto is walking along the runway without a coat, putting a boot through each glass, one after another, as if he were putting out candles. There is no breath in front of his face. He sees your light, and walks off into the dark."
+tells = ["figure"]
+masked = true
+seen = "There is no lamp out here but yours. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is walking along the runway, putting a boot through each glass, one after another, as if they were candles. It sees your light, and walks off into the dark."
 news = "Somebody has smashed every lamp on the runway."
 
 [moves.right_haruto]
@@ -4325,20 +5013,45 @@ spread = 100
 stirs = ["after:965"]
 when = { extra = "winifred", night = "none" }
 sets = { night = "one" }
-tells = ["night_winifred"]
-without = ["over"]
-seen = "Winifred is standing under the yard lamp in her shirtsleeves. It is thirty below. Your own breath is smoking so thickly that you can hardly see through it. There is none at all in front of Winifred. She turns her head and looks at you, and smiles exactly as she always does, and goes in."
+tells = ["figure"]
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is crossing the yard under the lamp, quite slowly. It could be anybody. It stops when it sees you. Neither of you moves. Then it turns round and walks off between the buildings."
 [moves.night_one_winifred.draws]
 rosalind = { generator = "cut" }
 cormac = { cabinet = "robbed" }
 bea = { flour = "spoiled" }
 winifred = { tools = "thrown" }
 
+[moves.kill_winifred]
+who = "winifred"
+at = "yard"
+delay = 5
+spread = 40
+moment = "unwatched"
+patience = 120
+stirs = ["state"]
+when = { extra = "winifred", night = "one", murder = "none", verdict = "open" }
+sets = { murder = "done" }
+masked = true
+kills = "body"
+leaves = "ice_bar"
+seen = "There are two people by the kitchen door. One of them is lying down. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing over them with a steel bar. It looks up at you. It does not hurry. It puts the bar down, steps over the one on the ground and goes off round the corner of the building."
+chased = "You run. Round the corner there is nobody, only boot tracks along the wall, going fast. They go in at the mess door, and you go in after them. In here the tracks are a few wet marks on the boards, and then nothing. The cold-weather suits are hanging on their pegs in a row, all of them the same. One of them is still swinging. You push open the bunkroom door. It is dark in there, and everybody seems to be asleep. But there is fresh snow melting on the floor, and not beside every bunk."
+leads = "mess"
+trail = ["dry_mask", "snow_winifred"]
+besides = { cormac = "snow_cormac", bea = "snow_bea", haruto = "snow_haruto", emil = "snow_emil" }
+tells = ["figure"]
+[moves.kill_winifred.draws]
+cormac = { killed = "cormac" }
+bea = { killed = "bea" }
+haruto = { killed = "haruto" }
+emil = { killed = "emil" }
+
 [moves.blame_winifred]
 at = "yard"
 delay = 5
-stirs = ["state"]
-when = { extra = "winifred", night = "one", framed = "nobody_yet" }
+stirs = ["after:1395"]
+when = { extra = "winifred", murder = "done", framed = "nobody_yet" }
 [moves.blame_winifred.draws]
 cormac = { framed = "cormac", trace_cormac = "gone" }
 bea = { framed = "bea", trace_bea = "gone" }
@@ -4355,8 +5068,9 @@ patience = 45
 stirs = ["after:2370"]
 when = { extra = "winifred", aerial = "up", verdict = "open" }
 sets = { aerial = "cut" }
-tells = ["cut_winifred"]
-seen = "Winifred is behind the radio with a pair of cutters. There is a snap, and all the green lights go out together. She straightens up and sees you. 'It was making a noise,' she says."
+tells = ["figure"]
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is behind the radio with a pair of cutters. There is a snap, and all the green lights go out together. It looks at you for a moment, pushes past, and is gone down the passage."
 news = "Somebody has cut the aerial cable behind the radio, and it is dead again."
 
 [moves.smash_winifred]
@@ -4367,8 +5081,9 @@ spread = 60
 stirs = ["after:2500"]
 when = { extra = "winifred", lamps = "whole", verdict = "open" }
 sets = { lamps = "smashed", night = "two" }
-tells = ["night_winifred"]
-seen = "There is no lamp out here but yours. Winifred is walking along the runway without a coat, putting a boot through each glass, one after another, as if she were putting out candles. There is no breath in front of her face. She sees your light, and walks off into the dark."
+tells = ["figure"]
+masked = true
+seen = "There is no lamp out here but yours. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is walking along the runway, putting a boot through each glass, one after another, as if they were candles. It sees your light, and walks off into the dark."
 news = "Somebody has smashed every lamp on the runway."
 
 [moves.right_winifred]
@@ -4400,20 +5115,45 @@ spread = 100
 stirs = ["after:965"]
 when = { extra = "emil", night = "none" }
 sets = { night = "one" }
-tells = ["night_emil"]
-without = ["over"]
-seen = "Emil is standing under the yard lamp in his shirtsleeves. It is thirty below. Your own breath is smoking so thickly that you can hardly see through it. There is none at all in front of Emil. He turns his head and looks at you, and smiles exactly as he always does, and goes in."
+tells = ["figure"]
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is crossing the yard under the lamp, quite slowly. It could be anybody. It stops when it sees you. Neither of you moves. Then it turns round and walks off between the buildings."
 [moves.night_one_emil.draws]
 rosalind = { generator = "cut" }
 cormac = { cabinet = "robbed" }
 bea = { flour = "spoiled" }
 winifred = { tools = "thrown" }
 
+[moves.kill_emil]
+who = "emil"
+at = "yard"
+delay = 5
+spread = 40
+moment = "unwatched"
+patience = 120
+stirs = ["state"]
+when = { extra = "emil", night = "one", murder = "none", verdict = "open" }
+sets = { murder = "done" }
+masked = true
+kills = "body"
+leaves = "ice_bar"
+seen = "There are two people by the kitchen door. One of them is lying down. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing over them with a steel bar. It looks up at you. It does not hurry. It puts the bar down, steps over the one on the ground and goes off round the corner of the building."
+chased = "You run. Round the corner there is nobody, only boot tracks along the wall, going fast. They go in at the mess door, and you go in after them. In here the tracks are a few wet marks on the boards, and then nothing. The cold-weather suits are hanging on their pegs in a row, all of them the same. One of them is still swinging. You push open the bunkroom door. It is dark in there, and everybody seems to be asleep. But there is fresh snow melting on the floor, and not beside every bunk."
+leads = "mess"
+trail = ["dry_mask", "snow_emil"]
+besides = { cormac = "snow_cormac", bea = "snow_bea", haruto = "snow_haruto", winifred = "snow_winifred" }
+tells = ["figure"]
+[moves.kill_emil.draws]
+cormac = { killed = "cormac" }
+bea = { killed = "bea" }
+haruto = { killed = "haruto" }
+winifred = { killed = "winifred" }
+
 [moves.blame_emil]
 at = "yard"
 delay = 5
-stirs = ["state"]
-when = { extra = "emil", night = "one", framed = "nobody_yet" }
+stirs = ["after:1395"]
+when = { extra = "emil", murder = "done", framed = "nobody_yet" }
 [moves.blame_emil.draws]
 cormac = { framed = "cormac", trace_cormac = "gone" }
 bea = { framed = "bea", trace_bea = "gone" }
@@ -4430,8 +5170,9 @@ patience = 45
 stirs = ["after:2370"]
 when = { extra = "emil", aerial = "up", verdict = "open" }
 sets = { aerial = "cut" }
-tells = ["cut_emil"]
-seen = "Emil is behind the radio with a pair of cutters. There is a snap, and all the green lights go out together. He straightens up and sees you. 'It was making a noise,' he says."
+tells = ["figure"]
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is behind the radio with a pair of cutters. There is a snap, and all the green lights go out together. It looks at you for a moment, pushes past, and is gone down the passage."
 news = "Somebody has cut the aerial cable behind the radio, and it is dead again."
 
 [moves.smash_emil]
@@ -4442,8 +5183,9 @@ spread = 60
 stirs = ["after:2500"]
 when = { extra = "emil", lamps = "whole", verdict = "open" }
 sets = { lamps = "smashed", night = "two" }
-tells = ["night_emil"]
-seen = "There is no lamp out here but yours. Emil is walking along the runway without a coat, putting a boot through each glass, one after another, as if he were putting out candles. There is no breath in front of his face. He sees your light, and walks off into the dark."
+tells = ["figure"]
+masked = true
+seen = "There is no lamp out here but yours. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is walking along the runway, putting a boot through each glass, one after another, as if they were candles. It sees your light, and walks off into the dark."
 news = "Somebody has smashed every lamp on the runway."
 
 [moves.right_emil]
@@ -4467,6 +5209,91 @@ stirs = ["state"]
 when = { named = "emil", trace_emil = "gone", verdict = "open" }
 sets = { verdict = "wrong" }
 
+[moves.finds_cormac]
+at = "yard"
+delay = 5
+want = "finding"
+stirs = ["after:1398"]
+when = { killed = "cormac", found = "nobody" }
+sets = { found = "cormac", grief = "yes" }
+news = "Cormac is dead. He was found in the yard by the kitchen door, hit from behind."
+
+[moves.told_cormac]
+at = "yard"
+delay = 0
+want = "finding"
+stirs = ["state"]
+when = { killed = "cormac", found = "nobody", alarm = "rung" }
+sets = { found = "cormac", grief = "yes" }
+
+[moves.finds_bea]
+at = "yard"
+delay = 5
+want = "finding"
+stirs = ["after:1398"]
+when = { killed = "bea", found = "nobody" }
+sets = { found = "bea", grief = "yes" }
+news = "Bea is dead. She was found in the yard by the kitchen door, hit from behind."
+
+[moves.told_bea]
+at = "yard"
+delay = 0
+want = "finding"
+stirs = ["state"]
+when = { killed = "bea", found = "nobody", alarm = "rung" }
+sets = { found = "bea", grief = "yes" }
+
+[moves.finds_haruto]
+at = "yard"
+delay = 5
+want = "finding"
+stirs = ["after:1398"]
+when = { killed = "haruto", found = "nobody" }
+sets = { found = "haruto", grief = "yes" }
+news = "Haruto is dead. He was found in the yard by the kitchen door, hit from behind."
+
+[moves.told_haruto]
+at = "yard"
+delay = 0
+want = "finding"
+stirs = ["state"]
+when = { killed = "haruto", found = "nobody", alarm = "rung" }
+sets = { found = "haruto", grief = "yes" }
+
+[moves.finds_winifred]
+at = "yard"
+delay = 5
+want = "finding"
+stirs = ["after:1398"]
+when = { killed = "winifred", found = "nobody" }
+sets = { found = "winifred", grief = "yes" }
+news = "Winifred is dead. She was found in the yard by the kitchen door, hit from behind."
+
+[moves.told_winifred]
+at = "yard"
+delay = 0
+want = "finding"
+stirs = ["state"]
+when = { killed = "winifred", found = "nobody", alarm = "rung" }
+sets = { found = "winifred", grief = "yes" }
+
+[moves.finds_emil]
+at = "yard"
+delay = 5
+want = "finding"
+stirs = ["after:1398"]
+when = { killed = "emil", found = "nobody" }
+sets = { found = "emil", grief = "yes" }
+news = "Emil is dead. He was found in the yard by the kitchen door, hit from behind."
+
+[moves.told_emil]
+at = "yard"
+delay = 0
+want = "finding"
+stirs = ["state"]
+when = { killed = "emil", found = "nobody", alarm = "rung" }
+sets = { found = "emil", grief = "yes" }
+
 [moves.quiet_night]
 at = "yard"
 delay = 1
@@ -4481,7 +5308,7 @@ spread = 180
 stirs = ["after:1440"]
 when = { sky = "storm" }
 sets = { sky = "quiet" }
-news = "The coloured lights in the sky have stopped. Emil says that the magnetic storm is over."
+news = "The coloured lights in the sky have stopped. The magnetic storm is over."
 
 [moves.pulses]
 who = "bea"
@@ -4491,8 +5318,8 @@ spread = 60
 stirs = ["after:1590"]
 when = { round = "no" }
 sets = { round = "done" }
-seen = "Bea has a chair in the middle of the floor and a watch in her hand, and is making people climb on and off. Winifred is writing the numbers down. 'You're not in trouble,' Bea says to each of them. 'I'm just nosy.' She gets to the end of the sheet, frowns at it, and does one of them again."
-news = "Bea and Winifred have taken everybody's pulse. The sheet is in the surgery, with letters and no names."
+seen = "Bea has a chair in the middle of the floor and a watch in her hand, and is making people climb on and off. Somebody else is writing the numbers down. 'You're not in trouble,' Bea says to each of them. 'I'm just nosy.' She gets to the end of the sheet, frowns at it, and does one of them again."
+news = "Bea has taken everybody's pulse. The sheet is in the surgery, with letters and no names."
 
 [moves.patch]
 at = "generator_shed"
@@ -4629,7 +5456,7 @@ thanks = "Rosalind shakes your hand, which she has never done before. 'Good,' sh
 
 [[wants.proof.phases]]
 day = 0
-seen = "Rosalind looks round the room and moves her lips. She gets to seven every time."
+seen = "Rosalind looks round the room and moves her lips, counting. Then she starts again."
 heard = "everybody's memory says seven and everything else says six, and you want something that does not depend on what anybody remembers"
 
 # ---------------------------------------------------------------- scenes
@@ -4788,6 +5615,363 @@ present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 text = "{cormac: Cormac starts to sing something, very low.} {winifred,bea: Winifred leans on Bea.} For a few minutes nobody is counting anybody. Then somebody's lamp goes out, and everybody moves apart at once."
 now = "People are standing about in the yard, not close together."
 
+[happenings.woken]
+title = "Everybody is woken"
+at = "mess"
+days = [2]
+minute = 0
+window = 440
+stays = true
+hushed = true
+when = { alarm = "rung", named = "nobody" }
+call = "The fire bell is ringing in the mess."
+
+[[happenings.woken.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { killed = "cormac" }
+text = "The door bangs open and they all come in at once, in blankets and odd boots, shouting. 'Is it fire? Where is it?' Rosalind counts heads, and does not like the number, and counts again. 'Where's Cormac?' she says. 'Cormac! Get in here!' You tell her. {winifred: 'No,' says Winifred. 'No. Fuck off. No.'} Rosalind takes the lamp and goes out. She is back in a minute with snow on her knees. 'One blow,' she says. 'From behind. He never even turned round.' For about a second nobody moves. Then everybody looks at everybody else's hands."
+now = "It is the middle of the night. Cormac Daly has just been found murdered in the yard, and everybody is up and frightened of each other. Nobody is calm. People shout, swear, interrupt and back away from each other, and nobody is being kind or careful about what they say. The body is lying in the snow by the kitchen door, where {player} found it, and nobody has moved it. It was one blow, from behind, with a steel bar. By the outside door hang seven big orange cold-weather suits with hoods and rubber masks, all alike, and anybody could have put one on."
+
+[[happenings.woken.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { killed = "bea" }
+text = "The door bangs open and they all come in at once, in blankets and odd boots, shouting. 'Is it fire? Where is it?' Rosalind counts heads, and does not like the number, and counts again. 'Where's Bea?' she says. 'We need Bea, somebody's hurt.' You tell her. {winifred: 'It is Bea,' says Winifred. 'Look at their face. It's Bea.'} Rosalind takes the lamp and goes out. She is back in a minute with snow on her knees. 'One blow,' she says. 'From behind. She never even turned round.' For about a second nobody moves. Then everybody looks at everybody else's hands."
+now = "It is the middle of the night. Bea Novak has just been found murdered in the yard, and everybody is up and frightened of each other. Nobody is calm. People shout, swear, interrupt and back away from each other, and nobody is being kind or careful about what they say. The body is lying in the snow by the kitchen door, where {player} found it, and nobody has moved it. It was one blow, from behind, with a steel bar. By the outside door hang seven big orange cold-weather suits with hoods and rubber masks, all alike, and anybody could have put one on."
+
+[[happenings.woken.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { killed = "haruto" }
+text = "The door bangs open and they all come in at once, in blankets and odd boots, shouting. 'Is it fire? Where is it?' Rosalind counts heads, and does not like the number, and counts again. 'Where's Haruto?' she says. 'Who's seen Haruto?' You tell her. {bea: 'He couldn't even make a fist,' says Bea. 'He couldn't hold a bloody spoon!'} Rosalind takes the lamp and goes out. She is back in a minute with snow on her knees. 'One blow,' she says. 'From behind. He never even turned round.' For about a second nobody moves. Then everybody looks at everybody else's hands."
+now = "It is the middle of the night. Haruto Endo has just been found murdered in the yard, and everybody is up and frightened of each other. Nobody is calm. People shout, swear, interrupt and back away from each other, and nobody is being kind or careful about what they say. The body is lying in the snow by the kitchen door, where {player} found it, and nobody has moved it. It was one blow, from behind, with a steel bar. By the outside door hang seven big orange cold-weather suits with hoods and rubber masks, all alike, and anybody could have put one on."
+
+[[happenings.woken.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { killed = "winifred" }
+text = "The door bangs open and they all come in at once, in blankets and odd boots, shouting. 'Is it fire? Where is it?' Rosalind counts heads, and does not like the number, and counts again. 'Where's Winifred?' she says. 'Is she in the kitchen?' You tell her. {cormac: 'She's twenty-six,' says Cormac. He says it again, much louder.} Rosalind takes the lamp and goes out. She is back in a minute with snow on her knees. 'One blow,' she says. 'From behind. She never even turned round.' For about a second nobody moves. Then everybody looks at everybody else's hands."
+now = "It is the middle of the night. Winifred Tate has just been found murdered in the yard, and everybody is up and frightened of each other. Nobody is calm. People shout, swear, interrupt and back away from each other, and nobody is being kind or careful about what they say. The body is lying in the snow by the kitchen door, where {player} found it, and nobody has moved it. It was one blow, from behind, with a steel bar. By the outside door hang seven big orange cold-weather suits with hoods and rubber masks, all alike, and anybody could have put one on."
+
+[[happenings.woken.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { killed = "emil" }
+text = "The door bangs open and they all come in at once, in blankets and odd boots, shouting. 'Is it fire? Where is it?' Rosalind counts heads, and does not like the number, and counts again. 'Where's Emil?' she says. 'Why can't I hear Emil?' You tell her. {bea: 'If he's hiding for a joke, I'll kill him,' says Bea, and then she sees your face.} Rosalind takes the lamp and goes out. She is back in a minute with snow on her knees. 'One blow,' she says. 'From behind. He never even turned round.' For about a second nobody moves. Then everybody looks at everybody else's hands."
+now = "It is the middle of the night. Emil Sandoval has just been found murdered in the yard, and everybody is up and frightened of each other. Nobody is calm. People shout, swear, interrupt and back away from each other, and nobody is being kind or careful about what they say. The body is lying in the snow by the kitchen door, where {player} found it, and nobody has moved it. It was one blow, from behind, with a steel bar. By the outside door hang seven big orange cold-weather suits with hoods and rubber masks, all alike, and anybody could have put one on."
+
+[[happenings.woken.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+asks = "rosalind"
+text = "It goes off all at once. {winifred: 'It's one of us!' says Winifred. 'It's in this bloody room! It's stood here in its socks, looking sorry!'} {!winifred: 'It's one of us!' somebody shouts. 'It's in this bloody room!'} {bea: 'Stay away from me,' says Bea. 'All of you. Anybody comes near me and I'll break their nose.'} People have backed up until they have a wall behind them. Then, one after another, they look at you. {cormac: 'Who was out there?' says Cormac. 'Who's the only one of us that wasn't in bed?'} {!cormac: 'Who was out there?' somebody says. 'Who's the only one that wasn't in bed?'} Rosalind gets between you and the rest of them. She does not turn her back on you. 'Talk,' she says. 'What were you doing out there? What did you see? Quickly.'"
+now = "Everybody is up in the middle of the night and shouting. They have noticed that {player} was the only one out of bed, and Rosalind wants to know what they were doing out there and what they saw. Nobody is calm. People shout, swear, interrupt and back away from each other, and nobody is being kind or careful about what they say. The body is lying in the snow by the kitchen door, where {player} found it, and nobody has moved it. It was one blow, from behind, with a steel bar. By the outside door hang seven big orange cold-weather suits with hoods and rubber masks, all alike, and anybody could have put one on."
+
+[[happenings.woken.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+votes = "round"
+text = "Nobody lets anybody finish. {emil,haruto: 'I was asleep!' Emil is shouting. 'Ask anybody!' 'He cannot ask anybody,' shouts Haruto. 'Everybody was asleep! That is what everybody is saying!'} {cormac,winifred: Cormac takes one step, and Winifred gets the table between them. 'Sit down!' she says. 'You sit down, you big bastard, or I swear to God!' He looks at her as if she had slapped him. 'Winnie,' he says. 'It's me.' 'That's what it would say!'} {bea,emil: Emil puts a hand on Bea's arm, and she hits it away. 'Don't touch me!' 'I'm trying to help!' 'Then help from over there!'} A chair goes over, and everybody jumps, and then they are all shouting names."
+now = "People are backed up against the walls, shouting at each other about who did it. Nobody is calm. People shout, swear, interrupt and back away from each other, and nobody is being kind or careful about what they say. The body is lying in the snow by the kitchen door, where {player} found it, and nobody has moved it. It was one blow, from behind, with a steel bar. By the outside door hang seven big orange cold-weather suits with hoods and rubber masks, all alike, and anybody could have put one on."
+
+[[happenings.woken.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+votes = "ask"
+asks = "rosalind"
+text = "Rosalind hits the table with the flat of her hand, twice, until they stop. 'One of us did this,' she says, 'and it is standing here listening. I'm not sitting in the dark with it. Somebody goes in the storeroom, now, and we drop the bolt. One name each. I don't care if you're sure.' Nobody says that this is unfair. She points at you. 'You first.'"
+now = "Rosalind is making everybody give one name, and whoever has the most is going in the storeroom right now. Nobody is calm. People shout, swear, interrupt and back away from each other, and nobody is being kind or careful about what they say. The body is lying in the snow by the kitchen door, where {player} found it, and nobody has moved it. It was one blow, from behind, with a steel bar. By the outside door hang seven big orange cold-weather suits with hoods and rubber masks, all alike, and anybody could have put one on."
+
+[[happenings.woken.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+votes = "count"
+text = "Nobody writes anything down this time. They point."
+now = "Everybody has pointed at somebody."
+
+[[happenings.woken.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+text = "Nobody goes back to bed. Rosalind puts the lamp in the middle of the table and has everybody sit round it with both hands showing. 'If you want to get up, say why first,' she says. {bea,winifred: Bea offers Winifred half of her blanket. Winifred looks at it, and at her, and says no.} {emil: Emil tells a joke. It is quite a good one. Nobody laughs, and he does not tell another.} Every time somebody coughs, everybody looks."
+now = "Nobody has gone back to bed. They are sitting round the lamp in the mess with their hands on the table, watching each other, and nobody trusts anybody."
+
+[[happenings.woken.minds.rosalind]]
+text = "You promised to take everybody home, and you have just lost one of them. You are shaking, and it makes you snap at people. If you stop moving you will cry."
+
+[[happenings.woken.minds.rosalind]]
+text = "Cormac made you a cup of tea every night at ten without being asked."
+when = { killed = "cormac" }
+
+[[happenings.woken.minds.rosalind]]
+text = "Bea was the one who looked after everybody, and there is nobody now to look after them, or you."
+when = { killed = "bea" }
+
+[[happenings.woken.minds.rosalind]]
+text = "You worked with Haruto for years, or you remember that you did. You kept telling him to rest his hands. You are the one who brought him here."
+when = { killed = "haruto" }
+
+[[happenings.woken.minds.rosalind]]
+text = "Winifred is twenty-six. You will have to be the one who tells her mother."
+when = { killed = "winifred" }
+
+[[happenings.woken.minds.rosalind]]
+text = "Emil could make you laugh when you were trying to be angry with him. You shouted at him yesterday."
+when = { killed = "emil" }
+
+[[happenings.woken.minds.cormac]]
+text = "You have gone very quiet, and then you are suddenly loud. You want to go out and carry them in, because it isn't right to leave anybody lying in the snow."
+
+[[happenings.woken.minds.cormac]]
+text = "Bea hammered you at draughts on Sunday and crowed about it. You can't take it in."
+when = { killed = "bea" }
+
+[[happenings.woken.minds.cormac]]
+text = "Haruto couldn't have lifted a hand to stop it, with those bandages. Whoever did it knew that, and it turns your stomach."
+when = { killed = "haruto" }
+
+[[happenings.woken.minds.cormac]]
+text = "Winifred was only a girl. You keep saying how old she was."
+when = { killed = "winifred" }
+
+[[happenings.woken.minds.cormac]]
+text = "Emil sang badly on purpose to make people laugh. You told him to shut up last night, and it was the last thing you said to him."
+when = { killed = "emil" }
+
+[[happenings.woken.minds.bea]]
+text = "You are a doctor, and nobody called you in time, and there was nothing to be done. You are crying and furious about crying, and you hit out at anybody who comes close or says something kind."
+
+[[happenings.woken.minds.bea]]
+text = "Cormac never said a hard word to you. You want to go and check him again, in case you are wrong."
+when = { killed = "cormac" }
+
+[[happenings.woken.minds.bea]]
+text = "You dressed Haruto's hands. You told him he'd be fine by Friday."
+when = { killed = "haruto" }
+
+[[happenings.woken.minds.bea]]
+text = "Winifred always gave you the burnt end of the loaf because you like it. You can't look at the kitchen."
+when = { killed = "winifred" }
+
+[[happenings.woken.minds.bea]]
+text = "Emil brought you his last bar of chocolate this week. You haven't opened it."
+when = { killed = "emil" }
+
+[[happenings.woken.minds.haruto]]
+text = "You talk too fast and keep correcting small things that people say, because if you stop you will have to think about it. Then your voice goes."
+
+[[happenings.woken.minds.haruto]]
+text = "Cormac used to sit up with you when you couldn't sleep."
+when = { killed = "cormac" }
+
+[[happenings.woken.minds.haruto]]
+text = "Bea changed the bandages you are wearing now. You keep looking at them."
+when = { killed = "bea" }
+
+[[happenings.woken.minds.haruto]]
+text = "Winifred put aside rice for you every week and said that it was a mistake in the order."
+when = { killed = "winifred" }
+
+[[happenings.woken.minds.haruto]]
+text = "You called Emil careless in front of everybody, and you never took it back."
+when = { killed = "emil" }
+
+[[happenings.woken.minds.winifred]]
+text = "You swear and you can't stop. You are frightened out of your wits and you want a wall behind you and a knife in your hand."
+
+[[happenings.woken.minds.winifred]]
+text = "Cormac called you 'love' and it drove you mad, and now nobody is going to."
+when = { killed = "cormac" }
+
+[[happenings.woken.minds.winifred]]
+text = "Bea was your friend. You shared a bunk wall and she snored. You keep saying no."
+when = { killed = "bea" }
+
+[[happenings.woken.minds.winifred]]
+text = "Haruto said thank you for every single meal, every day, since February."
+when = { killed = "haruto" }
+
+[[happenings.woken.minds.winifred]]
+text = "Emil asked for the burnt rice every day, and you had some put by for him."
+when = { killed = "emil" }
+
+[[happenings.woken.minds.emil]]
+text = "You make a joke and nobody laughs, and you hate yourself for it. You can't bear it when people are frightened, and this time you are too frightened yourself to help."
+
+[[happenings.woken.minds.emil]]
+text = "You were teasing Cormac about his cable at supper. You keep expecting him to come in and tell you off."
+when = { killed = "cormac" }
+
+[[happenings.woken.minds.emil]]
+text = "Bea beat you at everything and shouted about it. The room is too quiet without her."
+when = { killed = "bea" }
+
+[[happenings.woken.minds.emil]]
+text = "You lent Haruto your good socks on Monday, because he couldn't do up his boots. You can't stop thinking about the socks."
+when = { killed = "haruto" }
+
+[[happenings.woken.minds.emil]]
+text = "Winifred saved you the burnt rice. You had promised to take her dancing when you got home, as a joke, and she had said yes, as a joke."
+when = { killed = "winifred" }
+
+[happenings.masks]
+title = "The masks"
+at = "mess"
+days = [2, 3]
+minute = 0
+window = 240
+uses = "suits"
+hushed = true
+stays = true
+everybody = true
+closes = "named"
+when = { masks = "agreed", named = "nobody" }
+call = "Rosalind is calling everybody into the mess to wear the masks."
+
+[[happenings.masks.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+text = "Rosalind shuts the door of the mess and stands in front of it. The masks are in a heap on the table. She wipes each one out with a dish towel and holds it over the heater until it is dry. 'I'm only saying this once,' she says. 'It walks and talks like us. It breathes like us too, or we'd have noticed. But that's for show. There's nothing warm inside it, so its breath comes out dry. Ours comes out wet, and you can't fake that for a whole minute. So everybody wears one of these for a minute, and then we all look inside. If it's wet, you're a person.' {bea: 'This is mad,' says Bea.} {winifred: 'It killed somebody,' says Winifred. 'I'll wear a bloody bucket if you want.'} {cormac: 'And what do we do with whoever it is?' says Cormac.} Nobody answers that."
+now = "Rosalind is about to have everybody wear a mask for a minute, one after another, to see whose stays dry inside. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Nobody trusts anybody. People are frightened of the masks and more frightened of what one of them will show."
+
+[[happenings.masks.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+asks = "rosalind"
+text = "Rosalind goes first. You can hear her breathing in there, like somebody asleep in the next room. When she takes it off, water runs out of it and down her chin. She holds it up for everybody to see. Then it is your turn. It smells of rubber and other people. Your own breath comes back at you, warm and wet, and by the end it is dripping off your nose. Everybody leans over to look. 'Wet,' says Rosalind. 'You're a person.' Only then does she sit down. 'Who's next?'"
+now = "Rosalind and {player} have worn a mask, and both were wet inside, so they are people. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Somebody has to go next, and nobody wants to. Nobody trusts anybody. People are frightened of the masks and more frightened of what one of them will show."
+
+[[happenings.masks.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { extra = "cormac" }
+asks = "cormac"
+shows = ["stays_cormac"]
+text = "They go one at a time, and nobody talks. {bea: Bea's is wet.} {haruto: Haruto's is wet.} {winifred: Winifred's is wet.} {emil: Emil's is wet.} Each time, everybody breathes out. That leaves Cormac. Cormac folds his glasses and puts them in his pocket. He tells a story about a diver he knew in Cobh, and it goes on rather a long time. 'Cormac,' says Rosalind. 'Ah, well,' he says, and pulls it on. Everybody listens. You can hear him breathing in there, in and out, in and out, just like everybody else. Rosalind counts it out to the very last second. Cormac takes off the mask and looks into it, and does not show it to anybody. Rosalind has to take it out of his hand. She turns it over and wipes her thumb round the inside. Her thumb is dry. 'Nothing,' she says. 'It's as dry as when I handed it over.'"
+now = "Everybody has worn a mask. Rosalind's, {player}'s and everybody else's were wet inside, so they are people, and nobody doubts it. One was not. Nobody had ever thought of looking inside a mask before this. Cormac's was bone dry, after a minute on his face, though everybody heard him breathing in it. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Cormac says that it must be a bad mask, and is calmer than anybody else in the room. The rest have backed away from him. Nobody has done anything about it yet."
+
+[[happenings.masks.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { extra = "cormac" }
+asks = "cormac"
+text = "There is a lot of space round Cormac, all at once. 'It's a bad mask,' he says, quite pleasantly. 'Give me another.' Rosalind gives him another, and it is another minute of in and out, and nobody sits down. That one is dry too. 'We all heard you breathing,' Rosalind says to him. 'And nothing came out.' She does not take her eyes off him. 'You found this,' she says to you. 'So you accuse him. Say it to me, in front of everybody, and I'll act on it.'"
+now = "Two masks have come off Cormac's face bone dry, though everybody heard him breathing. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Everybody has backed away from him, and Rosalind is waiting for {player} to accuse him outright, so that she can act on it. Cormac is quite calm."
+
+[[happenings.masks.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { extra = "bea" }
+asks = "bea"
+shows = ["stays_bea"]
+text = "They go one at a time, and nobody talks. {cormac: Cormac's is wet.} {haruto: Haruto's is wet.} {winifred: Winifred's is wet.} {emil: Emil's is wet.} Each time, everybody breathes out. That leaves Bea. Bea says that she ought to go last, as she is the doctor. Nobody answers. She says that she had a cold last week. 'Bea,' says Rosalind. 'All right, all right,' she says, and pulls it on. Everybody listens. You can hear her breathing in there, in and out, in and out, just like everybody else. Rosalind counts it out to the very last second. Bea takes off the mask and looks into it, and does not show it to anybody. Rosalind has to take it out of her hand. She turns it over and wipes her thumb round the inside. Her thumb is dry. 'Nothing,' she says. 'It's as dry as when I handed it over.'"
+now = "Everybody has worn a mask. Rosalind's, {player}'s and everybody else's were wet inside, so they are people, and nobody doubts it. One was not. Nobody had ever thought of looking inside a mask before this. Bea's was bone dry, after a minute on her face, though everybody heard her breathing in it. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Bea says that it must be a bad mask, and is calmer than anybody else in the room. The rest have backed away from her. Nobody has done anything about it yet."
+
+[[happenings.masks.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { extra = "bea" }
+asks = "bea"
+text = "There is a lot of space round Bea, all at once. 'It's a bad mask,' she says, quite pleasantly. 'Give me another.' Rosalind gives her another, and it is another minute of in and out, and nobody sits down. That one is dry too. 'We all heard you breathing,' Rosalind says to her. 'And nothing came out.' She does not take her eyes off her. 'You found this,' she says to you. 'So you accuse her. Say it to me, in front of everybody, and I'll act on it.'"
+now = "Two masks have come off Bea's face bone dry, though everybody heard her breathing. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Everybody has backed away from her, and Rosalind is waiting for {player} to accuse her outright, so that she can act on it. Bea is quite calm."
+
+[[happenings.masks.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { extra = "haruto" }
+asks = "haruto"
+shows = ["stays_haruto"]
+text = "They go one at a time, and nobody talks. {cormac: Cormac's is wet.} {bea: Bea's is wet.} {winifred: Winifred's is wet.} {emil: Emil's is wet.} Each time, everybody breathes out. That leaves Haruto. Haruto explains that rubber is a poor instrument, and that one minute is not a proper test. He is quite right, and he goes on being right for some time. 'Haruto,' says Rosalind. He bows a little, and pulls it on. Everybody listens. You can hear him breathing in there, in and out, in and out, just like everybody else. Rosalind counts it out to the very last second. Haruto takes off the mask and looks into it, and does not show it to anybody. Rosalind has to take it out of his hand. She turns it over and wipes her thumb round the inside. Her thumb is dry. 'Nothing,' she says. 'It's as dry as when I handed it over.'"
+now = "Everybody has worn a mask. Rosalind's, {player}'s and everybody else's were wet inside, so they are people, and nobody doubts it. One was not. Nobody had ever thought of looking inside a mask before this. Haruto's was bone dry, after a minute on his face, though everybody heard him breathing in it. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Haruto says that it must be a bad mask, and is calmer than anybody else in the room. The rest have backed away from him. Nobody has done anything about it yet."
+
+[[happenings.masks.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { extra = "haruto" }
+asks = "haruto"
+text = "There is a lot of space round Haruto, all at once. 'It's a bad mask,' he says, quite pleasantly. 'Give me another.' Rosalind gives him another, and it is another minute of in and out, and nobody sits down. That one is dry too. 'We all heard you breathing,' Rosalind says to him. 'And nothing came out.' She does not take her eyes off him. 'You found this,' she says to you. 'So you accuse him. Say it to me, in front of everybody, and I'll act on it.'"
+now = "Two masks have come off Haruto's face bone dry, though everybody heard him breathing. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Everybody has backed away from him, and Rosalind is waiting for {player} to accuse him outright, so that she can act on it. Haruto is quite calm."
+
+[[happenings.masks.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { extra = "winifred" }
+asks = "winifred"
+shows = ["stays_winifred"]
+text = "They go one at a time, and nobody talks. {cormac: Cormac's is wet.} {bea: Bea's is wet.} {haruto: Haruto's is wet.} {emil: Emil's is wet.} Each time, everybody breathes out. That leaves Winifred. Winifred says that she has a pan on. Everybody listens, and nothing is boiling. 'Winifred,' says Rosalind. 'Aye, fine,' she says, and pulls it on. Everybody listens. You can hear her breathing in there, in and out, in and out, just like everybody else. Rosalind counts it out to the very last second. Winifred takes off the mask and looks into it, and does not show it to anybody. Rosalind has to take it out of her hand. She turns it over and wipes her thumb round the inside. Her thumb is dry. 'Nothing,' she says. 'It's as dry as when I handed it over.'"
+now = "Everybody has worn a mask. Rosalind's, {player}'s and everybody else's were wet inside, so they are people, and nobody doubts it. One was not. Nobody had ever thought of looking inside a mask before this. Winifred's was bone dry, after a minute on her face, though everybody heard her breathing in it. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Winifred says that it must be a bad mask, and is calmer than anybody else in the room. The rest have backed away from her. Nobody has done anything about it yet."
+
+[[happenings.masks.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { extra = "winifred" }
+asks = "winifred"
+text = "There is a lot of space round Winifred, all at once. 'It's a bad mask,' she says, quite pleasantly. 'Give me another.' Rosalind gives her another, and it is another minute of in and out, and nobody sits down. That one is dry too. 'We all heard you breathing,' Rosalind says to her. 'And nothing came out.' She does not take her eyes off her. 'You found this,' she says to you. 'So you accuse her. Say it to me, in front of everybody, and I'll act on it.'"
+now = "Two masks have come off Winifred's face bone dry, though everybody heard her breathing. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Everybody has backed away from her, and Rosalind is waiting for {player} to accuse her outright, so that she can act on it. Winifred is quite calm."
+
+[[happenings.masks.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { extra = "emil" }
+asks = "emil"
+shows = ["stays_emil"]
+text = "They go one at a time, and nobody talks. {cormac: Cormac's is wet.} {bea: Bea's is wet.} {haruto: Haruto's is wet.} {winifred: Winifred's is wet.} Each time, everybody breathes out. That leaves Emil. Emil says that it will ruin his moustache. Nobody laughs, and he looks from one face to the next, as if he were counting. 'Emil,' says Rosalind. 'For you, anything,' he says, and pulls it on. Everybody listens. You can hear him breathing in there, in and out, in and out, just like everybody else. Rosalind counts it out to the very last second. Emil takes off the mask and looks into it, and does not show it to anybody. Rosalind has to take it out of his hand. She turns it over and wipes her thumb round the inside. Her thumb is dry. 'Nothing,' she says. 'It's as dry as when I handed it over.'"
+now = "Everybody has worn a mask. Rosalind's, {player}'s and everybody else's were wet inside, so they are people, and nobody doubts it. One was not. Nobody had ever thought of looking inside a mask before this. Emil's was bone dry, after a minute on his face, though everybody heard him breathing in it. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Emil says that it must be a bad mask, and is calmer than anybody else in the room. The rest have backed away from him. Nobody has done anything about it yet."
+
+[[happenings.masks.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { extra = "emil" }
+asks = "emil"
+text = "There is a lot of space round Emil, all at once. 'It's a bad mask,' he says, quite pleasantly. 'Give me another.' Rosalind gives him another, and it is another minute of in and out, and nobody sits down. That one is dry too. 'We all heard you breathing,' Rosalind says to him. 'And nothing came out.' She does not take her eyes off him. 'You found this,' she says to you. 'So you accuse him. Say it to me, in front of everybody, and I'll act on it.'"
+now = "Two masks have come off Emil's face bone dry, though everybody heard him breathing. Everybody's breath is warm and wet, and wets a mask inside. The one that isn't a person breathes only for show, and its breath is dry. Anybody can hear it breathe, so that proves nothing: only the mask does. Everybody has backed away from him, and Rosalind is waiting for {player} to accuse him outright, so that she can act on it. Emil is quite calm."
+
+[[happenings.masks.outcomes]]
+when = { extra = "cormac" }
+sets = { masks = "done" }
+news = "Everybody has worn a mask for a minute. Cormac's was the only one that came off dry."
+
+[[happenings.masks.outcomes]]
+when = { extra = "bea" }
+sets = { masks = "done" }
+news = "Everybody has worn a mask for a minute. Bea's was the only one that came off dry."
+
+[[happenings.masks.outcomes]]
+when = { extra = "haruto" }
+sets = { masks = "done" }
+news = "Everybody has worn a mask for a minute. Haruto's was the only one that came off dry."
+
+[[happenings.masks.outcomes]]
+when = { extra = "winifred" }
+sets = { masks = "done" }
+news = "Everybody has worn a mask for a minute. Winifred's was the only one that came off dry."
+
+[[happenings.masks.outcomes]]
+when = { extra = "emil" }
+sets = { masks = "done" }
+news = "Everybody has worn a mask for a minute. Emil's was the only one that came off dry."
+
+[[happenings.masks.minds.rosalind]]
+text = "You have made up your mind to do this, and you hate it. You brought these people here, and one of these masks is going to tell you which of them you have lost. If anybody asks what a dry mask means, you tell them straight out, in two short sentences: a person's breath is warm and wet, and wets the mask. That thing only breathes for show, so its breath is dry, and whoever's mask is dry is the one that killed somebody."
+
+[[happenings.masks.minds.cormac]]
+text = "You can't abide a thing over your face, and you are ashamed of how frightened you are. You wonder what it would feel like to find out that it was you."
+
+[[happenings.masks.minds.cormac]]
+when = { extra = "cormac" }
+faced = true
+text = "You are not frightened at all, and it shows. You say that it is a bad mask, and that they are tired. You ask for another one. You answer pleasantly, in a few words, with nothing to explain it, you own up to nothing, and you do not raise your voice."
+
+[[happenings.masks.minds.bea]]
+text = "You are a doctor, and you know what a dry mask would mean. You are more frightened of it being a friend than of anything else."
+
+[[happenings.masks.minds.bea]]
+when = { extra = "bea" }
+faced = true
+text = "You are not frightened at all, and it shows. You say that it is a bad mask, and that they are tired. You ask for another one. You answer pleasantly, in a few words, with nothing to explain it, you own up to nothing, and you do not raise your voice."
+
+[[happenings.masks.minds.haruto]]
+text = "You keep thinking that the thing that made everybody remember wrongly might have made you remember wrongly too, and that you might be it and not know."
+
+[[happenings.masks.minds.haruto]]
+when = { extra = "haruto" }
+faced = true
+text = "You are not frightened at all, and it shows. You say that it is a bad mask, and that they are tired. You ask for another one. You answer pleasantly, in a few words, with nothing to explain it, you own up to nothing, and you do not raise your voice."
+
+[[happenings.masks.minds.winifred]]
+text = "You want it over with. You have picked out the heaviest pan in the kitchen, and you know who you would hit with it."
+
+[[happenings.masks.minds.winifred]]
+when = { extra = "winifred" }
+faced = true
+text = "You are not frightened at all, and it shows. You say that it is a bad mask, and that they are tired. You ask for another one. You answer pleasantly, in a few words, with nothing to explain it, you own up to nothing, and you do not raise your voice."
+
+[[happenings.masks.minds.emil]]
+text = "You want to make a joke, and there isn't one. You look at each of them and try to imagine it, and you can, and that is the worst of it."
+
+[[happenings.masks.minds.emil]]
+when = { extra = "emil" }
+faced = true
+text = "You are not frightened at all, and it shows. You say that it is a bad mask, and that they are tired. You ask for another one. You answer pleasantly, in a few words, with nothing to explain it, you own up to nothing, and you do not raise your voice."
+
 [happenings.breakfast_two]
 title = "Breakfast on Wednesday"
 at = "mess"
@@ -4799,6 +5983,42 @@ call = "Rosalind is calling everybody in to breakfast."
 
 [[happenings.breakfast_two.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { killed = "cormac", alarm = "quiet" }
+text = "There is an empty place at the table, and nobody sits in it. Cormac's mug is on its hook. 'He was out by the kitchen door,' says Rosalind. 'Somebody hit him from behind. He'd put his coat on. He'd done the buttons up.' {bea: 'He'll have been telling them a story,' says Bea, and puts her hand over her mouth.} Then somebody says it, very quietly. 'That's six.' Nobody asks what they mean."
+now = "Breakfast on Wednesday. Cormac Daly was murdered in the night, and there are six of you left."
+
+[[happenings.breakfast_two.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { killed = "bea", alarm = "quiet" }
+text = "It is much too quiet. It takes you all a minute to work out why. 'She was out by the kitchen door,' says Rosalind. 'Somebody hit her from behind. She'd got her coat on.' {winifred: 'She'd never go out there for nothing,' says Winifred. 'Somebody told her they were ill.'} Then somebody says it, very quietly. 'That's six.' Nobody asks what they mean."
+now = "Breakfast on Wednesday. Bea Novak was murdered in the night, and there are six of you left."
+
+[[happenings.breakfast_two.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { killed = "haruto", alarm = "quiet" }
+text = "There is an empty place at the table, with the chair pushed in quite straight. 'He was out by the kitchen door,' says Rosalind. 'Somebody hit him from behind. With those hands. He couldn't even have put them up.' {bea: Bea gets up and goes and stands facing the wall.} Then somebody says it, very quietly. 'That's six.' Nobody asks what they mean."
+now = "Breakfast on Wednesday. Haruto Endo was murdered in the night, and there are six of you left."
+
+[[happenings.breakfast_two.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { killed = "winifred", alarm = "quiet" }
+text = "There is no breakfast. That is how most of you find out. 'She was out by the kitchen door,' says Rosalind. 'Somebody hit her from behind. She'd her apron on under her coat.' {cormac: Cormac gets up and puts the kettle on, and cannot find the cups.} Then somebody says it, very quietly. 'That's six.' Nobody asks what they mean."
+now = "Breakfast on Wednesday. Winifred Tate was murdered in the night, and there are six of you left."
+
+[[happenings.breakfast_two.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { killed = "emil", alarm = "quiet" }
+text = "Nobody has done the weather. The board says TUESDAY. 'He was out by the kitchen door,' says Rosalind. 'Somebody hit him from behind. He'd put his good scarf on.' {bea: 'He'd have gone out for anybody,' says Bea. 'You'd only to ask him.'} Then somebody says it, very quietly. 'That's six.' Nobody asks what they mean."
+now = "Breakfast on Wednesday. Emil Sandoval was murdered in the night, and there are six of you left."
+
+[[happenings.breakfast_two.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { murder = "done", alarm = "rung" }
+text = "Nobody has slept. {winifred: Winifred puts down a plate of toast. Nobody touches it. 'Oh, for fuck's sake,' she says. She takes one bite out of every slice and slams the plate down again. 'There. If I drop dead, it was me.'} {!winifred: There is a plate of toast on the table, and nobody wants to be the first to eat any.}"
+now = "Breakfast on Wednesday. There was a murder in the night, nobody has slept, and nobody will eat what somebody else has touched."
+
+[[happenings.breakfast_two.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { night = "quiet" }
 text = "'Is everybody here?' says Rosalind. Everybody is counted. Everything is where it was. {winifred: 'So nothing happened in the night,' says Winifred. She looks at the storeroom door, and then at her plate. 'Is that good? Or is that worse?'} {!winifred: 'So nothing happened in the night,' says Rosalind, and does not sound glad about it.}"
 now = "Breakfast on Wednesday. Nothing was done in the night."
@@ -4806,7 +6026,7 @@ now = "Breakfast on Wednesday. Nothing was done in the night."
 [[happenings.breakfast_two.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { night = "one", generator = "cut" }
-text = "You can see your breath indoors. The lights are out, and breakfast is by hand lamp. 'The fuel line is cut,' says Rosalind. 'Cut, not split.' Everybody has slept in their clothes. {emil: 'So it knows about engines,' says Emil, and then sees who he is looking at.}"
+text = "There is ice on the inside of the window. The lights are out, and breakfast is by hand lamp. 'The fuel line is cut,' says Rosalind. 'Cut, not split.' Everybody has slept in their clothes. {emil: 'So it knows about engines,' says Emil, and then sees who he is looking at.}"
 now = "Breakfast on Wednesday, in the cold. Somebody cut the generator's fuel line in the night."
 
 [[happenings.breakfast_two.stages]]
@@ -4829,9 +6049,17 @@ now = "Breakfast on Wednesday. Somebody threw your tools out into the snow in th
 
 [[happenings.breakfast_two.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { murder = "none" }
 votes = "round"
 text = "'Say what you have,' says Rosalind. 'All of you. I'll start.'"
 now = "People are saying what they saw, and what they think."
+
+[[happenings.breakfast_two.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { murder = "done" }
+votes = "round"
+text = "{cormac: 'There's a seat for all of us now,' says Cormac, to his hands. He looks as if he would like to have it back.} {!cormac: Somebody says that there is a seat for everybody now, and then wishes that they had not.} {winifred: 'Say that again,' says Winifred, 'and I'll put you out there as well.'} {bea: 'One blow,' says Bea. 'From behind. You don't turn your back on somebody you're scared of. So it was one of us being nice.'} Rosalind has not sat down. 'Nobody leaves this table,' she says. 'If you've been keeping quiet about anybody, to be kind, then stop being kind.'"
+now = "Everybody at breakfast is talking about the murder, and people are saying what they had been keeping quiet about each other."
 
 [[happenings.breakfast_two.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
@@ -4910,12 +6138,12 @@ call = "There is a voice coming through the static in the radio room."
 
 [[happenings.base_call.stages]]
 present = ["cormac"]
-text = "The static clears. 'Base to Ten,' says a young man's voice. 'You've been quiet. Did you get my message about the names?' Cormac tells him about the fire. 'Everybody all right?' says the voice. 'All six?'"
+text = "The static clears. 'Base to Ten,' says a young man's voice. 'You've been quiet. Did you get my message about the names?' {cormac: Cormac tells him about the fire.} {!cormac: You tell him about the fire, because there is nobody else to do it.} 'Everybody all right?' says the voice. 'All six?'"
 now = "The base is on the radio."
 
 [[happenings.base_call.stages]]
 present = ["cormac"]
-text = "Cormac looks at you. 'Say that again,' he says. 'Six,' says the voice. 'I've only got the number. The names are in the crew office in New Zealand, and I'm not to ring them at home. I'll have them read out to you on Thursday, at nine.' The static comes up. 'Is something the matter?' he says, and then he is gone."
+text = "{cormac: Cormac looks at you. 'Say that again,' he says.} {!cormac: You ask him to say that again.} 'Six,' says the voice. 'I've only got the number. The names are in the crew office in New Zealand, and I'm not to ring them at home. I'll have them read out to you on Thursday, at nine.' The static comes up. 'Is something the matter?' he says, and then he is gone."
 now = "The base has signed off. It will read out the names on Thursday at nine."
 
 [happenings.first_light]
@@ -4949,14 +6177,29 @@ call = "It is supper time in the mess, and it is the last one."
 warn = "The last supper is in the mess {when}. Everyone will be there, and every other room will be empty."
 
 [[happenings.supper_three.stages]]
+when = { murder = "none" }
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 votes = "round"
 text = "It is the last supper before the plane. There are seven bags in a row by the door. Somebody has packed for each of you, and nobody will say who."
 now = "The last supper before the plane. There are seven bags by the door."
 
 [[happenings.supper_three.stages]]
+when = { murder = "done" }
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+votes = "round"
+text = "It is the last supper before the plane. There are seven bags in a row by the door. Somebody packed the seventh one before they thought, and nobody likes to be the one to move it."
+now = "The last supper before the plane. There are seven bags by the door, and six people."
+
+[[happenings.supper_three.stages]]
+when = { murder = "none" }
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 text = "'I'll say this once,' says Rosalind. 'If I don't know by ten tomorrow, there will be six on that plane, and I won't be one of them. I'm the oldest, and I like it here.' Everybody talks at the same time. She lets them. 'So find out,' she says to you, when they have finished."
+now = "Rosalind has said that if nobody is named, she will stay behind herself."
+
+[[happenings.supper_three.stages]]
+when = { murder = "done" }
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+text = "'There's room for all of us now,' says Rosalind. 'I know that you've all thought it, because I have.' Nobody looks at anybody. 'Somebody in this room did that so we'd stop asking. I'm not getting on a plane with them, and neither are you.' She looks at you. 'So find out,' she says."
 now = "Rosalind has said that if nobody is named, she will stay behind herself."
 
 [[happenings.supper_three.stages]]
@@ -5204,6 +6447,48 @@ settled = { verdict = "right" }
 answered = "Everybody but one."
 
 [[endings]]
+title = "Room to spare"
+news = "It went back under the ice, and five people flew home."
+when = { fate = "gone", murder = "done" }
+text = "The plane takes five of you up into the first sunlight since April. There is a sixth seat, and somebody has put a coat on it. Nobody moves the coat. The station is a few black dots, and there is a line of flags, and at the end of the line there is a small square of plywood. Nobody says anything until the coast. In September a card comes from Rosalind. She has knitted gloves for everybody. She made seven pairs, she says, and she is keeping two."
+
+[[endings]]
+title = "Leave the radio on"
+news = "Five people flew home, and it was left at Station Ten."
+when = { fate = "left", murder = "done" }
+text = "It carries your bags out to the plane. It carries the one who died, too, and it is very careful about the door. As you take off it is standing in the yard with one arm up, and it goes on waving for as long as you can see it. The base tries Station Ten that night at nine, as a joke. Somebody answers. It is the voice of the one that you are bringing home in the back of the plane, and it says that everybody is having a lovely time. The relief crew goes in October. There are six of them. At Christmas they send a message home, and it says that all seven of them are well."
+
+[[endings]]
+title = "A seat for everybody"
+news = "It flew home with everybody else."
+when = { fate = "flown", murder = "done" }
+text = "Six seats, and six of you. It sits by the window with its hands in its lap and looks at everything. The one who died is in the back, under a blanket, and once it turns round and tucks the blanket in. At the airport there is a crowd behind a rope. It stops at the top of the steps, and you see its lips move, and you know what it is doing, because you have all been doing it for a week. It is counting. It gets a long way, and it goes on, and it starts to smile."
+
+[[endings]]
+title = "Read it again"
+news = "The names were read out, and it walked out on to the ice."
+when = { fate = "fled", murder = "done" }
+text = "The person that you locked in the storeroom comes out with ash on their face, and does not look at you. In the morning the plane takes five. You named the wrong one, and it was the radio that put it right. Rosalind says that anybody could have made that mistake. She says it twice. Nobody sits next to you. Over the coast somebody passes the sandwiches along, and there are two too many."
+
+[[endings]]
+title = "It takes its seat"
+news = "Nobody decided, and it settled the matter for itself."
+when = { verdict = "right", murder = "done" }
+text = "Nobody has told it what is to happen, so it comes out of the garage by itself with its bag over its shoulder. 'Six,' says the pilot, counting heads. 'Lovely.' You all look at Rosalind, and Rosalind looks at you. The engines are running, and it is thirty below, and in the end that is what decides it. It sits down in the empty seat and does up its belt. It says thank you for the sandwich. At the airport somebody drops a bag, and when you look round again there are five of you. You stand there for a long time looking at all the faces."
+
+[[endings]]
+title = "One too many"
+news = "The wrong person was left behind, and the plane went."
+when = { verdict = "wrong", murder = "done" }
+text = "The plane takes five. One of you is under a blanket in the back, and one of you is behind a bolt in the storeroom with food for a month, shouting. You can hear it until the engines start. You all agree that it is over, and somebody puts an arm round you, and says all the right things. The arm is very cold. In New Zealand there is a man in an office with a list. He reads out the names, one at a time, and ticks them off. He looks up. 'And who's this?' he says."
+
+[[endings]]
+title = "Six for six"
+news = "Nobody was named, and everybody flew."
+when = { murder = "done" }
+text = "'Six,' says the pilot. 'Spot on.' Nobody corrects him. There is a seat for every one of you, and there is something under a blanket in the back, and nobody has asked a question since breakfast. Rosalind gets on last. She said that she would not, and then she looked at the ice, and she got on. You go up into the first sunlight since April, and you hold hands across the aisle, and the hand you are holding is very cold. 'All right?' says the person next to you. You say that you are."
+
+[[endings]]
 title = "Six seats"
 news = "It went back under the ice, and six people flew home."
 when = { fate = "gone" }
@@ -5243,6 +6528,31 @@ text = "The plane takes six. You all agree that it is the right six, and you all
 title = "Rosalind's winter"
 news = "Nobody was named, and Rosalind stayed behind."
 text = "'Six,' Rosalind says to the pilot. She has her stick, and a pan of soup on. She will not be argued with, and there is no time to argue. So it is six of you who go up into the first sunlight since April, and you hold hands across the aisle, and the hand you are holding is very cold. 'All right?' says the person next to you. You say that you are. You think of one tall old woman, alone on the ice, who is the only one of you now who can be perfectly sure of her company."
+
+[[aftermath]]
+who = "cormac"
+text = "Cormac's grandchild was born nine days after you got home. It was a girl. You wrote to Aoife and told her about every join in the cable."
+when = { killed = "cormac" }
+
+[[aftermath]]
+who = "bea"
+text = "Bea's boys were at the airport with a banner. Nobody had been able to reach them. You were the one who went over."
+when = { killed = "bea" }
+
+[[aftermath]]
+who = "haruto"
+text = "Haruto's mother still sends pickles to the base every winter, for whoever is there. Nobody has told her to stop."
+when = { killed = "haruto" }
+
+[[aftermath]]
+who = "winifred"
+text = "They named the new kitchen after Winifred. She would have had something to say about the ovens."
+when = { killed = "winifred" }
+
+[[aftermath]]
+who = "emil"
+text = "Emil had been right about the storm. It passed over on the Saturday, a day after you had gone, and somebody has kept his chart."
+when = { killed = "emil" }
 
 [[aftermath]]
 who = "cormac"
@@ -5360,24 +6670,24 @@ to = "cormac"
 
 [cases.parts.added]
 label = "that only six of you came here"
-proof = ["base_six", "base_cormac"]
+proof = ["base_six", "base_cormac", "stays_cormac"]
 pointers = [["seats", "roster"], ["seats", "drills"], ["seats", "sweep"], ["roster", "drills"], ["roster", "sweep"], ["drills", "sweep"]]
 
 [cases.parts.who]
 label = "that it is {who}"
-proof = ["base_cormac"]
+proof = ["base_cormac", "stays_cormac"]
 pointers = [
   ["wrong_cormac", "swings_cormac"],
   ["wrong_cormac", "pulse_cormac"],
   ["wrong_cormac", "night_cormac"],
-  ["wrong_cormac", "cut_cormac"],
   ["swings_cormac", "pulse_cormac"],
   ["swings_cormac", "night_cormac"],
-  ["swings_cormac", "cut_cormac"],
   ["pulse_cormac", "night_cormac"],
-  ["pulse_cormac", "cut_cormac"],
-  ["night_cormac", "cut_cormac"],
   ["gone_cormac", "glove_cormac"],
+  ["snow_cormac", "wrong_cormac"],
+  ["snow_cormac", "swings_cormac"],
+  ["snow_cormac", "pulse_cormac"],
+  ["snow_cormac", "night_cormac"],
 ]
 
 [[cases]]
@@ -5388,24 +6698,24 @@ to = "bea"
 
 [cases.parts.added]
 label = "that only six of you came here"
-proof = ["base_six", "base_bea"]
+proof = ["base_six", "base_bea", "stays_bea"]
 pointers = [["seats", "roster"], ["seats", "drills"], ["seats", "sweep"], ["roster", "drills"], ["roster", "sweep"], ["drills", "sweep"]]
 
 [cases.parts.who]
 label = "that it is {who}"
-proof = ["base_bea"]
+proof = ["base_bea", "stays_bea"]
 pointers = [
   ["wrong_bea", "swings_bea"],
   ["wrong_bea", "pulse_bea"],
   ["wrong_bea", "night_bea"],
-  ["wrong_bea", "cut_bea"],
   ["swings_bea", "pulse_bea"],
   ["swings_bea", "night_bea"],
-  ["swings_bea", "cut_bea"],
   ["pulse_bea", "night_bea"],
-  ["pulse_bea", "cut_bea"],
-  ["night_bea", "cut_bea"],
   ["gone_bea", "glove_bea"],
+  ["snow_bea", "wrong_bea"],
+  ["snow_bea", "swings_bea"],
+  ["snow_bea", "pulse_bea"],
+  ["snow_bea", "night_bea"],
 ]
 
 [[cases]]
@@ -5416,24 +6726,24 @@ to = "haruto"
 
 [cases.parts.added]
 label = "that only six of you came here"
-proof = ["base_six", "base_haruto"]
+proof = ["base_six", "base_haruto", "stays_haruto"]
 pointers = [["seats", "roster"], ["seats", "drills"], ["seats", "sweep"], ["roster", "drills"], ["roster", "sweep"], ["drills", "sweep"]]
 
 [cases.parts.who]
 label = "that it is {who}"
-proof = ["base_haruto"]
+proof = ["base_haruto", "stays_haruto"]
 pointers = [
   ["wrong_haruto", "swings_haruto"],
   ["wrong_haruto", "pulse_haruto"],
   ["wrong_haruto", "night_haruto"],
-  ["wrong_haruto", "cut_haruto"],
   ["swings_haruto", "pulse_haruto"],
   ["swings_haruto", "night_haruto"],
-  ["swings_haruto", "cut_haruto"],
   ["pulse_haruto", "night_haruto"],
-  ["pulse_haruto", "cut_haruto"],
-  ["night_haruto", "cut_haruto"],
   ["gone_haruto", "glove_haruto"],
+  ["snow_haruto", "wrong_haruto"],
+  ["snow_haruto", "swings_haruto"],
+  ["snow_haruto", "pulse_haruto"],
+  ["snow_haruto", "night_haruto"],
 ]
 
 [[cases]]
@@ -5444,24 +6754,24 @@ to = "winifred"
 
 [cases.parts.added]
 label = "that only six of you came here"
-proof = ["base_six", "base_winifred"]
+proof = ["base_six", "base_winifred", "stays_winifred"]
 pointers = [["seats", "roster"], ["seats", "drills"], ["seats", "sweep"], ["roster", "drills"], ["roster", "sweep"], ["drills", "sweep"]]
 
 [cases.parts.who]
 label = "that it is {who}"
-proof = ["base_winifred"]
+proof = ["base_winifred", "stays_winifred"]
 pointers = [
   ["wrong_winifred", "swings_winifred"],
   ["wrong_winifred", "pulse_winifred"],
   ["wrong_winifred", "night_winifred"],
-  ["wrong_winifred", "cut_winifred"],
   ["swings_winifred", "pulse_winifred"],
   ["swings_winifred", "night_winifred"],
-  ["swings_winifred", "cut_winifred"],
   ["pulse_winifred", "night_winifred"],
-  ["pulse_winifred", "cut_winifred"],
-  ["night_winifred", "cut_winifred"],
   ["gone_winifred", "glove_winifred"],
+  ["snow_winifred", "wrong_winifred"],
+  ["snow_winifred", "swings_winifred"],
+  ["snow_winifred", "pulse_winifred"],
+  ["snow_winifred", "night_winifred"],
 ]
 
 [[cases]]
@@ -5472,24 +6782,24 @@ to = "emil"
 
 [cases.parts.added]
 label = "that only six of you came here"
-proof = ["base_six", "base_emil"]
+proof = ["base_six", "base_emil", "stays_emil"]
 pointers = [["seats", "roster"], ["seats", "drills"], ["seats", "sweep"], ["roster", "drills"], ["roster", "sweep"], ["drills", "sweep"]]
 
 [cases.parts.who]
 label = "that it is {who}"
-proof = ["base_emil"]
+proof = ["base_emil", "stays_emil"]
 pointers = [
   ["wrong_emil", "swings_emil"],
   ["wrong_emil", "pulse_emil"],
   ["wrong_emil", "night_emil"],
-  ["wrong_emil", "cut_emil"],
   ["swings_emil", "pulse_emil"],
   ["swings_emil", "night_emil"],
-  ["swings_emil", "cut_emil"],
   ["pulse_emil", "night_emil"],
-  ["pulse_emil", "cut_emil"],
-  ["night_emil", "cut_emil"],
   ["gone_emil", "glove_emil"],
+  ["snow_emil", "wrong_emil"],
+  ["snow_emil", "swings_emil"],
+  ["snow_emil", "pulse_emil"],
+  ["snow_emil", "night_emil"],
 ]
 
 

@@ -105,7 +105,7 @@ def test_what_is_decided_is_the_ending(tmp_path, to, title):
 def test_naming_nobody_still_ends(tmp_path):
     w, c = start(tmp_path, "haruto")
     later(w, c, 4, 11)
-    assert w.module.endings[w.state.ending].title == "Rosalind's winter"
+    assert w.module.endings[w.state.ending].title == "Six for six"  # somebody was killed, and there is a seat for everybody
 
 
 def test_naming_the_wrong_one_is_put_right_by_the_radio(tmp_path):
@@ -164,7 +164,7 @@ def test_what_has_to_be_seen_is_never_told_by_asking(tmp_path):
     w, c = start(tmp_path, "bea")
     for p in FIVE:
         bring(w, c, "mess", p)
-        assert not {f"saw_{p}", f"night_{p}", f"cut_{p}"} & set(actions.clues_on_offer(w, c, p))
+        assert not {f"saw_{p}", f"night_{p}"} & set(actions.clues_on_offer(w, c, p))
 
 
 def test_taking_the_shovel_is_not_digging():
@@ -219,7 +219,7 @@ def test_the_first_day_points_at_all_five_alike():
     m = load_module(PACK)
     for p in FIVE:
         assert f"lie_{p}" in m.clues and m.clues[f"owns_{p}"].breaks and f"saw_{p}" in m.clues
-        first = [r for k, r in m.reasons.items() if r.of == p and not {"extra", "framed", f"trace_{p}", f"test_{p}"} & set(r.when) and r.by > 0
+        first = [r for k, r in m.reasons.items() if r.of == p and not {"extra", "framed", "murder", "killed", f"trace_{p}", f"test_{p}"} & set(r.when) and r.by > 0
                  and not k.startswith("odd_")]  # those have to be bargained for, and there is one against each of them from everybody
         assert len(first) == 2, p
 
