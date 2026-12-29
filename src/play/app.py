@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import re
+import time
 from collections import defaultdict
 from dataclasses import asdict
 from pathlib import Path
@@ -23,6 +24,8 @@ from rpg import actions, creation, deeds, onair, phones, confront, accuse, lever
 from rpg.module import SLOTS, load_module
 from rpg.save import World
 from rpg.turn import play_turn
+
+from . import share
 
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = Path(__file__).parent / "static"
@@ -45,15 +48,20 @@ class NotesIn(BaseModel):
     text: str = Field(max_length=50_000)
 
 
+class ReportIn(BaseModel):
+    character: str
+    comment: str = Field(max_length=2000)
+
+
 class DraftIn(BaseModel):
-    text: str
+    text: str = Field(max_length=2000)
     town_id: str = ""
     world: str = ""
 
 
 class TurnIn(BaseModel):
     character: str
-    text: str = ""
+    text: str = Field(default="", max_length=2000)
     direct: dict | None = None
     said: str = ""  # for a click: the line it stands for, kept with the transcript
 
@@ -106,15 +114,36 @@ def seen(w: World, character: str) -> dict:
             if phones.enabled(w.module) else []}
 
 
-def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = None) -> FastAPI:
-    app = FastAPI(title="Play")
+def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = None,
+               shared: Path | None = None) -> FastAPI:
+    """`shared` is the settings file for letting friends in (play/share.py)."""
+    app = FastAPI(title="Play", **({"docs_url": None, "redoc_url": None, "openapi_url": None} if shared else {}))
+    if shared:
+        app.add_middleware(share.Door, file=shared)
     log = log or EventLog()
     locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)  # one turn at a time per world
 
     def path(world: str) -> Path:
         if not re.fullmatch(r"[\w-]+", world):
             raise HTTPException(400, "World names may use letters, numbers, '-' and '_' only.")
-        return saves / f"{world}.world"
+        return folder() / f"{world}.world"
+
+    def folder() -> Path:
+        return saves / "friends" / share.player.get() if shared else saves
+
+    def task_for(world: str) -> str:
+        return f"play:{share.player.get()}/{world}" if shared else f"play:{world}"
+
+    def offered() -> list[Path]:
+        """The towns on show: all of them, or those picked for friends."""
+        found = sorted(pack.parent.glob("*/module.toml"))
+        if not shared:
+            return found
+        by_name = {p.parent.name: p for p in found}
+        return [by_name[n] for n in share.read(shared).towns if n in by_name]
+
+    def broke() -> str:
+        return share.spent_up(log, share.read(shared)) if shared else ""
 
     def open_world(world: str) -> World:
         p = path(world)
@@ -130,22 +159,24 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
 
     def town(name: str) -> Path:
         """A module beside the default one; the default when none is named."""
-        if not name:
+        if not name and not shared:
             return pack
-        if not re.fullmatch(r"[\w-]+", name) or not (pack.parent / name / "module.toml").exists():
+        towns = {p.parent.name: p.parent for p in offered()}
+        if (name or next(iter(towns), "")) not in towns:
             raise HTTPException(404, "no such town")
-        return pack.parent / name
+        return towns[name or next(iter(towns))]
 
     @app.get("/api/packs")
     def packs():
         out = []
-        for p in sorted(pack.parent.glob("*/module.toml")):
+        for p in offered():
             try:
                 m = load_module(p.parent)
             except Exception:  # a half-written town must not hide the others
                 logging.getLogger("uvicorn.error").exception("could not load %s", p.parent.name)
                 continue
-            out.append({"id": p.parent.name, "name": m.name, "intro": m.intro, "default": p.parent == pack})
+            out.append({"id": p.parent.name, "name": m.name, "intro": m.intro,
+                        "default": p == offered()[0] if shared else p.parent == pack})
         return out
 
     @app.get("/api/rules")
@@ -174,14 +205,16 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
             w.close()
         else:
             m = load_module(town(body.town_id))
+        if why := broke():
+            raise HTTPException(429, why)
         lane = router.lane_for("interpreter", 0)
-        return await creation.draft(Metered(router.client(lane), router.cfg.models[lane], log, "interpreter", "play:draft"),
+        return await creation.draft(Metered(router.client(lane), router.cfg.models[lane], log, "interpreter", task_for("draft")),
                                     m, body.text)
 
     @app.get("/api/worlds")
     async def worlds():
         out = []
-        for p in sorted(saves.glob("*.world"), key=lambda p: p.stat().st_mtime, reverse=True):  # newest first
+        for p in sorted(folder().glob("*.world"), key=lambda p: p.stat().st_mtime, reverse=True):  # newest first
             try:
                 w = World.load(p)
             except Exception:  # one unreadable save must not hide all the others
@@ -197,13 +230,15 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
         p = path(body.name)
         if p.exists():
             raise HTTPException(409, "a world with that name already exists")
-        saves.mkdir(parents=True, exist_ok=True)
+        if shared and len(list(folder().glob("*.world"))) >= share.WORLDS:
+            raise HTTPException(409, "You have as many saved games as there is room for.")
+        folder().mkdir(parents=True, exist_ok=True)
         World.create(p, load_module(town(body.pack))).close()
         return {"name": body.name}
 
     @app.post("/api/worlds/{world}/characters")
     async def new_character(world: str, body: CharIn):
-        async with locks[world]:
+        async with locks[str(path(world))]:
             w = open_world(world)
             try:
                 if body.bring:
@@ -282,7 +317,7 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
     @app.post("/api/worlds/{world}/undo")
     async def undo(world: str):
         """Take back the latest turn. What it showed is set aside, not thrown away: it is how faults are traced."""
-        async with locks[world]:
+        async with locks[str(path(world))]:
             kept = path(world).with_suffix(".turns")
             lines = kept.read_text().splitlines() if kept.exists() else []
             try:
@@ -298,6 +333,24 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
             kept.write_text("".join(line + "\n" for line in lines[:-1]))
             return {"typed": last["typed"]}
 
+    @app.get("/api/me")
+    async def me():
+        return {"shared": bool(shared), "name": share.player.get()}
+
+    @app.post("/api/worlds/{world}/report")
+    async def report(world: str, body: ReportIn):
+        """"This was wrong": the comment, with the turn it is about, for whoever runs the game."""
+        kept = path(world).with_suffix(".turns")
+        lines = kept.read_text().splitlines() if kept.exists() else []
+        w = open_world(world)
+        checked(w, body.character)
+        town_name = w.module.id
+        w.close()
+        with (saves / "reports.jsonl").open("a") as f:
+            f.write(json.dumps({"ts": time.time(), "player": share.player.get(), "world": world, "town": town_name,
+                                "comment": body.comment, "turn": lines[-1] if lines else ""}) + "\n")
+        return {}
+
     @app.post("/api/worlds/{world}/turn")
     async def turn(world: str, body: TurnIn):
         text = body.text.strip()
@@ -308,10 +361,13 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
         w.close()
 
         async def gen():
-            async with locks[world]:
+            async with locks[str(path(world))]:
                 w = open_world(world)  # reload inside the lock: another turn may have run
                 try:
-                    task = f"play:{world}"
+                    if why := broke():
+                        yield json.dumps({"notice": why}) + "\n"
+                        return
+                    task = task_for(world)
                     before = log.spent(task)["last_id"]
 
                     def model(role: str, lane_role: str | None = None) -> Metered:
@@ -371,4 +427,6 @@ def build() -> FastAPI:
     saves = os.environ.get("PLAY_SAVES")
     usage = Path(saves) / "events.db" if saves else ROOT / "events.db"  # scratch saves keep scratch logs
     usage.parent.mkdir(parents=True, exist_ok=True)
-    return create_app(Router(cfg), Path(saves or ROOT / "saves"), ROOT / "packs" / "hollin_ford", EventLog(str(usage)))
+    invited = os.environ.get("PLAY_SHARE")
+    return create_app(Router(cfg), Path(saves or ROOT / "saves"), ROOT / "packs" / "hollin_ford", EventLog(str(usage)),
+                      ROOT / invited if invited else None)

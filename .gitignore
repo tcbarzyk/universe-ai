@@ -13,3 +13,4 @@ controlroom.log
 saves/
 .webui_secret_key
 playtests/
+share.toml

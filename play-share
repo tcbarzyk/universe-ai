@@ -1,0 +1,11 @@
+#!/bin/zsh
+# Let friends play over the internet: ./play-share, then give each the address it prints plus /?invite=THEIR-CODE
+# Separate from ./play-web: its own port, and each friend has their own saves. Stop both with Ctrl-C.
+cd "$(dirname "$0")"
+command -v cloudflared >/dev/null || { echo "Install the tunnel first: brew install cloudflared"; exit 1; }
+[[ -f share.toml ]] || { echo "Invite someone first: PYTHONPATH=src uv run python -m play.share add <name>"; exit 1; }
+PLAY_SHARE=share.toml PLAY_LANE=${PLAY_LANE:-haiku} PLAY_TELLER=${PLAY_TELLER:-sonnet} PYTHONPATH=src \
+  uv run uvicorn play.app:build --factory --host 127.0.0.1 --port 8098 &
+server=$!
+trap 'kill $server 2>/dev/null' EXIT INT TERM
+caffeinate -i cloudflared tunnel --url http://127.0.0.1:8098

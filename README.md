@@ -70,6 +70,18 @@ Open <http://127.0.0.1:8095>, pick a town, type a name and press **Start a fresh
 Playing this way uses Claude through a Claude Console account, which is billed separately from a claude.ai
 subscription. A short game usually costs a few cents. The Marguerite, played to the end, cost about a dollar.
 
+## Letting friends play
+
+```
+brew install cloudflared
+PYTHONPATH=src uv run python -m play.share add sam   # one invite each
+./play-share
+```
+
+`./play-share` prints a web address. Send each friend that address with `/?invite=THEIR-CODE` on the end. Your computer
+has to stay on. `share.toml` holds the codes, the towns on show and the daily spending limits. Their games are in
+`saves/friends/`, and what they report is in `saves/reports.jsonl`. The address changes each time you start it.
+
 ## Stories included
 
 The game calls each of these a town, even the ship.

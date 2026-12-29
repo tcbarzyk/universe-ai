@@ -719,3 +719,10 @@ Accepted. Replaces the journal part of D-063.
   - The one it concerns can be told by anybody they have shared a scene or an argument with since, seen or not (playtest, 28 December).
 - **Why:** In a finished game 13 of 15 arguments changed nothing, and of 22 times that word of the player was passed on, nobody came to
   them once. The user wants people to confront them with what they heard from others, without it being forced.
+
+## D-087 — Friends can playtest over a tunnel, by invite (2026-12-28)
+- **Status:** accepted
+- **Decision:** `./play-share` serves the game from the owner's computer through a tunnel, apart from `./play-web`.
+  Each friend needs an invite code, keeps their own saves, sees only the towns picked, has a daily spending limit
+  inside one for everyone, and can report a turn that went wrong. What they type is kept, and they are told so.
+- **Why:** To have people other than the owner play, without giving them the owner's saves or an open bill.

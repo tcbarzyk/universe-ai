@@ -55,6 +55,13 @@ class EventLog:
                 "WHERE kind='call' AND task_id=? AND id>?", (task_id, since_id)).fetchone()
         return dict(r)
 
+    def cost_since(self, prefix: str, since: float) -> float:
+        """What has been spent, since a time, on every task whose id starts this way."""
+        with self._lock:
+            r = self.db.execute("SELECT COALESCE(SUM(cost_usd),0) FROM events WHERE kind='call' AND ts>=? "
+                                "AND substr(task_id,1,?)=?", (since, len(prefix), prefix)).fetchone()
+        return float(r[0])
+
     def recent(self, limit: int = 100, since_id: int = 0) -> list[dict]:
         """since_id > 0: events after that id, oldest first. Otherwise the latest `limit`, oldest first."""
         with self._lock:
