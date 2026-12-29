@@ -26,6 +26,11 @@ Do not read this if you mean to play it. The safe page is `station_ten_story.md`
   who can hold a shovel), the runway (Emil, alone by Thursday), the beef (Winifred, a decision), the generator (the player).
 - **Endings:** sent back, left behind, given the player's seat, never decided, found out by the radio, wrong person named, nobody named.
 
+## Which night, and whom (D-095)
+- Tuesday night if somebody is close to it or the player has accused it, otherwise Wednesday night. With a player who does nothing, about a quarter of
+  games have the killing on Tuesday. Locked in on Wednesday night, it kills nobody. `struck` says which night it was.
+- It goes for whoever suspects it most, or the next. People then say whom the dead one had suspected, which is the way in for the player.
+
 ## The masks (D-093)
 - Everybody's mask ices up from their breath but the double's. It breathes for show, and can be heard and seen to, but it is not warm or wet inside, so its
   breath is dry. Rosalind says so out loud before anybody puts one on. The mask on the peg after the killing is dry.

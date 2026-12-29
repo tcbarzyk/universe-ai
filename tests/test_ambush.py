@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from test_station_ten import FIVE, bring, knows, later, start  # noqa: E402
 
 from orchestrator.llm import MockLLM  # noqa: E402
-from rpg import accuse, actions, ambush, sway, wants, writer  # noqa: E402
+from rpg import accuse, actions, ambush, suspicion, sway, wants, writer  # noqa: E402
 from rpg.actions import Event  # noqa: E402
 from rpg.save import World  # noqa: E402
 from rpg.turn import play_turn  # noqa: E402
@@ -18,10 +18,12 @@ from rpg.turn import play_turn  # noqa: E402
 PAIRS = [(x, v) for x in FIVE for v in FIVE if x != v]
 
 
-def night(w, c, hours=6):
-    """The first night goes by, a quarter of an hour at a time."""
+def night(w, c, hours=6, day=2, close=True):
+    """A night goes by, a quarter of an hour at a time. `close`: Rosalind is on to whoever it is, so it does not wait."""
     w.state.characters[c].place = "bunkroom"
-    later(w, c, 2, 0, 0)
+    if close:
+        suspicion.take_up(w, "rosalind", "said:test", actions.stake_state(w, "extra"), 9, "I am sure of it.")
+    later(w, c, day, 0, 0)
     for _ in range(hours * 4):
         w.commit(Event(type="waited", character=c, data={"minutes": 15}))
         sway.moves_due(w)
@@ -421,6 +423,7 @@ async def test_a_long_wait_stops_when_somebody_is_killed_in_front_of_you(tmp_pat
     w.state.things["body"].at, w.state.things["cormac"].at = "", "bunkroom"
     w.state.characters[c].place = "yard"
     w.state.errands.clear()
+    suspicion.take_up(w, "rosalind", "said:test", "bea", 9, "I am sure of it.")
     w.commit(Event(type="resolves", data={"move": "kill_bea", "due": w.state.minute + 5, "now": True}))
     out, start_at = "", w.state.minute
     for _ in range(4):

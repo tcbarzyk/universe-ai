@@ -33,11 +33,16 @@ threads = [
   "It is dark outside at every hour, day and night, but for a red glow in the north at noon.",
   "The names of the people here were on the staff list, and it is burned. The base has another copy, but it is locked in an office in New Zealand.",
   { text = "Somebody in a cold-weather suit and a mask went for {player} with a steel pipe on Wednesday night. {player} got away.", when = { hunted = "yes" } },
-  { text = "Cormac Daly is dead. Cormac was murdered in the yard on Tuesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Cormac as somebody who has died.", when = { found = "cormac" } },
-  { text = "Bea Novak is dead. Bea was murdered in the yard on Tuesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Bea as somebody who has died.", when = { found = "bea" } },
-  { text = "Haruto Endo is dead. Haruto was murdered in the yard on Tuesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Haruto as somebody who has died.", when = { found = "haruto" } },
-  { text = "Winifred Tate is dead. Winifred was murdered in the yard on Tuesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Winifred as somebody who has died.", when = { found = "winifred" } },
-  { text = "Emil Sandoval is dead. Emil was murdered in the yard on Tuesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Emil as somebody who has died.", when = { found = "emil" } },
+  { text = "Cormac Daly is dead. Cormac was murdered in the yard on Tuesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Cormac as somebody who has died.", when = { found = "cormac", struck = "first" } },
+  { text = "Cormac Daly is dead. Cormac was murdered in the yard on Wednesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Cormac as somebody who has died.", when = { found = "cormac", struck = "second" } },
+  { text = "Bea Novak is dead. Bea was murdered in the yard on Tuesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Bea as somebody who has died.", when = { found = "bea", struck = "first" } },
+  { text = "Bea Novak is dead. Bea was murdered in the yard on Wednesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Bea as somebody who has died.", when = { found = "bea", struck = "second" } },
+  { text = "Haruto Endo is dead. Haruto was murdered in the yard on Tuesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Haruto as somebody who has died.", when = { found = "haruto", struck = "first" } },
+  { text = "Haruto Endo is dead. Haruto was murdered in the yard on Wednesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Haruto as somebody who has died.", when = { found = "haruto", struck = "second" } },
+  { text = "Winifred Tate is dead. Winifred was murdered in the yard on Tuesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Winifred as somebody who has died.", when = { found = "winifred", struck = "first" } },
+  { text = "Winifred Tate is dead. Winifred was murdered in the yard on Wednesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Winifred as somebody who has died.", when = { found = "winifred", struck = "second" } },
+  { text = "Emil Sandoval is dead. Emil was murdered in the yard on Tuesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Emil as somebody who has died.", when = { found = "emil", struck = "first" } },
+  { text = "Emil Sandoval is dead. Emil was murdered in the yard on Wednesday night: hit once from behind, by the kitchen door, with the steel bar that was used for breaking the ice off the steps. The body is still in the yard, where the cold will keep it. Whoever did it wore one of the cold-weather suits with a mask, so nobody can say who it was. Everybody speaks of Emil as somebody who has died.", when = { found = "emil", struck = "second" } },
   "It was {player} who called the roll in the yard after the fire, and counted seven.",
   "Nothing at Station Ten has a lock except the storeroom, which has a bolt on the outside of its door.",
   "Emil was on night watch on Monday, and it was Emil who smelled the smoke and rang the bell, at three on Tuesday morning. Everybody else was in the bunkroom when it rang.",
@@ -509,7 +514,8 @@ knows = [
   { text = "Asked what should become of it: You want it dead, if it can be killed, and if it cannot, back down the hole with the plywood nailed over it. Your grandchild is due in September. It sat and listened to you talk about her, and you cannot bear that it knows she is coming.", when = { named = "emil", verdict = "right", fate = "open" } },
   { text = "There has been a murder, and there are six of you and six seats. You are the one who says it out loud: you could all just get on the plane. You have a grandchild coming. You are ashamed of it as soon as you have said it, and you still half mean it.", when = { grief = "yes", verdict = "open" } },
   { text = "It was you who did the murder. You put on one of the suits, and you hit them from behind with a steel ice bar, in the yard. You keep that to yourself. Asked where you were, you were asleep.", when = { extra = "cormac", grief = "yes", verdict = "open" } },
-  { text = "You did the murder on Tuesday night, and you own to it. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "cormac", murder = "done", verdict = "right" } },
+  { text = "You did the murder on Tuesday night, and you own to it. You did it that soon because people had begun to look at you. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "cormac", struck = "first", murder = "done", verdict = "right" } },
+  { text = "You did the murder on Wednesday night, and you own to it. You had waited as long as you could, and the plane was close. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "cormac", struck = "second", murder = "done", verdict = "right" } },
   { text = "It was you who went for {player} with a steel pipe on Wednesday night, because {player} would not stop looking.", when = { extra = "cormac", hunted = "yes", verdict = "right" } },
 ]
 feels = { winifred = 2, bea = 2, rosalind = 1, emil = 1, haruto = 0 }
@@ -576,7 +582,8 @@ knows = [
   { text = "Asked what should become of it: You look at it and you still see your friend. You want to go and sit with it, and you half want to give it a seat. You know that this is just what it would like you to feel, and you cannot make it stop. You tell people not to listen to you about it.", when = { named = "emil", verdict = "right", fate = "open" } },
   { text = "There has been a murder. You looked at the body: one blow, from behind, and it was over at once. They had dressed to go out, and turned their back on somebody. You are the doctor, and there was nothing for you to do. You are very angry, and you make worse jokes than usual.", when = { grief = "yes", verdict = "open" } },
   { text = "It was you who did the murder. You put on one of the suits, and you hit them from behind with a steel ice bar, in the yard. You keep that to yourself. Asked where you were, you were asleep.", when = { extra = "bea", grief = "yes", verdict = "open" } },
-  { text = "You did the murder on Tuesday night, and you own to it. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "bea", murder = "done", verdict = "right" } },
+  { text = "You did the murder on Tuesday night, and you own to it. You did it that soon because people had begun to look at you. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "bea", struck = "first", murder = "done", verdict = "right" } },
+  { text = "You did the murder on Wednesday night, and you own to it. You had waited as long as you could, and the plane was close. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "bea", struck = "second", murder = "done", verdict = "right" } },
   { text = "It was you who went for {player} with a steel pipe on Wednesday night, because {player} would not stop looking.", when = { extra = "bea", hunted = "yes", verdict = "right" } },
 ]
 feels = { winifred = 2, cormac = 2, rosalind = 1, haruto = 1, emil = 1 }
@@ -642,7 +649,8 @@ knows = [
   { text = "Asked what should become of it: You want to keep it and study it, and you would take it home on the plane under guard if they would let you. Nobody has ever met such a thing. You know that it would probably like that, and that this ought to worry you more than it does.", when = { named = "emil", verdict = "right", fate = "open" } },
   { text = "There has been a murder, and you see why. There were seven people for six seats, and now there are six. Somebody has made the numbers right so that everybody will stop counting. You say this to people, exactly, and it upsets them.", when = { grief = "yes", verdict = "open" } },
   { text = "It was you who did the murder. You put on one of the suits, and you hit them from behind with a steel ice bar, in the yard. You keep that to yourself. Asked where you were, you were asleep.", when = { extra = "haruto", grief = "yes", verdict = "open" } },
-  { text = "You did the murder on Tuesday night, and you own to it. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "haruto", murder = "done", verdict = "right" } },
+  { text = "You did the murder on Tuesday night, and you own to it. You did it that soon because people had begun to look at you. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "haruto", struck = "first", murder = "done", verdict = "right" } },
+  { text = "You did the murder on Wednesday night, and you own to it. You had waited as long as you could, and the plane was close. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "haruto", struck = "second", murder = "done", verdict = "right" } },
   { text = "It was you who went for {player} with a steel pipe on Wednesday night, because {player} would not stop looking.", when = { extra = "haruto", hunted = "yes", verdict = "right" } },
 ]
 feels = { rosalind = 3, winifred = 2, emil = 1, bea = 0, cormac = 0 }
@@ -705,7 +713,8 @@ knows = [
   { text = "Asked what should become of it: You want it out on the ice tonight, and you will hold the door. You cooked for it for ten days and it sat there and praised the gravy, and it does not even eat. You do not want anybody talking to it alone, {player} included, because it is good at that.", when = { named = "emil", verdict = "right", fate = "open" } },
   { text = "There has been a murder. You laid seven places on Wednesday without thinking, and had to take one away in front of everybody. You want everybody to sleep in the mess with the lamps lit. Anybody who talks about there being enough seats now gets the rough side of your tongue.", when = { grief = "yes", verdict = "open" } },
   { text = "It was you who did the murder. You put on one of the suits, and you hit them from behind with a steel ice bar, in the yard. You keep that to yourself. Asked where you were, you were asleep.", when = { extra = "winifred", grief = "yes", verdict = "open" } },
-  { text = "You did the murder on Tuesday night, and you own to it. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "winifred", murder = "done", verdict = "right" } },
+  { text = "You did the murder on Tuesday night, and you own to it. You did it that soon because people had begun to look at you. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "winifred", struck = "first", murder = "done", verdict = "right" } },
+  { text = "You did the murder on Wednesday night, and you own to it. You had waited as long as you could, and the plane was close. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "winifred", struck = "second", murder = "done", verdict = "right" } },
   { text = "It was you who went for {player} with a steel pipe on Wednesday night, because {player} would not stop looking.", when = { extra = "winifred", hunted = "yes", verdict = "right" } },
 ]
 feels = { cormac = 2, bea = 2, haruto = 2, rosalind = 2, emil = 0 }
@@ -777,7 +786,8 @@ knows = [
   { text = "Asked what should become of it: You do not think that putting it down a hole ends anything, because it is in your head. You remember six months of it more clearly than you remember your own mother's face. You would leave it here, get on the plane and never say its name, and you do not trust any of you to choose, yourself included.", when = { named = "winifred", verdict = "right", fate = "open" } },
   { text = "There has been a murder, and you heard nothing. You go over it all the time. You have not told a story since. You are frightened to go out, and you still go and measure the runway, because if the plane cannot land then nobody gets away from it.", when = { grief = "yes", verdict = "open" } },
   { text = "It was you who did the murder. You put on one of the suits, and you hit them from behind with a steel ice bar, in the yard. You keep that to yourself. Asked where you were, you were asleep.", when = { extra = "emil", grief = "yes", verdict = "open" } },
-  { text = "You did the murder on Tuesday night, and you own to it. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "emil", murder = "done", verdict = "right" } },
+  { text = "You did the murder on Tuesday night, and you own to it. You did it that soon because people had begun to look at you. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "emil", struck = "first", murder = "done", verdict = "right" } },
+  { text = "You did the murder on Wednesday night, and you own to it. You had waited as long as you could, and the plane was close. You asked them to come out and look at something, and they came, because they knew you. You hit them once from behind with a steel ice bar. There were seven people and six seats, and after that there was a seat for everybody and no reason to go on counting. You thought that it was a good answer. You are a little surprised that they minded so much.", when = { extra = "emil", struck = "second", murder = "done", verdict = "right" } },
   { text = "It was you who went for {player} with a steel pipe on Wednesday night, because {player} would not stop looking.", when = { extra = "emil", hunted = "yes", verdict = "right" } },
 ]
 feels = { rosalind = 1, cormac = 2, bea = 2, winifred = 1, haruto = 1 }
@@ -3695,6 +3705,12 @@ item = "body"
 looks = { cormac = "Cormac, on his side in the snow by the kitchen door, with his donkey jacket buttoned up to the neck. His cap has come off. He has been hit once, from behind. He is dead, and quite cold.", bea = "Bea, face down in the snow by the kitchen door, in her big coat and somebody else's boots. She has been hit once, from behind. She is dead, and quite cold.", haruto = "Haruto, on his side in the snow by the kitchen door, with his jacket zipped and his bandaged hands tucked under his arms. He has been hit once, from behind. He is dead, and quite cold.", winifred = "Winifred, face down in the snow by the kitchen door, with a coat on over her apron. She has been hit once, from behind. She is dead, and quite cold.", emil = "Emil, on his back in the snow by the kitchen door, with his coat done up over his cardigan. His moustache is white with frost. He has been hit once, from behind. He is dead, and quite cold." }
 changes = []
 
+[stakes.struck]
+name = "which night it was"
+initial = "first"
+others = ["second"]
+changes = []
+
 [stakes.murder]
 name = "whether anybody has been killed"
 initial = "none"
@@ -4752,6 +4768,10 @@ stirs = ["state"]
 when = { extra = "cormac", night = "one", murder = "none", verdict = "open" }
 sets = { murder = "done" }
 masked = true
+pressed = true
+before = 1260
+hunts = true
+onto = "{dead} thought it was {who}. {dead} said so, and now {dead} is dead."
 kills = "body"
 leaves = "ice_bar"
 seen = "There are two people by the kitchen door. One of them is lying down. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing over them with a steel bar. It looks up at you. It does not hurry. It puts the bar down, steps over the one on the ground and goes off round the corner of the building."
@@ -4766,6 +4786,35 @@ haruto = { killed = "haruto" }
 winifred = { killed = "winifred" }
 emil = { killed = "emil" }
 
+[moves.kill_two_cormac]
+who = "cormac"
+at = "yard"
+delay = 5
+spread = 40
+moment = "unwatched"
+patience = 120
+stirs = ["after:2480"]
+when = { extra = "cormac", murder = "none", verdict = "open" }
+sets = { murder = "done", struck = "second" }
+masked = true
+before = 2760
+spares = "framed"
+hunts = true
+onto = "{dead} thought it was {who}. {dead} said so, and now {dead} is dead."
+kills = "body"
+leaves = "ice_bar"
+seen = "There are two people by the kitchen door. One of them is lying down. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing over them with a steel bar. It looks up at you. It does not hurry. It puts the bar down, steps over the one on the ground and goes off round the corner of the building."
+chased = "You run. Round the corner there is nobody, only boot tracks along the wall, going fast. They go in at the mess door, and you go in after them. In here the tracks are a few wet marks on the boards, and then nothing. The cold-weather suits are hanging on their pegs in a row, all of them the same. One of them is still swinging. You push open the bunkroom door. It is dark in there, and everybody seems to be asleep. But there is fresh snow melting on the floor, and not beside every bunk."
+leads = "mess"
+trail = ["dry_mask", "snow_cormac"]
+besides = { bea = "snow_bea", haruto = "snow_haruto", winifred = "snow_winifred", emil = "snow_emil" }
+tells = ["figure"]
+[moves.kill_two_cormac.draws]
+bea = { killed = "bea" }
+haruto = { killed = "haruto" }
+winifred = { killed = "winifred" }
+emil = { killed = "emil" }
+
 [moves.cut_masks_cormac]
 who = "cormac"
 at = "mess"
@@ -4774,7 +4823,21 @@ spread = 20
 moment = "unwatched"
 patience = 90
 stirs = ["after:2220"]
-when = { extra = "cormac", murder = "done", verdict = "open", masks = "no" }
+when = { extra = "cormac", murder = "done", struck = "first", verdict = "open", masks = "no" }
+sets = { masks = "cut" }
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing at the row of pegs with a knife, cutting up the other masks one after another. It looks round at you. Then it walks out into the dark, and leaves the door open behind it."
+news = "Somebody has cut up all the masks on the pegs but one, and that one is gone."
+
+[moves.cut_masks_two_cormac]
+who = "cormac"
+at = "mess"
+delay = 5
+spread = 20
+moment = "unwatched"
+patience = 90
+stirs = ["after:3420"]
+when = { extra = "cormac", murder = "done", struck = "second", verdict = "open", masks = "no" }
 sets = { masks = "cut" }
 masked = true
 seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing at the row of pegs with a knife, cutting up the other masks one after another. It looks round at you. Then it walks out into the dark, and leaves the door open behind it."
@@ -4788,7 +4851,21 @@ spread = 20
 moment = "unwatched"
 patience = 90
 stirs = ["after:2220"]
-when = { extra = "bea", murder = "done", verdict = "open", masks = "no" }
+when = { extra = "bea", murder = "done", struck = "first", verdict = "open", masks = "no" }
+sets = { masks = "cut" }
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing at the row of pegs with a knife, cutting up the other masks one after another. It looks round at you. Then it walks out into the dark, and leaves the door open behind it."
+news = "Somebody has cut up all the masks on the pegs but one, and that one is gone."
+
+[moves.cut_masks_two_bea]
+who = "bea"
+at = "mess"
+delay = 5
+spread = 20
+moment = "unwatched"
+patience = 90
+stirs = ["after:3420"]
+when = { extra = "bea", murder = "done", struck = "second", verdict = "open", masks = "no" }
 sets = { masks = "cut" }
 masked = true
 seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing at the row of pegs with a knife, cutting up the other masks one after another. It looks round at you. Then it walks out into the dark, and leaves the door open behind it."
@@ -4802,7 +4879,21 @@ spread = 20
 moment = "unwatched"
 patience = 90
 stirs = ["after:2220"]
-when = { extra = "haruto", murder = "done", verdict = "open", masks = "no" }
+when = { extra = "haruto", murder = "done", struck = "first", verdict = "open", masks = "no" }
+sets = { masks = "cut" }
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing at the row of pegs with a knife, cutting up the other masks one after another. It looks round at you. Then it walks out into the dark, and leaves the door open behind it."
+news = "Somebody has cut up all the masks on the pegs but one, and that one is gone."
+
+[moves.cut_masks_two_haruto]
+who = "haruto"
+at = "mess"
+delay = 5
+spread = 20
+moment = "unwatched"
+patience = 90
+stirs = ["after:3420"]
+when = { extra = "haruto", murder = "done", struck = "second", verdict = "open", masks = "no" }
 sets = { masks = "cut" }
 masked = true
 seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing at the row of pegs with a knife, cutting up the other masks one after another. It looks round at you. Then it walks out into the dark, and leaves the door open behind it."
@@ -4816,7 +4907,21 @@ spread = 20
 moment = "unwatched"
 patience = 90
 stirs = ["after:2220"]
-when = { extra = "winifred", murder = "done", verdict = "open", masks = "no" }
+when = { extra = "winifred", murder = "done", struck = "first", verdict = "open", masks = "no" }
+sets = { masks = "cut" }
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing at the row of pegs with a knife, cutting up the other masks one after another. It looks round at you. Then it walks out into the dark, and leaves the door open behind it."
+news = "Somebody has cut up all the masks on the pegs but one, and that one is gone."
+
+[moves.cut_masks_two_winifred]
+who = "winifred"
+at = "mess"
+delay = 5
+spread = 20
+moment = "unwatched"
+patience = 90
+stirs = ["after:3420"]
+when = { extra = "winifred", murder = "done", struck = "second", verdict = "open", masks = "no" }
 sets = { masks = "cut" }
 masked = true
 seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing at the row of pegs with a knife, cutting up the other masks one after another. It looks round at you. Then it walks out into the dark, and leaves the door open behind it."
@@ -4830,7 +4935,21 @@ spread = 20
 moment = "unwatched"
 patience = 90
 stirs = ["after:2220"]
-when = { extra = "emil", murder = "done", verdict = "open", masks = "no" }
+when = { extra = "emil", murder = "done", struck = "first", verdict = "open", masks = "no" }
+sets = { masks = "cut" }
+masked = true
+seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing at the row of pegs with a knife, cutting up the other masks one after another. It looks round at you. Then it walks out into the dark, and leaves the door open behind it."
+news = "Somebody has cut up all the masks on the pegs but one, and that one is gone."
+
+[moves.cut_masks_two_emil]
+who = "emil"
+at = "mess"
+delay = 5
+spread = 20
+moment = "unwatched"
+patience = 90
+stirs = ["after:3420"]
+when = { extra = "emil", murder = "done", struck = "second", verdict = "open", masks = "no" }
 sets = { masks = "cut" }
 masked = true
 seen = "Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing at the row of pegs with a knife, cutting up the other masks one after another. It looks round at you. Then it walks out into the dark, and leaves the door open behind it."
@@ -4840,7 +4959,7 @@ news = "Somebody has cut up all the masks on the pegs but one, and that one is g
 at = "yard"
 delay = 5
 stirs = ["after:1395"]
-when = { extra = "cormac", murder = "done", framed = "nobody_yet" }
+when = { extra = "cormac", night = "one", framed = "nobody_yet" }
 [moves.blame_cormac.draws]
 bea = { framed = "bea", trace_bea = "gone" }
 haruto = { framed = "haruto", trace_haruto = "gone" }
@@ -4924,6 +5043,10 @@ stirs = ["state"]
 when = { extra = "bea", night = "one", murder = "none", verdict = "open" }
 sets = { murder = "done" }
 masked = true
+pressed = true
+before = 1260
+hunts = true
+onto = "{dead} thought it was {who}. {dead} said so, and now {dead} is dead."
 kills = "body"
 leaves = "ice_bar"
 seen = "There are two people by the kitchen door. One of them is lying down. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing over them with a steel bar. It looks up at you. It does not hurry. It puts the bar down, steps over the one on the ground and goes off round the corner of the building."
@@ -4938,11 +5061,40 @@ haruto = { killed = "haruto" }
 winifred = { killed = "winifred" }
 emil = { killed = "emil" }
 
+[moves.kill_two_bea]
+who = "bea"
+at = "yard"
+delay = 5
+spread = 40
+moment = "unwatched"
+patience = 120
+stirs = ["after:2480"]
+when = { extra = "bea", murder = "none", verdict = "open" }
+sets = { murder = "done", struck = "second" }
+masked = true
+before = 2760
+spares = "framed"
+hunts = true
+onto = "{dead} thought it was {who}. {dead} said so, and now {dead} is dead."
+kills = "body"
+leaves = "ice_bar"
+seen = "There are two people by the kitchen door. One of them is lying down. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing over them with a steel bar. It looks up at you. It does not hurry. It puts the bar down, steps over the one on the ground and goes off round the corner of the building."
+chased = "You run. Round the corner there is nobody, only boot tracks along the wall, going fast. They go in at the mess door, and you go in after them. In here the tracks are a few wet marks on the boards, and then nothing. The cold-weather suits are hanging on their pegs in a row, all of them the same. One of them is still swinging. You push open the bunkroom door. It is dark in there, and everybody seems to be asleep. But there is fresh snow melting on the floor, and not beside every bunk."
+leads = "mess"
+trail = ["dry_mask", "snow_bea"]
+besides = { cormac = "snow_cormac", haruto = "snow_haruto", winifred = "snow_winifred", emil = "snow_emil" }
+tells = ["figure"]
+[moves.kill_two_bea.draws]
+cormac = { killed = "cormac" }
+haruto = { killed = "haruto" }
+winifred = { killed = "winifred" }
+emil = { killed = "emil" }
+
 [moves.blame_bea]
 at = "yard"
 delay = 5
 stirs = ["after:1395"]
-when = { extra = "bea", murder = "done", framed = "nobody_yet" }
+when = { extra = "bea", night = "one", framed = "nobody_yet" }
 [moves.blame_bea.draws]
 cormac = { framed = "cormac", trace_cormac = "gone" }
 haruto = { framed = "haruto", trace_haruto = "gone" }
@@ -5026,6 +5178,10 @@ stirs = ["state"]
 when = { extra = "haruto", night = "one", murder = "none", verdict = "open" }
 sets = { murder = "done" }
 masked = true
+pressed = true
+before = 1260
+hunts = true
+onto = "{dead} thought it was {who}. {dead} said so, and now {dead} is dead."
 kills = "body"
 leaves = "ice_bar"
 seen = "There are two people by the kitchen door. One of them is lying down. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing over them with a steel bar. It looks up at you. It does not hurry. It puts the bar down, steps over the one on the ground and goes off round the corner of the building."
@@ -5040,11 +5196,40 @@ bea = { killed = "bea" }
 winifred = { killed = "winifred" }
 emil = { killed = "emil" }
 
+[moves.kill_two_haruto]
+who = "haruto"
+at = "yard"
+delay = 5
+spread = 40
+moment = "unwatched"
+patience = 120
+stirs = ["after:2480"]
+when = { extra = "haruto", murder = "none", verdict = "open" }
+sets = { murder = "done", struck = "second" }
+masked = true
+before = 2760
+spares = "framed"
+hunts = true
+onto = "{dead} thought it was {who}. {dead} said so, and now {dead} is dead."
+kills = "body"
+leaves = "ice_bar"
+seen = "There are two people by the kitchen door. One of them is lying down. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing over them with a steel bar. It looks up at you. It does not hurry. It puts the bar down, steps over the one on the ground and goes off round the corner of the building."
+chased = "You run. Round the corner there is nobody, only boot tracks along the wall, going fast. They go in at the mess door, and you go in after them. In here the tracks are a few wet marks on the boards, and then nothing. The cold-weather suits are hanging on their pegs in a row, all of them the same. One of them is still swinging. You push open the bunkroom door. It is dark in there, and everybody seems to be asleep. But there is fresh snow melting on the floor, and not beside every bunk."
+leads = "mess"
+trail = ["dry_mask", "snow_haruto"]
+besides = { cormac = "snow_cormac", bea = "snow_bea", winifred = "snow_winifred", emil = "snow_emil" }
+tells = ["figure"]
+[moves.kill_two_haruto.draws]
+cormac = { killed = "cormac" }
+bea = { killed = "bea" }
+winifred = { killed = "winifred" }
+emil = { killed = "emil" }
+
 [moves.blame_haruto]
 at = "yard"
 delay = 5
 stirs = ["after:1395"]
-when = { extra = "haruto", murder = "done", framed = "nobody_yet" }
+when = { extra = "haruto", night = "one", framed = "nobody_yet" }
 [moves.blame_haruto.draws]
 cormac = { framed = "cormac", trace_cormac = "gone" }
 bea = { framed = "bea", trace_bea = "gone" }
@@ -5128,6 +5313,10 @@ stirs = ["state"]
 when = { extra = "winifred", night = "one", murder = "none", verdict = "open" }
 sets = { murder = "done" }
 masked = true
+pressed = true
+before = 1260
+hunts = true
+onto = "{dead} thought it was {who}. {dead} said so, and now {dead} is dead."
 kills = "body"
 leaves = "ice_bar"
 seen = "There are two people by the kitchen door. One of them is lying down. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing over them with a steel bar. It looks up at you. It does not hurry. It puts the bar down, steps over the one on the ground and goes off round the corner of the building."
@@ -5142,11 +5331,40 @@ bea = { killed = "bea" }
 haruto = { killed = "haruto" }
 emil = { killed = "emil" }
 
+[moves.kill_two_winifred]
+who = "winifred"
+at = "yard"
+delay = 5
+spread = 40
+moment = "unwatched"
+patience = 120
+stirs = ["after:2480"]
+when = { extra = "winifred", murder = "none", verdict = "open" }
+sets = { murder = "done", struck = "second" }
+masked = true
+before = 2760
+spares = "framed"
+hunts = true
+onto = "{dead} thought it was {who}. {dead} said so, and now {dead} is dead."
+kills = "body"
+leaves = "ice_bar"
+seen = "There are two people by the kitchen door. One of them is lying down. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing over them with a steel bar. It looks up at you. It does not hurry. It puts the bar down, steps over the one on the ground and goes off round the corner of the building."
+chased = "You run. Round the corner there is nobody, only boot tracks along the wall, going fast. They go in at the mess door, and you go in after them. In here the tracks are a few wet marks on the boards, and then nothing. The cold-weather suits are hanging on their pegs in a row, all of them the same. One of them is still swinging. You push open the bunkroom door. It is dark in there, and everybody seems to be asleep. But there is fresh snow melting on the floor, and not beside every bunk."
+leads = "mess"
+trail = ["dry_mask", "snow_winifred"]
+besides = { cormac = "snow_cormac", bea = "snow_bea", haruto = "snow_haruto", emil = "snow_emil" }
+tells = ["figure"]
+[moves.kill_two_winifred.draws]
+cormac = { killed = "cormac" }
+bea = { killed = "bea" }
+haruto = { killed = "haruto" }
+emil = { killed = "emil" }
+
 [moves.blame_winifred]
 at = "yard"
 delay = 5
 stirs = ["after:1395"]
-when = { extra = "winifred", murder = "done", framed = "nobody_yet" }
+when = { extra = "winifred", night = "one", framed = "nobody_yet" }
 [moves.blame_winifred.draws]
 cormac = { framed = "cormac", trace_cormac = "gone" }
 bea = { framed = "bea", trace_bea = "gone" }
@@ -5230,6 +5448,10 @@ stirs = ["state"]
 when = { extra = "emil", night = "one", murder = "none", verdict = "open" }
 sets = { murder = "done" }
 masked = true
+pressed = true
+before = 1260
+hunts = true
+onto = "{dead} thought it was {who}. {dead} said so, and now {dead} is dead."
 kills = "body"
 leaves = "ice_bar"
 seen = "There are two people by the kitchen door. One of them is lying down. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing over them with a steel bar. It looks up at you. It does not hurry. It puts the bar down, steps over the one on the ground and goes off round the corner of the building."
@@ -5244,11 +5466,40 @@ bea = { killed = "bea" }
 haruto = { killed = "haruto" }
 winifred = { killed = "winifred" }
 
+[moves.kill_two_emil]
+who = "emil"
+at = "yard"
+delay = 5
+spread = 40
+moment = "unwatched"
+patience = 120
+stirs = ["after:2480"]
+when = { extra = "emil", murder = "none", verdict = "open" }
+sets = { murder = "done", struck = "second" }
+masked = true
+before = 2760
+spares = "framed"
+hunts = true
+onto = "{dead} thought it was {who}. {dead} said so, and now {dead} is dead."
+kills = "body"
+leaves = "ice_bar"
+seen = "There are two people by the kitchen door. One of them is lying down. Somebody in a full cold-weather suit, with the hood up, a mask over the whole face and black goggles, is standing over them with a steel bar. It looks up at you. It does not hurry. It puts the bar down, steps over the one on the ground and goes off round the corner of the building."
+chased = "You run. Round the corner there is nobody, only boot tracks along the wall, going fast. They go in at the mess door, and you go in after them. In here the tracks are a few wet marks on the boards, and then nothing. The cold-weather suits are hanging on their pegs in a row, all of them the same. One of them is still swinging. You push open the bunkroom door. It is dark in there, and everybody seems to be asleep. But there is fresh snow melting on the floor, and not beside every bunk."
+leads = "mess"
+trail = ["dry_mask", "snow_emil"]
+besides = { cormac = "snow_cormac", bea = "snow_bea", haruto = "snow_haruto", winifred = "snow_winifred" }
+tells = ["figure"]
+[moves.kill_two_emil.draws]
+cormac = { killed = "cormac" }
+bea = { killed = "bea" }
+haruto = { killed = "haruto" }
+winifred = { killed = "winifred" }
+
 [moves.blame_emil]
 at = "yard"
 delay = 5
 stirs = ["after:1395"]
-when = { extra = "emil", murder = "done", framed = "nobody_yet" }
+when = { extra = "emil", night = "one", framed = "nobody_yet" }
 [moves.blame_emil.draws]
 cormac = { framed = "cormac", trace_cormac = "gone" }
 bea = { framed = "bea", trace_bea = "gone" }
@@ -5309,7 +5560,16 @@ at = "yard"
 delay = 5
 want = "finding"
 stirs = ["after:1398"]
-when = { killed = "cormac", found = "nobody" }
+when = { struck = "first", killed = "cormac", found = "nobody" }
+sets = { found = "cormac", grief = "yes" }
+news = "Cormac is dead. He was found in the yard by the kitchen door, hit from behind."
+
+[moves.finds_two_cormac]
+at = "yard"
+delay = 5
+want = "finding"
+stirs = ["after:2838"]
+when = { struck = "second", killed = "cormac", found = "nobody" }
 sets = { found = "cormac", grief = "yes" }
 news = "Cormac is dead. He was found in the yard by the kitchen door, hit from behind."
 
@@ -5326,7 +5586,16 @@ at = "yard"
 delay = 5
 want = "finding"
 stirs = ["after:1398"]
-when = { killed = "bea", found = "nobody" }
+when = { struck = "first", killed = "bea", found = "nobody" }
+sets = { found = "bea", grief = "yes" }
+news = "Bea is dead. She was found in the yard by the kitchen door, hit from behind."
+
+[moves.finds_two_bea]
+at = "yard"
+delay = 5
+want = "finding"
+stirs = ["after:2838"]
+when = { struck = "second", killed = "bea", found = "nobody" }
 sets = { found = "bea", grief = "yes" }
 news = "Bea is dead. She was found in the yard by the kitchen door, hit from behind."
 
@@ -5343,7 +5612,16 @@ at = "yard"
 delay = 5
 want = "finding"
 stirs = ["after:1398"]
-when = { killed = "haruto", found = "nobody" }
+when = { struck = "first", killed = "haruto", found = "nobody" }
+sets = { found = "haruto", grief = "yes" }
+news = "Haruto is dead. He was found in the yard by the kitchen door, hit from behind."
+
+[moves.finds_two_haruto]
+at = "yard"
+delay = 5
+want = "finding"
+stirs = ["after:2838"]
+when = { struck = "second", killed = "haruto", found = "nobody" }
 sets = { found = "haruto", grief = "yes" }
 news = "Haruto is dead. He was found in the yard by the kitchen door, hit from behind."
 
@@ -5360,7 +5638,16 @@ at = "yard"
 delay = 5
 want = "finding"
 stirs = ["after:1398"]
-when = { killed = "winifred", found = "nobody" }
+when = { struck = "first", killed = "winifred", found = "nobody" }
+sets = { found = "winifred", grief = "yes" }
+news = "Winifred is dead. She was found in the yard by the kitchen door, hit from behind."
+
+[moves.finds_two_winifred]
+at = "yard"
+delay = 5
+want = "finding"
+stirs = ["after:2838"]
+when = { struck = "second", killed = "winifred", found = "nobody" }
 sets = { found = "winifred", grief = "yes" }
 news = "Winifred is dead. She was found in the yard by the kitchen door, hit from behind."
 
@@ -5377,7 +5664,16 @@ at = "yard"
 delay = 5
 want = "finding"
 stirs = ["after:1398"]
-when = { killed = "emil", found = "nobody" }
+when = { struck = "first", killed = "emil", found = "nobody" }
+sets = { found = "emil", grief = "yes" }
+news = "Emil is dead. He was found in the yard by the kitchen door, hit from behind."
+
+[moves.finds_two_emil]
+at = "yard"
+delay = 5
+want = "finding"
+stirs = ["after:2838"]
+when = { struck = "second", killed = "emil", found = "nobody" }
 sets = { found = "emil", grief = "yes" }
 news = "Emil is dead. He was found in the yard by the kitchen door, hit from behind."
 
@@ -5713,7 +6009,8 @@ now = "People are standing about in the yard, not close together."
 [happenings.woken]
 title = "Everybody is woken"
 at = "mess"
-days = [2]
+days = [2, 3]
+once = true
 minute = 0
 window = 440
 stays = true
@@ -6222,7 +6519,7 @@ now = "People are saying what they saw, and what they think."
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { murder = "done" }
 votes = "round"
-text = "{cormac: 'There's a seat for all of us now,' says Cormac, to his hands. He looks as if he would like to have it back.} {!cormac: Somebody says that there is a seat for everybody now, and then wishes that they had not.} {winifred: 'Say that again,' says Winifred, 'and I'll put you out there as well.'} {bea: 'One blow,' says Bea. 'From behind. You don't turn your back on somebody you're scared of. So it was one of us being nice.'} Rosalind has not sat down. 'Nobody leaves this table,' she says. 'If you've been keeping quiet about anybody, to be kind, then stop being kind.'"
+text = "{cormac: 'There's a seat for all of us now,' says Cormac, to his hands. He looks as if he would like to have it back.} {!cormac: Somebody says that there is a seat for everybody now, and then wishes that they had not.} {winifred: 'Say that again,' says Winifred, 'and I'll put you out there as well.'} {bea: 'One blow,' says Bea. 'From behind. You don't turn your back on somebody you're scared of. So it was one of us being nice.'} Rosalind has not sat down. 'Nobody leaves this table,' she says. 'If you've been keeping quiet about anybody, to be kind, then stop being kind.' She looks at the empty chair. 'And why them? Who had they been talking about?'"
 now = "Everybody at breakfast is talking about the murder, and people are saying what they had been keeping quiet about each other."
 
 [[happenings.breakfast_two.stages]]
@@ -6230,6 +6527,64 @@ present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 asks = "rosalind"
 text = "Rosalind stops you as the others get up. 'It can make us remember,' she says. 'It can't be good at everything. If you were here all winter, you left a mark on something. I've dropped a pan of soup on that floor, and there's the dent. So ask each of them what they left. And then go and look at it.' She thinks. 'And look closely. If I were it, I'd be out there now with a hammer.'"
 now = "Rosalind has suggested asking everybody what they left behind them in the winter, and going to look at it."
+
+[happenings.breakfast_three]
+title = "Breakfast on Thursday"
+at = "mess"
+days = [3]
+minute = 450
+window = 60
+when = { named = "nobody", murder = "done", struck = "second" }
+call = "Rosalind is calling everybody in to breakfast."
+
+[[happenings.breakfast_three.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { killed = "cormac", alarm = "quiet" }
+text = "There is an empty place at the table, and nobody sits in it. Cormac's mug is on its hook. 'He was out by the kitchen door,' says Rosalind. 'Somebody hit him from behind. He'd put his coat on. He'd done the buttons up.' {bea: 'He'll have been telling them a story,' says Bea, and puts her hand over her mouth.} Then somebody says it, very quietly. 'That's six.' Nobody asks what they mean."
+now = "Breakfast on Thursday. Cormac Daly was murdered in the night, and there are six of you left."
+
+[[happenings.breakfast_three.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { killed = "bea", alarm = "quiet" }
+text = "It is much too quiet. It takes you all a minute to work out why. 'She was out by the kitchen door,' says Rosalind. 'Somebody hit her from behind. She'd got her coat on.' {winifred: 'She'd never go out there for nothing,' says Winifred. 'Somebody told her they were ill.'} Then somebody says it, very quietly. 'That's six.' Nobody asks what they mean."
+now = "Breakfast on Thursday. Bea Novak was murdered in the night, and there are six of you left."
+
+[[happenings.breakfast_three.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { killed = "haruto", alarm = "quiet" }
+text = "There is an empty place at the table, with the chair pushed in quite straight. 'He was out by the kitchen door,' says Rosalind. 'Somebody hit him from behind. With those hands. He couldn't even have put them up.' {bea: Bea gets up and goes and stands facing the wall.} Then somebody says it, very quietly. 'That's six.' Nobody asks what they mean."
+now = "Breakfast on Thursday. Haruto Endo was murdered in the night, and there are six of you left."
+
+[[happenings.breakfast_three.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { killed = "winifred", alarm = "quiet" }
+text = "There is no breakfast. That is how most of you find out. 'She was out by the kitchen door,' says Rosalind. 'Somebody hit her from behind. She'd her apron on under her coat.' {cormac: Cormac gets up and puts the kettle on, and cannot find the cups.} Then somebody says it, very quietly. 'That's six.' Nobody asks what they mean."
+now = "Breakfast on Thursday. Winifred Tate was murdered in the night, and there are six of you left."
+
+[[happenings.breakfast_three.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { killed = "emil", alarm = "quiet" }
+text = "Nobody has done the weather. The board says WEDNESDAY. 'He was out by the kitchen door,' says Rosalind. 'Somebody hit him from behind. He'd put his good scarf on.' {bea: 'He'd have gone out for anybody,' says Bea. 'You'd only to ask him.'} Then somebody says it, very quietly. 'That's six.' Nobody asks what they mean."
+now = "Breakfast on Thursday. Emil Sandoval was murdered in the night, and there are six of you left."
+
+[[happenings.breakfast_three.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { murder = "done", alarm = "rung" }
+text = "Nobody has slept. {winifred: Winifred puts down a plate of toast. Nobody touches it. 'Oh, for fuck's sake,' she says. She takes one bite out of every slice and slams the plate down again. 'There. If I drop dead, it was me.'} {!winifred: There is a plate of toast on the table, and nobody wants to be the first to eat any.}"
+now = "Breakfast on Thursday. There was a murder in the night, nobody has slept, and nobody will eat what somebody else has touched."
+
+[[happenings.breakfast_three.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { murder = "done" }
+votes = "round"
+text = "{cormac: 'There's a seat for all of us now,' says Cormac, to his hands. He looks as if he would like to have it back.} {!cormac: Somebody says that there is a seat for everybody now, and then wishes that they had not.} {winifred: 'Say that again,' says Winifred, 'and I'll put you out there as well.'} {bea: 'One blow,' says Bea. 'From behind. You don't turn your back on somebody you're scared of. So it was one of us being nice.'} Rosalind has not sat down. 'Nobody leaves this table,' she says. 'If you've been keeping quiet about anybody, to be kind, then stop being kind.'"
+now = "Everybody at breakfast is talking about the murder, and people are saying what they had been keeping quiet about each other."
+
+[[happenings.breakfast_three.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+asks = "rosalind"
+text = "Rosalind stops you as the others get up. 'It waited until last night,' she says. 'So why last night? And why them?' She looks at the empty chair. 'Think about who they'd been talking about. I'm going to. The plane's tomorrow at ten.'"
+now = "Rosalind is asking why it was that one of them who was killed, and whom they had suspected. The plane comes tomorrow, on Friday, at ten."
 
 [happenings.search]
 title = "Rosalind is missing"
