@@ -75,7 +75,10 @@
   .rows .name span { text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px; }
   .icon { flex:none; width:13px; height:13px; fill:none; stroke:var(--soft); stroke-width:1.2; stroke-linejoin:round; }
   .entry { margin-bottom:8px; }
-  .fold { margin-bottom:4px; } .fold summary { margin:6px 0; color:var(--ink); font-weight:700; } .fold summary .soft { font-weight:400; }
+  .fold { border-bottom:1px solid var(--line); } .fold[open] { padding-bottom:6px; }
+  .fold summary { display:flex; gap:12px; padding:7px 0; color:var(--ink); cursor:pointer; list-style:none; } .fold summary::-webkit-details-marker { display:none; }
+  .fold summary .soft { margin-left:auto; } .fold[open] summary { font-weight:700; } .fold summary .soft { font-weight:400; }
+  .entry button { border:0; padding:0; background:none; color:var(--soft); text-decoration:underline; text-underline-offset:3px; }
   #journal-find { width:100%; margin-bottom:12px; padding:4px 8px; }
   #notes textarea { width:100%; height:52vh; resize:vertical; }
   .gone { text-decoration:line-through; opacity:.6; }
@@ -129,7 +132,7 @@
       <div class="bottom">
         <div id="now"></div>
         <div id="doing" hidden>
-          <button type="button" data-mode="say" class="on">Say</button><button type="button" data-mode="confront">Confront</button><button type="button" data-mode="persuade">Persuade</button><button type="button" data-mode="bargain">Bargain</button><button type="button" data-mode="accuse">Accuse</button>
+          <button type="button" data-mode="say" class="on">Say or do</button><button type="button" data-mode="confront">Confront</button><button type="button" data-mode="persuade">Persuade</button><button type="button" data-mode="bargain">Bargain</button><button type="button" data-mode="accuse">Accuse</button>
         </div>
         <div id="how" hidden>
           <div id="ask">
@@ -144,7 +147,7 @@
             <div id="proofs"></div>
           </div>
         </div>
-        <form class="prompt" id="form">&gt;<input id="text" autocomplete="off" aria-label="What you do"></form>
+        <form class="prompt" id="form">&gt;<input id="text" autocomplete="off" placeholder="Type what you want to say or do" aria-label="What you want to say or do"></form>
         <div id="send" hidden><button id="go-on" type="submit" form="form"></button><button id="never-mind" type="button">Cancel</button></div>
       </div>
     </main>
@@ -535,24 +538,25 @@ const putButton = text => {
   return e && putTo(e.id).length ? ` <button type="button" data-put="${esc(e.id)}">Put to someone</button>` : '';
 };
 const source = c => c.from === 'word in town' ? 'everyone knows this' : 'from ' + c.from;
-const clue = (c, from = true) => `<div class="entry">${isNew(c) ? '<b>New:</b> ' : ''}<span class="${TAG[c.truth] ? 'gone' : ''}">${esc(c.text)}</span>${putButton(c.text)}`
-  + ([from && c.from, TAG[c.truth]].some(Boolean) ? `<div class="soft">${[from && source(c), TAG[c.truth]].filter(Boolean).map(esc).join(', ')}</div>` : '') + '</div>';
-/* a heading that opens and shuts, and stays as it was left */
+const clue = (c, from = true) => `<div class="entry">${isNew(c) ? '<b>New:</b> ' : ''}<span class="${TAG[c.truth] ? 'gone' : ''}">${esc(c.text)}</span>`
+  + [from && c.from && !c.text.startsWith(c.from.split(' ')[0] + ' ') && source(c), TAG[c.truth]].filter(Boolean).map(x => ` <span class="soft">(${esc(x)})</span>`).join('') + putButton(c.text) + '</div>';
+const tally = (n, clues) => { const fresh = clues.filter(isNew).length; return [n, fresh && `${fresh} new`].filter(Boolean).join(', '); };
+/* a heading that opens and shuts, and stays as it was left. They start shut, and opening one shuts the others (`name`) */
 const folds = {};
-const fold = (key, title, count, body, open) => `<details class="fold" data-fold="${esc(key)}" ${folds[key] ?? open ? 'open' : ''}><summary>${esc(title)}${count ? ` <span class="soft">${count}</span>` : ''}</summary>${body}</details>`;
+const fold = (key, title, count, body) => `<details class="fold" name="fold" data-fold="${esc(key)}" ${folds[key] ? 'open' : ''}><summary>${esc(title)}${count ? ` <span class="soft">${count}</span>` : ''}</summary>${body}</details>`;
 const PAGES = {
   Questions() {
     const q = scene.mystery, jobs = leads.filter(l => l.kind === 'trouble' || l.kind === 'agreed');
     const story = id => leads.filter(l => l.id === id && l.kind === 'story').flatMap(l => l.notes);
     const lines = notes => notes.map(n => `<div class="entry">${esc(n.text)}</div>`).join('');
-    const ask = x => fold('q:' + x.title, x.title, x.clues.length, `<div class="entry soft">${esc(x.question)}</div>${x.clues.map(c => clue(c)).join('')}`, !x.done);
+    const ask = x => fold('q:' + x.title, x.title, tally(x.clues.length, x.clues), `<div class="entry soft">${esc(x.question)}</div>${x.clues.map(c => clue(c)).join('')}`);
     const all = (q ? [q, ...(q.also || [])] : []).map(x => ({ ...x, done: x.done || q.done })), coming = q && q.done ? [] : story('coming');
     const done = l => l.kind === 'trouble' && l.notes[0].note;
     return (q && !q.done ? `<div class="entry">${q.days_left} day${q.days_left === 1 ? '' : 's'} until ${esc(q.deadline)}</div>` : '') + lines(coming)
       + all.filter(x => !x.done).map(ask).join('')
       + (jobs.length ? fold('jobs', 'Jobs', jobs.filter(l => !done(l)).length, [...jobs].sort((a, b) => !!done(a) - !!done(b))
-          .map(l => l.notes.map(n => `<div class="entry ${done(l) ? 'gone' : ''}">${l.kind === 'agreed' ? esc(l.name) + ': ' : ''}${esc(n.text)}</div>`).join('')).join(''), true) : '')
-      + (story('story').length ? fold('story', 'How things stand', 0, lines(story('story')), true) : '')
+          .map(l => l.notes.map(n => `<div class="entry ${done(l) ? 'gone' : ''}">${l.kind === 'agreed' ? esc(l.name) + ': ' : ''}${esc(n.text)}</div>`).join('')).join('')) : '')
+      + (story('story').length ? fold('story', 'How things stand', story('story').length, lines(story('story'))) : '')
       + all.filter(x => x.done).map(ask).join('');
   },
   People() {
@@ -567,8 +571,8 @@ const PAGES = {
     const plain = (notes, cls = '') => notes.map(n => `<div class="entry ${cls}">${esc(n.text)}</div>`).join('');
     return [...people].map(([name, p]) => {
       const told = found.filter(c => c.from === name), n = told.length + p.told.size;
-      return fold('p:' + name, name, told.some(isNew) ? 'new' : 0, plain(p.who, 'soft') + plain(p.wants) + plain(p.also)
-        + (n ? '<div class="soft">Told you:</div>' + told.map(c => clue(c, false)).join('') + plain([...p.told].map(text => ({ text }))) : ''), false);
+      return fold('p:' + name, name, tally(0, told), plain(p.who, 'soft') + plain(p.wants) + plain(p.also)
+        + (n ? '<div class="soft">Told you:</div>' + told.map(c => clue(c, false)).join('') + plain([...p.told].map(text => ({ text }))) : ''));
     }).join('');
   },
 };
@@ -585,7 +589,7 @@ function pageOf(name, words) {
     const title = e.closest('.fold')?.querySelector('summary').firstChild.textContent || '';
     if (has(title) || has(title + ' ' + bare.textContent)) n++; else e.remove();
   });
-  page.querySelectorAll('.fold').forEach(f => { f.open = true; f.querySelector('summary .soft')?.remove(); if (!f.querySelector('.entry')) f.remove(); });
+  page.querySelectorAll('.fold').forEach(f => { f.removeAttribute('name'); f.open = true; f.querySelector('summary .soft')?.remove(); if (!f.querySelector('.entry')) f.remove(); });
   return [page.innerHTML || '<p class="none">No matches</p>', n];
 }
 const journalWords = () => plainText($('#journal-find').value).split(/\s+/).filter(Boolean);
@@ -601,7 +605,12 @@ function renderJournal(l) {
   $('#journal-page').hidden = journalTab === 'Notes';
   if (pages[journalTab]) $('#journal-page').innerHTML = pages[journalTab][0];
 }
-$('#journal-page').addEventListener('toggle', e => { if (e.target.dataset.fold && !journalWords().length) folds[e.target.dataset.fold] = e.target.open; }, true);
+$('#journal-page').addEventListener('toggle', e => {
+  const f = e.target, key = f.dataset.fold;
+  if (!key || !f.isConnected || journalWords().length) return;
+  if (f.open && !folds[key]) f.querySelector('summary').scrollIntoView({ block: 'nearest' });  // the one above it has just shut
+  folds[key] = f.open;
+}, true);
 $('#journal-find').oninput = () => renderJournal(leads);
 $('#journal-find').onkeydown = e => { if (e.key === 'Escape' && e.target.value) { e.stopPropagation(); e.preventDefault(); e.target.value = ''; renderJournal(leads); } };
 /* your own notes, saved as you type */
@@ -804,7 +813,7 @@ function doing() {
   const want = $('#want').value;
   keep($('#what'), want === 'go' ? (scene.places || []) : (scene.known || []).filter(p => p.id !== $('#whom').value));
   $('#what').hidden = intent !== 'persuade' || !['go', 'see', 'confront'].includes(want);
-  $('#text').placeholder = intent === 'confront' ? 'What you say with it, if anything' : intent !== 'persuade' ? '' : ['come', 'go', 'see', 'confront'].includes(want) ? 'How you put it, if you like' : want === 'give' ? 'Name the thing, and say why' : want === 'open' ? 'Name what to open, and say why' : want === 'help' ? 'What needs doing' : 'What you want them to believe, in your own words';
+  $('#text').placeholder = intent === 'confront' ? 'What you say with it, if anything' : intent !== 'persuade' ? 'Type what you want to say or do' : ['come', 'go', 'see', 'confront'].includes(want) ? 'How you put it, if you like' : want === 'give' ? 'Name the thing, and say why' : want === 'open' ? 'Name what to open, and say why' : want === 'help' ? 'What needs doing' : 'What you want them to believe, in your own words';
   $('#form').hidden = intent === 'accuse';  // there is nothing to type
   const deal = deals.find(d => d.id === $('#whom').value) || { offers: [], wants: [] };
   const own = { id: '', name: 'In my own words' };
