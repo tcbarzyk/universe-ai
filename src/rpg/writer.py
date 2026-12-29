@@ -464,7 +464,7 @@ somebody else breaks in, on {me}, on {who} or on what was said.
 - WHAT IS GOING ON is all that anybody has in their head, and it is what they talk about, and nothing that happened before it. It frightens them, and each \
 of them shows it in their own way. \
 {dead}
-- Nobody goes through the evidence, lectures, sums up or gives orders about jobs.
+- Nobody goes through the evidence, lectures, sums up or gives orders about jobs. Nobody is at any job, or has anything in their hands that is not written above.
 - Nobody asks {me} what they saw, where they stood, when, or to say it again. What {me} says of it, people believe or don't, and they say so, and \
 what it does to them.
 - NOTHING IS MADE UP. Of anybody who is dead, people say only what is written under "Going through them now", or cry out with no story to it: no \

@@ -83,6 +83,10 @@ def _case(world: World, charge: str, who: str):
     return next((c for c in world.module.cases if c.charge == charge and c.who == who), None)
 
 
+def case_stake(world: World, charge: str, who: str) -> str:
+    return _case(world, charge, who).stake
+
+
 def _outcomes(world: World, case) -> list:
     """What naming them leads to. A town may write it once for when it is true and again for when it is not."""
     ways = [c for c in world.module.stakes[case.stake].changes if c.to == case.to]

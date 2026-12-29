@@ -84,6 +84,12 @@ def score(world: World, pid: str, of: str) -> int:
     return sum(h["by"] for h in held(world, pid) if h["of"] == of)
 
 
+def about(world: World, text: str) -> bool:
+    """Do these words name anybody?"""
+    said = f" {actions.norm(text)} "
+    return any(f" {actions.norm(world.state.things[p].name.split()[0])} " in said for p in world.module.people)
+
+
 def top(world: World, pid: str) -> tuple[str, int, dict] | None:
     """(whom they suspect most, how much, their best reason), or None. Being fond of somebody weighs against it."""
     if pid not in world.module.people:

@@ -1985,6 +1985,9 @@ def _finish(world: World, cid: str, broken_off: bool = False) -> list[str]:
     h = world.module.happenings[run["id"]]
     present = world.state.characters[cid].place == h.at
     there = [i for i, e in world.state.things.items() if e.kind == "person" and e.at == h.at]
+    if not present and (seen := [k for st in h.stages if holds(world, st.when) for k in st.shows]):  # it was played out all the same
+        from . import suspicion  # it builds on what is here
+        suspicion.shown(world, cid, seen, [p for p in there if p in world.module.people])
     result, news = _conclude(world, cid, run["id"], there)
     world.commit(Event(type="finished", data={"key": run["key"], "present": there, **result, **({"broken_off": True} if broken_off else {}),
                                               "leaves": {k: v for k, v in h.leaves.items() if not h.culprit or k in there}}))

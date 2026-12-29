@@ -286,6 +286,21 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             verb = {"flame": "set light to", "strikes": "hit", "pries": "lever at", "opens": "open"}.get(
                 direct.get("how"), "finish" if direct["action"] == "use_up" else "use")
             text = f"{verb} the {direct['target']}" + (f" with the {direct['uses']}" if direct.get("uses") else "")
+    if direct is None and (said_so := overrides.assenting(world, cid, text)):
+        for c in world.module.stakes[accuse.case_stake(world, said_so["charge"], said_so["who"])].changes:
+            if c.to == said_so["who"] and f"deed:{c.deed}" not in world.state.warned_of:  # they have been asked already
+                world.commit(actions.Event(type="cautioned", character=cid, data={"item": f"deed:{c.deed}", "step": said_so}))
+        direct = said_so
+    if direct is None and (put := overrides.what_now(world, cid, text)):
+        me, name = world.state.characters[cid].name, world.state.things[put.to].name
+        actions.record(world, f'{me} said or did, for all to see: "{text}"', turn=True)
+        actions.record(world, f'{name} said: "{put.wants}"')
+        yield {"t": f'{name}: "{put.wants}"'}
+        return
+    if direct is None and overrides.urges(world, cid, text):
+        said = f'{world.state.characters[cid].name} said or did, for all to see: "{text}"'
+        world.commit(actions.Event(type="scene", data={"text": " ".join(said.split()), "urged": True}))
+        direct = {"action": "wait", "minutes": 1}
     if direct is None and (deed := overrides.shouting(world, cid, text)):
         direct = {"action": "change", "target": deed}
     if direct is None and (deed := overrides.proposing(world, cid, text)):
@@ -603,6 +618,10 @@ async def scene_turn(world: World, cid: str, speaker: LLMClient,
     for k in now.shows:
         if k not in world.state.characters[cid].clues:
             yield {"notice": actions.learn(world, cid, k)}
+    if now.shows:
+        suspicion.shown(world, cid, now.shows, [p.id for p in actions.observe(world, cid).people if p.id in world.module.people])
+    if now.puts and not accuse.decided(world):
+        yield {"notice": f"To accuse {world.state.things[now.puts.who].name} in front of everybody, say yes. You can talk first."}
     for said in now.lines:
         who = actions.cast(world.state, world.module.happenings[hid], said.who)
         if world.state.things[who].at != world.module.happenings[hid].at:
@@ -1154,7 +1173,7 @@ async def _told_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
     lingering = []  # set when a turn was spent on the scene itself
     still = running and (world.state.running or {}).get("key") == running["key"]  # not ended during the turn
     if still and world.state.characters[cid].place == place:
-        lingering = [e for e in world.history()[happened:] if e.type != "waited"]
+        lingering = [e for e in world.history()[happened:] if e.type != "waited" and not e.data.get("urged")]
         lingering = lingering or ([True] if world.state.minute == minute else [])
     if answered and agency.under_way(world) and (short := minute + agency.BEAT - world.state.minute) > 0:
         world.commit(actions.Event(type="waited", character=cid, data={"minutes": short}))

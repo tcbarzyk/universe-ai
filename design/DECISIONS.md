@@ -809,4 +809,6 @@ Accepted. Replaces the journal part of D-063.
     starts there and then in place of whatever was going on (`Change.starts`), lets out whoever the others had locked in (`everybody`), and a scene that gives a clue to whoever is there (`Stage.shows`).
   - A test that settles who it is can be lost. In Station Ten the killer cuts up the masks if they are left until Wednesday night.
   - How somebody was killed moves whom people suspect, as their opinion, for and against. It proves nothing.
+  - When such a test has shown who it is, the accusation is made for the player (`Stage.puts`): "yes", "it's him" or "lock him up" is enough, and the
+    game says so. Telling people to get on with it gets them on with it.
 - **Why:** The user caught the killer in the act and got nothing for it. The clues from the killing were in the journal and led nowhere.

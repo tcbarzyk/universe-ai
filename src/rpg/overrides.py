@@ -98,6 +98,49 @@ def proposing(world: World, cid: str, text: str, to: str = "") -> str:
                  and all(any(f" {actions.norm(w)} " in said for w in group) for group in c.words)), "")
 
 
+ASSENT = re.compile(r"(?i)\b(?:yes|yeah|yep|do it|it's (?:him|her|them|you)|it is (?:him|her|them|you)|it was (?:him|her|them|you)|(?:he|she|they)(?:'s|'re| is| are) (?:the one|it|not human)|"
+                    r"you(?:'re| are) (?:the one|it|not human)|did it|accuse|lock (?:him|her|them|it) (?:up|in|away)|grab (?:him|her|them|it)|get (?:him|her|them|it)|kill (?:him|her|them|it)|"
+                    r"i say so|i'm saying it|guilty|the killer|the murderer|isn't human|not a person|not human)\b")
+NOT_SO = re.compile(r"(?i)\b(?:not? (?:him|her|them|yet|sure)|don't|do not|isn't (?:him|her|them)|wait|if|maybe|leave (?:him|her|them)|wasn't)\b")
+
+
+def assenting(world: World, cid: str, text: str) -> dict | None:
+    """The accusation a scene has made for them (`Stage.puts`), when the line says it: "yes", "it's him", "lock him up"."""
+    run = actions.attending(world, cid)
+    put = world.module.happenings[run["id"]].stages[run["stage"]].puts if run else None
+    if not put or accuse.decided(world) or "?" in text:
+        return None
+    said = f" {actions.norm(re.sub(r'(?i)^\\s*say to [^:]{2,40}:', '', text))} "
+    named = lambda p: f" {actions.norm(world.state.things[p].name.split()[0])} " in said  # noqa: E731
+    others = [p for p in world.module.people if p not in (put.to, put.who) and named(p)]
+    plain = named(put.who) and re.search(r"(?i)\bit(?:'s| is| was)\b", text)
+    if others or NOT_SO.search(text) or not (ASSENT.search(text) or plain):
+        return None
+    return {"action": "accuse", "target": put.to, "who": put.who, "charge": put.charge, "with": [put.key], "words": "yes"}
+
+
+WHAT_NOW = re.compile(r"(?i)\bwhat (?:do|should|can|will|shall|are|is|'re)?\s*(?:we|i|you)?\s*(?:going to |gonna |supposed to )?(?:do|now|next)\b(?! you (?:think|have))|\bwhat happens (?:now|next)\b|"
+                      r"\bwhat do you want\b|\bnow what\b")
+
+
+def what_now(world: World, cid: str, text: str):
+    """The accusation waiting to be made (`Stage.puts`), if they ask what is to be done: too much hangs on the answer to leave it to a model."""
+    run = actions.attending(world, cid)
+    put = world.module.happenings[run["id"]].stages[run["stage"]].puts if run else None
+    here = {p.id for p in actions.observe(world, cid).people} if put else set()
+    return put if put and put.wants and put.to in here and not accuse.decided(world) and WHAT_NOW.search(text) else None
+
+
+URGES = re.compile(r"(?i)\b(?:next|go first|go ahead|go on|your turn|start|begin|get on with it|let's go|let's (?:do|see|get)|hurry up|(?:put|get) (?:\w+ ){0,3}(?:mask|on)|put(?:ting)? it on|do (?:it|the test)|test (?:him|her|them|everyone|everybody))\b")
+
+
+def urges(world: World, cid: str, text: str) -> bool:
+    """Telling them to get on with the thing that everybody here is in the middle of doing (`Happening.uses`): it goes on."""
+    run = actions.attending(world, cid)
+    h = world.module.happenings[run["id"]] if run else None
+    return bool(h and h.uses and not h.stages[run["stage"]].puts and "?" not in text and not NOT_SO.search(text) and URGES.search(text))
+
+
 ACCOUNT = re.compile(r"(?i)^\W*(?:(?:well|look|no|yes|yeah|honestly|okay|ok|listen|so)\W+)*(?:i (?:was|wasn't|couldn't|could|saw|didn't|did|heard|found|had|hadn't|"
                      r"went|came|don't|swear|think|thought|only|just (?:went|saw|found|heard|wanted))|i've|somebody|someone|there (?:was|were)|it was|"
                      r"he|she|they|because|nobody|nothing)\b")

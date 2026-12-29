@@ -183,6 +183,16 @@ class Line(_Strict):
     cue: str
 
 
+class Put(_Strict):
+    """An accusation that a scene has made for the player, who has only to say it."""
+
+    to: str
+    who: str
+    charge: str
+    key: str  # the clue it rests on
+    wants: str = ""  # what `to` says when asked what to do now
+
+
 class Stage(_Strict):
     text: str  # what the player sees
     now: str = ""  # what is going on by then, for anyone who arrives or looks round
@@ -191,6 +201,8 @@ class Stage(_Strict):
     asks: str = ""  # who turns to the player: what is next said to nobody by name is said to them
     tells: list[str] = []  # needs its words make plain, which go in the journal
     shows: list[str] = []  # clues that whoever is there has from it
+    # it has shown who did it, and `to` is waiting for the player to say so: "yes" does it, or any plain words for it
+    puts: "Put | None" = None
     lines: list[Line] = []
     # everybody present says whom they suspect; the player is asked for a name; the names are counted (rpg/suspicion.py)
     votes: Literal["", "round", "ask", "count"] = ""
@@ -963,6 +975,9 @@ class ModuleDef(_Strict):
                 raise ValueError(f"happening {hid!r} has the minds of unknown people: {sorted(set(h.minds) - set(self.people))}")
             if set(h.quiet) - set(self.people):
                 raise ValueError(f"happening {hid!r} is quiet for an unknown person")
+            for p in (st.puts for st in h.stages if st.puts):
+                if {p.to, p.who} - set(self.people) or p.key not in self.clues or not any(c.who == p.who and c.charge == p.charge for c in self.cases):
+                    raise ValueError(f"happening {hid!r} puts an accusation that the town cannot judge")
             if h.uses and h.uses not in self.items:
                 raise ValueError(f"happening {hid!r} uses an unknown item")
             if set(h.waits) - set(self.stakes):

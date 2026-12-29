@@ -163,3 +163,7 @@ Four goes at the scene on Haiku, 2.9c. "You don't breathe??" was taken to be abo
 
 The user got Rosalind to agree at four in the morning and typed "put on mask": nothing happened, as the test was set for breakfast. It now starts at once,
 and putting on a mask works. "Let's do the test" is understood as well as "everybody wear a mask".
+
+**The user at the masks, 2026-12-29** (Station Ten). Eleven turns, and they felt that the game did not understand them. It did not: "Cormac next!" got an
+argument instead of the next mask, "what should we do?" got nonsense about locking up a mask, and nothing said that the test had to be followed by an
+accusation. The same lines on Haiku, three times over, 1.6c: the scene moves on when told to, she says what she wants done, and "lock him up" is enough.

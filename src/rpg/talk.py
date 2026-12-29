@@ -63,6 +63,8 @@ async def weigh(world: World, cid: str, pid: str, text: str, judge: LLMClient | 
             tried = await sway.read(world, cid, pid, text, judge)
     if chat and not tried and confront.ATTEMPT.search(text) and not ("?" in text and confront.ASKS_FACT.search(text)) and not ACCUSING.search(text):
         got.notices.append(confront.HINT.format(name=name))
+    if theory.uproar(world, cid):  # nobody wants a word about buttons in the middle of that
+        got.notices = [n for n in got.notices if n != confront.HINT.format(name=name)]
     picked = (pressing or {}).get("want") not in (None, "believe")  # they asked for something: that is what is weighed
     if judge is not None and not picked and (tried or {}).get("act") != "task":  # asked to do a job, they are not being told where to go
         got.going = await agency.told_where(world, cid, pid, text, judge)
@@ -76,7 +78,8 @@ async def weigh(world: World, cid: str, pid: str, text: str, judge: LLMClient | 
             got.notices += [f"That is yours to decide, in {places[:1].lower() + places[1:]}."] if places else []
             got.limit = "Say what you think of it. The decision is theirs to make, and it is not made by saying it to you."
         else:
-            got.notices.append("To make that count, use Accuse.")
+            if not theory.uproar(world, cid) or suspicion.about(world, text):
+                got.notices.append("To make that count, use Accuse.")
             got.limit = LOOSE
     elif chat and not tried and not got.going:
         got.limit = "You are only being talked to. Promise nothing and do not set off to do anything."
