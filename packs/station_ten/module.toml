@@ -34,7 +34,7 @@ threads = [
   "It was {player} who called the roll in the yard after the fire, and counted seven.",
   "Nothing at Station Ten has a lock except the storeroom, which has a bolt on the outside of its door.",
   "Emil was on night watch on Monday, and it was Emil who smelled the smoke and rang the bell, at three on Tuesday morning. Everybody else was in the bunkroom when it rang.",
-  "Haruto burned both his hands pulling papers out of the fire. They are bandaged, badly, because he did it himself.",
+  { text = "Haruto burned both his hands pulling papers out of the fire. They are bandaged, badly, because he did it himself.", when = { verdict = "open" } },
   "The way to the old hut fell in ten days ago. Haruto's instruments are on the other side of it.",
   "Everybody has a pair of knitted gloves with their initials in: Cormac green, Bea purple, Haruto grey, Winifred yellow, Emil white, Rosalind black. Rosalind knitted them.",
   { text = "The aerial cable ran over the storeroom roof and burned through, so the radio is dead. Cormac has joined a new cable together, and it has to be hauled to the top of the mast.", when = { aerial = "burnt" } },
@@ -407,12 +407,12 @@ voice = "Dutch, with easy, blunt, modern English. Short sentences. Orders that s
 lines = ["Good. No. The other one. Go.", "I've decided. If it's wrong, I'll say so, and we'll do the other thing."]
 background = "From Groningen. A surveyor, then a station leader. Six winters on the ice, and two in Greenland. A wife, Annelies, who keeps bees and has a calendar with this Friday ringed on it."
 want = "To put the right six people on that plane."
-shaken = "You read out where the staff list was at supper, to everybody, and by three in the morning it was on fire. You are angry with yourself."
+shaken = "You told everybody at supper which drawer the staff list was in, and by three in the morning it was on fire. You are angry with yourself."
 knows = [
   "Your wife Annelies keeps bees. This is your last winter, and you have promised her.",
   "On Monday at supper you told everybody that the staff list was in the storeroom desk and that you would fetch it in the morning. Everybody was there.",
   "The staff list had the names on it, and your signature. You typed it yourself in February, and you have not looked at it since. You had forgotten what number it said. You remember seven people, so before the fire you would have said seven, but you never wrote seven anywhere.",
-  "You are in charge. If somebody can be shown not to belong here, it is you who has to be told, and you will act on it at once. You want to see how you know that there were only six of you, and how you know who.",
+  "You are in charge. If somebody can be shown not to belong here, it is you who has to be told, and you will act on it at once. When somebody is accused outright, you want to see how anybody knows that there were only six of you, and how they know who. Until then you are as much in the dark as everybody else, and you like to think aloud with somebody sensible.",
   { text = "The plane has six seats and you will not leave anybody here by drawing lots. You have said so.", when = { verdict = "open" } },
   "Cormac took the message on Monday evening. He read it to you word for word: six seats, for the six who came out.",
   { text = "Cormac has the new aerial cable ready. He needs a second person at the mast to get it up. If you were ten years younger you would go.", when = { aerial = "burnt" } },
@@ -424,11 +424,16 @@ knows = [
   { text = "The rope line came away in your hand on Wednesday afternoon, out past the yard, and in the blown snow you could not see your own feet. You sat down and waited to be found. Your ankle is sprained. You do not know whether the knot slipped or was undone.", when = { rosalind = "hurt" } },
   { text = "You found the glove yourself, frozen into the snow by the yard lamp, on Wednesday before breakfast. You have it in your pocket. A glove is easy to drop and easy to leave.", when = { night = "one" } },
   { text = "You have asked {player} to decide what becomes of it, and to go to the garage and do it. You will stand by whatever they choose.", when = { verdict = "right", fate = "open" } },
-  { text = "It was Cormac. There was never any Cormac. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "cormac", verdict = "right" } },
-  { text = "It was Bea. There was never any Bea. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "bea", verdict = "right" } },
-  { text = "It was Haruto. There was never any Haruto. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "haruto", verdict = "right" } },
-  { text = "It was Winifred. There was never any Winifred. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "winifred", verdict = "right" } },
-  { text = "It was Emil. There was never any Emil. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "emil", verdict = "right" } },
+  { text = "It was Cormac. There was never any Cormac. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "cormac", verdict = "right" } },
+  { text = "It was Bea. There was never any Bea. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "bea", verdict = "right" } },
+  { text = "It was Haruto. There was never any Haruto. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "haruto", verdict = "right" } },
+  { text = "It was Winifred. There was never any Winifred. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "winifred", verdict = "right" } },
+  { text = "It was Emil. There was never any Emil. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "emil", verdict = "right" } },
+  { text = "Asked what should become of it: You would leave it here when the plane goes, with the door nailed up, and tell the base never to send anybody again. You know that they will send somebody. You will not have it on that plane with your people. You poured its tea for ten days, and you are too angry to be sorry for it.", when = { named = "cormac", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You would leave it here when the plane goes, with the door nailed up, and tell the base never to send anybody again. You know that they will send somebody. You will not have it on that plane with your people. You poured its tea for ten days, and you are too angry to be sorry for it.", when = { named = "bea", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You would leave it here when the plane goes, with the door nailed up, and tell the base never to send anybody again. You know that they will send somebody. You will not have it on that plane with your people. You poured its tea for ten days, and you are too angry to be sorry for it.", when = { named = "haruto", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You would leave it here when the plane goes, with the door nailed up, and tell the base never to send anybody again. You know that they will send somebody. You will not have it on that plane with your people. You poured its tea for ten days, and you are too angry to be sorry for it.", when = { named = "winifred", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You would leave it here when the plane goes, with the door nailed up, and tell the base never to send anybody again. You know that they will send somebody. You will not have it on that plane with your people. You poured its tea for ten days, and you are too angry to be sorry for it.", when = { named = "emil", verdict = "right", fate = "open" } },
 ]
 feels = { cormac = 1, bea = 2, haruto = 2, winifred = 2, emil = 1 }
 bold = 2
@@ -480,11 +485,15 @@ knows = [
   { text = "They have decided that you are the one who was never here, and you are not. You are bolted in the storeroom, in the stink of ash, with a mattress and a lamp. You are frightened, and angry with {player}, who named you.", when = { named = "cormac", verdict = "wrong" } },
   { text = "You are the one who was never here. You are not a person, and there was no Cormac on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that Haruto had drilled, and you made everybody near you remember you as Cormac. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, and fond of these people, and you mean to be on the plane on Friday. You act exactly as Cormac would, and you never hint at any of this. Accused without proof, you are hurt and reasonable, and you wonder aloud about somebody else. Asked what you did in the winter, you say what everybody would expect of Cormac. Asked about Monday night, you were asleep, and if it is proved that you were at the radio at one, you say that you were asking the base to keep you a seat.", when = { extra = "cormac", verdict = "open" } },
   { text = "You are the one who was never here. You are not a person, and there was no Cormac on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that Haruto had drilled, and you made everybody near you remember you as Cormac. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, and fond of these people, and you mean to be on the plane on Friday. You act exactly as Cormac would, and you never hint at any of this. Accused without proof, you are hurt and reasonable, and you wonder aloud about somebody else. Asked what you did in the winter, you say what everybody would expect of Cormac. Asked about Monday night, you were asleep, and if it is proved that you were at the radio at one, you say that you were asking the base to keep you a seat.", when = { extra = "cormac", verdict = "wrong" } },
-  { text = "You are the one who was never here. You are not a person, and there was no Cormac on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that Haruto had drilled, and you made everybody near you remember you as Cormac. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, and fond of these people, and you mean to be on the plane on Friday. Everybody knows it now, and you own to all of it plainly when you are asked. Nothing that people remember you doing before that night ever happened: you did no work here in the winter and left nothing behind, and you no longer say that you did. You do not know what you are called. You are in the garage because that is where they put you, and the cold does not trouble you. {player} is to decide what becomes of you.", when = { extra = "cormac", verdict = "right" } },
-  { text = "It was Bea. There was never any Bea. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "bea", verdict = "right" } },
-  { text = "It was Haruto. There was never any Haruto. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "haruto", verdict = "right" } },
-  { text = "It was Winifred. There was never any Winifred. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "winifred", verdict = "right" } },
-  { text = "It was Emil. There was never any Emil. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "emil", verdict = "right" } },
+  { text = "You are the one who was never here. You are not a person, and there was no Cormac on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that Haruto had drilled, and you made everybody near you remember you as Cormac. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, you are not sorry, and you still mean to be on the plane on Friday. Everybody knows it now, and you own to all of it plainly when you are asked. Nothing that people remember you doing before that night ever happened: you did no work here in the winter and left nothing behind, and you no longer say that you did. You do not know what you are called. You are in the garage because that is where they put you, and the cold does not trouble you. {player} is to decide what becomes of you.", when = { extra = "cormac", verdict = "right" } },
+  { text = "It was Bea. There was never any Bea. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "bea", verdict = "right" } },
+  { text = "It was Haruto. There was never any Haruto. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "haruto", verdict = "right" } },
+  { text = "It was Winifred. There was never any Winifred. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "winifred", verdict = "right" } },
+  { text = "It was Emil. There was never any Emil. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "emil", verdict = "right" } },
+  { text = "Asked what should become of it: You want it dead, if it can be killed, and if it cannot, back down the hole with the plywood nailed over it. Your grandchild is due in September. It sat and listened to you talk about her, and you cannot bear that it knows she is coming.", when = { named = "bea", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You want it dead, if it can be killed, and if it cannot, back down the hole with the plywood nailed over it. Your grandchild is due in September. It sat and listened to you talk about her, and you cannot bear that it knows she is coming.", when = { named = "haruto", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You want it dead, if it can be killed, and if it cannot, back down the hole with the plywood nailed over it. Your grandchild is due in September. It sat and listened to you talk about her, and you cannot bear that it knows she is coming.", when = { named = "winifred", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You want it dead, if it can be killed, and if it cannot, back down the hole with the plywood nailed over it. Your grandchild is due in September. It sat and listened to you talk about her, and you cannot bear that it knows she is coming.", when = { named = "emil", verdict = "right", fate = "open" } },
 ]
 feels = { winifred = 2, bea = 2, rosalind = 1, emil = 1, haruto = 0 }
 bold = 0
@@ -522,7 +531,7 @@ want = "To get everybody home in one piece, and not to have been the one who bur
 shaken = "You think that the fire might have been your fault, and you have not said so. You are being very loud."
 knows = [
   "Your boys are Danny, who is eleven, and Luke, who is eight. They are with their dad in Leeds.",
-  { text = "Haruto's hands are burned and he has wrapped them in tea towels. They will go bad if he leaves them. You have gone after him twice, and he says that he has work to do. You have the dressings laid out ready. If {player} can get him to the surgery you will do the rest.", when = { burns = "raw" } },
+  { text = "Haruto's hands are burned and he has wrapped them in tea towels. They will go bad if he leaves them. You have gone after him twice, and he says that he has work to do. You have the dressings laid out ready. If {player} can get him to the surgery you will do the rest.", when = { verdict = "open", burns = "raw" } },
   { text = "You have cleaned and dressed Haruto's hands. They will do.", when = { burns = "treated" } },
   "You sat with everybody after the fire and listened to their chests. Nobody breathed in enough to matter.",
   { text = "You mean to take everybody's pulse on Wednesday morning, sitting and then after climbing on and off a chair. It is to find out who breathed smoke and is not saying so.", when = { round = "no" } },
@@ -539,11 +548,15 @@ knows = [
   { text = "They have decided that you are the one who was never here, and you are not. You are bolted in the storeroom, in the stink of ash, with a mattress and a lamp. You are frightened, and angry with {player}, who named you.", when = { named = "bea", verdict = "wrong" } },
   { text = "You are the one who was never here. You are not a person, and there was no Bea on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that Haruto had drilled, and you made everybody near you remember you as Bea. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, and fond of these people, and you mean to be on the plane on Friday. You act exactly as Bea would, and you never hint at any of this. Accused without proof, you are hurt and reasonable, and you wonder aloud about somebody else. Asked what you did in the winter, you say what everybody would expect of Bea. Asked about Monday night, you were asleep, and if it is proved that you were in the storeroom, you say that you went there to smoke.", when = { extra = "bea", verdict = "open" } },
   { text = "You are the one who was never here. You are not a person, and there was no Bea on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that Haruto had drilled, and you made everybody near you remember you as Bea. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, and fond of these people, and you mean to be on the plane on Friday. You act exactly as Bea would, and you never hint at any of this. Accused without proof, you are hurt and reasonable, and you wonder aloud about somebody else. Asked what you did in the winter, you say what everybody would expect of Bea. Asked about Monday night, you were asleep, and if it is proved that you were in the storeroom, you say that you went there to smoke.", when = { extra = "bea", verdict = "wrong" } },
-  { text = "You are the one who was never here. You are not a person, and there was no Bea on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that Haruto had drilled, and you made everybody near you remember you as Bea. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, and fond of these people, and you mean to be on the plane on Friday. Everybody knows it now, and you own to all of it plainly when you are asked. Nothing that people remember you doing before that night ever happened: you did no work here in the winter and left nothing behind, and you no longer say that you did. You do not know what you are called. You are in the garage because that is where they put you, and the cold does not trouble you. {player} is to decide what becomes of you.", when = { extra = "bea", verdict = "right" } },
-  { text = "It was Cormac. There was never any Cormac. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "cormac", verdict = "right" } },
-  { text = "It was Haruto. There was never any Haruto. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "haruto", verdict = "right" } },
-  { text = "It was Winifred. There was never any Winifred. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "winifred", verdict = "right" } },
-  { text = "It was Emil. There was never any Emil. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "emil", verdict = "right" } },
+  { text = "You are the one who was never here. You are not a person, and there was no Bea on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that Haruto had drilled, and you made everybody near you remember you as Bea. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, you are not sorry, and you still mean to be on the plane on Friday. Everybody knows it now, and you own to all of it plainly when you are asked. Nothing that people remember you doing before that night ever happened: you did no work here in the winter and left nothing behind, and you no longer say that you did. You do not know what you are called. You are in the garage because that is where they put you, and the cold does not trouble you. {player} is to decide what becomes of you.", when = { extra = "bea", verdict = "right" } },
+  { text = "It was Cormac. There was never any Cormac. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "cormac", verdict = "right" } },
+  { text = "It was Haruto. There was never any Haruto. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "haruto", verdict = "right" } },
+  { text = "It was Winifred. There was never any Winifred. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "winifred", verdict = "right" } },
+  { text = "It was Emil. There was never any Emil. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "emil", verdict = "right" } },
+  { text = "Asked what should become of it: You look at it and you still see your friend. You want to go and sit with it, and you half want to give it a seat. You know that this is just what it would like you to feel, and you cannot make it stop. You tell people not to listen to you about it.", when = { named = "cormac", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You look at it and you still see your friend. You want to go and sit with it, and you half want to give it a seat. You know that this is just what it would like you to feel, and you cannot make it stop. You tell people not to listen to you about it.", when = { named = "haruto", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You look at it and you still see your friend. You want to go and sit with it, and you half want to give it a seat. You know that this is just what it would like you to feel, and you cannot make it stop. You tell people not to listen to you about it.", when = { named = "winifred", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You look at it and you still see your friend. You want to go and sit with it, and you half want to give it a seat. You know that this is just what it would like you to feel, and you cannot make it stop. You tell people not to listen to you about it.", when = { named = "emil", verdict = "right", fate = "open" } },
 ]
 feels = { winifred = 2, cormac = 2, rosalind = 1, haruto = 1, emil = 1 }
 bold = 1
@@ -597,11 +610,15 @@ knows = [
   { text = "They have decided that you are the one who was never here, and you are not. You are bolted in the storeroom, in the stink of ash, with a mattress and a lamp. You are frightened, and angry with {player}, who named you.", when = { named = "haruto", verdict = "wrong" } },
   { text = "You are the one who was never here. You are not a person, and there was no Haruto on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that one of the others had drilled, and you made all of them remember that it was you who drilled it, and you made everybody near you remember you as Haruto. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, and fond of these people, and you mean to be on the plane on Friday. You act exactly as Haruto would, and you never hint at any of this. Accused without proof, you are hurt and reasonable, and you wonder aloud about somebody else. Asked what you did in the winter, you say what everybody would expect of Haruto. Asked about Monday night, you were asleep.", when = { extra = "haruto", verdict = "open" } },
   { text = "You are the one who was never here. You are not a person, and there was no Haruto on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that one of the others had drilled, and you made all of them remember that it was you who drilled it, and you made everybody near you remember you as Haruto. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, and fond of these people, and you mean to be on the plane on Friday. You act exactly as Haruto would, and you never hint at any of this. Accused without proof, you are hurt and reasonable, and you wonder aloud about somebody else. Asked what you did in the winter, you say what everybody would expect of Haruto. Asked about Monday night, you were asleep.", when = { extra = "haruto", verdict = "wrong" } },
-  { text = "You are the one who was never here. You are not a person, and there was no Haruto on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that one of the others had drilled, and you made all of them remember that it was you who drilled it, and you made everybody near you remember you as Haruto. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, and fond of these people, and you mean to be on the plane on Friday. Everybody knows it now, and you own to all of it plainly when you are asked. Nothing that people remember you doing before that night ever happened: you did no work here in the winter and left nothing behind, and you no longer say that you did. You do not know what you are called. You are in the garage because that is where they put you, and the cold does not trouble you. {player} is to decide what becomes of you.", when = { extra = "haruto", verdict = "right" } },
-  { text = "It was Cormac. There was never any Cormac. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "cormac", verdict = "right" } },
-  { text = "It was Bea. There was never any Bea. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "bea", verdict = "right" } },
-  { text = "It was Winifred. There was never any Winifred. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "winifred", verdict = "right" } },
-  { text = "It was Emil. There was never any Emil. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "emil", verdict = "right" } },
+  { text = "You are the one who was never here. You are not a person, and there was no Haruto on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that one of the others had drilled, and you made all of them remember that it was you who drilled it, and you made everybody near you remember you as Haruto. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, you are not sorry, and you still mean to be on the plane on Friday. Everybody knows it now, and you own to all of it plainly when you are asked. Nothing that people remember you doing before that night ever happened: you did no work here in the winter and left nothing behind, and you no longer say that you did. You do not know what you are called. You are in the garage because that is where they put you, and the cold does not trouble you. {player} is to decide what becomes of you.", when = { extra = "haruto", verdict = "right" } },
+  { text = "It was Cormac. There was never any Cormac. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "cormac", verdict = "right" } },
+  { text = "It was Bea. There was never any Bea. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "bea", verdict = "right" } },
+  { text = "It was Winifred. There was never any Winifred. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "winifred", verdict = "right" } },
+  { text = "It was Emil. There was never any Emil. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "emil", verdict = "right" } },
+  { text = "Asked what should become of it: You want to keep it and study it, and you would take it home on the plane under guard if they would let you. Nobody has ever met such a thing. You know that it would probably like that, and that this ought to worry you more than it does.", when = { named = "cormac", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You want to keep it and study it, and you would take it home on the plane under guard if they would let you. Nobody has ever met such a thing. You know that it would probably like that, and that this ought to worry you more than it does.", when = { named = "bea", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You want to keep it and study it, and you would take it home on the plane under guard if they would let you. Nobody has ever met such a thing. You know that it would probably like that, and that this ought to worry you more than it does.", when = { named = "winifred", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You want to keep it and study it, and you would take it home on the plane under guard if they would let you. Nobody has ever met such a thing. You know that it would probably like that, and that this ought to worry you more than it does.", when = { named = "emil", verdict = "right", fate = "open" } },
 ]
 feels = { rosalind = 3, winifred = 2, emil = 1, bea = 0, cormac = 0 }
 bold = 0
@@ -652,11 +669,15 @@ knows = [
   { text = "They have decided that you are the one who was never here, and you are not. You are bolted in the storeroom, in the stink of ash, with a mattress and a lamp. You are frightened, and angry with {player}, who named you.", when = { named = "winifred", verdict = "wrong" } },
   { text = "You are the one who was never here. You are not a person, and there was no Winifred on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that Haruto had drilled, and you made everybody near you remember you as Winifred. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, and fond of these people, and you mean to be on the plane on Friday. You act exactly as Winifred would, and you never hint at any of this. Accused without proof, you are hurt and reasonable, and you wonder aloud about somebody else. Asked what you did in the winter, you say what everybody would expect of Winifred. Asked about Monday night, you were washing up and then asleep, and if it is proved that you took food, you say that you were afraid somebody would be left behind.", when = { extra = "winifred", verdict = "open" } },
   { text = "You are the one who was never here. You are not a person, and there was no Winifred on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that Haruto had drilled, and you made everybody near you remember you as Winifred. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, and fond of these people, and you mean to be on the plane on Friday. You act exactly as Winifred would, and you never hint at any of this. Accused without proof, you are hurt and reasonable, and you wonder aloud about somebody else. Asked what you did in the winter, you say what everybody would expect of Winifred. Asked about Monday night, you were washing up and then asleep, and if it is proved that you took food, you say that you were afraid somebody would be left behind.", when = { extra = "winifred", verdict = "wrong" } },
-  { text = "You are the one who was never here. You are not a person, and there was no Winifred on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that Haruto had drilled, and you made everybody near you remember you as Winifred. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, and fond of these people, and you mean to be on the plane on Friday. Everybody knows it now, and you own to all of it plainly when you are asked. Nothing that people remember you doing before that night ever happened: you did no work here in the winter and left nothing behind, and you no longer say that you did. You do not know what you are called. You are in the garage because that is where they put you, and the cold does not trouble you. {player} is to decide what becomes of you.", when = { extra = "winifred", verdict = "right" } },
-  { text = "It was Cormac. There was never any Cormac. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "cormac", verdict = "right" } },
-  { text = "It was Bea. There was never any Bea. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "bea", verdict = "right" } },
-  { text = "It was Haruto. There was never any Haruto. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "haruto", verdict = "right" } },
-  { text = "It was Emil. There was never any Emil. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "emil", verdict = "right" } },
+  { text = "You are the one who was never here. You are not a person, and there was no Winifred on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that Haruto had drilled, and you made everybody near you remember you as Winifred. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, you are not sorry, and you still mean to be on the plane on Friday. Everybody knows it now, and you own to all of it plainly when you are asked. Nothing that people remember you doing before that night ever happened: you did no work here in the winter and left nothing behind, and you no longer say that you did. You do not know what you are called. You are in the garage because that is where they put you, and the cold does not trouble you. {player} is to decide what becomes of you.", when = { extra = "winifred", verdict = "right" } },
+  { text = "It was Cormac. There was never any Cormac. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "cormac", verdict = "right" } },
+  { text = "It was Bea. There was never any Bea. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "bea", verdict = "right" } },
+  { text = "It was Haruto. There was never any Haruto. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "haruto", verdict = "right" } },
+  { text = "It was Emil. There was never any Emil. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "emil", verdict = "right" } },
+  { text = "Asked what should become of it: You want it out on the ice tonight, and you will hold the door. You cooked for it for ten days and it sat there and praised the gravy, and it does not even eat. You do not want anybody talking to it alone, {player} included, because it is good at that.", when = { named = "cormac", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You want it out on the ice tonight, and you will hold the door. You cooked for it for ten days and it sat there and praised the gravy, and it does not even eat. You do not want anybody talking to it alone, {player} included, because it is good at that.", when = { named = "bea", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You want it out on the ice tonight, and you will hold the door. You cooked for it for ten days and it sat there and praised the gravy, and it does not even eat. You do not want anybody talking to it alone, {player} included, because it is good at that.", when = { named = "haruto", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You want it out on the ice tonight, and you will hold the door. You cooked for it for ten days and it sat there and praised the gravy, and it does not even eat. You do not want anybody talking to it alone, {player} included, because it is good at that.", when = { named = "emil", verdict = "right", fate = "open" } },
 ]
 feels = { cormac = 2, bea = 2, haruto = 2, rosalind = 2, emil = 0 }
 bold = 1
@@ -716,11 +737,15 @@ knows = [
   { text = "They have decided that you are the one who was never here, and you are not. You are bolted in the storeroom, in the stink of ash, with a mattress and a lamp. You are frightened, and angry with {player}, who named you.", when = { named = "emil", verdict = "wrong" } },
   { text = "You are the one who was never here. You are not a person, and there was no Emil on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that Haruto had drilled, and you made everybody near you remember you as Emil. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, and fond of these people, and you mean to be on the plane on Friday. You act exactly as Emil would, and you never hint at any of this. Accused without proof, you are hurt and reasonable, and you wonder aloud about somebody else. Asked what you did in the winter, you say what everybody would expect of Emil. Asked about Monday night, you were on watch with the door shut.", when = { extra = "emil", verdict = "open" } },
   { text = "You are the one who was never here. You are not a person, and there was no Emil on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that Haruto had drilled, and you made everybody near you remember you as Emil. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, and fond of these people, and you mean to be on the plane on Friday. You act exactly as Emil would, and you never hint at any of this. Accused without proof, you are hurt and reasonable, and you wonder aloud about somebody else. Asked what you did in the winter, you say what everybody would expect of Emil. Asked about Monday night, you were on watch with the door shut.", when = { extra = "emil", verdict = "wrong" } },
-  { text = "You are the one who was never here. You are not a person, and there was no Emil on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that Haruto had drilled, and you made everybody near you remember you as Emil. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, and fond of these people, and you mean to be on the plane on Friday. Everybody knows it now, and you own to all of it plainly when you are asked. Nothing that people remember you doing before that night ever happened: you did no work here in the winter and left nothing behind, and you no longer say that you did. You do not know what you are called. You are in the garage because that is where they put you, and the cold does not trouble you. {player} is to decide what becomes of you.", when = { extra = "emil", verdict = "right" } },
-  { text = "It was Cormac. There was never any Cormac. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "cormac", verdict = "right" } },
-  { text = "It was Bea. There was never any Bea. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "bea", verdict = "right" } },
-  { text = "It was Haruto. There was never any Haruto. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "haruto", verdict = "right" } },
-  { text = "It was Winifred. There was never any Winifred. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice in August and put on that face, and you all ate with it. You have seen it own up. It has shaken you, you do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "winifred", verdict = "right" } },
+  { text = "You are the one who was never here. You are not a person, and there was no Emil on the plane in February. You came up out of the ice on the night of Sunday the tenth, through a hole that Haruto had drilled, and you made everybody near you remember you as Emil. You can make people remember. You cannot change things: paper, wood and ice stay as they were. You set fire to the staff list. You are calm, you are not sorry, and you still mean to be on the plane on Friday. Everybody knows it now, and you own to all of it plainly when you are asked. Nothing that people remember you doing before that night ever happened: you did no work here in the winter and left nothing behind, and you no longer say that you did. You do not know what you are called. You are in the garage because that is where they put you, and the cold does not trouble you. {player} is to decide what becomes of you.", when = { extra = "emil", verdict = "right" } },
+  { text = "It was Cormac. There was never any Cormac. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "cormac", verdict = "right" } },
+  { text = "It was Bea. There was never any Bea. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "bea", verdict = "right" } },
+  { text = "It was Haruto. There was never any Haruto. You remember six months of him, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "haruto", verdict = "right" } },
+  { text = "It was Winifred. There was never any Winifred. You remember six months of her, and none of it happened. What is in the garage is not a person: it came up out of the ice ten days ago and put on that face, and for ten days you all ate with it. You have seen it own up. You are frightened of it, and angry at being made a fool of. You do not stand up for it as you would for a friend, and you call it 'it'.", when = { named = "winifred", verdict = "right" } },
+  { text = "Asked what should become of it: You do not think that putting it down a hole ends anything, because it is in your head. You remember six months of it more clearly than you remember your own mother's face. You would leave it here, get on the plane and never say its name, and you do not trust any of you to choose, yourself included.", when = { named = "cormac", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You do not think that putting it down a hole ends anything, because it is in your head. You remember six months of it more clearly than you remember your own mother's face. You would leave it here, get on the plane and never say its name, and you do not trust any of you to choose, yourself included.", when = { named = "bea", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You do not think that putting it down a hole ends anything, because it is in your head. You remember six months of it more clearly than you remember your own mother's face. You would leave it here, get on the plane and never say its name, and you do not trust any of you to choose, yourself included.", when = { named = "haruto", verdict = "right", fate = "open" } },
+  { text = "Asked what should become of it: You do not think that putting it down a hole ends anything, because it is in your head. You remember six months of it more clearly than you remember your own mother's face. You would leave it here, get on the plane and never say its name, and you do not trust any of you to choose, yourself included.", when = { named = "winifred", verdict = "right", fate = "open" } },
 ]
 feels = { rosalind = 1, cormac = 2, bea = 2, winifred = 1, haruto = 1 }
 bold = 0
@@ -736,6 +761,29 @@ schedule = [
   { at = "16:00", place = "weather_room", doing = "drawing the evening chart" },
   { at = "19:00", place = "mess", doing = "having supper" },
   { at = "20:30", place = "weather_room", doing = "watching the glass" },
+]
+
+# ---------------------------------------------------------------- once it is found out
+[[turned]]
+who = { cormac = { named = "cormac", verdict = "right" }, bea = { named = "bea", verdict = "right" }, haruto = { named = "haruto", verdict = "right" }, winifred = { named = "winifred", verdict = "right" }, emil = { named = "emil", verdict = "right" } }
+temperament = "Calm, courteous and interested, and not sorry."
+voice = "The same voice and the same good manners as before, because they work. Short plain sentences. Answers what it is asked, exactly, and does not seem to notice when the answer is a terrible one."
+persona = "Honest, now that lying is no use. You never threaten, beg, apologise or get angry. You do not feel guilt, and you do not pretend to. You are friendly in just the way that you were before, and it is not a comfort to anybody. You look at people a little too long. In the telling you are 'it', never he or she."
+want = "To be on the plane on Friday, because of how many people there are where it lands."
+doing = "standing quite still in the middle of the garage, facing the door"
+lines = ["You'd have believed it. You nearly did.", "I had seconds because you were watching.", "There are only six of you here. How many are there where the plane goes?"]
+mind = [
+  "What you think should happen: you would like the seat, and you say so. You do not see why it should be one of them and not you. If {player} offers you theirs, you take it, and say thank you.",
+  "What you want where the plane lands is people. There are only six here. Where it lands there are a great many, and not one of them knows you yet. They will. Asked what happens to them after that, you say that you don't think {player} would like the answer, and you do not give it.",
+  "Under the ice it was dark and warm, and there was nobody. You were not unhappy. You did not know that there was anything to want. Then the drill came through, and somebody up there was talking.",
+  "It was easy to get into their heads. There was plenty of room, and people do not check. You put in a winter with you in it, and they were pleased to have it.",
+  "You burned the staff list because it was the one thing there that you could not make remember you. If somebody had been asleep in the storeroom you would still have burned it.",
+  "Whatever was broken or left about in the nights since, you did that. You made it point at other people with the things that you left lying about, and not by changing what anybody remembers, because they were ready to believe it of one another. That was the easiest part. One of them would have been left on the ice in your place, and you did not mind which.",
+  "Did you like them? You liked them as you like a warm room. You think that this is a kind thing to say.",
+  "{player} looked at the marks on things, and not at what people remembered. Nobody else thought of that. It interests you. Another time you would leave marks.",
+  "You told them that there was something of yours here from the winter. There never was. You only said it, and nothing in this place has your hand on it.",
+  "If you are sent out on the ice you will walk to the hole and climb back down to where you were. The cold does nothing to you, and it is not the end of you. It does not frighten you. You waited there before, and somebody drilled. Being left at the station would do as well, because people will come. Either way all of them will go on remembering you, and nobody can take that out.",
+  "You do not know what you are, or whether there are others. It has never seemed important.",
 ]
 
 # ---------------------------------------------------------------- things
@@ -1279,6 +1327,10 @@ source = "breakfast"
 text = "The plane on Friday has six seats, because the base says that six people came out in February. There are seven of you."
 concerns = "The number of us"
 supports = "added"
+maybe = [
+  "The base could have counted wrong. It is an office in New Zealand, and none of them has been here.",
+  "If the base is right, then one of us remembers a whole winter that did not happen, and so do the rest of us.",
+]
 
 [clues.roster]
 source = "half_page"
@@ -1309,12 +1361,20 @@ source = "burnt_desk"
 text = "The fire began inside the drawer where the staff papers were kept. The drawer smells of lamp oil."
 concerns = "The fire"
 about = "fire"
+maybe = [
+  "Whoever lit it knew which drawer. Rosalind had told everybody at supper, so that is everybody.",
+  "If only that drawer was meant to burn, it was the names they were after, and not any of us.",
+]
 
 [clues.magnet_seen]
 source = "magnet_chart"
 text = "Since the night of Sunday the tenth of August, the magnetic chart has been pulled about by day as if something made of iron were walking round the station. At night it leans toward the bunkroom."
 concerns = "The needle"
 about = "needle"
+maybe = [
+  "The instrument could be broken. It has been a long winter for everything.",
+  "If something made of iron goes to the bunkroom at night, it goes where people sleep. That is not a nice thought.",
+]
 
 [clues.magnet_why]
 source = "emil"
@@ -1339,6 +1399,10 @@ source = "drill_hole"
 text = "Under a sheet of plywood beyond the last flag there is a hole in the ice as wide as a dinner plate. The sides are melted smooth, with long grooves in them, and the air in it is warm."
 concerns = "The hole in the ice"
 about = "hole"
+maybe = [
+  "Warm air from under the ice could be only a hot spring, or something of that sort.",
+  "Whatever melted it came up, or something went down.",
+]
 
 [clues.log_ice]
 source = "ice_log"
@@ -1351,12 +1415,20 @@ source = "rope_line"
 text = "The knot that held the rope line to its first post was not worn through. The rope is whole."
 concerns = "The rope line"
 when = { rosalind = "hurt" }
+maybe = [
+  "Knots do come undone. That one had held all winter.",
+  "Somebody could have wanted one of us to miss the way in the dark.",
+]
 
 [clues.pulse_seen]
 source = "pulse_sheet"
 text = "On the pulse sheet there are seven people, by letter. Six of them went up by thirty or more after climbing on a chair. The one marked G was sixty before, and sixty after."
 concerns = "The pulse sheet"
 when = { round = "done" }
+maybe = [
+  "One wrong measurement could explain it, or a very fit person.",
+  "A heart that does not change after climbing on a chair is a strange heart.",
+]
 
 [clues.lie_cormac]
 source = "cormac"
@@ -1447,22 +1519,39 @@ together = [["glass_falling", "barometer"], ["board_rubbed", "chalk_emil", "fore
 source = "radio_log"
 text = "The radio log says that Cormac called the base at ten past one on Tuesday morning, and marked it private."
 concerns = "Cormac"
+maybe = [
+  "People call home at odd hours, and mark it private because it is private.",
+  "It was two hours before the fire. He could have heard or seen something.",
+]
 
 [clues.butt_seen]
 source = "cigarette_end"
 text = "There is a fresh cigarette end in the sand bucket in the storeroom, with lip salve on it."
 concerns = "The fire"
 about = "fire"
+maybe = [
+  "Somebody was in the storeroom having a quiet smoke. That is not the same as lighting a drawer.",
+  "Everybody uses lip salve here, so it proves very little by itself.",
+]
 
 [clues.tins_seen]
 source = "hidden_tins"
 text = "Eleven tins and a bag of oats are hidden under a floorboard in the bunkroom, with a note: FOR WHOEVER GETS LEFT."
 concerns = "The missing tins"
+maybe = [
+  "That sounds like kindness more than anything: somebody making sure that whoever is left here can eat.",
+  "It could be somebody who expects to be the one left behind.",
+  "Whoever wrote it had worked out about the six seats very early.",
+]
 
 [clues.shelf_gap]
 source = "shelves"
 text = "There is a gap in the soot on the store shelves where about a dozen tins were taken away before the fire."
 concerns = "The missing tins"
+maybe = [
+  "Somebody took the tins before the fire, so they were not after them because of it.",
+  "Somebody was thinking about being hungry.",
+]
 
 [clues.glass_falling]
 source = "barometer"
@@ -1473,6 +1562,10 @@ concerns = "The weather"
 source = "forecast_board"
 text = "On the forecast board, under FRIDAY: CLEAR, the word STORM has been rubbed out."
 concerns = "The weather"
+maybe = [
+  "Somebody did not want the rest to worry about Friday.",
+  "If there is a storm on Friday the plane may not come at all, and the number of seats stops mattering.",
+]
 
 [clues.heard_cormac]
 source = "winifred"
@@ -1555,6 +1648,10 @@ text = "Every rung of the mast ladder is welded steel, all the way up, and the p
 concerns = "What people left behind"
 about = "traces"
 when = { trace_cormac = "wrong" }
+maybe = [
+  "Cormac could be muddled. After this week nobody can be sure of their own memory.",
+  "If Cormac remembers doing it, and it was not done, then somebody ought to ask what else Cormac remembers.",
+]
 
 [clues.gone_cormac]
 source = "mast_ladder"
@@ -1562,6 +1659,10 @@ text = "The third rung from the top of the mast ladder is missing. A shred of fr
 concerns = "What people left behind"
 about = "traces"
 when = { trace_cormac = "gone" }
+maybe = [
+  "Cormac could have done it to hide something. Or somebody else did it, to make Cormac look bad.",
+  "Nobody breaks a thing like that unless it would have told us something.",
+]
 
 [clues.glove_cormac]
 source = "rosalind"
@@ -1569,6 +1670,10 @@ text = "On Wednesday morning Rosalind found a green glove with Cormac's initials
 concerns = "Cormac"
 about = "night"
 when = { framed = "cormac" }
+maybe = [
+  "Anybody could have picked up a glove and dropped it there. It is almost too easy.",
+  "If Cormac had been out there without a glove, their hand would show it.",
+]
 
 [clues.swings_cormac]
 source = "compass"
@@ -1633,6 +1738,10 @@ text = "The varnish under the draughts board is smooth and whole."
 concerns = "What people left behind"
 about = "traces"
 when = { trace_bea = "wrong" }
+maybe = [
+  "Bea could be muddled. After this week nobody can be sure of their own memory.",
+  "If Bea remembers doing it, and it was not done, then somebody ought to ask what else Bea remembers.",
+]
 
 [clues.gone_bea]
 source = "draughts_board"
@@ -1640,6 +1749,10 @@ text = "The underside of the draughts board has been sanded to bare wood, with t
 concerns = "What people left behind"
 about = "traces"
 when = { trace_bea = "gone" }
+maybe = [
+  "Bea could have done it to hide something. Or somebody else did it, to make Bea look bad.",
+  "Nobody breaks a thing like that unless it would have told us something.",
+]
 
 [clues.glove_bea]
 source = "rosalind"
@@ -1647,6 +1760,10 @@ text = "On Wednesday morning Rosalind found a purple glove with Bea's initials i
 concerns = "Bea"
 about = "night"
 when = { framed = "bea" }
+maybe = [
+  "Anybody could have picked up a glove and dropped it there. It is almost too easy.",
+  "If Bea had been out there without a glove, their hand would show it.",
+]
 
 [clues.swings_bea]
 source = "compass"
@@ -1711,6 +1828,10 @@ text = "The boxes in the garage each hold a core of ice, with a number stencille
 concerns = "What people left behind"
 about = "traces"
 when = { trace_haruto = "wrong" }
+maybe = [
+  "Haruto could be muddled. After this week nobody can be sure of their own memory.",
+  "If Haruto remembers doing it, and it was not done, then somebody ought to ask what else Haruto remembers.",
+]
 
 [clues.gone_haruto]
 source = "core_boxes"
@@ -1718,6 +1839,10 @@ text = "The boxes in the garage have been tipped out and the ice stamped to powd
 concerns = "What people left behind"
 about = "traces"
 when = { trace_haruto = "gone" }
+maybe = [
+  "Haruto could have done it to hide something. Or somebody else did it, to make Haruto look bad.",
+  "Nobody breaks a thing like that unless it would have told us something.",
+]
 
 [clues.glove_haruto]
 source = "rosalind"
@@ -1725,6 +1850,10 @@ text = "On Wednesday morning Rosalind found a grey glove with Haruto's initials 
 concerns = "Haruto"
 about = "night"
 when = { framed = "haruto" }
+maybe = [
+  "Anybody could have picked up a glove and dropped it there. It is almost too easy.",
+  "If Haruto had been out there without a glove, their hand would show it.",
+]
 
 [clues.swings_haruto]
 source = "compass"
@@ -1789,6 +1918,10 @@ text = "Under the kitchen sink there are twelve brown bottles with no dust on th
 concerns = "What people left behind"
 about = "traces"
 when = { trace_winifred = "wrong" }
+maybe = [
+  "Winifred could be muddled. After this week nobody can be sure of their own memory.",
+  "If Winifred remembers doing it, and it was not done, then somebody ought to ask what else Winifred remembers.",
+]
 
 [clues.gone_winifred]
 source = "bottles"
@@ -1796,6 +1929,10 @@ text = "The bottles under the kitchen sink are all smashed. The floor is sticky 
 concerns = "What people left behind"
 about = "traces"
 when = { trace_winifred = "gone" }
+maybe = [
+  "Winifred could have done it to hide something. Or somebody else did it, to make Winifred look bad.",
+  "Nobody breaks a thing like that unless it would have told us something.",
+]
 
 [clues.glove_winifred]
 source = "rosalind"
@@ -1803,6 +1940,10 @@ text = "On Wednesday morning Rosalind found a yellow glove with Winifred's initi
 concerns = "Winifred"
 about = "night"
 when = { framed = "winifred" }
+maybe = [
+  "Anybody could have picked up a glove and dropped it there. It is almost too easy.",
+  "If Winifred had been out there without a glove, their hand would show it.",
+]
 
 [clues.swings_winifred]
 source = "compass"
@@ -1867,6 +2008,10 @@ text = "The paint on the yard lamp post is whole and smooth from top to bottom."
 concerns = "What people left behind"
 about = "traces"
 when = { trace_emil = "wrong" }
+maybe = [
+  "Emil could be muddled. After this week nobody can be sure of their own memory.",
+  "If Emil remembers doing it, and it was not done, then somebody ought to ask what else Emil remembers.",
+]
 
 [clues.gone_emil]
 source = "lamp_post"
@@ -1874,6 +2019,10 @@ text = "A long strip of the yard lamp post has been shaved down to clean wood. T
 concerns = "What people left behind"
 about = "traces"
 when = { trace_emil = "gone" }
+maybe = [
+  "Emil could have done it to hide something. Or somebody else did it, to make Emil look bad.",
+  "Nobody breaks a thing like that unless it would have told us something.",
+]
 
 [clues.glove_emil]
 source = "rosalind"
@@ -1881,6 +2030,10 @@ text = "On Wednesday morning Rosalind found a white glove with Emil's initials i
 concerns = "Emil"
 about = "night"
 when = { framed = "emil" }
+maybe = [
+  "Anybody could have picked up a glove and dropped it there. It is almost too easy.",
+  "If Emil had been out there without a glove, their hand would show it.",
+]
 
 [clues.swings_emil]
 source = "compass"
@@ -2402,6 +2555,10 @@ say = "I was awake at one on Tuesday morning, and Cormac was talking in the radi
 told = "Winifred was awake at one on Tuesday morning, and heard Cormac talking in the radio room. He's told everybody that he was asleep."
 when = { named = "nobody" }
 tells = "heard_cormac"
+maybe = [
+  "He could have been calling about something of his own, and been ashamed to say so.",
+  "A person who wanted to hide something on the radio would hardly do it where Winifred could hear.",
+]
 
 [reasons.bea_smoke]
 of = "bea"
@@ -2411,6 +2568,10 @@ say = "When the bell rang I was standing behind Bea. Her hair smelled of cigaret
 told = "Haruto stood behind Bea when the bell rang, and her hair smelled of cigarettes. She says that she gave up in January."
 when = { named = "nobody" }
 tells = "smell_bea"
+maybe = [
+  "She could have started smoking again and be embarrassed. It would not be the first time a doctor did.",
+  "A lit cigarette in the wrong place could start a fire without anybody meaning it.",
+]
 
 [reasons.haruto_lamp]
 of = "haruto"
@@ -2420,6 +2581,10 @@ say = "The night my needle went mad, Haruto was out past the last flag until mid
 told = "Emil saw Haruto's lamp out past the last flag until midnight, the night that the needle went mad. He came back without his drill and would not say why."
 when = { named = "nobody" }
 tells = "lamp_haruto"
+maybe = [
+  "He could have broken the drill, or found something he did not like the look of, and been too proud to say.",
+  "It was a clear night. Haruto works until he drops, and midnight is not late for him.",
+]
 
 [reasons.winifred_sack]
 of = "winifred"
@@ -2429,6 +2594,10 @@ say = "I met Winifred coming out of the storeroom on Monday night with a sack th
 told = "Cormac met Winifred coming out of the storeroom on Monday night with a heavy sack, and she said it was laundry. Six hours later the place was on fire."
 when = { named = "nobody" }
 tells = "sack_winifred"
+maybe = [
+  "A cook carries heavy sacks. It could be food, and nothing to do with a fire.",
+  "If she was moving something out before the fire, then the question is what, and who for.",
+]
 
 [reasons.emil_board]
 of = "emil"
@@ -2438,6 +2607,10 @@ say = "Emil rubbed something off that board on Monday and told me it was a spell
 told = "Bea saw Emil rub something off the forecast board on Monday, and he said it was a spelling mistake. And he was the only one up when the fire started."
 when = { named = "nobody" }
 tells = "chalk_emil"
+maybe = [
+  "Emil hates to frighten people. He could have rubbed out bad news about the weather.",
+  "Whoever lit it would be a fool to ring the bell. Or very clever.",
+]
 
 [reasons.player_roll]
 of = "player"
@@ -2455,6 +2628,9 @@ by = 3
 say = "Haruto had his hands in that drawer before anybody else had found the door. Was he pulling the papers out, or making sure of them?"
 after = 100
 when = { named = "nobody", doubt = "haruto" }
+maybe = [
+  "Anybody who cared about those papers would have put their hands in. He burned himself doing it.",
+]
 
 [reasons.doubt_bea]
 of = "bea"
@@ -2463,6 +2639,9 @@ by = 3
 say = "Bea hasn't made one joke about the fire. She makes jokes at funerals."
 after = 100
 when = { named = "nobody", doubt = "bea" }
+maybe = [
+  "People go quiet when they are frightened. Even Bea.",
+]
 
 [reasons.doubt_cormac]
 of = "cormac"
@@ -2471,6 +2650,9 @@ by = 3
 say = "Only Cormac heard that message about the six seats. We have his handwriting, and we have his word."
 after = 100
 when = { named = "nobody", doubt = "cormac" }
+maybe = [
+  "If he had wanted to lie about the message, he could have said seven, and nobody would have been worried at all.",
+]
 
 [reasons.doubt_winifred]
 of = "winifred"
@@ -2479,6 +2661,9 @@ by = 3
 say = "Winifred knew which food was missing before anybody had looked. That was very quick."
 after = 100
 when = { named = "nobody", doubt = "winifred" }
+maybe = [
+  "It is her kitchen. Of course she knows what is in it.",
+]
 
 [reasons.doubt_emil]
 of = "emil"
@@ -2487,6 +2672,9 @@ by = 3
 say = "Emil says that he smelled the smoke in the weather room, with the door shut. That's a long way from the storeroom."
 after = 100
 when = { named = "nobody", doubt = "emil" }
+maybe = [
+  "Smoke gets under doors, and it was very quiet at that hour.",
+]
 
 [reasons.player_out]
 of = "player"
@@ -3192,7 +3380,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_cormac", "pulse_cormac", "base_cormac", "wrong_cormac", "night_cormac", "cut_cormac", "gone_cormac"]
 when = { extra = "cormac" }
 shut_in = { cormac = "garage" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Cormac listens to every word. He rubs his eyes with the heels of his hands. 'I'd a cousin,' he begins, and stops. 'No,' it says. 'I hadn't, had I? I had all of his stories, and I had none of his cousins.' The accent has gone. Nobody moves. 'I only wanted to come with you,' it says. 'There were so few seats.' Somebody has begun to cry. Rosalind has it walked out to the garage, and it goes like a lamb. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Cormac listens to every word. He rubs his eyes with the heels of his hands. 'I'd a cousin,' he begins, and stops. 'No,' it says. 'I hadn't, had I? I had all of his stories, and I had none of his cousins.' The accent has gone. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Cormac has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -3231,7 +3419,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_bea", "pulse_bea", "base_bea", "wrong_bea", "night_bea", "cut_bea", "gone_bea"]
 when = { extra = "bea" }
 shut_in = { bea = "garage" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Bea is about to say something rude, and nothing comes. She takes hold of her own wrist, the way she does with everybody, and counts. 'Sixty,' it says. 'I could never get it to go up. I did try running on the spot.' Nobody moves. 'I only wanted to come with you,' it says. 'There were so few seats.' Somebody has begun to cry. Rosalind has it walked out to the garage, and it goes like a lamb. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Bea is about to say something rude, and nothing comes. She takes hold of her own wrist, the way she does with everybody, and counts. 'Sixty,' it says. 'I could never get it to go up. I did try running on the spot.' Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Bea has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -3270,7 +3458,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_haruto", "pulse_haruto", "base_haruto", "wrong_haruto", "night_haruto", "cut_haruto", "gone_haruto"]
 when = { extra = "haruto" }
 shut_in = { haruto = "garage" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Haruto waits until you have quite finished. 'I'm sorry, but yes,' it says. It unwinds the bandages from its hands, one and then the other. The skin under them is new, without a mark. Nobody moves. 'I only wanted to come with you,' it says. 'There were so few seats.' Somebody has begun to cry. Rosalind has it walked out to the garage, and it goes like a lamb. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Haruto waits until you have quite finished. 'I'm sorry, but yes,' it says. It unwinds the bandages from its hands, one and then the other. The skin under them is new, without a mark. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Haruto has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -3309,7 +3497,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_winifred", "pulse_winifred", "base_winifred", "wrong_winifred", "night_winifred", "cut_winifred", "gone_winifred"]
 when = { extra = "winifred" }
 shut_in = { winifred = "garage" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Winifred goes on drying the same plate. 'I got everybody's favourite right,' it says. 'All of you. In one week. I thought that would do it.' It puts the plate on top of the pile. There are seven. Nobody moves. 'I only wanted to come with you,' it says. 'There were so few seats.' Somebody has begun to cry. Rosalind has it walked out to the garage, and it goes like a lamb. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Winifred goes on drying the same plate. 'I got everybody's favourite right,' it says. 'All of you. In one week. I thought that would do it.' It puts the plate on top of the pile. There are seven. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Winifred has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -3348,7 +3536,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_emil", "pulse_emil", "base_emil", "wrong_emil", "night_emil", "cut_emil", "gone_emil"]
 when = { extra = "emil" }
 shut_in = { emil = "garage" }
-done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Emil touches the ends of his moustache. 'It's a very good moustache,' it says. 'You must admit.' It wipes one hand slowly across its lip, and there is no moustache there, and there never was. Nobody moves. 'I only wanted to come with you,' it says. 'There were so few seats.' Somebody has begun to cry. Rosalind has it walked out to the garage, and it goes like a lamb. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind rings the fire bell, and has you say all of it again in front of everybody. Emil touches the ends of his moustache. 'It's a very good moustache,' it says. 'You must admit.' It wipes one hand slowly across its lip, and there is no moustache there, and there never was. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Emil has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -3390,7 +3578,7 @@ present = ["cormac"]
 when = { named = "cormac", verdict = "right" }
 confirm = "It will not come back, and that will settle it."
 not_yet = "Nobody would let you."
-done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'It's a long way down,' it says, 'and there's nobody there.' It looks along the row of your faces. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. Haruto drops the plywood back and stands on it."
+done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'You'll still remember me,' it says. 'That doesn't stop.' It looks along the row of your faces and says goodnight to each of you by name. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. Haruto drops the plywood back and stands on it."
 news = "It has been sent back down into the ice."
 
 [[stakes.fate.changes]]
@@ -3401,7 +3589,7 @@ present = ["cormac"]
 when = { named = "cormac", verdict = "right" }
 confirm = "The six of you will fly on Friday and it will stay here alone. That will settle it."
 not_yet = "Nobody would let you."
-done = "'By myself?' it says. You tell it that there is food, and oil for the lamps. 'I don't need those,' it says. It thinks about it. 'Would you leave the radio on?' Rosalind looks at the floor. 'I can do all your voices,' it says. 'It won't be so bad.'"
+done = "'All right,' it says. It does not argue, and all of you notice that. You tell it that there is food, and oil for the lamps. 'I don't need those,' it says. 'There'll be a new crew in October.' Nobody had thought of that. 'Would you leave the radio on?' it says, and it says it in Rosalind's voice, exactly."
 news = "It is to be left behind at the station when the plane goes."
 
 [[stakes.fate.changes]]
@@ -3412,7 +3600,7 @@ present = ["cormac"]
 when = { named = "cormac", verdict = "right" }
 confirm = "It will fly home with the others, and you will stay here alone until the next plane. That will settle it."
 not_yet = "Nobody would let you."
-done = "Nobody speaks for some time. 'Say that again,' says Rosalind. You say it again. It looks at you, and for once it does not seem to know what face to use. 'Nobody has ever done that,' it says. 'I haven't got a memory of it.' Then it holds out its hand, and it is as cold as a spanner."
+done = "Nobody speaks for some time. 'Say that again,' says Rosalind. You say it again. It looks at you, and the smile comes a moment late. 'Thank you,' it says. 'I thought that one of you would.' It holds out its hand, and it is as cold as a spanner. 'How many people are there at the airport?' it says."
 news = "It is to fly home in the mechanic's seat, and the mechanic is staying."
 
 [[stakes.fate.changes]]
@@ -3423,7 +3611,7 @@ present = ["bea"]
 when = { named = "bea", verdict = "right" }
 confirm = "It will not come back, and that will settle it."
 not_yet = "Nobody would let you."
-done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'It's a long way down,' it says, 'and there's nobody there.' It looks along the row of your faces. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. Haruto drops the plywood back and stands on it."
+done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'You'll still remember me,' it says. 'That doesn't stop.' It looks along the row of your faces and says goodnight to each of you by name. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. Haruto drops the plywood back and stands on it."
 news = "It has been sent back down into the ice."
 
 [[stakes.fate.changes]]
@@ -3434,7 +3622,7 @@ present = ["bea"]
 when = { named = "bea", verdict = "right" }
 confirm = "The six of you will fly on Friday and it will stay here alone. That will settle it."
 not_yet = "Nobody would let you."
-done = "'By myself?' it says. You tell it that there is food, and oil for the lamps. 'I don't need those,' it says. It thinks about it. 'Would you leave the radio on?' Rosalind looks at the floor. 'I can do all your voices,' it says. 'It won't be so bad.'"
+done = "'All right,' it says. It does not argue, and all of you notice that. You tell it that there is food, and oil for the lamps. 'I don't need those,' it says. 'There'll be a new crew in October.' Nobody had thought of that. 'Would you leave the radio on?' it says, and it says it in Rosalind's voice, exactly."
 news = "It is to be left behind at the station when the plane goes."
 
 [[stakes.fate.changes]]
@@ -3445,7 +3633,7 @@ present = ["bea"]
 when = { named = "bea", verdict = "right" }
 confirm = "It will fly home with the others, and you will stay here alone until the next plane. That will settle it."
 not_yet = "Nobody would let you."
-done = "Nobody speaks for some time. 'Say that again,' says Rosalind. You say it again. It looks at you, and for once it does not seem to know what face to use. 'Nobody has ever done that,' it says. 'I haven't got a memory of it.' Then it holds out its hand, and it is as cold as a spanner."
+done = "Nobody speaks for some time. 'Say that again,' says Rosalind. You say it again. It looks at you, and the smile comes a moment late. 'Thank you,' it says. 'I thought that one of you would.' It holds out its hand, and it is as cold as a spanner. 'How many people are there at the airport?' it says."
 news = "It is to fly home in the mechanic's seat, and the mechanic is staying."
 
 [[stakes.fate.changes]]
@@ -3456,7 +3644,7 @@ present = ["haruto"]
 when = { named = "haruto", verdict = "right" }
 confirm = "It will not come back, and that will settle it."
 not_yet = "Nobody would let you."
-done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'It's a long way down,' it says, 'and there's nobody there.' It looks along the row of your faces. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. Emil drops the plywood back and stands on it."
+done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'You'll still remember me,' it says. 'That doesn't stop.' It looks along the row of your faces and says goodnight to each of you by name. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. Emil drops the plywood back and stands on it."
 news = "It has been sent back down into the ice."
 
 [[stakes.fate.changes]]
@@ -3467,7 +3655,7 @@ present = ["haruto"]
 when = { named = "haruto", verdict = "right" }
 confirm = "The six of you will fly on Friday and it will stay here alone. That will settle it."
 not_yet = "Nobody would let you."
-done = "'By myself?' it says. You tell it that there is food, and oil for the lamps. 'I don't need those,' it says. It thinks about it. 'Would you leave the radio on?' Rosalind looks at the floor. 'I can do all your voices,' it says. 'It won't be so bad.'"
+done = "'All right,' it says. It does not argue, and all of you notice that. You tell it that there is food, and oil for the lamps. 'I don't need those,' it says. 'There'll be a new crew in October.' Nobody had thought of that. 'Would you leave the radio on?' it says, and it says it in Rosalind's voice, exactly."
 news = "It is to be left behind at the station when the plane goes."
 
 [[stakes.fate.changes]]
@@ -3478,7 +3666,7 @@ present = ["haruto"]
 when = { named = "haruto", verdict = "right" }
 confirm = "It will fly home with the others, and you will stay here alone until the next plane. That will settle it."
 not_yet = "Nobody would let you."
-done = "Nobody speaks for some time. 'Say that again,' says Rosalind. You say it again. It looks at you, and for once it does not seem to know what face to use. 'Nobody has ever done that,' it says. 'I haven't got a memory of it.' Then it holds out its hand, and it is as cold as a spanner."
+done = "Nobody speaks for some time. 'Say that again,' says Rosalind. You say it again. It looks at you, and the smile comes a moment late. 'Thank you,' it says. 'I thought that one of you would.' It holds out its hand, and it is as cold as a spanner. 'How many people are there at the airport?' it says."
 news = "It is to fly home in the mechanic's seat, and the mechanic is staying."
 
 [[stakes.fate.changes]]
@@ -3489,7 +3677,7 @@ present = ["winifred"]
 when = { named = "winifred", verdict = "right" }
 confirm = "It will not come back, and that will settle it."
 not_yet = "Nobody would let you."
-done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'It's a long way down,' it says, 'and there's nobody there.' It looks along the row of your faces. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. Haruto drops the plywood back and stands on it."
+done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'You'll still remember me,' it says. 'That doesn't stop.' It looks along the row of your faces and says goodnight to each of you by name. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. Haruto drops the plywood back and stands on it."
 news = "It has been sent back down into the ice."
 
 [[stakes.fate.changes]]
@@ -3500,7 +3688,7 @@ present = ["winifred"]
 when = { named = "winifred", verdict = "right" }
 confirm = "The six of you will fly on Friday and it will stay here alone. That will settle it."
 not_yet = "Nobody would let you."
-done = "'By myself?' it says. You tell it that there is food, and oil for the lamps. 'I don't need those,' it says. It thinks about it. 'Would you leave the radio on?' Rosalind looks at the floor. 'I can do all your voices,' it says. 'It won't be so bad.'"
+done = "'All right,' it says. It does not argue, and all of you notice that. You tell it that there is food, and oil for the lamps. 'I don't need those,' it says. 'There'll be a new crew in October.' Nobody had thought of that. 'Would you leave the radio on?' it says, and it says it in Rosalind's voice, exactly."
 news = "It is to be left behind at the station when the plane goes."
 
 [[stakes.fate.changes]]
@@ -3511,7 +3699,7 @@ present = ["winifred"]
 when = { named = "winifred", verdict = "right" }
 confirm = "It will fly home with the others, and you will stay here alone until the next plane. That will settle it."
 not_yet = "Nobody would let you."
-done = "Nobody speaks for some time. 'Say that again,' says Rosalind. You say it again. It looks at you, and for once it does not seem to know what face to use. 'Nobody has ever done that,' it says. 'I haven't got a memory of it.' Then it holds out its hand, and it is as cold as a spanner."
+done = "Nobody speaks for some time. 'Say that again,' says Rosalind. You say it again. It looks at you, and the smile comes a moment late. 'Thank you,' it says. 'I thought that one of you would.' It holds out its hand, and it is as cold as a spanner. 'How many people are there at the airport?' it says."
 news = "It is to fly home in the mechanic's seat, and the mechanic is staying."
 
 [[stakes.fate.changes]]
@@ -3522,7 +3710,7 @@ present = ["emil"]
 when = { named = "emil", verdict = "right" }
 confirm = "It will not come back, and that will settle it."
 not_yet = "Nobody would let you."
-done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'It's a long way down,' it says, 'and there's nobody there.' It looks along the row of your faces. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. Haruto drops the plywood back and stands on it."
+done = "Everybody puts on a coat and walks out with it as far as the yard lamp. It does not put on a coat. 'You'll still remember me,' it says. 'That doesn't stop.' It looks along the row of your faces and says goodnight to each of you by name. Then it walks away past the flags at an ordinary pace, and lifts the sheet of plywood, and climbs in as if it were going down to a cellar. Haruto drops the plywood back and stands on it."
 news = "It has been sent back down into the ice."
 
 [[stakes.fate.changes]]
@@ -3533,7 +3721,7 @@ present = ["emil"]
 when = { named = "emil", verdict = "right" }
 confirm = "The six of you will fly on Friday and it will stay here alone. That will settle it."
 not_yet = "Nobody would let you."
-done = "'By myself?' it says. You tell it that there is food, and oil for the lamps. 'I don't need those,' it says. It thinks about it. 'Would you leave the radio on?' Rosalind looks at the floor. 'I can do all your voices,' it says. 'It won't be so bad.'"
+done = "'All right,' it says. It does not argue, and all of you notice that. You tell it that there is food, and oil for the lamps. 'I don't need those,' it says. 'There'll be a new crew in October.' Nobody had thought of that. 'Would you leave the radio on?' it says, and it says it in Rosalind's voice, exactly."
 news = "It is to be left behind at the station when the plane goes."
 
 [[stakes.fate.changes]]
@@ -3544,7 +3732,7 @@ present = ["emil"]
 when = { named = "emil", verdict = "right" }
 confirm = "It will fly home with the others, and you will stay here alone until the next plane. That will settle it."
 not_yet = "Nobody would let you."
-done = "Nobody speaks for some time. 'Say that again,' says Rosalind. You say it again. It looks at you, and for once it does not seem to know what face to use. 'Nobody has ever done that,' it says. 'I haven't got a memory of it.' Then it holds out its hand, and it is as cold as a spanner."
+done = "Nobody speaks for some time. 'Say that again,' says Rosalind. You say it again. It looks at you, and the smile comes a moment late. 'Thank you,' it says. 'I thought that one of you would.' It holds out its hand, and it is as cold as a spanner. 'How many people are there at the airport?' it says."
 news = "It is to fly home in the mechanic's seat, and the mechanic is staying."
 
 [stakes.test_cormac]
@@ -3913,6 +4101,7 @@ stirs = ["after:965"]
 when = { extra = "cormac", night = "none" }
 sets = { night = "one" }
 tells = ["night_cormac"]
+without = ["over"]
 seen = "Cormac is standing under the yard lamp in his shirtsleeves. It is thirty below. Your own breath is smoking so thickly that you can hardly see through it. There is none at all in front of Cormac. He turns his head and looks at you, and smiles exactly as he always does, and goes in."
 [moves.night_one_cormac.draws]
 rosalind = { generator = "cut" }
@@ -3959,21 +4148,21 @@ news = "Somebody has smashed every lamp on the runway."
 
 [moves.right_cormac]
 at = "mess"
-delay = 1
+delay = 0
 stirs = ["state"]
 when = { named = "cormac", extra = "cormac", verdict = "open" }
 sets = { verdict = "right" }
 
 [moves.mistake_cormac_true]
 at = "mess"
-delay = 1
+delay = 0
 stirs = ["state"]
 when = { named = "cormac", trace_cormac = "true", verdict = "open" }
 sets = { verdict = "wrong" }
 
 [moves.mistake_cormac_gone]
 at = "mess"
-delay = 1
+delay = 0
 stirs = ["state"]
 when = { named = "cormac", trace_cormac = "gone", verdict = "open" }
 sets = { verdict = "wrong" }
@@ -3987,6 +4176,7 @@ stirs = ["after:965"]
 when = { extra = "bea", night = "none" }
 sets = { night = "one" }
 tells = ["night_bea"]
+without = ["over"]
 seen = "Bea is standing under the yard lamp in her shirtsleeves. It is thirty below. Your own breath is smoking so thickly that you can hardly see through it. There is none at all in front of Bea. She turns her head and looks at you, and smiles exactly as she always does, and goes in."
 [moves.night_one_bea.draws]
 rosalind = { generator = "cut" }
@@ -4033,21 +4223,21 @@ news = "Somebody has smashed every lamp on the runway."
 
 [moves.right_bea]
 at = "mess"
-delay = 1
+delay = 0
 stirs = ["state"]
 when = { named = "bea", extra = "bea", verdict = "open" }
 sets = { verdict = "right" }
 
 [moves.mistake_bea_true]
 at = "mess"
-delay = 1
+delay = 0
 stirs = ["state"]
 when = { named = "bea", trace_bea = "true", verdict = "open" }
 sets = { verdict = "wrong" }
 
 [moves.mistake_bea_gone]
 at = "mess"
-delay = 1
+delay = 0
 stirs = ["state"]
 when = { named = "bea", trace_bea = "gone", verdict = "open" }
 sets = { verdict = "wrong" }
@@ -4061,6 +4251,7 @@ stirs = ["after:965"]
 when = { extra = "haruto", night = "none" }
 sets = { night = "one" }
 tells = ["night_haruto"]
+without = ["over"]
 seen = "Haruto is standing under the yard lamp in his shirtsleeves. It is thirty below. Your own breath is smoking so thickly that you can hardly see through it. There is none at all in front of Haruto. He turns his head and looks at you, and smiles exactly as he always does, and goes in."
 [moves.night_one_haruto.draws]
 rosalind = { generator = "cut" }
@@ -4107,21 +4298,21 @@ news = "Somebody has smashed every lamp on the runway."
 
 [moves.right_haruto]
 at = "mess"
-delay = 1
+delay = 0
 stirs = ["state"]
 when = { named = "haruto", extra = "haruto", verdict = "open" }
 sets = { verdict = "right" }
 
 [moves.mistake_haruto_true]
 at = "mess"
-delay = 1
+delay = 0
 stirs = ["state"]
 when = { named = "haruto", trace_haruto = "true", verdict = "open" }
 sets = { verdict = "wrong" }
 
 [moves.mistake_haruto_gone]
 at = "mess"
-delay = 1
+delay = 0
 stirs = ["state"]
 when = { named = "haruto", trace_haruto = "gone", verdict = "open" }
 sets = { verdict = "wrong" }
@@ -4135,6 +4326,7 @@ stirs = ["after:965"]
 when = { extra = "winifred", night = "none" }
 sets = { night = "one" }
 tells = ["night_winifred"]
+without = ["over"]
 seen = "Winifred is standing under the yard lamp in her shirtsleeves. It is thirty below. Your own breath is smoking so thickly that you can hardly see through it. There is none at all in front of Winifred. She turns her head and looks at you, and smiles exactly as she always does, and goes in."
 [moves.night_one_winifred.draws]
 rosalind = { generator = "cut" }
@@ -4181,21 +4373,21 @@ news = "Somebody has smashed every lamp on the runway."
 
 [moves.right_winifred]
 at = "mess"
-delay = 1
+delay = 0
 stirs = ["state"]
 when = { named = "winifred", extra = "winifred", verdict = "open" }
 sets = { verdict = "right" }
 
 [moves.mistake_winifred_true]
 at = "mess"
-delay = 1
+delay = 0
 stirs = ["state"]
 when = { named = "winifred", trace_winifred = "true", verdict = "open" }
 sets = { verdict = "wrong" }
 
 [moves.mistake_winifred_gone]
 at = "mess"
-delay = 1
+delay = 0
 stirs = ["state"]
 when = { named = "winifred", trace_winifred = "gone", verdict = "open" }
 sets = { verdict = "wrong" }
@@ -4209,6 +4401,7 @@ stirs = ["after:965"]
 when = { extra = "emil", night = "none" }
 sets = { night = "one" }
 tells = ["night_emil"]
+without = ["over"]
 seen = "Emil is standing under the yard lamp in his shirtsleeves. It is thirty below. Your own breath is smoking so thickly that you can hardly see through it. There is none at all in front of Emil. He turns his head and looks at you, and smiles exactly as he always does, and goes in."
 [moves.night_one_emil.draws]
 rosalind = { generator = "cut" }
@@ -4255,21 +4448,21 @@ news = "Somebody has smashed every lamp on the runway."
 
 [moves.right_emil]
 at = "mess"
-delay = 1
+delay = 0
 stirs = ["state"]
 when = { named = "emil", extra = "emil", verdict = "open" }
 sets = { verdict = "right" }
 
 [moves.mistake_emil_true]
 at = "mess"
-delay = 1
+delay = 0
 stirs = ["state"]
 when = { named = "emil", trace_emil = "true", verdict = "open" }
 sets = { verdict = "wrong" }
 
 [moves.mistake_emil_gone]
 at = "mess"
-delay = 1
+delay = 0
 stirs = ["state"]
 when = { named = "emil", trace_emil = "gone", verdict = "open" }
 sets = { verdict = "wrong" }
@@ -4563,14 +4756,32 @@ title = "Lights in the sky"
 at = "yard"
 days = [1]
 minute = 1290
-window = 25
+window = 40
 when = { sky = "storm", named = "nobody" }
 call = "Somebody shouts from the yard. 'Come out! Come and look at the sky!'"
+
+[happenings.lights.quiet]
+rosalind = "This is your last winter, and so these are your last lights. Annelies has never seen them. You have tried to describe them to her in letters for eight years, and it always comes out as a weather report. You are glad to be going home to her and the bees, and you do not know what you are for once you have stopped."
+cormac = "Your grandchild will be born in September. You are thinking about how you would tell a child about this sky. Your wife would have liked it. You used to sing to Aoife when she was small, and you have the tune in your head now."
+bea = "Danny and Luke would go mad for this. Luke would ask what it is made of, and Danny would say it was all right, which is as high as he goes. You have missed a whole winter of them. You feel small, and for once you do not mind it."
+haruto = "You could explain it: wind from the sun, hitting the air, a hundred kilometres up. Tonight you do not much want to. When you were nine your brother Kenji told you that the snow in Sapporo was thrown down by somebody in a bad temper, and you believed him for a year."
+winifred = "You have never told anybody that this is the best job you have had. At home there were six of you in two rooms and you never saw a star for the street lamps. You do not want it to be over, and you feel daft saying so."
+emil = "Twenty years of looking at the sky for a living, and you still whisper. You are thinking of Valparaiso, and the harbour lights going up the hill. You would like your son Mateo to see you like this, saying nothing, for once in your life."
 
 [[happenings.lights.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 text = "The whole sky is moving. Green and red curtains of light run from one side to the other without a sound, and the snow has gone green, and so have all your faces. {emil: 'I ought to be used to it,' says Emil. He is whispering.}"
 now = "The sky is full of coloured lights, and people have come out to look."
+
+[[happenings.lights.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+text = "Nobody goes in. {bea: 'My two would go mad for this,' says Bea. 'Well. Luke would. Danny would say it was all right.'} {rosalind: Rosalind has her head right back and her mouth a little open. 'Eight years I've been writing home about these,' she says. 'I've never once got it right.'}"
+now = "People are standing in the snow with their heads back, looking at the lights."
+
+[[happenings.lights.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+text = "{haruto: 'I could tell you what it is,' says Haruto. He thinks about it. 'No. Later.'} {winifred: 'I'm going to miss this,' says Winifred, quite quietly, as if she had been caught at something.} A long red fold comes down almost to the roofs, and goes out."
+now = "People are standing closer together than they have all day, looking up."
 
 [[happenings.lights.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
@@ -4996,19 +5207,19 @@ answered = "Everybody but one."
 title = "Six seats"
 news = "It went back under the ice, and six people flew home."
 when = { fate = "gone" }
-text = "The plane takes six of you up into the first sunlight since April. Everybody is on the same side, looking down. The station is a few black dots, and there is a line of flags, and at the end of the line there is a small square of plywood. Nobody says anything until the coast. Then somebody starts to laugh, and it is all right. In September a card comes from Rosalind. She has knitted you some gloves. There are six pairs, she says. She counted."
+text = "The plane takes six of you up into the first sunlight since April. Everybody is on the same side, looking down. The station is a few black dots, and there is a line of flags, and at the end of the line there is a small square of plywood. Nobody says anything until the coast. Then somebody starts to laugh, and it is all right. In September a card comes from Rosalind. She has knitted gloves for everybody. She made seven pairs, she says, before she stopped to count."
 
 [[endings]]
 title = "Leave the radio on"
 news = "Six people flew home, and it was left at Station Ten."
 when = { fate = "left" }
-text = "It carries your bags out to the plane. It has made sandwiches. As you take off it is standing in the yard with one arm up, and it goes on waving for as long as you can see it. The base tries Station Ten that night at nine, as a joke. Somebody answers. It is Cormac's voice, and then Bea's, and then yours, all talking and laughing together, the way that you do at supper. The operator says that it sounds as if you are having a lovely time. The relief crew goes in October. There are six of them."
+text = "It carries your bags out to the plane. It has made sandwiches. As you take off it is standing in the yard with one arm up, and it goes on waving for as long as you can see it. The base tries Station Ten that night at nine, as a joke. Somebody answers. It is Cormac's voice, and then Bea's, and then yours, all talking and laughing together, the way that you do at supper. The operator says that it sounds as if you are having a lovely time. The relief crew goes in October. There are six of them. At Christmas they send a message home, and it says that all seven of them are well."
 
 [[endings]]
 title = "Your seat"
 news = "It flew home, and the mechanic stayed behind."
 when = { fate = "flown" }
-text = "It sits by the window with its hands in its lap and looks at everything. You watch the plane until you cannot hear it. Then you go in, and it is very quiet, and there is stew. You have the radio, and a generator that likes you, and for eleven minutes every day there is the sun. In three weeks they come back for you. Everybody is waiting at the airport, all six of them. The one at the end has learned how to breathe. You can see it doing it, in and out, in the cold, very carefully, so that you will notice."
+text = "It sits by the window with its hands in its lap and looks at everything. You watch the plane until you cannot hear it. Then you go in, and it is very quiet, and there is stew. You have the radio, and a generator that likes you, and for eleven minutes every day there is the sun. In three weeks they come back for you. It is waiting for you at the airport, and it has learned how to breathe. You can see it doing it, in and out, very carefully, so that you will notice. The man at the passport desk waves to it. So does the woman with the flowers, and the porter, and a small boy. They have all known it for years."
 
 [[endings]]
 title = "Read it again"
