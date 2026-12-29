@@ -82,6 +82,16 @@ PYTHONPATH=src uv run python -m play.share add sam   # one invite each
 has to stay on. `share.toml` holds the codes, the towns on show and the daily spending limits. Their games are in
 `saves/friends/`, and what they report is in `saves/reports.jsonl`. The address changes each time you start it.
 
+To keep one address on a domain of your own, whose DNS has to be at Cloudflare:
+
+```
+cloudflared tunnel login
+cloudflared tunnel create game
+cloudflared tunnel route dns game play.example.com
+```
+
+Then add `address = "play.example.com"` and `tunnel = "game"` to `share.toml`, above `[invites]`.
+
 ## Stories included
 
 The game calls each of these a town, even the ship.

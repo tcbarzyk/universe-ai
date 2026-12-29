@@ -8,4 +8,12 @@ PLAY_SHARE=share.toml PLAY_LANE=${PLAY_LANE:-haiku} PLAY_TELLER=${PLAY_TELLER:-s
   uv run uvicorn play.app:build --factory --host 127.0.0.1 --port 8098 &
 server=$!
 trap 'kill $server 2>/dev/null' EXIT INT TERM
-caffeinate -i cloudflared tunnel --url http://127.0.0.1:8098
+# With `address` and `tunnel` in share.toml it is always at that address; otherwise Cloudflare lends a new one each time.
+setting() { sed -nE "s/^$1 *= *\"([^\"]+)\".*/\1/p" share.toml | head -1; }
+address=$(setting address) tunnel=$(setting tunnel)
+if [[ -n $address && -n $tunnel ]]; then
+  echo "The game is at https://$address"
+  caffeinate -i cloudflared tunnel run --url http://127.0.0.1:8098 "$tunnel"
+else
+  caffeinate -i cloudflared tunnel --url http://127.0.0.1:8098
+fi
