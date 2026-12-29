@@ -70,6 +70,56 @@ def addressed(world: World, cid: str, text: str) -> str:
     return who.name if who else ""
 
 
+def rest_for_others(world: World, cid: str, text: str) -> str:
+    """What a line that opens by calling on somebody away goes on to say to somebody who is here, or ""."""
+    said = re.split(r"(?<=[.!?])\s+", re.sub(r"(?i)^\s*say(?: to [^:]{2,40})?:\s*", "", text))
+    return next((" ".join(said[i:]) for i in range(1, len(said)) if addressed(world, cid, said[i])), "")
+
+
+READ_OUT = re.compile(r"(?i)(?:^|[,.;:!?]\s*|\b(?:and|then|please|go on|now|just|can you|could you|will you|would you)\s+)read\b(?!\s+(?:my|his|her|their|your) (?:mind|face|lips))")
+
+
+def _asked_of(world: World, cid: str, text: str) -> tuple[str, str]:
+    """Whoever here is being told to do something, and the line from where they are called on."""
+    said = re.split(r"(?<=[.!?])\s+", re.sub(r"(?i)^\s*say to ([^:]{2,40}):\s*", r"\1, ", text))
+    return next(((who, " ".join(said[n:])) for n, x in enumerate(said) if (who := addressed(world, cid, x))), ("", ""))
+
+
+def read_out(world: World, cid: str, text: str) -> tuple[str, str] | None:
+    """Somebody here is asked to read out a paper the town has written: (who, the paper). Left to a model, seven names were
+    once read out of a log that holds none."""
+    who, text = _asked_of(world, cid, text)
+    if not who or not (m := READ_OUT.search(text)):
+        return None
+    after = f" {actions.norm(re.split(r'(?<=[.!?])', text[m.end():])[0])} "
+    papers = [(after.rfind(f" {n} "), len(n), i) for i, spec in world.module.items.items() if spec.writing and i in world.state.things
+              and (world.state.things[i].hidden is None or actions.at_hand(world, cid, i))
+              for n in map(actions.norm, (spec.name, *spec.aliases)) if f" {n} " in after]
+    if not papers:
+        return None
+    here = [x for x in papers if actions.at_hand(world, cid, x[2])]
+    return who, max(here or papers)[2]  # "page one of the log" is the log
+
+
+OPEN_IT = re.compile(r"(?i)(?:^|[,.;:!?]\s*|\b(?:and|then|please|now|just|can you|could you|will you|would you|let's|let us)\s+)(?:help me )?(?:open|lift|prise|pry|pull up|take up|get up)\b")
+FILL_LAMP = re.compile(r"(?i)^\s*(?:i )?(?:re-?fill|fill|top up)(?: up)? (?:the |my |your )?(?:hand )?lamp\b(?! post)")
+
+
+def opened_together(world: World, cid: str, text: str) -> str:
+    """Something here that a hand will open, and somebody beside you is asked to open: it is opened, and what is in it is
+    what the town put there. "" otherwise."""
+    who, text = _asked_of(world, cid, text)
+    if not who or not (m := OPEN_IT.search(text)):
+        return ""
+    after = f" {actions.norm(re.split(r'(?<=[.!?])', text[m.end():])[0])} "
+    for t in actions.observe(world, cid).items:
+        spec = world.module.items.get(t.id)
+        if spec and spec.shut == "loose" and t.id not in (*world.state.opened, *world.state.broken) \
+                and any(f" {actions.norm(n)} " in after for n in (spec.name, *spec.aliases)):
+            return t.name
+    return ""
+
+
 SHOUTED = re.compile(r"(?i)^\W*(?:i )?(?:shout|scream|yell|call(?: out| for)|cry out|help)\b|\bhelp!|\bhelp me\b|\b(?:somebody|someone|anybody|anyone|everybody|"
                      r"everyone|hey|wake up|get up|get out here|come here|come quick(?:ly)?)\b[^?]*!")
 

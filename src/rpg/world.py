@@ -957,7 +957,7 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         had = state.leverage.setdefault(d["person"], {})
         for k in ("owed", "pressed"):
             had[k] = max(0, had.get(k, 0) + d.get(k, 0))
-        for k in ("secret", "deal"):
+        for k in ("secret", "deal", "taken"):
             if k in d:
                 had[k] = d[k]
         if d.get("bought"):

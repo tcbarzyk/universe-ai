@@ -263,12 +263,23 @@ def describe(p: dict) -> str:
     return p["doing"]
 
 
+OFF = re.compile(r"(?i)\b(?:i'm (?:off|on it|going now|on my way)|(?:be |straight |right )back\b|back (?:before|in (?:a|two|five|ten)\b)|"
+                 r"i'll (?:go (?:for|and|now)|fetch|run and))")
+
+
+def only_says_so(world: World, cid: str, pid: str, reply: str) -> bool:
+    """They say that they are off, and nothing has sent them: they are still standing there."""
+    return bool(OFF.search(reply)) and world.state.things[pid].at == world.state.characters[cid].place \
+        and pid not in world.state.company and not any(p["who"] == pid for p in world.state.plans)
+
+
 async def promised(world: World, cid: str, pid: str, reply: str, judge: LLMClient, asked: str = "") -> list[str]:
     """Somebody has said unasked that they will do something. If it can be done, they are now bound to; and if it is
     something new they are to make for you, it is written down."""
     pressing = getattr(world, "pressing", None)
     if world.module.rules.confront and (pressing is None or pressing.get("nothing")):
-        return []  # talk commits nobody (D-067)
+        return [f"{_name(world, pid)} stays here for now. To get somebody to do something, choose Persuade."] \
+            if only_says_so(world, cid, pid, reply) else []  # talk commits nobody (D-067)
     if errand := await _errand(world, cid, pid, reply, judge):
         return errand
     return await orders.take(world, cid, pid, asked, reply, judge)

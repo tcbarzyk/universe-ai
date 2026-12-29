@@ -1667,6 +1667,12 @@ def _behind_a_lock(world: World, pid: str) -> bool:
     return "locked" in world.module.items[bar].props and bar not in s.opened and bar not in s.broken
 
 
+def at_hand(world: World, cid: str, iid: str) -> bool:
+    """In plain view here, or carried."""
+    scene = observe(world, cid)
+    return iid in {t.id for t in (*scene.items, *scene.carried)}
+
+
 def deeds_here(world: World, cid: str) -> list[str]:
     """What could be done in this place to something the story turns on, whether or not the player has the means."""
     return [c.deed for _, c in _possible(world, cid)]

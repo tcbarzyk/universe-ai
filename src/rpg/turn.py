@@ -205,7 +205,7 @@ def _absent(world: World, cid: str, text: str) -> str:
         return ""
     known = [actions.Thing(i, e.name, "", tuple(e.aliases)) for i, e in world.state.things.items() if e.kind == "person"]
     who = overrides.called(opening[1], known)
-    return who.name if who else ""
+    return who.name if who and who.id not in {p.id for p in actions.observe(world, cid).people} else ""  # "talk to Ned", who is right there
 
 
 PRICE = re.compile(r"(?i)\b(how much|price|cost|worth)\b")
@@ -326,6 +326,9 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         direct = bargain
     if direct is None and (pid := leverage.offering(world, cid, text)):  # a bargain in their own words (D-085)
         direct = await leverage.read(world, cid, pid, text, interpreter)
+        if direct and direct["give"] == leverage.DO and world.state.leverage.get(pid, {}).get("taken"):  # agreed already: now they do it, or it is talk
+            deed = leverage.deed_for(world, cid, pid, text)
+            direct = {"action": "change", "target": deed} if deed else None
     if direct and direct.get("action") in ("bargain", "force"):
         async for event in leverage.told(world, cid, direct, speaker, interpreter):
             yield event
@@ -378,7 +381,24 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         return
     if direct is None and (gone := _absent(world, cid, text)):
         yield {"notice": f"{gone} isn't here."}
-        return
+        if not (text := overrides.rest_for_others(world, cid, text)):
+            return
+    if direct is None and world.module.rules.light and overrides.FILL_LAMP.search(text):  # taking the oil fills it, and it is no item
+        oil = next((t.name for t in actions.observe(world, cid).items if getattr(world.module.items.get(t.id), "fuel", 0)), "")
+        if not oil:
+            yield {"notice": f"Your lamp will burn for another {actions.minutes(world.state.characters[cid].light)}. There is nothing here to fill it with."}
+            return
+        direct, text = {"action": "take", "target": oil}, f"take the {oil}"
+    if direct is None and (paper := overrides.read_out(world, cid, text)):
+        reader, iid = paper
+        thing = world.state.things[iid]
+        if not actions.at_hand(world, cid, iid):
+            yield {"notice": f"The {thing.name} is not here."}
+            return
+        direct, text = {"action": "examine", "target": thing.name}, f"look at {thing.name}"  # what it says is written down: nobody makes it up
+        yield {"notice": f"{reader} holds the {thing.name} so that you can both read it."}
+    if direct is None and (shut := overrides.opened_together(world, cid, text)):
+        direct, text = {"action": "open", "target": shut}, f"open the {shut}"  # and so is what is in it
     if direct is None and (iid := actions.try_on(world, cid, text)):
         run = actions.attending(world, cid)
         if run and world.module.happenings[run["id"]].uses == iid:

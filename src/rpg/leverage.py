@@ -13,7 +13,7 @@ from orchestrator.llm import LLMClient
 
 from . import accuse, actions, needs, overrides, rules, suspicion, sway
 from .save import World
-from .world import Event
+from .world import CARRIED, Event
 
 ASK, FAVOUR, QUIET, THREAT, SELL, DO = "ask", "favour", "quiet", "threat", "sell", "do"
 TELL, VOTE = "tell", "vote"
@@ -52,6 +52,28 @@ def need(world: World, pid: str):
     return next((n for _, n in needs.open_needs(world) if n.who == pid), None)
 
 
+def price(world: World, cid: str, pid: str, told: bool = False) -> str:
+    """What they want done, as the player reads it or as they are `told` it. Once the player is carrying the thing they
+    want, only handing it over is left."""
+    n = need(world, pid)
+    if not n.gift or world.state.things[n.gift].at != CARRIED + cid:
+        return n.title
+    thing, name = world.state.things[n.gift].name, _name(world, pid)
+    return (f"{world.state.characters[cid].name} has the {thing} with them now, and you want it put into your hands. Nothing else is left to do."
+            if told else f"You have the {thing} that {name} wants. Give it to {name}.")
+
+
+def deed_for(world: World, cid: str, pid: str, said: str) -> str:
+    """The deed that does what they asked for, if it can be done here and the words are about it."""
+    if not (n := need(world, pid)):
+        return ""
+    can = [c.deed for k, c in actions._possible(world, cid) if n.stake.get(k) == c.to
+           and all(world.state.things[p].at == world.state.characters[cid].place for p in c.present)]
+    about = set(actions.norm(said).split()) - overrides.SMALL
+    fits = [d for d in can if len(about & (set(actions.norm(d).split()) - overrides.SMALL - set(actions.norm(_name(world, pid)).split()))) >= 2]
+    return fits[0] if len(fits) == 1 else ""
+
+
 def trade(world: World, cid: str, pid: str) -> str:
     """The thing they know and have not told, or ""."""
     for key, t in world.module.trades.items():
@@ -83,7 +105,7 @@ def offers(world: World, cid: str, pid: str) -> list[dict]:
     if owed(world, pid):
         out.append({"id": FAVOUR, "name": "The favour they owe you"})
     if world.state.leverage.get(pid, {}).get("deal") and (n := need(world, pid)):  # they have named it as their price
-        out.append({"id": DO, "name": f"Do what they asked for: {n.title}"})
+        out.append({"id": DO, "name": f"Do what they asked for: {price(world, cid, pid)}"})
     if known(world, cid, pid) and state != "out":
         if not state:
             out.append({"id": QUIET, "name": f"Keep quiet about {spec.matter}"})
@@ -203,7 +225,7 @@ def _price(world: World, cid: str, pid: str, want: str) -> tuple[str, str]:
     name = _name(world, pid)
     if n := need(world, pid):
         _mark(world, cid, pid, deal=want)
-        return f"{name} would do it for this. {n.title}", f"what you want for it is this, and that you will do as they ask once it is done: {n.title}"
+        return f"{name} would do it for this. {price(world, cid, pid)}", f"what you want for it is this, and that you will do as they ask once it is done: {price(world, cid, pid, told=True)}"
     if t := suspicion.top(world, pid):
         return f"{name} would want something for it, such as something new about {_name(world, t[0])}.", \
             f"that you would want something for it, such as something about {_name(world, t[0])} that you have not heard"
@@ -215,7 +237,7 @@ def due(world: World, cid: str, pid: str) -> list[str]:
     want = world.state.leverage.get(pid, {}).get("deal", "")
     if not want or settled(world) or want not in [w["id"] for w in wants(world, cid, pid)]:
         return owe(world, cid, pid)
-    _mark(world, cid, pid, deal="")
+    _mark(world, cid, pid, deal="", taken=False)
     notices, said, _ = _give(world, cid, pid, want, FAVOUR)
     return [f"{_name(world, pid)} keeps their side of the bargain.", *([f'{_name(world, pid)}: "{said}"'] if said else []), *notices]
 
@@ -301,11 +323,11 @@ def strike(world: World, cid: str, pid: str, give: str, want: str, put: int = 0)
         return ["That is not something you can offer them, or ask of them, now."], "", ""
     name, of, listening = _name(world, pid), want.partition(":")[2], [p for p in _here(world, cid) if p != pid]
     if give == DO:  # taken at their price: nothing is told until it is done, and `due` sees to it then
-        _mark(world, cid, pid, deal=want)
-        title = need(world, pid).title
+        _mark(world, cid, pid, deal=want, taken=True)
+        title, theirs = price(world, cid, pid), price(world, cid, pid, told=True)
         actions.wait(world, cid, 1)
         return [f"It is agreed. {name} will keep their side when this is done: {title}"], "", \
-            f"that it is a deal: you will do as they ask once this is done, and not before, so you tell them nothing of it yet: {title}"
+            f"that it is a deal: you will do as they ask once this is done, and not before, so you tell them nothing of it yet: {theirs}"
     if listening and give not in (ASK, FAVOUR):  # a secret is not one with other people standing there
         return [f"{', '.join(_name(world, p) for p in listening)} would hear. Get {name} alone first: ask them to come somewhere with you, or find them by themselves."], "", ""
     if of and world.module.people[pid].feels.get(of, 0) >= 3 and give != THREAT:

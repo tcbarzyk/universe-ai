@@ -512,6 +512,13 @@ def _right_now(world: World, pid: str) -> str:
 def _meaning_to(world: World, cid: str, pid: str) -> str:
     """What they will really do about the player, so their talk promises nothing else."""
     s = world.state
+    from . import tasks  # it builds on what is here
+    if s.company.get(pid, {}).get("with") == cid and s.things[pid].at == s.characters[cid].place:
+        return (f"\n\nYou have come along with {s.characters[cid].name}. You are both in {world.module.places[s.things[pid].at].name} now, side by side. "
+                "Whatever job you were at before, you have left it, and you are not at it or on your way from it.")
+    if (last := recent_exchanges(world, cid, pid, 1)) and world.module.rules.confront and tasks.only_says_so(world, cid, pid, last[-1].reply):
+        return (f"\n\nYou said that you were off, and you have not gone: you are still here with {s.characters[cid].name}, and you are staying for now. "
+                "Do not say again that you are going, or will be right back.")
     for plan in s.plans:
         if plan["who"] == pid and plan.get("target") == cid:
             return f"\n\nYou mean to {agency.intention(world, plan)}."
