@@ -816,7 +816,7 @@ function doing() {
   proofs();
 }
 function proofs() {
-  if (intent === 'say') { picked = []; $('#accused').value = ''; aboutWhom = ''; $('#find').value = ''; return; }
+  if (intent === 'say') { $('#go-on').disabled = false; picked = []; $('#accused').value = ''; aboutWhom = ''; $('#find').value = ''; return; }  // Enter does nothing while the form's button is disabled
   const have = usable(), most = MOST[intent];
   picked = picked.filter(id => have.some(e => e.id === id)).slice(0, most);
   const first = n => n.replace(/^(Mr|Mrs|Miss|Ms|Dr|Father|Captain|Old) /, '').split(' ')[0], named = (e, n) => new RegExp(`\\b${first(n)}\\b`, 'i').test(e.text);
