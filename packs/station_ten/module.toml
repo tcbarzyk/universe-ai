@@ -3973,7 +3973,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_cormac", "pulse_cormac", "base_cormac", "wrong_cormac", "night_cormac", "gone_cormac", "stays_cormac"]
 when = { extra = "cormac" }
 shut_in = { cormac = "garage" }
-done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Cormac listens to every word. He rubs his eyes with the heels of his hands. 'I'd a cousin,' he begins, and stops. 'No,' it says. 'I hadn't, had I? I had all of his stories, and I had none of his cousins.' The accent has gone. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind has everybody brought in, and it is said again in front of all of them. Cormac listens to every word. He rubs his eyes with the heels of his hands. 'I'd a cousin,' he begins, and stops. 'No,' it says. 'I hadn't, had I? I had all of his stories, and I had none of his cousins.' The accent has gone. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You've been at this since Tuesday,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Cormac has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -3986,7 +3986,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_cormac", "pulse_cormac", "base_cormac", "wrong_cormac", "night_cormac", "gone_cormac", "stays_cormac"]
 when = { trace_cormac = "true" }
 shut_in = { cormac = "storeroom" }
-done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Cormac looks at you for a long time. 'I thought you were a friend of mine,' he says. He asks somebody to write to Aoife if he is not back for the baby. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind has everybody brought in, and it is said again in front of all of them. Cormac looks at you for a long time. 'I thought you were a friend of mine,' he says. He asks somebody to write to Aoife if he is not back for the baby. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Cormac has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -3999,7 +3999,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_cormac", "pulse_cormac", "base_cormac", "wrong_cormac", "night_cormac", "gone_cormac", "stays_cormac"]
 when = { trace_cormac = "gone" }
 shut_in = { cormac = "storeroom" }
-done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Cormac looks at you for a long time. 'I thought you were a friend of mine,' he says. He asks somebody to write to Aoife if he is not back for the baby. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind has everybody brought in, and it is said again in front of all of them. Cormac looks at you for a long time. 'I thought you were a friend of mine,' he says. He asks somebody to write to Aoife if he is not back for the baby. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Cormac has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -4012,7 +4012,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_bea", "pulse_bea", "base_bea", "wrong_bea", "night_bea", "gone_bea", "stays_bea"]
 when = { extra = "bea" }
 shut_in = { bea = "garage" }
-done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Bea is about to say something rude, and nothing comes. She takes hold of her own wrist, the way she does with everybody, and counts. 'Sixty,' it says. 'I could never get it to go up. I did try running on the spot.' Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind has everybody brought in, and it is said again in front of all of them. Bea is about to say something rude, and nothing comes. She takes hold of her own wrist, the way she does with everybody, and counts. 'Sixty,' it says. 'I could never get it to go up. I did try running on the spot.' Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You've been at this since Tuesday,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Bea has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -4025,7 +4025,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_bea", "pulse_bea", "base_bea", "wrong_bea", "night_bea", "gone_bea", "stays_bea"]
 when = { trace_bea = "true" }
 shut_in = { bea = "storeroom" }
-done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Bea laughs, and then she cries, and then she is furious. 'And who's going to look after you lot?' she shouts, as the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind has everybody brought in, and it is said again in front of all of them. Bea laughs, and then she cries, and then she is furious. 'And who's going to look after you lot?' she shouts, as the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Bea has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -4038,7 +4038,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_bea", "pulse_bea", "base_bea", "wrong_bea", "night_bea", "gone_bea", "stays_bea"]
 when = { trace_bea = "gone" }
 shut_in = { bea = "storeroom" }
-done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Bea laughs, and then she cries, and then she is furious. 'And who's going to look after you lot?' she shouts, as the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind has everybody brought in, and it is said again in front of all of them. Bea laughs, and then she cries, and then she is furious. 'And who's going to look after you lot?' she shouts, as the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Bea has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -4051,7 +4051,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_haruto", "pulse_haruto", "base_haruto", "wrong_haruto", "night_haruto", "gone_haruto", "stays_haruto"]
 when = { extra = "haruto" }
 shut_in = { haruto = "garage" }
-done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Haruto waits until you have quite finished. 'I'm sorry, but yes,' it says. It unwinds the bandages from its hands, one and then the other. The skin under them is new, without a mark. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind has everybody brought in, and it is said again in front of all of them. Haruto waits until you have quite finished. 'I'm sorry, but yes,' it says. It unwinds the bandages from its hands, one and then the other. The skin under them is new, without a mark. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You've been at this since Tuesday,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Haruto has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -4064,7 +4064,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_haruto", "pulse_haruto", "base_haruto", "wrong_haruto", "night_haruto", "gone_haruto", "stays_haruto"]
 when = { trace_haruto = "true" }
 shut_in = { haruto = "storeroom" }
-done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Haruto explains, very politely, why you are wrong. He is still explaining when the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind has everybody brought in, and it is said again in front of all of them. Haruto explains, very politely, why you are wrong. He is still explaining when the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Haruto has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -4077,7 +4077,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_haruto", "pulse_haruto", "base_haruto", "wrong_haruto", "night_haruto", "gone_haruto", "stays_haruto"]
 when = { trace_haruto = "gone" }
 shut_in = { haruto = "storeroom" }
-done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Haruto explains, very politely, why you are wrong. He is still explaining when the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind has everybody brought in, and it is said again in front of all of them. Haruto explains, very politely, why you are wrong. He is still explaining when the bolt goes across. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Haruto has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -4090,7 +4090,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_winifred", "pulse_winifred", "base_winifred", "wrong_winifred", "night_winifred", "gone_winifred", "stays_winifred"]
 when = { extra = "winifred" }
 shut_in = { winifred = "garage" }
-done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Winifred goes on drying the same plate. 'I got everybody's favourite right,' it says. 'All of you. In one week. I thought that would do it.' It puts the plate on top of the pile. There are seven. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind has everybody brought in, and it is said again in front of all of them. Winifred has a plate in her hands, and she goes on drying it. 'I got everybody's favourite right,' it says. 'All of you. In one week. I thought that would do it.' It puts the plate on top of the pile. There are seven. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You've been at this since Tuesday,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Winifred has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -4103,7 +4103,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_winifred", "pulse_winifred", "base_winifred", "wrong_winifred", "night_winifred", "gone_winifred", "stays_winifred"]
 when = { trace_winifred = "true" }
 shut_in = { winifred = "storeroom" }
-done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Winifred does not say anything at all. She gives you a look that you will remember, and goes in by herself. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind has everybody brought in, and it is said again in front of all of them. Winifred does not say anything at all. She gives you a look that you will remember, and goes in by herself. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Winifred has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -4116,7 +4116,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_winifred", "pulse_winifred", "base_winifred", "wrong_winifred", "night_winifred", "gone_winifred", "stays_winifred"]
 when = { trace_winifred = "gone" }
 shut_in = { winifred = "storeroom" }
-done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Winifred does not say anything at all. She gives you a look that you will remember, and goes in by herself. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind has everybody brought in, and it is said again in front of all of them. Winifred does not say anything at all. She gives you a look that you will remember, and goes in by herself. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Winifred has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -4129,7 +4129,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_emil", "pulse_emil", "base_emil", "wrong_emil", "night_emil", "gone_emil", "stays_emil"]
 when = { extra = "emil" }
 shut_in = { emil = "garage" }
-done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Emil touches the ends of his moustache. 'It's a very good moustache,' it says. 'You must admit.' It wipes one hand slowly across its lip, and there is no moustache there, and there never was. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You found it,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
+done = "Rosalind has everybody brought in, and it is said again in front of all of them. Emil touches the ends of his moustache. 'It's a very good moustache,' it says. 'You must admit.' It wipes one hand slowly across its lip, and there is no moustache there, and there never was. Nobody moves. 'By Friday you would have picked somebody,' it says. 'It very nearly worked.' It sounds interested, and not at all sorry. Somebody gets up so fast that a chair goes over. Rosalind has it walked out to the garage, and it holds the door open for the others. 'You've been at this since Tuesday,' she says to you. 'So you'll say what we do with it. Go out to the garage and tell it yourself.'"
 news = "Emil has been shown to be the one who was never here, and has owned to it."
 
 [[stakes.named.changes]]
@@ -4142,7 +4142,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_emil", "pulse_emil", "base_emil", "wrong_emil", "night_emil", "gone_emil", "stays_emil"]
 when = { trace_emil = "true" }
 shut_in = { emil = "storeroom" }
-done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Emil says that there has been a mistake, and he says it so kindly that it is worse than shouting. 'Somebody must watch the glass,' he says, through the door. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind has everybody brought in, and it is said again in front of all of them. Emil says that there has been a mistake, and he says it so kindly that it is worse than shouting. 'Somebody must watch the glass,' he says, through the door. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Emil has been locked in the storeroom as the one who was never here."
 
 [[stakes.named.changes]]
@@ -4155,7 +4155,7 @@ confirm = "Rosalind will act on it at once. You can name one person only."
 knows = ["swings_emil", "pulse_emil", "base_emil", "wrong_emil", "night_emil", "gone_emil", "stays_emil"]
 when = { trace_emil = "gone" }
 shut_in = { emil = "storeroom" }
-done = "Rosalind makes sure that everybody is there, and has you say it again in front of all of them. Emil says that there has been a mistake, and he says it so kindly that it is worse than shouting. 'Somebody must watch the glass,' he says, through the door. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
+done = "Rosalind has everybody brought in, and it is said again in front of all of them. Emil says that there has been a mistake, and he says it so kindly that it is worse than shouting. 'Somebody must watch the glass,' he says, through the door. 'It's done,' says Rosalind. She does not look as if it is. Around the table everybody lets out a breath, and one of them is only pretending to."
 news = "Emil has been locked in the storeroom as the one who was never here."
 
 [stakes.fate]
@@ -5557,7 +5557,7 @@ sets = { verdict = "wrong" }
 
 [moves.finds_cormac]
 at = "yard"
-delay = 5
+delay = 0
 want = "finding"
 stirs = ["after:1398"]
 when = { struck = "first", killed = "cormac", found = "nobody" }
@@ -5566,7 +5566,7 @@ news = "Cormac is dead. He was found in the yard by the kitchen door, hit from b
 
 [moves.finds_two_cormac]
 at = "yard"
-delay = 5
+delay = 0
 want = "finding"
 stirs = ["after:2838"]
 when = { struck = "second", killed = "cormac", found = "nobody" }
@@ -5583,7 +5583,7 @@ sets = { found = "cormac", grief = "yes" }
 
 [moves.finds_bea]
 at = "yard"
-delay = 5
+delay = 0
 want = "finding"
 stirs = ["after:1398"]
 when = { struck = "first", killed = "bea", found = "nobody" }
@@ -5592,7 +5592,7 @@ news = "Bea is dead. She was found in the yard by the kitchen door, hit from beh
 
 [moves.finds_two_bea]
 at = "yard"
-delay = 5
+delay = 0
 want = "finding"
 stirs = ["after:2838"]
 when = { struck = "second", killed = "bea", found = "nobody" }
@@ -5609,7 +5609,7 @@ sets = { found = "bea", grief = "yes" }
 
 [moves.finds_haruto]
 at = "yard"
-delay = 5
+delay = 0
 want = "finding"
 stirs = ["after:1398"]
 when = { struck = "first", killed = "haruto", found = "nobody" }
@@ -5618,7 +5618,7 @@ news = "Haruto is dead. He was found in the yard by the kitchen door, hit from b
 
 [moves.finds_two_haruto]
 at = "yard"
-delay = 5
+delay = 0
 want = "finding"
 stirs = ["after:2838"]
 when = { struck = "second", killed = "haruto", found = "nobody" }
@@ -5635,7 +5635,7 @@ sets = { found = "haruto", grief = "yes" }
 
 [moves.finds_winifred]
 at = "yard"
-delay = 5
+delay = 0
 want = "finding"
 stirs = ["after:1398"]
 when = { struck = "first", killed = "winifred", found = "nobody" }
@@ -5644,7 +5644,7 @@ news = "Winifred is dead. She was found in the yard by the kitchen door, hit fro
 
 [moves.finds_two_winifred]
 at = "yard"
-delay = 5
+delay = 0
 want = "finding"
 stirs = ["after:2838"]
 when = { struck = "second", killed = "winifred", found = "nobody" }
@@ -5661,7 +5661,7 @@ sets = { found = "winifred", grief = "yes" }
 
 [moves.finds_emil]
 at = "yard"
-delay = 5
+delay = 0
 want = "finding"
 stirs = ["after:1398"]
 when = { struck = "first", killed = "emil", found = "nobody" }
@@ -5670,7 +5670,7 @@ news = "Emil is dead. He was found in the yard by the kitchen door, hit from beh
 
 [moves.finds_two_emil]
 at = "yard"
-delay = 5
+delay = 0
 want = "finding"
 stirs = ["after:2838"]
 when = { struck = "second", killed = "emil", found = "nobody" }
@@ -6747,14 +6747,23 @@ warn = "The base will read out the six names over the radio {when}."
 
 [[happenings.names_cormac.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+shows = ["base_cormac"]
 text = "Nobody has gone to bed. They are all crammed into the radio room and out into the passage. 'Base to Ten,' says the voice. 'Names, as promised. Ready? Novak, Bea, Endo, Haruto, Tate, Winifred, Sandoval, Emil. Achterberg, Rosalind. And your mechanic. That's your six.'"
 now = "The base has read out six names."
 
 [[happenings.names_cormac.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { verdict = "open" }
-text = "It is very quiet. 'Cormac Daly,' says somebody into the microphone. 'Read it again. You've left out Cormac.' 'Who?' says the voice. {cormac: Everybody turns round, slowly, to look at Cormac. He has not moved. 'There'll be a mistake,' he says.} {!cormac: Everybody turns round, slowly, to look toward the storeroom, where Cormac is.} Rosalind looks at you. 'Put it to me,' she says. 'Now, and properly.'"
+puts = { to = "rosalind", who = "cormac", charge = "extra", key = "base_cormac", wants = "There were six, and Cormac isn't one of them. Say it's him, and it's done. If you won't, I will." }
+text = "It is very quiet. 'Cormac Daly,' says somebody into the microphone. 'Read it again. You've left out Cormac.' 'Who?' says the voice. {cormac: Everybody turns round, slowly, to look at Cormac. He has not moved. 'There'll be a mistake,' he says.} {!cormac: Everybody turns round, slowly, to look toward the storeroom, where Cormac is.} Rosalind looks at you. 'Go on,' she says. 'Say it.'"
 now = "The base has never heard of Cormac Daly."
+
+[[happenings.names_cormac.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { verdict = "open" }
+settles = true
+text = "'Then I will,' says Rosalind. 'There were six of us. Cormac wasn't one of them.'"
+now = "Rosalind has said that it is Cormac."
 
 [[happenings.names_cormac.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
@@ -6780,14 +6789,23 @@ warn = "The base will read out the six names over the radio {when}."
 
 [[happenings.names_bea.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+shows = ["base_bea"]
 text = "Nobody has gone to bed. They are all crammed into the radio room and out into the passage. 'Base to Ten,' says the voice. 'Names, as promised. Ready? Daly, Cormac, Endo, Haruto, Tate, Winifred, Sandoval, Emil. Achterberg, Rosalind. And your mechanic. That's your six.'"
 now = "The base has read out six names."
 
 [[happenings.names_bea.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { verdict = "open" }
-text = "It is very quiet. 'Bea Novak,' says somebody into the microphone. 'Read it again. You've left out Bea.' 'Who?' says the voice. {bea: Everybody turns round, slowly, to look at Bea. She has not moved. 'There'll be a mistake,' she says.} {!bea: Everybody turns round, slowly, to look toward the storeroom, where Bea is.} Rosalind looks at you. 'Put it to me,' she says. 'Now, and properly.'"
+puts = { to = "rosalind", who = "bea", charge = "extra", key = "base_bea", wants = "There were six, and Bea isn't one of them. Say it's her, and it's done. If you won't, I will." }
+text = "It is very quiet. 'Bea Novak,' says somebody into the microphone. 'Read it again. You've left out Bea.' 'Who?' says the voice. {bea: Everybody turns round, slowly, to look at Bea. She has not moved. 'There'll be a mistake,' she says.} {!bea: Everybody turns round, slowly, to look toward the storeroom, where Bea is.} Rosalind looks at you. 'Go on,' she says. 'Say it.'"
 now = "The base has never heard of Bea Novak."
+
+[[happenings.names_bea.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { verdict = "open" }
+settles = true
+text = "'Then I will,' says Rosalind. 'There were six of us. Bea wasn't one of them.'"
+now = "Rosalind has said that it is Bea."
 
 [[happenings.names_bea.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
@@ -6813,14 +6831,23 @@ warn = "The base will read out the six names over the radio {when}."
 
 [[happenings.names_haruto.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+shows = ["base_haruto"]
 text = "Nobody has gone to bed. They are all crammed into the radio room and out into the passage. 'Base to Ten,' says the voice. 'Names, as promised. Ready? Daly, Cormac, Novak, Bea, Tate, Winifred, Sandoval, Emil. Achterberg, Rosalind. And your mechanic. That's your six.'"
 now = "The base has read out six names."
 
 [[happenings.names_haruto.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { verdict = "open" }
-text = "It is very quiet. 'Haruto Endo,' says somebody into the microphone. 'Read it again. You've left out Haruto.' 'Who?' says the voice. {haruto: Everybody turns round, slowly, to look at Haruto. He has not moved. 'There'll be a mistake,' he says.} {!haruto: Everybody turns round, slowly, to look toward the storeroom, where Haruto is.} Rosalind looks at you. 'Put it to me,' she says. 'Now, and properly.'"
+puts = { to = "rosalind", who = "haruto", charge = "extra", key = "base_haruto", wants = "There were six, and Haruto isn't one of them. Say it's him, and it's done. If you won't, I will." }
+text = "It is very quiet. 'Haruto Endo,' says somebody into the microphone. 'Read it again. You've left out Haruto.' 'Who?' says the voice. {haruto: Everybody turns round, slowly, to look at Haruto. He has not moved. 'There'll be a mistake,' he says.} {!haruto: Everybody turns round, slowly, to look toward the storeroom, where Haruto is.} Rosalind looks at you. 'Go on,' she says. 'Say it.'"
 now = "The base has never heard of Haruto Endo."
+
+[[happenings.names_haruto.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { verdict = "open" }
+settles = true
+text = "'Then I will,' says Rosalind. 'There were six of us. Haruto wasn't one of them.'"
+now = "Rosalind has said that it is Haruto."
 
 [[happenings.names_haruto.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
@@ -6846,14 +6873,23 @@ warn = "The base will read out the six names over the radio {when}."
 
 [[happenings.names_winifred.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+shows = ["base_winifred"]
 text = "Nobody has gone to bed. They are all crammed into the radio room and out into the passage. 'Base to Ten,' says the voice. 'Names, as promised. Ready? Daly, Cormac, Novak, Bea, Endo, Haruto, Sandoval, Emil. Achterberg, Rosalind. And your mechanic. That's your six.'"
 now = "The base has read out six names."
 
 [[happenings.names_winifred.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { verdict = "open" }
-text = "It is very quiet. 'Winifred Tate,' says somebody into the microphone. 'Read it again. You've left out Winifred.' 'Who?' says the voice. {winifred: Everybody turns round, slowly, to look at Winifred. She has not moved. 'There'll be a mistake,' she says.} {!winifred: Everybody turns round, slowly, to look toward the storeroom, where Winifred is.} Rosalind looks at you. 'Put it to me,' she says. 'Now, and properly.'"
+puts = { to = "rosalind", who = "winifred", charge = "extra", key = "base_winifred", wants = "There were six, and Winifred isn't one of them. Say it's her, and it's done. If you won't, I will." }
+text = "It is very quiet. 'Winifred Tate,' says somebody into the microphone. 'Read it again. You've left out Winifred.' 'Who?' says the voice. {winifred: Everybody turns round, slowly, to look at Winifred. She has not moved. 'There'll be a mistake,' she says.} {!winifred: Everybody turns round, slowly, to look toward the storeroom, where Winifred is.} Rosalind looks at you. 'Go on,' she says. 'Say it.'"
 now = "The base has never heard of Winifred Tate."
+
+[[happenings.names_winifred.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { verdict = "open" }
+settles = true
+text = "'Then I will,' says Rosalind. 'There were six of us. Winifred wasn't one of them.'"
+now = "Rosalind has said that it is Winifred."
 
 [[happenings.names_winifred.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
@@ -6879,14 +6915,23 @@ warn = "The base will read out the six names over the radio {when}."
 
 [[happenings.names_emil.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+shows = ["base_emil"]
 text = "Nobody has gone to bed. They are all crammed into the radio room and out into the passage. 'Base to Ten,' says the voice. 'Names, as promised. Ready? Daly, Cormac, Novak, Bea, Endo, Haruto, Tate, Winifred. Achterberg, Rosalind. And your mechanic. That's your six.'"
 now = "The base has read out six names."
 
 [[happenings.names_emil.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
 when = { verdict = "open" }
-text = "It is very quiet. 'Emil Sandoval,' says somebody into the microphone. 'Read it again. You've left out Emil.' 'Who?' says the voice. {emil: Everybody turns round, slowly, to look at Emil. He has not moved. 'There'll be a mistake,' he says.} {!emil: Everybody turns round, slowly, to look toward the storeroom, where Emil is.} Rosalind looks at you. 'Put it to me,' she says. 'Now, and properly.'"
+puts = { to = "rosalind", who = "emil", charge = "extra", key = "base_emil", wants = "There were six, and Emil isn't one of them. Say it's him, and it's done. If you won't, I will." }
+text = "It is very quiet. 'Emil Sandoval,' says somebody into the microphone. 'Read it again. You've left out Emil.' 'Who?' says the voice. {emil: Everybody turns round, slowly, to look at Emil. He has not moved. 'There'll be a mistake,' he says.} {!emil: Everybody turns round, slowly, to look toward the storeroom, where Emil is.} Rosalind looks at you. 'Go on,' she says. 'Say it.'"
 now = "The base has never heard of Emil Sandoval."
+
+[[happenings.names_emil.stages]]
+present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
+when = { verdict = "open" }
+settles = true
+text = "'Then I will,' says Rosalind. 'There were six of us. Emil wasn't one of them.'"
+now = "Rosalind has said that it is Emil."
 
 [[happenings.names_emil.stages]]
 present = ["rosalind", "cormac", "bea", "haruto", "winifred", "emil"]
