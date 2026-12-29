@@ -14,7 +14,7 @@
   button { cursor:pointer; border:1px solid var(--line); padding:3px 10px; }
   input, select, textarea { border:1px solid var(--line); padding:5px 8px; }
   summary { cursor:pointer; color:var(--soft); margin:6px 0; }
-  .soft, .none { color:var(--soft); }
+  .soft, .none { color:var(--soft); } #read { color:inherit; }
 
   #start { max-width:520px; margin:0 auto; padding:6vh 16px 24px; max-height:100%; overflow-y:auto; display:grid; gap:10px; align-content:start; }
   #start form { display:grid; gap:10px; }
@@ -93,6 +93,8 @@
   #menu { position:fixed; z-index:2; background:var(--paper); border:1px solid var(--ink); min-width:160px; max-height:70vh; overflow-y:auto; }
   #menu button { display:block; width:100%; padding:4px 12px; }
   #menu button:hover, #menu button:focus { background:var(--ink); color:var(--paper); }
+  #how-to { margin:auto; max-width:min(62ch,92vw); max-height:88vh; overflow-y:auto; padding:20px 24px; color:var(--ink); background:var(--paper); border:1px solid var(--ink); }
+  #how-to::backdrop { background:#0009; } #how-to h2 { font-size:14px; margin-bottom:12px; outline:none; } #how-to p { margin-bottom:12px; } #how-to b { display:block; }
   @media (max-width:760px) {
     #game { height:auto; min-height:100%; } .wrap { display:block; }
     #log { max-height:65vh; } aside { border:0; border-top:1px solid var(--line); } .top { gap:14px; padding:9px 14px; flex-wrap:wrap; }
@@ -110,6 +112,7 @@
     <div class="row"><button id="qgo">Start a fresh game</button></div>
   </form>
   <div id="recent"></div>
+  <a id="read" href="/games" hidden>Read games</a>
   <details><summary>More options</summary>
   <form id="custom">
   <div class="row"><label for="world">World</label><select id="world"></select></div>
@@ -125,7 +128,7 @@
 </div>
 
 <div id="game" hidden>
-  <div class="top"><b id="town-name"></b><span class="soft" id="time"></span><button id="undo" type="button" title="Take back your last turn">Undo</button><button id="report" type="button" title="Say what was wrong with the last turn">Report</button><button type="button" class="mode">Light</button><button id="leave" type="button">Menu</button></div>
+  <div class="top"><b id="town-name"></b><span class="soft" id="time"></span><button id="undo" type="button" title="Take back your last turn">Undo</button><button id="report" type="button" title="Say what was wrong with the last turn">Report</button><button type="button" class="mode">Light</button><button id="help" type="button">Help</button><button id="leave" type="button">Menu</button></div>
   <div class="wrap">
     <main>
       <div id="log"></div>
@@ -168,6 +171,7 @@
     </aside>
   </div>
   <div id="menu" hidden></div>
+  <dialog id="how-to"><h2 tabindex="-1" autofocus>How to play</h2><div id="how-to-text"></div><form method="dialog"><button>Close</button></form></dialog>
 </div>
 
 <script>
@@ -734,6 +738,16 @@ const newest = () => { $('#log').scrollTop = $('#log').scrollHeight; };
 new ResizeObserver(newest).observe($('#log'));
 new MutationObserver(newest).observe($('#log'), { childList: true, subtree: true, characterData: true });
 
+/* how to play: shown once, the first time anybody starts, and again whenever it is asked for */
+async function howTo() {
+  $('#how-to-text').innerHTML = (await api('/api/help')).map(([title, text]) => `<p><b>${esc(title)}</b>${esc(text)}</p>`).join('');
+  if (!$('#how-to').open) $('#how-to').showModal();
+  localStorage.setItem('helped', '1');
+}
+$('#help').onclick = () => howTo().catch(e => say(e.message, 'notice'));
+$('#how-to').addEventListener('close', () => $('#text').focus());
+$('#how-to').onclick = e => { if (e.target.id === 'how-to') e.target.close(); };  // a click outside it
+
 async function enter() {
   await saveNotes();
   const s = await api(`/api/worlds/${world}/scene?character=${cid}`);
@@ -752,6 +766,7 @@ async function enter() {
   renderScene(s); intent = 'say'; doing();
   renderSheet(await api(`/api/worlds/${world}/sheet?character=${cid}`));
   renderJournal(await api(`/api/worlds/${world}/journal?character=${cid}`));
+  if (!localStorage.getItem('helped')) howTo().catch(() => {});
   localStorage.setItem('game', JSON.stringify({ world, cid }));  // a reload comes straight back here
   const past = await api(`/api/worlds/${world}/history`);
   if (!past.length) say(s.intro);  // the lead-in, for a game not yet begun
@@ -886,6 +901,7 @@ $('#form').onsubmit = e => {
   $('#text').value = ''; pickMode('say'); turn({ direct, said: shown }, shown);
 };
 theme(null);
+api('/api/me').then(me => { $('#read').hidden = me.shared; }).catch(() => {});
 api('/api/packs').then(packs => {
   $('#town').innerHTML = packs.map(p => option(p.id, p.name)).join('');
   $('#town').value = (packs.find(p => p.default) || packs[0])?.id || '';

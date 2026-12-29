@@ -26,6 +26,7 @@ from rpg.save import World
 from rpg.turn import play_turn
 
 from . import share
+from .games import Games
 
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = Path(__file__).parent / "static"
@@ -169,6 +170,23 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
     @app.get("/")
     def index():
         return FileResponse(STATIC / "index.html")
+
+    if not shared:  # friends must not read each other's games, or one that gives the story away
+        games = Games(saves, saves.parent / "playtests")
+
+        @app.get("/games")
+        def games_page():
+            return FileResponse(STATIC / "games.html")
+
+        @app.get("/api/games")
+        def all_games():
+            return games.all()
+
+        @app.get("/api/games/{gid:path}")
+        def one_game(gid: str):
+            if not (found := games.one(gid)):
+                raise HTTPException(404, "no such game")
+            return found
 
     def town(name: str) -> Path:
         """A module beside the default one; the default when none is named."""
@@ -347,6 +365,10 @@ def create_app(router: Router, saves: Path, pack: Path, log: EventLog | None = N
                 f.write(lines[-1] + "\n")
             kept.write_text("".join(line + "\n" for line in lines[:-1]))
             return {"typed": last["typed"]}
+
+    @app.get("/api/help")
+    def how_to_play():
+        return json.loads((Path(__file__).parent / "help.json").read_text())
 
     @app.get("/api/me")
     async def me():
