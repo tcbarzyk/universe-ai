@@ -292,6 +292,16 @@ def feeling(world: World, pid: str, other: str) -> int:
     return world.state.regard_of(pid, other)
 
 
+GOING = 3  # the most that other people's going counts for
+
+
+def going(world: World, cid: str, pid: str) -> int:
+    """Whoever is with the player already, and would see them stay behind: one for each, two for whoever gives the orders."""
+    here, law = world.state.things[pid].at, agency.with_power(world, "order")
+    along = [p for p, c in world.state.company.items() if p != pid and c.get("with") == cid and world.state.things[p].at == here]
+    return min(GOING, len(along) + (law in along))
+
+
 PARTING = 3  # minutes before somebody told to stop following has gone: long enough to say so
 TURNS_READ = 4  # exchanges the reader is shown, enough to follow "him" and a correction
 
@@ -539,6 +549,8 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
         from . import suspicion  # it builds on what is here
         if doubt := suspicion.wary(world, pid, cid):
             mods["they suspect you"] = doubt
+    if deed == "come":
+        mods["who is going already"] = going(world, cid, pid)
     # a favour is weighed the same however often it is asked: only something new changes the answer
     if threat:  # fear weighs other things than reasons do
         bold = world.module.people[pid].bold
@@ -600,13 +612,19 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
     if deed:
         need = BELIEVES + favours.COST[deed]
         agreed = bool(plan) and (total >= need if settled is None else settled)
+        again = f"{name} has turned this down before, and nothing has changed." if plan and not agreed and settled is None and any(
+            e.type == "refused" and e.character == cid and e.data["who"] == pid and e.data["what"] == doing
+            and e.data.get("total", total - 1) >= total for e in world.history()) else ""
         if plan and not agreed:
-            world.commit(Event(type="refused", character=cid, data={"who": pid, "what": doing}))
+            world.commit(Event(type="refused", character=cid, data={"who": pid, "what": doing, "total": total}))
         if not claim and settled is None:
             notices = [] if not plan else [f"Roll: {dice} + {ability + skill}{'; ' + against if against else ''} = "
                                            f"{total} (needs {need}): {name} {'will' if agreed else 'will not'}."]
         elif claim and plan:
             notices.append(f"To do as you ask takes {need}: {name} {'will' if agreed else 'will not'}.")
+        if again:
+            helps = "something else to back it up, being better liked" + (", or more people already going with you" if deed == "come" else "")
+            notices.append(f"{again} What could change it: {helps}.")
 
     accused = about == pid and harms
     if owns[0]:
@@ -715,7 +733,7 @@ def sway(world: World, cid: str, pid: str, got: dict) -> tuple[list[str], str]:
                         "as a frightened person would.")
         else:
             show.append("You are not cowed. Answer the threat as your temper has you.")
-            notices += _report(world, cid, pid)
+            notices += _report(world, cid, pid, words)
     return notices, " ".join(show)
 
 
@@ -744,7 +762,7 @@ def _arrive(world: World, cid: str, pid: str, place: str, purpose: str, words: s
     return []
 
 
-def _report(world: World, cid: str, pid: str) -> list[str]:
+def _report(world: World, cid: str, pid: str, said: str = "") -> list[str]:
     """Someone who stood up to a threat, and is not timid, takes it to whoever can give orders."""
     s = world.state
     law = agency.with_power(world, "order")
@@ -754,7 +772,8 @@ def _report(world: World, cid: str, pid: str) -> list[str]:
     if not there:
         return []
     world.commit(Event(type="intends", data={
-        "person": pid, "act": "tell", "target": law, "text": f"{s.characters[cid].name} threatened me.",
+        "person": pid, "act": "tell", "target": law, "text": f"{s.characters[cid].name} threatened me." + (
+            f' It was just now, in front of both of us, and these were the words: "{said}"' if there == s.things[pid].at and said else ""),
         "from": s.characters[cid].name, "now": _free(world, pid), "matter": "", "force": OWN, "about": "",
         "due": s.minute + (0 if there == s.things[pid].at else agency.hurry(world, pid, there))}))
     return [f"{s.things[pid].name} means to take this to {s.things[law].name}."]
@@ -860,6 +879,13 @@ def stir(world: World, pid: str, matter: str) -> list[str]:
     return notices
 
 
+def with_player(world: World, move) -> bool:
+    """Were they talking to the player too lately to have walked to where this is done?"""
+    s, at = world.state, world.state.things[move.who].at if move.who else ""
+    return bool(move.masked and move.at and at and at != move.at and any(
+        c.talking_to == move.who and s.minute - c.spoke_at < agency.travel(world, at, move.at) for c in s.characters.values()))
+
+
 def moves_due(world: World) -> list[tuple[str, bool]]:
     """Make the moves whose time has come. Returns (move id, whether it still could be done)."""
     out = []
@@ -879,6 +905,9 @@ def moves_due(world: World) -> list[tuple[str, bool]]:
         if done and move.pressed:
             from . import suspicion  # it builds on this
             done = suspicion.pressed(world, move.who)
+        if done and with_player(world, move):
+            world.commit(Event(type="hurried", data={"move": key, "due": s.minute + agency.travel(world, s.things[move.who].at, move.at)}))
+            continue
         if done and wants.not_yet(world, key, due):
             continue
         fell = wants.lot(world, key) if done and move.draws else ""

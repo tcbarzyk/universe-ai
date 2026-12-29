@@ -150,7 +150,8 @@ async def interpret(client: LLMClient, scene: actions.Scene, text: str, seen: st
                               partner=partner, text=text, deeds="; ".join(deeds) or "none", demand=demand)
     resp = await client.complete(prompt + extra, schema=SCHEMA, max_tokens=700)  # a long line read as several steps must not be cut off part way
     found = resp.parsed.get("actions", []) if isinstance(resp.parsed, dict) else []
-    return [a for a in found if isinstance(a, dict) and a.get("action") in VERBS][:MAX_STEPS]
+    # "pull", say, is none of ours: it is something they try to do all the same
+    return [a if a["action"] in VERBS else {**a, "action": "attempt"} for a in found if isinstance(a, dict) and a.get("action")][:MAX_STEPS]
 
 
 KNOCK = re.compile(r"(?i)^\s*(?:i )?(?:knock|bang|tap)\b.*?\b(?:say|call|shout|ask)\w*\s*[:,]?\s+(.+)$")
@@ -246,6 +247,8 @@ def _answered(world: World, cid: str, text: str) -> tuple[dict, str] | None:
     return {**asked["step"], asked["field"]: found.name}, f"{asked['line']} ({found.name})"
 
 
+SUN = re.compile(r"(?i)^\s*(?:i )?(?:look|gaze|stare|glance|watch|examine)(?: up)?(?: at| for)?(?: the)? sun[\s.!]*$")
+LOOK_AT = re.compile(r"(?i)^\s*(?:i )?(?:look|gaze|stare|glance)(?: up)? at (.{3,40}?)[\s.!]*$|^\s*(?:i )?(?:watch|examine) (.{3,40}?)[\s.!]*$")
 UP = re.compile(r"(?i)^\s*(?:i )?(?:look|gaze|stare|glance|watch|check|examine|see)(?: up)?(?: at| into| to)?(?: the)?(?: night)? (?:sky|stars)[\s.!]*$|^\s*(?:i )?look up[\s.!]*$")
 
 
@@ -423,8 +426,12 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     if direct is None and (ask := overrides.names_nobody(world, cid, text) or overrides.use_on_what(world, cid, text)):
         yield {"notice": ask}
         return
-    if world.module.setting.skies and (UP.match(text) or (direct or {}).get("action") == "examine" and actions.norm(str(direct.get("target"))) == "sky"):
+    if world.module.setting.skies and (UP.match(text) or (at := str((direct or {}).get("target") or "") if (direct or {}).get("action") == "examine"
+                                                        else (LOOK_AT.match(text) or ["", ""])[1] if direct is None else "") and actions.looks_up(world, cid, at)):
         yield {"t": actions.sky(world, world.state.characters[cid].place) or "You cannot see the sky from here."}
+        return
+    if world.module.setting.sun and SUN.match(text if direct is None else f"look at {direct.get('target')}" if direct.get("action") == "examine" else ""):
+        yield {"t": world.module.setting.sun}
         return
     if direct is None and (seen := craft.view(world, cid, text)):
         yield {"t": seen}
@@ -644,6 +651,9 @@ async def scene_turn(world: World, cid: str, speaker: LLMClient,
             yield {"notice": actions.learn(world, cid, k)}
     if now.shows:
         suspicion.shown(world, cid, now.shows, [p.id for p in actions.observe(world, cid).people if p.id in world.module.people])
+    if now.settles and (came := accuse.unsaid(world, cid, hid)):
+        yield {"t": "\n\n" + came.done}
+        actions.record(world, came.done)
     if now.puts and not accuse.decided(world):
         yield {"notice": f"To accuse {world.state.things[now.puts.who].name} in front of everybody, say yes. You can talk first."}
     for event in rounds.what_next(world, cid):
@@ -756,6 +766,9 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
         answering = []
     else:
         answering = _spoken_to(world, cid, steps) or await npc.who_answers(world, cid, f'"{text}"', judge)
+    asked_for = world.state.running and any(st.votes for st in world.module.happenings[world.state.running["id"]].stages)
+    if asked_for and not answering and text and all(s["action"] in ("talk", "other") for s in steps):  # whoever is asking for names hears what is said to all
+        answering = [p.id for p in actions.observe(world, cid).people if p.id == world.module.law]
     minds = list(theory.uproar(world, cid))
     if minds and not answering and text and not now and not any(s["action"] in ("change", "look", "examine", "wait", "move", "follow") for s in steps):
         answering = minds[:1]  # nothing said in the middle of this goes by in silence

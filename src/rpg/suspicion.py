@@ -507,6 +507,8 @@ def count(world: World, cid: str, key: str, there: list[str], here: bool) -> lis
     if here:
         lines = [f"{'You' if p == PLAYER else name(world, p)}: {('you' if of == PLAYER else name(world, of)) if of else 'nobody'}" for p, of in votes.items()]
         out.append({"notice": "The names given. " + ". ".join(lines) + "."})
+        if not votes.get(PLAYER, "-") and world.module.law in there:
+            out.append({"t": f"{_first(world, world.module.law)} waits, in case you have more to say. You do not, and \"nobody\" goes down beside your name.\n\n"})
     if not chosen or chosen == PLAYER and not here:
         return out + [{"notice": "Nobody has enough names against them. Nobody is locked in tonight." if here else
                        "Word reaches you: they asked everybody for a name, and could not agree on one."}]

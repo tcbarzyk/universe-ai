@@ -266,7 +266,7 @@ def bears(world: World, target: str, key: str) -> bool:
     clue = world.module.clues.get(key)
     if any(key in c.against() for c in world.module.clues.values() if c.source == target) or _answer(world, target, key):
         return True
-    said = f" {actions.norm(clue.text)} " if clue else ""
+    said = f" {actions.norm(clue.text)} " if clue and clue.source != target else ""  # what they told you themselves is not held against them
     return any(f" {n} " in said for n in actions.norm(world.state.things[target].name).split())
 
 

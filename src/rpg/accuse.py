@@ -101,7 +101,9 @@ def _missing(world: World, case, brought: set[str], name: str, listener: str) ->
         if part.met(brought):
             shown.append(label)
         elif brought & set(part.evidence()):
-            short.append(f"It makes {listener} wonder {label}. It is not enough.")
+            half = any(brought & set(pair) for pair in part.pointers)
+            short.append(f"It makes {listener} wonder {label}. " + ("It is not enough by itself: it takes one more thing that points the same way."
+                                                                     if half else "It is not enough."))
         else:
             short.append(f"It does not show {label}.")
     return [*(f"That shows {x}." for x in shown), *short]
@@ -209,6 +211,18 @@ def make(world: World, cid: str, listener: str, who: str, charge: str, keys: lis
     show = (f"that the case is not made out{so_far}. You do not act on it, and you promise nothing"
             + (". It is you who are accused" if who == listener else ""))
     return [head, *got["notices"]], "", show
+
+
+def unsaid(world: World, cid: str, hid: str):
+    """A scene has shown who did it (`Stage.puts`) and the player has not said so: it is acted on all the same. Returns what came of it."""
+    put = next((st.puts for st in world.module.happenings[hid].stages if st.puts and actions.holds(world, st.when)), None)
+    if not put or decided(world):
+        return None
+    case = _case(world, put.charge, put.who)
+    outcome = _outcomes(world, case)[0]
+    world.commit(Event(type="changed", character=cid, data={"stake": case.stake, "to": outcome.to, "news": outcome.news,
+                                                            "gone": outcome.gone, "shut_in": outcome.shut_in}))
+    return outcome
 
 
 async def told(world: World, cid: str, listener: str, who: str, charge: str, keys: list[str], model: LLMClient):

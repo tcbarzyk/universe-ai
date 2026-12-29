@@ -784,6 +784,33 @@ def _whole_things(world: World, text: str, steps: list[dict]) -> list[dict]:
 FITTING = {"use_on", "use", "put", "join", "take", "give", "attempt", "other"}
 
 
+LENDS_A_HAND = re.compile(r"(?i)^\s*(?:i )?(?:help|give (?:him|her|them|[\w']+) a hand|lend (?:him|her|them|[\w']+) a hand)\b(?! (?:me|us)\b)")
+
+
+def _lends_a_hand(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
+    """"Help Cormac", beside somebody who has a job there that takes two, is doing that job with them. So is climbing "with the cable",
+    where the job is hauling the cable up. The reader took one for talk and the other for climbing and no more."""
+    said = re.sub(r"(?i)^\s*say to [^:]{2,40}:\s*", "", text)
+    if len(steps) != 1 or steps[0].get("action") not in ("talk", "other", "attempt", "climb") or "?" in text:
+        return steps
+    s, words = world.state, set(actions.norm(said).split())
+    names = {w for e in s.things.values() if e.kind == "person" for w in actions.norm(e.name).split()}
+    offered = bool(LENDS_A_HAND.search(said) or OFFERS.search(said) and not IN_RETURN.search(said))
+    todo = {}
+    for nid, need in world.module.needs.items():
+        if nid in s.needs_met or need.who in s.gone:
+            continue
+        for stake, c in actions._possible(world, cid):
+            if need.stake.get(stake) != c.to or need.who not in c.present or any(s.things[p].at != s.characters[cid].place for p in c.present):
+                continue
+            about = {w for w in actions.norm(c.deed).split() if len(w) > 3} - names
+            climbed = set(actions.norm(str(steps[0].get("target") or "")).split())
+            others = (words & names) - set(actions.norm(s.things[need.who].name).split())
+            if offered and not others or steps[0]["action"] == "climb" and (words & about) - climbed:
+                todo[c.deed] = True
+    return [{"action": "change", "target": next(iter(todo))}] if len(todo) == 1 else steps
+
+
 def _does_the_job(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     """"Put the pin in the coupling": a thing in hand that a deed calls for, used on what that deed names, is the deed.
     The reader sees two things and calls it using one on the other, though the deed is listed in front of it."""
@@ -1066,6 +1093,7 @@ def apply(world: World, cid: str, text: str, steps: list[dict]) -> list[dict]:
     steps = _put_down(world, cid, text, _called_by_name(world, cid, text, _swap(world, cid, text, steps)))
     steps = _plays(world, cid, text, _two_things_of_a_deed(world, cid, text, steps))
     steps = _not_that_one(world, cid, text, _mends(world, cid, text, steps))
+    steps = _lends_a_hand(world, cid, text, steps)
     steps = _works_it(world, cid, text, _does_the_job(world, cid, text, _following(world, text, steps)))
     steps = use_on.one_way(world, cid, text, _shown_not_given(text, _given_not_done(world, cid, text, steps)))
     steps = _words_with_the_call(text, _take_what_is_read(world, cid, text, steps))

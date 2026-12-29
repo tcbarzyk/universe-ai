@@ -221,6 +221,7 @@ class Stage(_Strict):
     shows: list[str] = []  # clues that whoever is there has from it
     # it has shown who did it, and `to` is waiting for the player to say so: "yes" does it, or any plain words for it
     puts: "Put | None" = None
+    settles: bool = False  # the player has not said it, so whoever an earlier stage `puts` it to says it for them
     rounds: "Rounds | None" = None  # it waits here until everybody has had their turn
     lines: list[Line] = []
     # everybody present says whom they suspect; the player is asked for a name; the names are counted (rpg/suspicion.py)

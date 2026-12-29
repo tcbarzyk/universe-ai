@@ -357,6 +357,24 @@ def sky(world: World, place: str) -> str:
     return now.text if world.module.places[place].sky and (now := _sky(world)) else ""
 
 
+OVERHEAD = {"sky", "in", "the", "up", "above", "overhead"}  # words that go with anything seen in it
+
+
+def looks_up(world: World, cid: str, what: str) -> bool:
+    """Is it the sky they mean, or what a town says is in it? That changes, so it is never made up as a thing of its own."""
+    said = set(norm(re.sub(r"(?i)^\s*(?:the|those|these)\s+", "", what)).split())
+    if said == {"sky"}:
+        return True
+    if not said or not world.module.places[world.state.characters[cid].place].sky:
+        return False
+    here = [t for i, t in world.state.things.items() if t.at == world.state.characters[cid].place and t.kind == "item" and t.origin == "authored"]
+    if any(" ".join(sorted(said)) == " ".join(sorted(norm(n).split())) for t in here for n in (t.name, *t.aliases)):
+        return False
+    skies = world.module.setting.skies
+    named, told = (set(norm(" ".join(words)).split()) for words in ([x.label for x in skies], [f"{x.label} {x.text}" for x in skies]))
+    return bool(said & (named - OVERHEAD)) and said <= told
+
+
 def norm(text: str) -> str:
     """Compare names the way a person reads them: no case, punctuation, apostrophes, or plural/possessive 's'."""
     words = re.sub(r"[^a-z0-9]+", " ", re.sub(r"['\u2019`]", "", text.lower())).split()
@@ -1332,6 +1350,9 @@ def examine(world: World, cid: str, what: str) -> Thing:
     s = observe(world, cid)
     place = Thing(s.place_id, s.place, s.description)  # the place itself can be looked at
     place_words = tuple(world.module.places[s.place_id].aliases)
+    said = re.sub(r"^(?:the|a|an) ", "", what.strip().lower())
+    if one := next((i for i in s.items if i.name.lower() == said != place.name.lower().removeprefix("the ")), None):
+        return one  # the "marker flag" that stands at the marker flags
     if norm(what).removeprefix("the ") in (norm(s.place_id), norm(s.place), *map(norm, place_words), "here"):
         return place
     found = match(what, in_hands(world, s.people) + s.people + s.items + s.carried, "person or thing",
@@ -2002,6 +2023,8 @@ def _finish(world: World, cid: str, broken_off: bool = False) -> list[str]:
     result, news = _conclude(world, cid, run["id"], there)
     world.commit(Event(type="finished", data={"key": run["key"], "present": there, **result, **({"broken_off": True} if broken_off else {}),
                                               "leaves": {k: v for k, v in h.leaves.items() if not h.culprit or k in there}}))
+    if any(st.settles and holds(world, st.when) for st in h.stages) and (came := accuse.unsaid(world, cid, run["id"])) and came.news:
+        news = [*news, came.news]
     said = [h.parting] if present and h.parting and h.leaves else []
     return said + [n if present else f"Word reaches you: {n}" for n in news]
 
@@ -2054,7 +2077,7 @@ def _unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
             fresh = run["key"] not in s.heard
             world.commit(Event(type="staged", data=kept))
             notices = [learn(world, cid, h.clue)] if h.clue and h.clue not in s.characters[cid].clues else []
-            return notices, kept["stage"] if fresh and kept["stage"] == 0 else None, hid
+            return notices, kept["stage"] if fresh and kept["stage"] == _stage_from(world, hid, 0) else None, hid
         if nxt is None:
             return [], None, hid
         world.commit(Event(type="staged", character=cid, data={**kept, "stage": nxt}))

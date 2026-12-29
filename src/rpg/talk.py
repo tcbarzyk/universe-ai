@@ -18,6 +18,7 @@ from .save import World
 NOT_AGREED = "You have not agreed to anything. Do not agree to do anything, and do not set off."
 
 
+WILL_NOT = re.compile(r"(?i)\b(?:not (?:going to |gonna )?|won't |don't (?:want to |wanna )?|can't |refuse to |rather not )accus")
 ACCUSING = re.compile(r"(?i)\b(kill(?:ed|er|ing)?|murder\w*|poison\w*|drugged|sabotag\w*|stole|thief|did it|is guilty|i accuse|accuse \w+)\b")
 LOOSE = ("This was said casually, and you take it as loose talk, whoever it is about. If it is a charge against somebody, "
          "answer in your own way that if they really mean it they had better say it like they mean it. Nothing is decided "
@@ -72,7 +73,7 @@ async def weigh(world: World, cid: str, pid: str, text: str, judge: LLMClient | 
         got.notices.append(f"Nothing changes with {name}.")
         got.limit = NOT_AGREED
         pressing["nothing"] = True
-    elif chat and not tried and ACCUSING.search(text) and "?" not in text:  # said casually: it is taken casually (D-069)
+    elif chat and not tried and ACCUSING.search(text) and "?" not in text and not WILL_NOT.search(text):  # said casually: it is taken casually (D-069)
         if accuse.decided(world):  # it is no charge any more, but what to do about it
             places = " or ".join(dict.fromkeys(x["place"] for x in accuse.choices(world)))
             got.notices += [f"That is yours to decide, in {places[:1].lower() + places[1:]}."] if places else []
