@@ -8,6 +8,8 @@ Costs money when the lanes are Claude: the run stops at --max-usd."""
 import argparse
 import asyncio
 import json
+import re
+import statistics
 import time
 from collections import Counter
 from dataclasses import asdict
@@ -24,6 +26,7 @@ from rpg.save import World
 from rpg.turn import play_turn
 
 ROOT = Path(__file__).resolve().parents[1]
+HELP = " ".join(text for _, text in json.loads((ROOT / "src" / "play" / "help.json").read_text())[:-1])  # what a person is shown first
 
 # name -> (ready-made character to play, habits)
 PERSONAS = {
@@ -96,8 +99,11 @@ PLAYER = """You are a person playing a text adventure. You know nothing about it
 Your character is called Robin. When people say Robin they mean you, so never speak to Robin.
 {habits}
 {warning}
-Type the way a real player does: one short, plain line. To do something, type only the action ("go to the mill", "take the rope"). To speak, type only the words, starting with the person's name. Never both in one line.
-Do one thing at a time. React to what just happened. If something fails twice, try something else.
+How to play: {help}
+
+Type the way a real player does: ONE short, plain line, usually three to eight words, and never more than fifteen. Most of what a real player types is going places and looking at things ("go to the mill", "look at the rope", "take the rope"). About one line in five is talk: "say to NAME: where were you last night?" To make somebody do something, type "persuade NAME: come with me", or "persuade NAME: " and what they are to believe. To put a clue to them, "confront NAME with " and the clue.
+Say one thing to one person. Two or three questions to somebody, and then go and do something about the answers. Never cross-examine, sum up the case aloud or give orders to a whole room. If something fails, do not type it again.
+{nudge}
 
 This is turn {turn} of {turns}.
 Your notes: {notes}
@@ -158,9 +164,97 @@ NEW = ("This game is new and probably buggy, so do not expect things to work. Ke
        "not work, try other words, then another way, then go somewhere else. Say in your notes what seemed broken.")
 
 
+TALK = re.compile(r"(?i)^(?:say\b|ask\b|tell\b|talk\b|persuade\b|confront\b|bargain\b|[a-z]+(?: [a-z]+)?,\s)")
+TALKED, ENOUGH = 4, 7  # turns of talk before a word about it, and before being moved on
+STALE, IDLE, STUCK = 7, 12, 30  # turns with nothing new before a word about it, before time is skipped, and before the run is stopped
+
+
+def shorter(line: str, most: int = 18) -> str:
+    """A model player runs on however it is asked not to: whole sentences are kept, up to about what a person types."""
+    line = " ".join(line.split())
+    if re.match(r"(?i)(?:bargain with|confront) ", line):  # these have a form of their own, and quote a clue
+        return line
+    kept = ""
+    for part in re.split(r"(?<=[.!?])\s+", line):
+        if kept and len(f"{kept} {part}".split()) > most:
+            break
+        kept = f"{kept} {part}".strip()
+    return " ".join(kept.split()[:2 * most])
+
+
+def alike(a: str, b: str) -> bool:
+    a, b = (set(re.findall(r"[a-z']+", x.lower())) for x in (a, b))
+    return bool(a and b) and len(a & b) / len(a | b) >= 0.7
+
+
+class Pace:
+    """Sees that a model player gets on with it, at no cost: it is told when it is stuck, then moved on, and then stopped."""
+
+    def __init__(self, world: World, cid: str, minutes: float):
+        self.world, self.cid, self.per_turn, self.begun = world, cid, minutes, world.state.minute
+        self.typed: list[str] = []
+        self.looked: set[str] = set()
+        self.last_new, self.had, self.moved_on = 0, self._found(), 0
+
+    def _found(self) -> tuple:
+        me = self.world.state.characters[self.cid]
+        return len(me.clues), len(set(me.visited)), tuple(v[0] for v in self.world.state.stakes.values()), len(self.world.state.over)
+
+    def talking(self) -> int:
+        return next((n for n, x in enumerate(reversed(self.typed)) if not TALK.match(x)), len(self.typed))
+
+    def behind(self) -> float:
+        """How many minutes of the story it should have got through by now and has not."""
+        return self.begun + self.per_turn * len(self.typed) - self.world.state.minute
+
+    def nudge(self) -> str:
+        out = []
+        if (n := self.talking()) >= TALKED:
+            out.append(f"You have done nothing but talk for {n} turns. Do not talk now: go somewhere, or look at something.")
+        if (n := len(self.typed) - self.last_new) >= STALE:
+            out.append(f"You have found nothing new for {n} turns. Do not go round the same places again: put a clue to somebody, try something you have not tried, or skip ahead until people are about.")
+        if self.behind() > 90:
+            out.append("The day is going by slowly. When you have nothing pressing to do, skip ahead: \"wait 2 hours\", \"wait until supper\", or \"sleep\" at night.")
+        return " ".join(out)
+
+    def instead(self, typed: str) -> str:
+        """What is typed for them when they are going round in circles, or "" if they are not."""
+        again = sum(alike(typed, x) for x in self.typed[-8:])
+        idle = len(self.typed) - self.last_new
+        skip = idle >= IDLE and idle % IDLE == 0
+        if again < 2 and not skip and not (TALK.match(typed) and self.talking() >= ENOUGH) and self.behind() < 300:
+            return ""
+        s = actions.observe(self.world, self.cid)
+        if self.world.state.running:
+            return "wait"
+        if skip or self.behind() >= 300:
+            return "wait 3 hours"
+        if thing := next((i.name for i in s.items if (s.place, i.name) not in self.looked), ""):
+            self.looked.add((s.place, thing))
+            return f"look at {thing}"
+        been = set(self.world.state.characters[self.cid].visited)
+        ways = [e.name for e in s.exits if e.id not in been] or [e.name for e in s.exits]
+        return f"go to {ways[len(self.typed) % len(ways)]}" if ways else "wait 1 hour"
+
+    def took(self, typed: str) -> None:
+        self.typed.append(typed)
+        if (now := self._found()) != self.had:
+            self.had, self.last_new = now, len(self.typed)
+
+    def stuck(self) -> bool:
+        return len(self.typed) - self.last_new >= STUCK
+
+    def summary(self) -> str:
+        n = len(self.typed) or 1
+        runs = max((len(m) for m in re.findall("t+", "".join("t" if TALK.match(x) else "." for x in self.typed))), default=0)
+        return (f"- got to {actions.observe(self.world, self.cid).time}; {sum(bool(TALK.match(x)) for x in self.typed) / n:.0%} talk, longest run of it {runs}; "
+                f"median {statistics.median(len(x.split()) for x in self.typed or ['']):g} words a line; moved on {self.moved_on} times"
+                + (f"; STOPPED: nothing new in {STUCK} turns" if self.stuck() else ""))
+
+
 async def play(name: str, turns: int, out: Path, module, models, spent, max_usd: float, god: bool = False,
-               warning: str = "", knows: tuple[str, ...] = (), begin: int = 0, seed: str | None = None) -> list[dict]:
-    """models(role, task) -> a client. Returns one record per turn taken."""
+               warning: str = "", knows: tuple[str, ...] = (), begin: int = 0, seed: str | None = None, minutes: float = 12) -> tuple[list[dict], str]:
+    """models(role, task) -> a client. Returns one record per turn taken, and how the play went."""
     preset, habits = PERSONAS[name]
     world = World.create(out / f"{name}.world", module, seed=seed)
     build = {k: v for k, v in creation.PRESETS[preset].items() if k != "label"}
@@ -179,18 +273,18 @@ async def play(name: str, turns: int, out: Path, module, models, spent, max_usd:
     log = out / f"{name}.txt"
     log.write_text(screens[0] + "\n")
     player: LLMClient = models("player", name)
-    notes = "none yet"
+    notes, pace = "none yet", Pace(world, cid, minutes)
     for turn in range(1, turns + 1):
-        if spent() >= max_usd or world.state.ending or world.state.characters[cid].dead:
+        if spent() >= max_usd or world.state.ending or world.state.characters[cid].dead or pace.stuck():
             break
         typed, failure = "", ""
         for _attempt in range(2):
             try:
                 reply = await player.complete(
-                    PLAYER.format(habits=habits, warning=warning, turn=turn, turns=turns, notes=notes,
+                    PLAYER.format(help=HELP, nudge=pace.nudge(), habits=habits, warning=warning, turn=turn, turns=turns, notes=notes,
                                   typed=" / ".join(t["typed"] for t in record[-12:]) or "nothing yet",
                                   screens="\n\n".join(screens[-5:])), schema=SAY_SCHEMA, max_tokens=700)
-                typed = str(reply.parsed["say"]).strip() or "look around"
+                typed = shorter(str(reply.parsed["say"])) or "look around"
                 notes = str(reply.parsed.get("notes") or notes)[:800]
                 break
             except Exception as e:  # the player's own failure is not the game's
@@ -198,6 +292,8 @@ async def play(name: str, turns: int, out: Path, module, models, spent, max_usd:
         if not typed:
             log.open("a").write(f"\n(player failed: {failure})\n")
             break
+        if other := pace.instead(typed):
+            typed, pace.moved_on = other, pace.moved_on + 1
         events, error = [], ""
         try:
             async for event in play_turn(world, cid, text=typed, interpreter=models("interpreter", name),
@@ -207,12 +303,14 @@ async def play(name: str, turns: int, out: Path, module, models, spent, max_usd:
         except Exception as e:
             error = f"{type(e).__name__}: {e}"[:300]
         shown = shown_text(events)
+        pace.took(typed)
         record.append({"typed": typed, "shown": shown, "error": error})
         screens.append(f"> {typed}\n{shown}\n{screen(world, cid)}")
         log.open("a").write(f"\n{screens[-1]}\n" + (f"!! {error}\n" if error else ""))
     log.open("a").write(f"\n=== final notes: {notes}\n")
+    how = pace.summary()
     world.close()
-    return record
+    return record, how
 
 
 async def main() -> None:
@@ -226,6 +324,7 @@ async def main() -> None:
     p.add_argument("--lane", default="haiku", help="lane for reading and most speech")
     p.add_argument("--teller", default="sonnet", help="lane for people with an account")
     p.add_argument("--begin", type=int, default=0, help="minutes from the story's first midnight to start at")
+    p.add_argument("--pace", type=float, default=12, help="minutes of the story to get through each turn, before the player is told to skip ahead")
     p.add_argument("--seed", default=None, help="the game's dice")
     p.add_argument("--knows", default="", help="clues found out already, with commas: starts after the opening scene")
     a = p.parse_args()
@@ -249,12 +348,12 @@ async def main() -> None:
     module = load_module(ROOT / "packs" / a.pack)
     print(f"{len(names)} players, up to {a.turns} turns each, cap ${a.max_usd}: {out}", flush=True)
     records = await asyncio.gather(*(play(n, a.turns, out, module, models, spent, a.max_usd, n in a.god,
-                                     NEW if a.buggy else "", tuple(k for k in a.knows.split(",") if k), a.begin, a.seed) for n in names))
+                                     NEW if a.buggy else "", tuple(k for k in a.knows.split(",") if k), a.begin, a.seed, a.pace) for n in names))
     lines = []
-    for n, record in zip(names, records):
+    for n, (record, how) in zip(names, records):
         use = log.spent(f"play:{n}")
         found = signs(record)
-        lines += [f"## {n}: {len(record)} turns, {use['calls']} calls, ${use['cost_usd']:.3f}",
+        lines += [f"## {n}: {len(record)} turns, {use['calls']} calls, ${use['cost_usd']:.3f}", how,
                   *[f"- {s}" for s in found], ""]
     lines.append(f"Total: ${spent():.3f}")
     (out / "summary.md").write_text("\n".join(lines))

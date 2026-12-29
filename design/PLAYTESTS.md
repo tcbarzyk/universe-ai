@@ -12,6 +12,8 @@ One line per run. How to count inventions is in `town_forms/5-play.md`. No spoil
 | 2026-12-28 | Station Ten, first play by a person | Haiku, Sonnet for some answers | 1 | 440 | 8 (model failures only, see below) | 1.8 | 1 of 1 | $0.74 |
 | 2026-12-28 | Station Ten, run 2 | all Haiku | 1 blind | 137 | 3 (model failures only, see below) | 2.2 | 1 of 1 | $0.09 |
 | 2026-12-28 | Station Ten with bargaining, run 3 | all Haiku | 1 blind | 55 | 8 (model failures only, see below) | 14.5 | 0 of 1 | $0.11 |
+| 2026-12-29 | Station Ten before playtesters, run 4 | all Haiku | 1 blind | 240 | 12 (separate situations, see the end) | 5.0 | 0 of 1 | $0.50 |
+| 2026-12-29 | Station Ten, runs 5 and 6 (morning; evening from 7 pm), new model player | all Haiku | 2 blind | 140 | 4 (separate situations, see the end) | 2.9 | not meant to finish | $0.14 |
 
 - Run 2 was stopped part way to fix what it had already shown, so it has no count.
 - Run 3, split: 7 in 101 scripted turns, 18 in 154 blind ones. Both blind games were stopped by the cost cap, not stuck.
@@ -173,3 +175,19 @@ swapped in place of masks, now settled by the engine); two small made-up memorie
 brought on the end too soon; "Emil has left" while he had hold of the player; everybody gone afterwards with nothing said. After a lot of talk the scene also moved on by
 itself during the attack. The user then hit it with the crowbar and was told that they had shoved it: an attack now says what was
 swung (`Attack.armed`), and only what is swung makes the roll easier.
+
+**Blind game before playtesters, 2026-12-29** (Station Ten, Haiku, 240 turns, 49.7c). It ran out of turns at ten past four on Tuesday, so the killing and
+all that follows were not reached. Problematic inventions: 12 separate situations, several of them repeated. The worst: a list of February arrivals read
+aloud from the radio log, with seven names (the story says that there is no such list); made-up things under the loose floorboard; two people saying that
+a third was never on the plane; a man who had come along from the mast still talking as if he were up it. About 25 turns went on one loop: Emil kept
+saying that he was off to fetch something and never went. Engine faults seen: "talk to <name>" is answered "isn't here" though they are; a favour
+agreed to is agreed to again on every line; holding the tape in the player's own words does not do the job; a line to several people is refused whole
+if one of them is away.
+
+**A model player that does not loop, 2026-12-29** (Station Ten, Haiku, 60 turns from the start and 80 from Tuesday 7 pm, 14.3c for both). The player in
+`scripts/playtest.py` now types short lines (median 4 to 4.5 words, 20 before), talks in 18% and 8% of turns (78% before) and never talked more than two turns
+running (35 before). Code moves it on, skips time, or stops the run when nothing new has come of 30 turns. The evening run got to Wednesday 6:06 am;
+nobody was killed that night. It walked round empty rooms at four in the morning: time is now skipped after 12 turns with nothing new (tested free, not in a paid run).
+Problematic inventions: 4 situations, one of them repeated once: Winifred had "been telling Rosalind since Monday"; the half page was lying in the mess, or in the player's
+hand; Emil, locked in, had walked past the bunkroom at eight and seen Rosalind knitting; Emil and Winifred had counted the tins at breakfast. Fewer for each turn,
+but only because it talks less: there were about 17 turns of talk in all. Now fairly low on talk, so it tests dialogue less than run 4 did.

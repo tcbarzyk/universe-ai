@@ -14,7 +14,7 @@ spec.loader.exec_module(playtest)
 async def test_a_model_player_takes_turns_and_leaves_a_transcript(tmp_path):
     fakes = {"player": MockLLM(default=json.dumps({"say": "go to the market"})),
              "interpreter": MockLLM(default=json.dumps({"actions": [{"action": "move", "target": "market"}]}))}
-    record = await playtest.play("explorer", 2, tmp_path, load_module(ROOT / "packs" / "hollin_ford"),
+    record, _ = await playtest.play("explorer", 2, tmp_path, load_module(ROOT / "packs" / "hollin_ford"),
                                  lambda role, who: fakes.get(role, MockLLM(default="Aye.")), lambda: 0.0, 1.0)
     assert len(record) == 2 and not record[0]["error"]
     assert "> go to the market" in (tmp_path / "explorer.txt").read_text()
@@ -22,7 +22,7 @@ async def test_a_model_player_takes_turns_and_leaves_a_transcript(tmp_path):
 
 
 async def test_the_spending_cap_stops_the_run(tmp_path):
-    record = await playtest.play("helper", 5, tmp_path, load_module(ROOT / "packs" / "hollin_ford"),
+    record, _ = await playtest.play("helper", 5, tmp_path, load_module(ROOT / "packs" / "hollin_ford"),
                                  lambda role, who: MockLLM(), lambda: 2.0, 1.0)
     assert record == []
 
