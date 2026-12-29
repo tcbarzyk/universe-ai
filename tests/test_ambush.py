@@ -93,7 +93,7 @@ def test_no_seen_text_gives_the_masked_one_away(tmp_path):
         if mv.masked:
             assert not any(p.name.split()[0] in mv.seen for p in m.people.values()), k
             assert set(mv.tells) <= {"figure"}
-    for a in m.attacks.values():
+    for a in (a for a in m.attacks.values() if a.ends):  # not the one made in front of everybody
         for t in (a.comes, a.lost, a.fled, a.caught, a.called):
             assert not any(p.name.split()[0] in t for p in m.people.values())
 
@@ -546,3 +546,27 @@ def test_the_players_own_line_is_not_said_back(tmp_path):
     assert fix('"Bea, are you ok?" is Jo\'s line, so Bea answers it first.') == ""
     assert fix('Jo: "Bea, are you ok?" She is shaking. "No, I am not."') == 'Bea Novak: "No, I am not."'
     assert fix('Bea: "Am I ok? No."') == 'Bea: "Am I ok? No."'
+
+
+@pytest.mark.parametrize("line, used, hard", [
+    ("hit Emil with the crowbar", "the crowbar", "routine"), ("swing at it", "the crowbar", "routine"), ("fight back", "the crowbar", "routine"),
+    ("punch it in the face", "", "hard"), ("shove it off me", "", "hard")])
+async def test_what_is_swung_at_it_is_what_is_told(tmp_path, line, used, hard):
+    """The user hit it with the crowbar and was told that they had shoved it (2026-12-29)."""
+    for key in ("night_emil", "masks_emil"):
+        for n in range(6):
+            (tmp_path / f"{key}{n}").mkdir()
+            w, c = start(tmp_path / f"{key}{n}", "emil")
+            w.state.seed, w.state.things["crowbar"].at = f"s{n}", "character:" + c
+            w.commit(Event(type="attacked", character=c, data={"key": key}))
+            out = await typed(w, c, text=line)
+            assert f"({hard})" in out, out
+            assert ("crowbar" in out) is bool(used), out
+            assert "{weapon}" not in out
+
+
+async def test_a_hit_from_a_button_is_a_hit(tmp_path):
+    w, c = start(tmp_path, "emil")
+    w.state.things["crowbar"].at = "character:" + c
+    w.commit(Event(type="attacked", character=c, data={"key": "night_emil"}))
+    assert "crowbar" in await typed(w, c, direct={"action": "hit", "target": "figure", "uses": "crowbar"})

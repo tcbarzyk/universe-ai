@@ -31,5 +31,8 @@ Do not read this if you mean to play it. The safe page is `station_ten_story.md`
   breath is dry. Rosalind says so out loud before anybody puts one on. The mask on the peg after the killing is dry.
 - The player can talk Rosalind into having everybody wear one for a minute (Persuasion, routine; it can be tried again). It starts as soon as she agrees, even in the middle
   of the vote. "Put on mask" is your turn in it, and at any other time shows what a person's breath does. Whoever is locked in is let out for it.
+- The player picks who goes after Rosalind and them (D-094). One innocent person refuses: Cormac wants to know what happens to whoever it is, Bea
+  will not go by one dry mask, Haruto thinks that it may be him, Winifred thinks that somebody has been at the masks, Emil will not be blind for a
+  minute. Picked early, the double comes off dry. Left until last, it goes for the player instead (`attacks.masks_X`), which settles it.
 - `stays_X` is enough for both halves of the accusation. Left until about 9 pm on Wednesday, the double cuts up the masks.
 - Chasing the figure gives `snow_X` for the double and for one other. It needs one more thing about the same person.

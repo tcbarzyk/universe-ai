@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from test_ambush import PAIRS, dead, murdered, night, typed  # noqa: E402
 from test_station_ten import FIVE, bring, later, name, start  # noqa: E402
 
-from rpg import actions, ambush, overrides, suspicion, sway, theory, writer  # noqa: E402
+from rpg import actions, ambush, overrides, rounds, suspicion, sway, theory, writer  # noqa: E402
 from rpg.actions import Event  # noqa: E402
 
 DEED = "get Rosalind to have everybody wear a mask for a minute, and see whose stays dry inside"
@@ -37,14 +37,25 @@ def agreed(w, c, victim, lucky=True):
         bring(w, c, "mess", "rosalind")
 
 
+async def picking(w, c):
+    """As far as the first pick: Rosalind and the player have been."""
+    out = ""
+    while not rounds.left(w, c):
+        out += await typed(w, c, direct={"action": "wait", "minutes": 1})
+    return out
+
+
 @pytest.mark.parametrize("extra, victim", PAIRS)
 async def test_the_masks_find_it_out_and_that_is_enough_to_name_it(tmp_path, extra, victim):
     w, c = murdered(tmp_path, extra, victim)
     agreed(w, c, victim)
-    shown = "".join([await typed(w, c, direct={"action": "wait", "minutes": 1}) for _ in range(5)])
-    first = extra.capitalize()
+    shown = await picking(w, c)
+    who = rounds._balks(w, c)
+    for p in [p for p in FIVE if p not in (extra, victim, who)]:
+        shown += await typed(w, c, text=f"say: {p.capitalize()} next")
+        assert w.state.rounds[w.state.running["key"]][p] == "did"
+    shown += await typed(w, c, text=f"say: {extra.capitalize()}, your turn")
     assert f"stays_{extra}" in w.state.characters[c].clues and "Her thumb is dry" in shown
-    assert shown.count("'s is wet.") == 3 and f"{first}'s is wet." not in shown and f"{victim.capitalize()}'s is wet." not in shown
     assert w.state.things[extra].at == "mess" and w.state.running["id"] == "masks"  # nobody goes back to work after that
     for _ in range(2):  # nothing else is needed: that there are only six is plain from it
         await typed(w, c, direct={"action": "accuse", "target": "rosalind", "who": extra, "charge": "extra", "with": [f"stays_{extra}"], "words": "yes"})
@@ -58,8 +69,8 @@ async def test_whoever_is_locked_in_is_let_out_for_it(tmp_path, held):
     w, c = murdered(tmp_path, "emil", "haruto")
     agreed(w, c, "haruto")
     w.commit(Event(type="locked_up", data={"who": held, "at": "storeroom", "until": w.state.minute + 1300}))
-    shown = "".join([await typed(w, c, direct={"action": "wait", "minutes": 1}) for _ in range(4)])
-    assert "is let out for this" in shown and "Winifred's is wet" in shown and "stays_emil" in w.state.characters[c].clues
+    shown = await picking(w, c)
+    assert "is let out for this" in shown and {"winifred", "emil"} <= set(rounds.left(w, c))
     assert held not in w.state.kept and w.state.things[held].at == "mess"
 
 
@@ -141,8 +152,8 @@ def test_proposing_the_masks_in_your_own_words(tmp_path, line, is_it):
 async def test_you_means_whoever_the_scene_has_turned_to(tmp_path):
     w, c = murdered(tmp_path, "emil", "haruto")
     agreed(w, c, "haruto")
-    while "stays_emil" not in w.state.characters[c].clues:
-        await typed(w, c, direct={"action": "wait", "minutes": 1})
+    await picking(w, c)
+    await typed(w, c, text="say: Emil next")
     said = theory.to_whom(w, c, "say: what the fuck. you don't breathe??")
     assert said == "say to Emil Sandoval: what the fuck. you don't breathe??"
     assert "Jo, to Emil Sandoval: what the fuck. you (Emil) don't breathe??" in writer.uproar(w, c, said, [], "emil", [], ("bea",))
@@ -185,8 +196,7 @@ async def test_once_she_agrees_it_starts_there_and_then_and_putting_a_mask_on_is
     assert w.state.running["id"] == "masks" and "The masks are in a heap" in out
     out = await typed(w, c, text="put on mask")
     assert "Then it is your turn" in out and w.state.minute - began < 30
-    out = await typed(w, c, text="wear the mask")
-    assert "Her thumb is dry" in out
+    assert "Who goes next: " in out
     assert not any(e.type == "locked_up" for e in w.history()) and not w.state.kept  # the vote that it broke into is not held after all
 
 
@@ -204,9 +214,8 @@ async def test_a_mask_can_be_put_on_at_any_time_until_they_are_cut_up(tmp_path):
 async def shown_up(tmp_path):
     w, c = murdered(tmp_path, "emil", "haruto")
     agreed(w, c, "haruto")
-    out = ""
-    while "stays_emil" not in w.state.characters[c].clues:
-        out = await typed(w, c, direct={"action": "wait", "minutes": 1})
+    await picking(w, c)
+    out = await typed(w, c, text="say to Emil Sandoval: your turn")
     assert "To accuse Emil Sandoval in front of everybody, say yes" in out
     return w, c
 
@@ -246,3 +255,130 @@ async def test_asked_what_to_do_she_says_what_she_wants_done(tmp_path, line, is_
     w, c = await shown_up(tmp_path)
     out = await typed(w, c, text=line)
     assert ("We lock him up, right now" in out) is is_it, line
+
+
+async def at_the_picking(tmp_path, extra="emil", victim="haruto"):
+    tmp_path.mkdir(exist_ok=True)
+    w, c = murdered(tmp_path, extra, victim)
+    agreed(w, c, victim)
+    await picking(w, c)
+    return w, c
+
+
+@pytest.mark.parametrize("line, who", [
+    ("say: Cormac next!", "cormac"), ("say: Cormac", "cormac"), ("say to Cormac Daly: you're next", "cormac"), ("say: What about Cormac?", "cormac"),
+    ("say: I think Cormac should go next", "cormac"), ("say: Cormac, can you put it on please?", "cormac"), ("say: Cormac and then Bea next", "cormac"),
+    ("say: why don't you go next then Cormac", "cormac"), ("say: Why don't you go first, Cormac?", "cormac"), ("say: Why don't you trust me, Cormac?", ""), ("say: Not Cormac", ""), ("say: Cormac, what do you think?", ""), ("say: We should kill Cormac", ""), ("say: who do you want to go next?", ""),
+    ("say to Cormac Daly: are you all right?", ""), ("say: I'm scared", ""), ("say: Fine, just put your masks on", "?"), ("say: whoever wants to go next", "?")])
+async def test_the_player_picks_who_goes(tmp_path, line, who):
+    w, c = await at_the_picking(tmp_path)
+    await typed(w, c, text=line)
+    went = list(rounds.went(w))
+    assert len(went) == bool(who) and (who in ("", "?") or went == [who]), (line, went)
+
+
+async def refusing(tmp_path, who):
+    w, c = await at_the_picking(tmp_path, *(("bea", "winifred") if who in ("emil", "haruto") else ("emil", "haruto")))
+    for n in range(60):
+        w.state.seed = f"b{n}"
+        if rounds._balks(w, c) == who:
+            break
+    out = await typed(w, c, text=f"say: {who.capitalize()} next")
+    assert rounds.balking(w, c) == who and "You can talk them round" in out
+    return w, c
+
+
+@pytest.mark.parametrize("who", FIVE)
+async def test_somebody_will_not_and_can_be_made_let_off_or_talked_round(tmp_path, who):
+    w, c = await refusing(tmp_path, who)
+    assert w.module.happenings["masks"].stages[1].rounds.balks[who] in rounds.standing(w, c)
+    regard = w.state.regard.get(f"{who}|{c}", 0)
+    out = await typed(w, c, text="say to Rosalind Achterberg: hold them down and put it on")
+    assert "It comes off dripping" in out and rounds.went(w)[who] == "forced" and w.state.regard[f"{who}|{c}"] < regard
+
+    w, c = await refusing(tmp_path / "off", who)
+    out = await typed(w, c, text="say: Fine, leave it. We'll come back to you later")
+    assert rounds.went(w)[who] == "excused" and any(h["of"] == who and h["key"] == f"balked:{who}" for h in w.state.suspects["rosalind"])
+    assert who in rounds.left(w, c)
+
+    w, c = await refusing(tmp_path / "round", who)
+    for _ in range(12):
+        out = await typed(w, c, text="say: Nobody is going to hurt you. I will be right here beside you the whole time.")
+        assert "Roll" in out
+        if rounds.went(w)[who] == "coaxed":
+            break
+    assert rounds.went(w)[who] == "coaxed" and not rounds.balking(w, c)
+
+
+async def test_picking_somebody_else_lets_the_first_one_off(tmp_path):
+    w, c = await refusing(tmp_path, "cormac")
+    await typed(w, c, text="say: Forget it. Bea, you go")
+    assert rounds.went(w) == {"cormac": "excused", "bea": "did"}
+
+
+@pytest.mark.parametrize("extra, victim", PAIRS)
+@pytest.mark.parametrize("line", ["fight back", "run", "scream for help", "do nothing"])
+async def test_left_until_last_it_does_not_wait_for_its_turn(tmp_path, extra, victim, line):
+    w, c = await at_the_picking(tmp_path, extra, victim)
+    out = ""
+    for _ in range(12):
+        if w.state.attack:
+            break
+        p = rounds.balking(w, c) or next(p for p in rounds.left(w, c) if p != extra)
+        out = await typed(w, c, text="hold them down" if rounds.balking(w, c) else f"say: {p.capitalize()} next")
+    assert w.state.attack == f"masks_{extra}" and "It has hold of you" in out and "has left" not in out
+    out = await typed(w, c, text=line)
+    assert "goes to the " in out or "goes off" in out or "has left" in out
+    assert "I knew I would be the last one left" in out and w.state.stakes["named"][0] == extra
+    assert w.state.things[extra].at == "garage" and not w.state.attack and "came off dry" not in w.state.news
+    await typed(w, c, direct={"action": "wait", "minutes": 5})
+    assert w.state.stakes["verdict"][0] == "right" and not (w.state.running and w.state.running["id"] == "masks")
+    again = type(w).load(w.path) if hasattr(w, "path") else None
+    assert again is None or again.state.rounds == w.state.rounds
+
+
+async def test_picked_early_it_is_caught_out(tmp_path):
+    w, c = await at_the_picking(tmp_path)
+    out = await typed(w, c, text="say: Emil goes first")
+    assert "Her thumb is dry" in out and "say yes" in out and not w.state.attack
+
+
+async def test_waiting_leaves_it_to_the_others_and_it_still_ends(tmp_path):
+    w, c = await at_the_picking(tmp_path)
+    for _ in range(10):
+        if w.state.attack or "stays_emil" in w.state.characters[c].clues:
+            break
+        await typed(w, c, direct={"action": "wait", "minutes": 1})
+    assert w.state.attack or "stays_emil" in w.state.characters[c].clues
+
+
+async def test_letting_somebody_off_leaves_two_to_choose_between(tmp_path):
+    w, c = await refusing(tmp_path, "cormac")
+    for p in ("bea", "winifred"):
+        out = await typed(w, c, text=f"say: {p.capitalize()} next")
+    assert not w.state.attack and "Who goes next: Cormac or Emil?" in out
+    for _ in range(12):  # a lot of talk first does not move the scene on under them
+        actions.record(w, "They argued.", turn=True)
+    assert "Cormac still won't" in await typed(w, c, text="say: Cormac next")
+    out = await typed(w, c, text="say: hold him down")
+    assert w.state.attack == "masks_emil" and "It has hold of you" in out and "Her thumb is dry" not in out
+    assert w.state.running["stage"] == 1
+    assert "the last one left" in await typed(w, c, text="say: what are you doing?") and w.state.stakes["named"][0] == "emil"
+
+
+async def test_somebody_let_off_can_be_asked_again(tmp_path):
+    w, c = await refusing(tmp_path, "winifred")
+    await typed(w, c, text="say: ok whatever, leave it. Cormac's turn")
+    look = await typed(w, c, direct={"action": "look"})
+    assert "Cormac has worn a mask" in look and "{player}" not in look and "Who goes next: Bea, Winifred or Emil?" in look
+    out = ""
+    for _ in range(12):
+        out = await typed(w, c, text="say: Winifred, please. Swap with mine, it came off wet")
+        assert "Roll" in out
+        if rounds.went(w)["winifred"] == "coaxed":
+            break
+    assert "I'll wear the one you wore" in out
+
+    w, c = await refusing(tmp_path / "again", "winifred")
+    await typed(w, c, text="say: Cormac next")
+    assert "It comes off dripping" in await typed(w, c, text="say: hold her down")
