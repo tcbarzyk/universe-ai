@@ -40,6 +40,8 @@ Meet each, or say which you did not and why.
   will name. The second is faster and can be wrong. Each has to reach an ending without the other, and a test shows it.
 - **It pays.** Whatever is persuaded, traded or done for somebody gets the player something they can see at once and use later.
 - **Every lead goes somewhere.**
+- **No argument goes stale.** Each opening suspicion (`[reasons]`) says which clue explains it (`answered`), and there are enough others for
+  people to move on to: something new against somebody after each scene.
 - **Things to do** with hands, and two to four people who want something.
 - **People** told apart at a glance, with no stock figure for their trade.
 - **People talk like their time.** `speech` says when it is and how people talked then. The lines written for them matter more, since

@@ -70,6 +70,48 @@ def addressed(world: World, cid: str, text: str) -> str:
     return who.name if who else ""
 
 
+SHOUTED = re.compile(r"(?i)^\W*(?:i )?(?:shout|scream|yell|call(?: out| for)|cry out|help)\b|\bhelp!|\bhelp me\b|\b(?:somebody|someone|anybody|anyone|everybody|"
+                     r"everyone|hey|wake up|get up|get out here|come here|come quick(?:ly)?)\b[^?]*!")
+
+
+def shouting(world: World, cid: str, text: str) -> str:
+    """The deed that a shout does here, where there is nobody to say it to: "Help! Somebody!", "Rosalind!!"."""
+    if actions.observe(world, cid).people or world.state.characters[cid].call:
+        return ""
+    names = "|".join(re.escape(p.name.split()[0]) for p in world.module.people.values())
+    if not SHOUTED.search(text) and not re.search(rf"(?i)^\W*(?:{names})\W*!", text):
+        return ""
+    return next((c.deed for _, c in actions._possible(world, cid) if c.called), "")
+
+
+ASKS_AFTER = re.compile(r"(?i)^\W*(?:say(?: to [^:]{2,40})?:\W*)?(?:[a-z]+, )?(?:did|do|does|was|were|is|are|has|have|who|whose|where|when|why|which|how)\b")
+
+
+def proposing(world: World, cid: str, text: str, to: str = "") -> str:
+    """The spoken deed that a line proposes to whoever it takes, in the words the town has listed for it, or ""."""
+    if ASKS_AFTER.search(text):
+        return ""
+    said = f" {actions.norm(text)} "
+    known = set(world.state.characters[cid].clues)
+    return next((c.deed for _, c in actions._possible(world, cid) if c.words and c.spoken and actions.put_to(world, cid, c)
+                 and (not to or to in c.present) and (not c.knows or known & set(c.knows))
+                 and all(any(f" {actions.norm(w)} " in said for w in group) for group in c.words)), "")
+
+
+ACCOUNT = re.compile(r"(?i)^\W*(?:(?:well|look|no|yes|yeah|honestly|okay|ok|listen|so)\W+)*(?:i (?:was|wasn't|couldn't|could|saw|didn't|did|heard|found|had|hadn't|"
+                     r"went|came|don't|swear|think|thought|only|just (?:went|saw|found|heard|wanted))|i've|somebody|someone|there (?:was|were)|it was|"
+                     r"he|she|they|because|nobody|nothing)\b")
+
+
+def answering(world: World, cid: str, text: str) -> str:
+    """Whoever in a scene has just asked the player something, if the line is their account of it: "I was standing in the yard" is not a walk there."""
+    if not (run := actions.attending(world, cid)) or not ACCOUNT.search(text):
+        return ""
+    who = world.module.happenings[run["id"]].stages[run["stage"]].asks
+    c = world.state.characters[cid]
+    return who if who and c.talking_to == who and world.state.things[who].at == c.place else ""
+
+
 FOLLOWING = re.compile(r"(?i)^\s*(?:i )?(?:follow|go after|run after)\s+(?:after )?([\w' ]{2,30}?)\s*[.!]*\s*$")
 
 

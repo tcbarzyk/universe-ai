@@ -85,11 +85,20 @@ def stir_world(world: World) -> None:
         resolve(world, next(iter(world.state.characters)), key)
 
 
-def drawn(world: World, key: str) -> dict[str, str]:
-    """Whom the lot falls on. Whoever is locked in, or gone, is out of it."""
-    draws = world.module.moves[key].draws
-    able = sorted(p for p in draws if p not in world.state.gone and not actions.confined(world, p))
-    return draws[_dice(world, f"draw:{key}").choice(able)] if able else {}
+def _abed(world: World, pid: str) -> bool:
+    """Asleep where they are, or supposed to be: nobody sees them get up and go."""
+    block = world.module.block_at(pid, world.state.minute)
+    return bool(block and block.state == "asleep" and block.place == world.state.things[pid].at)
+
+
+def lot(world: World, key: str) -> str:
+    """Whom the lot falls on, or "". Whoever is locked in, or gone, is out of it; and nobody is killed at the player's side."""
+    move = world.module.moves[key]
+    near = {c.place for c in world.state.characters.values()} if move.kills else set()
+    awake = {p for p in move.draws if not _abed(world, p)}
+    able = sorted(p for p in move.draws if p not in world.state.gone and not actions.confined(world, p)
+                  and not (world.state.things[p].at in near and p in awake))
+    return _dice(world, f"draw:{key}").choice(able) if able else ""
 
 
 def not_yet(world: World, key: str, due: int) -> bool:
@@ -97,5 +106,6 @@ def not_yet(world: World, key: str, due: int) -> bool:
     move = world.module.moves[key]
     if not move.moment or world.state.minute >= due + move.patience:
         return False
-    watched = any(c.place in (move.at, world.state.things[move.who].at if move.who else move.at) for c in world.state.characters.values())
+    theirs = world.state.things[move.who].at if move.who and not _abed(world, move.who) else move.at
+    watched = any(c.place in (move.at, theirs) for c in world.state.characters.values())
     return watched if move.moment == "unwatched" else not watched

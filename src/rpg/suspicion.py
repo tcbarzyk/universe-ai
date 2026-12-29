@@ -65,6 +65,21 @@ def held(world: World, pid: str) -> list[dict]:
             and (h["key"] not in m.reasons or actions.holds(world, m.reasons[h["key"]].when))]
 
 
+def explained(world: World, pid: str, h: dict) -> bool:
+    """Has this person heard what was really behind it? It still weighs with them, but it is no longer what they say."""
+    spec = world.module.reasons.get(h["key"])
+    if not spec or not spec.answered:
+        return False
+    return any(o["key"] == f"owned:{spec.answered}" or (r := world.module.reasons.get(o["key"])) and spec.answered in r.seen
+               for o in world.state.suspects.get(pid, []))
+
+
+def old_news(world: World, cid: str, h: dict) -> bool:
+    """Has the player heard this already, from anybody?"""
+    spec = world.module.reasons.get(h["key"])
+    return h["key"] in world.state.heard_against.get(cid, []) or bool(spec and spec.tells and spec.tells in world.state.characters[cid].clues)
+
+
 def score(world: World, pid: str, of: str) -> int:
     return sum(h["by"] for h in held(world, pid) if h["of"] == of)
 
@@ -82,7 +97,7 @@ def top(world: World, pid: str) -> tuple[str, int, dict] | None:
         if total >= SUSPECTS:
             # nobody weighs things quite the same from one game to the next
             total += random.Random(f"{world.state.seed}:{pid}:{of}").choice((0, 0, 1, 2))
-            out.append((total, len(out), of, max(reversed(theirs), key=lambda h: h["by"])))
+            out.append((total, len(out), of, max(reversed(theirs), key=lambda h: (h["by"] > 0, not explained(world, pid, h), h["by"]))))
     if not out:
         return None
     total, _, of, best = max(out, key=lambda x: x[:2])
@@ -172,6 +187,11 @@ def told(world: World, cid: str, pid: str, about: str, claim: str, backing: int,
     return shown(world, cid, keys, [pid]) or _changed(world, pid, before)
 
 
+def _aloud(text: str) -> str:
+    """A clue as somebody would say it at the table, and not as it is written in the journal."""
+    return text.rstrip(".").replace(" admits that ", " has admitted that ", 1)
+
+
 def caught(world: World, cid: str, pid: str, lie: str, hearers: list[str], truth: str = "") -> list[str]:
     """Everybody there when somebody is caught in a lie holds it against them. `truth` is what they owned up to, if they
     did. If it is grave, it outweighs whatever was only guessed at before, except with those who are fond of them."""
@@ -184,7 +204,7 @@ def caught(world: World, cid: str, pid: str, lie: str, hearers: list[str], truth
                 by = OWNED
                 if before and before[0] != pid and world.module.people[p].feels.get(pid, 0) < 2:
                     by = max(by, before[1] + 1 - score(world, p, pid))
-            take_up(world, p, f"owned:{truth}", pid, by, f"{clues[truth].text.rstrip('.')}. That is not what {name(world, pid)} told us at first.")
+            take_up(world, p, f"owned:{truth}", pid, by, f"{_aloud(clues[truth].text)}. That is not what {name(world, pid)} told us at first.")
         else:
             take_up(world, p, f"lied:{lie}", pid, 2, f"{name(world, pid)} lied to us. {clues[lie].text.rstrip('.')}, and it is not so.")
         out += _changed(world, p, before)
@@ -219,7 +239,7 @@ def spread(world: World, cid: str) -> list[dict]:
         world.commit(Event(type="whispered", data={"person": pid, "to": other}))
         pass_on(world, other, best, pid)
         actions.remember(world, cid, other, f'{name(world, pid)} said this to you about {name(world, of)}: "{best["say"]}"')
-        if s.things[pid].at == here and f"{cid}|{best['say']}" not in s.argued:  # once is enough to hear it
+        if s.things[pid].at == here and not old_news(world, cid, best):  # once is enough to hear it, whoever says it
             out.append({"t": f'\n\n{name(world, pid)} says to {name(world, other)}, not quite quietly enough: "{best["say"]}"'})
             out += [{"notice": n} for n in air(world, cid, pid, best)]
     return out
@@ -234,7 +254,12 @@ def act(world: World, cid: str) -> tuple[str, dict] | None:
     for _, pid, (of, _, best) in sure:
         if best["key"].startswith(("feud:", "accused:")) and of != PLAYER:
             continue  # they have had it out already: it is why they are not speaking
-        if f"{pid}|{of}|{best['key']}" in s.pressed or any(p["who"] == pid for p in s.plans):
+        had_out = {x.split("|", 1)[1] for x in s.pressed}  # one of them having it out with somebody over a thing is enough
+        fresh = [h for h in held(world, pid) if h["of"] == of and h["by"] > 0 and f"{of}|{h['key']}" not in had_out and not explained(world, pid, h)
+                 and not h["key"].startswith(("feud:", "accused:"))]
+        if f"{of}|{best['key']}" in had_out and fresh:
+            best = max(reversed(fresh), key=lambda h: h["by"])
+        if f"{of}|{best['key']}" in had_out or any(p["who"] == pid for p in s.plans):
             continue
         if of == PLAYER:
             here = s.characters[cid].place
@@ -270,7 +295,7 @@ def settle(world: World, pid: str, of: str, key: str) -> dict:
                   and actions.holds(world, c.when) and c.enough(keys)), "")  # what settles the story is left for the player to get
     if truth and roll - nerve >= 8:
         world.commit(Event(type="admitted", data={"person": of, "truth": truth, "to": pid}))
-        take_up(world, pid, f"owned:{truth}", of, 2, f"{clues[truth].text.rstrip('.')}. That is not what {name(world, of)} told us at first.")
+        take_up(world, pid, f"owned:{truth}", of, 2, f"{_aloud(clues[truth].text)}. That is not what {name(world, of)} told us at first.")
         return got | {"how": "owned", "truth": truth, "say": clues[truth].say or clues[truth].text}
     answer = next((a for a in m.answers if a.who == of and set(keys) & set(a.to) and actions.holds(world, a.when)), None)
     back = [h for h in held(world, of) if h["of"] == pid and h["by"] > 0 and not h["key"].startswith("accused:")]
@@ -363,24 +388,56 @@ def ballot(world: World, cid: str, text: str) -> bool | None:
     return True
 
 
+GRUDGES = ("accused:", "feud:")  # between two of them, and nothing to do with who did it
+STANDS = ["It's still {} for me. You've all heard why.", "I've said who I think it is, and I haven't changed my mind. {}.",
+          "{}. I'm not going through it all again.", "Nothing I've heard since makes me think it's anybody but {}."]
+
+ALL_THE_SAME = ["But it's still {} for me.", "But if you want a name from me, {}."]
+
+
+# in the middle of an uproar nobody gives a reason that has nothing to do with whom they are shouting at
+SHOUTS = ["It's {0}! It's got to be {0}!", "Ask {0}! Why is nobody asking {0}?", "{0}! I'm telling you, it's {0}!", "Get {0} away from me!"]
+
+
+def _your(world: World, of: str) -> str:
+    return name(world, of).split()[0]
+
+
 def round_of(world: World, cid: str, here: bool, limit: int = 4) -> list[dict]:
     """Everybody at the table says what they think. Those who hear it take it in."""
-    out, said = [], set()
+    out, said, used, stood, sore, turned = [], set(), [], 0, False, 0
+    loud = bool(world.module.happenings[world.state.running["id"]].minds)
     there = [p for p in actions.seated_in(world, world.state.running) if world.state.things[p].at == world.module.happenings[world.state.running["id"]].at]
     for _, pid in sorted(((-t[1], p) for p in there if (t := top(world, p))), key=lambda x: x[0])[:limit]:
         of, _, _ = top(world, pid)
-        mine = [h for h in held(world, pid) if h["of"] == of and h["by"] > 0 and h["key"] not in said
-                and f"{pid}|{h['key']}" not in world.state.argued]
-        if not mine:  # nothing new to say
+        mine = [h for h in held(world, pid) if h["by"] > 0 and h["key"] not in said and not (here and h["key"].startswith("said:")) and not explained(world, pid, h)
+                and f"{pid}|{h['key']}" not in world.state.argued and not (here and old_news(world, cid, h))
+                and not (sore and h["key"].startswith(GRUDGES))]  # one of them saying they were accused is enough
+        if loud:
+            mine = [h for h in mine if h["of"] == of and not h["key"].startswith(GRUDGES)]
+        if not mine:  # nothing that has not been gone over already: they say where they stand, and leave it at that
+            if here and stood < (4 if loud else 2):
+                line = random.Random(f"{world.state.seed}:{pid}:{world.state.minute}").choice([x for x in (SHOUTS if loud else STANDS) if x not in used])
+                used.append(line)
+                line = line.format(_your(world, of))
+                stood += 1
+                actions.record(world, f'{name(world, pid)} said: "{line}"')
+                out.append({"t": f'\n\n{name(world, pid)}: "{line}"'})
             continue
-        best = max(reversed(mine), key=lambda h: (h["from"] == "", h["by"]))  # what they saw themselves comes first
+        # whom they suspect most, and what they saw themselves, come first
+        best = max(reversed(mine), key=lambda h: (not h["key"].startswith(GRUDGES), h["of"] == of, h["from"] == "", h["by"]))
+        sore = sore or best["key"].startswith(GRUDGES)
         said.add(best["key"])
         world.commit(Event(type="argued", data={"person": pid, "key": best["key"]}))
         for p in there:
             pass_on(world, p, best, pid)
-        actions.record(world, f'{name(world, pid)} said: "{best["say"]}"')
+        line = best["say"]
+        if here and best["of"] != of and not best["key"].startswith(GRUDGES):  # or they would seem to be naming this one, and then name another
+            line += " " + ALL_THE_SAME[turned % len(ALL_THE_SAME)].format(_your(world, of))
+            turned += 1
+        actions.record(world, f'{name(world, pid)} said: "{line}"')
         if here:
-            out.append({"t": f'\n\n{name(world, pid)}: "{best["say"]}"'})
+            out.append({"t": f'\n\n{name(world, pid)}: "{line}"'})
             out += [{"notice": n} for n in air(world, cid, pid, best)]
     return out
 
@@ -421,7 +478,8 @@ def count(world: World, cid: str, key: str, there: list[str], here: bool) -> lis
         return out + [{"notice": "Nobody has enough names against them. Nobody is locked in tonight." if here else
                        "Word reaches you: they asked everybody for a name, and could not agree on one."}]
     room = world.module.places[world.module.lockup].name
-    morning = (world.state.minute // 1440 + 1) * 1440 + agency.SERVED - 60
+    small_hours = world.state.minute % 1440 < agency.SERVED - 120  # before dawn, "until morning" is this one
+    morning = (world.state.minute // 1440 + (not small_hours)) * 1440 + agency.SERVED - 60
     by = world.module.law
     if chosen == PLAYER:
         world.commit(Event(type="detained", character=cid, data={"at": world.module.lockup, "until": morning, "by": by}))
@@ -459,13 +517,17 @@ def lines(world: World, pid: str) -> list[str]:
     out = []
     if mine := top(world, pid):
         of, total, best = mine
-        rest = [h["say"] for h in held(world, pid) if h["of"] == of and h is not best and h["by"] > 0][-2:]
+        player = next(iter(world.state.characters), "")
+        gone_over = lambda h: bool(player) and old_news(world, player, h) or explained(world, pid, h)
+        rest = [h["say"] for h in held(world, pid) if h["of"] == of and h is not best and h["by"] > 0 and not gone_over(h)][-2:]
         out.append(f"The one you suspect {'most' if total >= ACTS else 'a little, more than anybody else'} is {name(world, of)}. "
                    f"Your reason, as you would put it: \"{best['say']}\"" + "".join(f' And: "{r}"' for r in rest)
-                   + " Asked what you think, you say so outright and argue for it, and you make up no evidence.")
+                   + (f" {name(world, PLAYER)} has heard that one already. You do not tell it again: a word or two is enough to remind them, and you go on to "
+                      "how sure you are, what else could explain it, or what would settle it. You make up no evidence." if gone_over(best) else
+                      " Asked what you think, you say so outright and argue for it, and you make up no evidence."))
         if of == PLAYER:
             out.append("So you are guarded with them, watch their hands, and do not want to be alone with them.")
-        others = [h for h in held(world, pid) if h["of"] != of and h["by"] > 0][-2:]
+        others = [h for h in held(world, pid) if h["of"] != of and h["by"] > 0 and not gone_over(h)][-2:]
         out += [f"You also have this against {name(world, h['of'])}: \"{h['say']}\"" for h in others]
     else:
         out.append("You have nobody in particular in mind yet. Asked what you think, you say so, and say which of the things known here bothers you most and what you would look into.")
@@ -480,19 +542,23 @@ def asked(world: World, cid: str, pid: str, text: str) -> tuple[dict | None, str
     if pid not in world.module.people or not world.module.reasons or accuse.decided(world):
         return None, ""
     said = f" {actions.norm(text)} "
-    about = [h for h in held(world, pid) if h["by"] > 0 and h["of"] != PLAYER and SAW.search(text)
+    about = [h for h in held(world, pid) if h["by"] > 0 and not explained(world, pid, h) and h["of"] != PLAYER and SAW.search(text)
              and any(f" {actions.norm(n)} " in said for n in name(world, h["of"]).split())]
     if about:  # asked about somebody by name, they say what they have against that one
-        best = max(reversed(about), key=lambda h: (h["from"] == "", h["by"]))
+        best = max(reversed(about), key=lambda h: (not old_news(world, cid, h), h["from"] == "", h["by"]))
         of = best["of"]
     elif ASKS.search(OF_A_THING.sub(" ", text)) and (mine := top(world, pid)):
         of, _, best = mine
     else:
         return None, ""
+    if old_news(world, cid, best):  # something against the same one that the player has not heard is better than the same thing again
+        fresh = [h for h in held(world, pid) if h["of"] == of and h["by"] > 0 and not old_news(world, cid, h) and not explained(world, pid, h)
+                 and not h["key"].startswith(GRUDGES)]
+        best = max(reversed(fresh), key=lambda h: h["by"]) if fresh else best
     who = "the person they are speaking to" if of == PLAYER else name(world, of)
     if heard(world, cid, pid, best):
-        must = (f"still suspects {who}, and has told the player why ({best['say']}). They do not recite it again: they answer what "
-                "is asked about it now, such as how sure they are, what else could explain it, or what bothers them most")
+        must = (f"suspects {who}, and says so. The player has heard the reason already. They do not recite it again, and at most "
+                "name it in three or four words: they answer what is asked about it now, such as how sure they are, what else could explain it, or what bothers them most")
     else:
         must = f"says outright that they suspect {who}, and gives this reason in full, in their own words: {best['say']}"
     latest = held(world, pid)[-1]
@@ -502,8 +568,8 @@ def asked(world: World, cid: str, pid: str, text: str) -> tuple[dict | None, str
 
 
 def heard(world: World, cid: str, pid: str, reason: dict) -> bool:
-    """Is this what they last told the player?"""
-    return world.state.aired.get(cid, {}).get(pid, {}).get("say") == reason["say"]
+    """Has the player had this from them just now, or from anybody else before?"""
+    return old_news(world, cid, reason) or world.state.aired.get(cid, {}).get(pid, {}).get("say") == reason["say"]
 
 
 def journal(world: World, cid: str, pid: str) -> list[str]:

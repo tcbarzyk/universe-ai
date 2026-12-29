@@ -119,7 +119,8 @@ def absent(m: ModuleDef) -> list[str]:
     counts = [(day, h.minute) for h in m.happenings.values() for day in h.days if any(s.votes == "count" for s in h.stages)]
     out = []
     for hid, h in m.happenings.items():
-        if not any(day == d and h.minute > at for day in h.days for d, at in counts):
+        if not any(day == d and h.minute > at and not (at < 6 * 60 and h.minute >= 7 * 60)  # locked in before dawn, they are out by seven
+                   for day in h.days for d, at in counts):
             continue
         for s in h.stages:
             if len(s.present) < 2:  # with nobody else there it is not played at all

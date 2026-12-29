@@ -57,6 +57,40 @@ def quiet(world: World, cid: str) -> dict[str, str]:
     return world.module.happenings[run["id"]].quiet if run and not accuse.decided(world) else {}
 
 
+def uproar(world: World, cid: str) -> dict[str, str]:
+    """What is going through each person here in the middle of a scene that has driven out everything else; {} if there is none."""
+    run = actions.attending(world, cid)
+    if not run or accuse.decided(world) or world.state.ending is not None:
+        return {}
+    here = {p.id for p in actions.observe(world, cid).people}
+    faced = world.module.happenings[run["id"]].stages[run["stage"]].asks
+    turned = {p for p, minds in world.module.happenings[run["id"]].minds.items()
+              if p == faced and any(x.faced and actions.holds(world, x.when) for x in minds)}
+    return {p: " ".join(actions.told_of(world, run["id"], x.text) for x in minds if actions.holds(world, x.when) and x.faced == (p in turned))
+            for p, minds in world.module.happenings[run["id"]].minds.items() if p in here and not actions.confined(world, p)}
+
+
+ONE_YOU = re.compile(r"(?i)\b(?:you|you're|you've|your|yourself)\b(?! (?:all|lot|two|guys|people|both)\b)")
+
+
+def to_whom(world: World, cid: str, text: str) -> str:
+    """In an uproar, a line that says "you" and names nobody is to whoever everybody is looking at; then it says so."""
+    minds, run = uproar(world, cid), world.state.running
+    who = world.module.happenings[run["id"]].stages[run["stage"]].asks if minds else ""
+    said = f" {actions.norm(text)} "
+    if who not in minds or not ONE_YOU.search(re.sub(r"(?i)\ball of you\b", "", text)) or re.match(r"(?i)\s*say to ", text) \
+            or any(f" {actions.norm(world.state.things[p].name.split()[0])} " in said for p in minds):
+        return text
+    words = re.sub(r"(?i)^\s*say:\s*", "", text)
+    return f"say to {world.state.things[who].name}: {words}"
+
+
+def takes_it(world: World, cid: str, pid: str, text: str) -> str:
+    """What somebody has to say of a clue that this line tells them of, where the town has given them something, or ""."""
+    keys = mentions(world, cid, text, 4)
+    return next((a.say for a in world.module.answers if a.who == pid and set(keys) & set(a.to) and actions.holds(world, a.when)), "")
+
+
 def mood(world: World, cid: str, pid: str, text: str, settled: bool = False) -> str:
     """What is left off somebody's sheet for this line: "quiet", "light", or "" for nothing. `settled` when the game has decided how it goes
     (they were confronted, accused or talked round): then they have all of it."""

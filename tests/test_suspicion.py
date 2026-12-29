@@ -381,3 +381,95 @@ def test_with_two_there_it_is_the_one_told_to_hold_it(game, line, who):
 def test_being_locked_in_is_seen(game):
     w, c = game
     assert all(w.module.people[p].taken for p in w.module.people)
+
+
+# ---- the same argument is not gone over again and again ----
+
+
+TEN = Path(__file__).parent.parent / "packs" / "station_ten"
+
+
+@pytest.fixture
+def ten(tmp_path):
+    from test_station_ten import start
+    w, c = start(tmp_path, "emil")
+    suspicion.come_up(w)
+    return w, c
+
+
+def against(w, pid, key):
+    return next(h for h in w.state.suspects[pid] if h["key"] == key)
+
+
+def test_what_the_player_has_heard_from_one_is_not_told_again_by_another(ten):
+    w, c = ten
+    sack = against(w, "cormac", "winifred_sack")
+    got, must = suspicion.asked(w, c, "cormac", "who do you suspect")
+    assert got == sack and "gives this reason in full" in must
+    suspicion.air(w, c, "cormac", sack)
+    suspicion.pass_on(w, "rosalind", sack, "cormac")
+    assert suspicion.top(w, "rosalind")[0] == "winifred"
+    _, must = suspicion.asked(w, c, "rosalind", "who do you suspect")
+    assert "do not recite it again" in must and "Winifred" in must
+    assert "has heard that one already" in "\n".join(suspicion.lines(w, "rosalind"))
+
+
+def test_a_new_reason_comes_before_one_already_heard(ten):
+    w, c = ten
+    suspicion.air(w, c, "cormac", against(w, "cormac", "winifred_sack"))
+    suspicion.take_up(w, "cormac", "said:x", "winifred", 1, "Winifred would not look at me.")
+    assert suspicion.asked(w, c, "cormac", "who do you suspect")[0]["say"] == "Winifred would not look at me."
+
+
+def test_nobody_goes_on_about_what_has_been_explained_to_them(ten):
+    w, c = ten
+    truth = w.module.reasons["winifred_sack"].answered
+    suspicion.caught(w, c, "winifred", "lie_winifred", ["cormac"], truth)
+    assert suspicion.explained(w, "cormac", against(w, "cormac", "winifred_sack"))
+    assert suspicion.top(w, "cormac")[2]["key"] == f"owned:{truth}"
+    assert not suspicion.explained(w, "emil", {"key": "winifred_sack"})  # who was not there still goes by the sack
+
+
+def test_two_people_do_not_go_to_somebody_over_the_same_thing(ten):
+    w, c = ten
+    suspicion.pass_on(w, "rosalind", against(w, "cormac", "winifred_sack"), "cormac")
+    w.commit(Event(type="pressed", data={"person": "cormac", "of": "winifred", "key": "winifred_sack"}))
+    for _ in range(12):
+        w.state.last_pressed = -999
+        suspicion.act(w, c)
+    assert "rosalind|winifred|winifred_sack" not in w.state.pressed
+
+
+def test_a_table_with_nothing_new_to_say_says_where_it_stands(ten, monkeypatch):
+    w, c = ten
+    there = ["cormac", "bea", "emil", "haruto", "winifred"]
+    monkeypatch.setattr(actions, "seated_in", lambda *a: there)
+    w.state.running = {"id": next(iter(w.module.happenings)), "stage": 0}
+    at_ = w.module.happenings[w.state.running["id"]].at
+    for p in there:
+        w.state.things[p].at = at_
+        for h in w.state.suspects.get(p, []):
+            suspicion.air(w, c, p, h)
+        suspicion.take_up(w, p, "accused:rosalind", "rosalind", 1, "Rosalind came and accused me.")
+    said = "".join(x.get("t", "") for x in suspicion.round_of(w, c, True, 5))
+    assert "sack that would break" not in said and said.count("Rosalind came and accused me.") == 1
+    names = [n.split()[0] for n in (w.state.things[p].name for p in w.module.people)]
+    assert sum(f'"{s.format(n)}"' in said for s in suspicion.STANDS for n in names) == 2
+
+
+def test_a_reason_can_only_be_answered_by_a_clue_there_is():
+    raw = load_module(TEN).model_dump()
+    raw["reasons"]["winifred_sack"]["answered"] = "nonsense"
+    with pytest.raises(ValueError, match="winifred_sack"):
+        ModuleDef.model_validate(raw)
+
+
+def test_somebody_who_brings_up_one_person_and_suspects_another_says_so(ten, monkeypatch):
+    w, c = ten
+    monkeypatch.setattr(actions, "seated_in", lambda *a: ["cormac"])
+    w.state.running = {"id": next(iter(w.module.happenings)), "stage": 0}
+    w.state.things["cormac"].at = w.module.happenings[w.state.running["id"]].at
+    suspicion.air(w, c, "cormac", against(w, "cormac", "winifred_sack"))
+    suspicion.take_up(w, "cormac", "saw:y", "bea", 1, "Bea smelled of smoke.")
+    said = "".join(x.get("t", "") for x in suspicion.round_of(w, c, True, 5))
+    assert "Bea smelled of smoke. But it's still Winifred for me." in said

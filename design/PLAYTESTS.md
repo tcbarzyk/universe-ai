@@ -114,3 +114,52 @@ boxes of ice. Two people said their view over again when questioned, and "six mo
 The boxes came from an old answer still being handed to it as asked for again: also the game's fault, and fixed.
 Rewritten cold, 18 replies: problematic inventions **1** (it had made people remember seeing it near the storeroom). Two answers were muddled by
 lines of the town's that could be read two ways: both reworded.
+
+## 2026-12-29, a killing in the night (D-090), a few lines on Haiku, 2.0c
+11 spoken replies the morning after and once it is caught, plus the attack met by grabbing at the goggles, the body, the bar and the masks:
+problematic inventions **1** (Cormac supposing that the dead one had the bar). Rosalind twice said that one of the six must still stay behind:
+the town's own fault, from two old lines about seven people that were still being handed to her, both given a version for after the
+murder; asked again she had it right.  Free checks: every culprit against every victim can still be proved.
+
+**The same, semi-blind speed games, 2026-12-29** (nine short games on Haiku, four then five, 124 and 92 turns; 22.4c and 15.5c, and 1.5c of lines said
+again; players `nightowl`, `careful`, `hothead`, `closer` and two made for the day, started late with `--begin`). Problematic inventions,
+counted by reading: about **12 in 124 turns**, then about **9 in 92**. Most were people agreeing with something untrue that the player had said (a sleeper
+"gone", a man "up the mast"), or placing somebody who was locked in or dead somewhere else. Testers going round in circles: about 30 turns, mostly
+calling to people who were not there. Seen working: the body found and looked at, breakfast after it, the attack fought off for a clue. Not
+seen by a model player: the figure met on Tuesday night, anybody named, any ending (the endings were run through free, for each culprit). Fixed: who is dead, missing, locked in or in plain sight is now said beside the
+player's line, and a sleeper called missing is answered by the game itself; "come with me" was read as a bargain; an answer that glanced at a dead
+man's empty chair was thrown away; breakfast went straight from the murder to old quarrels; the body did not say that it was dead.
+
+**The user's own game, 2026-12-29** (Station Ten, after the murder was built). Found by playing: walking into the yard checked over and over never met
+the figure; the body was only one more thing in the list; "chase person" got "there is no one here", and then a thing by that name in the yard;
+the fire bell was one paragraph, and everybody was back in bed the same minute. All put right: a few minutes' grace, the body told of on coming in,
+a chase that leads somewhere, and a scene in the mess when everybody is woken by the bell or by shouting. Found on the way: whoever turned to the
+player with a question in a scene (`asks`) was never the one an answer went to, in any town. The scene was then
+rewritten after the user found it too quiet: people panic, turn on the player, shout their real suspicions and vote on whom to lock up on the spot.
+Lines said on Haiku for these fixes: 4.5c.
+
+**Repeated arguments, 2026-12-29** (Station Ten, counted in the user's games). The same accusation was said in full 3 to 7 times a game, by
+whoever it had been passed on to, and went on after it had been explained. Now it is told once (D-091). The same lines were said again on Haiku
+from places in three of those games: at the table nobody repeats what the player has heard. Asked straight out whom they suspect, they still
+give the known reason, in a sentence or two. 2.7c.
+
+**The user in the night scene, 2026-12-29** (Station Ten). Ten turns. The written panic and the answers did not match: one person questioned them
+over and over, and hardly anybody minded the death. Problematic inventions: 1 (Rosalind said that she had carried the body). One line had the
+model's own label in it. Now such a scene has its own short brief (D-092). The user's lines were said again on Haiku four times over: people grieve,
+swear and turn on each other. Made-up memories of the dead still turn up (a lent torch, a song). Alibis and blood are cut. 5.1c.
+
+**The masks, 2026-12-29** (Station Ten). The user asked whether the clues from the killing were any use, and they were not (D-093). Free check: the
+mask test finds the right one, and is enough to accuse them, for all five culprits and every victim. Five short goes at the scene on Haiku.
+Problematic inventions: 1 (Winifred said that she had seen a cracked mask on Tuesday, which would pass for a clue; such lines are now cut). One
+misreading: "you don't breathe??" was taken to be about the player. The brief now says who "you" is, and they are the first to answer.
+The user then asked for the test in the night scene and was fobbed off: it could not be had while anybody was locked in, and nobody said so. Whoever
+is locked in is now let out for it.
+
+The user asked why it took a mask and five minutes to see that somebody does not breathe. It did not make sense. Now it breathes for show and its
+breath is dry, a minute is enough, and people say so in plain words at every step.
+Four goes at the scene on Haiku, 2.9c. "You don't breathe??" was taken to be about the player until the line itself said who it was to
+(`theory.to_whom`). Told of a clue in a panic, somebody with a written answer to it now gives it (`theory.takes_it`). Problematic inventions: 1
+(Rosalind wondered whether something had "got into" Emil, which is not what the thing does).
+
+The user got Rosalind to agree at four in the morning and typed "put on mask": nothing happened, as the test was set for breakfast. It now starts at once,
+and putting on a mask works. "Let's do the test" is understood as well as "everybody wear a mask".

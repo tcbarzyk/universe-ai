@@ -177,6 +177,10 @@ class WorldState(BaseModel):
     held_until: dict[str, int] = {}  # character -> the minute they are let out
     locked_by: dict[str, str] = {}
     made: list[str] = []  # moves already made
+    attack: str = ""  # who is at the player this moment (module.attacks)
+    attacked: list[str] = []  # attacks that are over
+    masked: dict[str, int] = {}  # move done by somebody covered up -> minute it was done
+    glimpsed: dict[str, list] = {}  # character -> [move or attack, minute]: whoever they last saw covered up, until they go after them
     beliefs: dict[str, list] = {}  # person -> [{"text", "held", "about", "from"}]: what has been put to them
     on_air: str = ""  # the studio whose microphone is live
     rang_in: dict[str, int] = {}  # listener -> when they might ring in again
@@ -186,6 +190,7 @@ class WorldState(BaseModel):
     seed: str = ""  # this game's dice, for what people do of their own accord
     suspects: dict[str, list[dict]] = {}  # person -> what they have against whom (rpg/suspicion.py)
     argued: list[str] = []  # "person|reason": said at the table; "character|words": heard by the player
+    heard_against: dict[str, list[str]] = {}  # character -> the reasons they have heard from anybody at all
     aired: dict[str, dict[str, dict]] = {}  # character -> person -> the last thing they were heard to say against anybody
     whispered: dict[str, int] = {}  # person -> when they last told somebody
     pressed: list[str] = []  # "person|suspect|reason": had out to their face
@@ -766,6 +771,25 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.missed.append(d)
     elif event.type == "noticed":
         state.missed = [x for x in state.missed if (x["person"], x["due"]) != (d["person"], d["due"])]
+    elif event.type == "attacked":
+        state.attack = d["key"]
+        _send(state, module.attacks[d["key"]].who, "", state.minute + 40, "")
+    elif event.type == "fought_off":
+        attack, state.attack = module.attacks[state.attack], ""
+        state.attacked.append(d["key"])
+        state.glimpsed[cid] = [d["key"], state.minute]
+        for stake, to in attack.sets.items():
+            state.stakes[stake] = [to, state.minute]
+        state.news = f"{state.news} {attack.news}".strip()
+    elif event.type == "glimpsed":
+        state.glimpsed[cid] = [d["move"], state.minute]
+    elif event.type == "chased":
+        state.glimpsed[cid] = [state.glimpsed[cid][0], state.minute - 10]  # gone now, if they try again
+        who = module.moves[state.glimpsed[cid][0]].who if state.glimpsed[cid][0] in module.moves else ""
+        if state.errands.get(who, ["out"])[0] == "" and who not in state.gone:  # and back where they belong before anybody can count
+            del state.errands[who]
+            if block := module.block_at(who, state.minute):
+                state.things[who].at = block.place
     elif event.type == "resolves":
         state.plans.append({"who": module.moves[d["move"]].who, "do": "move", "move": d["move"], "due": d["due"]})
     elif event.type == "resolved":
@@ -776,7 +800,18 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             for stake, to in {**move.sets, **d.get("drawn", {})}.items():
                 state.stakes[stake] = [to, state.minute]
             state.news = f"{state.news} {move.news}".strip()
+            if dead := d.get("killed"):
+                state.gone.append(dead)
+                state.plans = [p for p in state.plans if dead not in (p["who"], p.get("target"))]
+                state.things[dead].at = ""
+                state.things[move.kills].at = move.at
+            if move.leaves:
+                state.things[move.leaves].at = move.at
             if not move.who:
+                return
+            if move.masked:  # out of sight, and missing from their bed
+                state.masked[d["move"]] = state.minute
+                _send(state, move.who, "", d["until"], "")
                 return
             _send(state, move.who, move.at, d["until"], f"to see to it yourself. {module.needs[move.meets_want].title}" if move.meets_want
                   else f"because you made up your mind to. {move.news}".strip())
@@ -836,6 +871,13 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
             state.scene_log = []
         state.running = {"id": d["id"], "key": d["key"], "stage": d["stage"], **({"away": True} if d.get("away") else {})}
         stage = module.happenings[d["id"]].stages[d["stage"]]
+        for who in d.get("freed", []):
+            state.kept.pop(who, None), state.errands.pop(who, None)
+            state.things[who].at = module.happenings[d["id"]].at
+        for who in stage.present:  # whoever was out covered up is back among the rest before anybody is counted
+            if state.errands.get(who, ["out"])[0] == "" and who not in state.gone:
+                state.things[who].at = module.happenings[d["id"]].at
+                del state.errands[who]
         if stage.asks and not d.get("away") and event.character in state.characters:
             state.characters[event.character].talking_to = stage.asks
         if not d.get("away") and d["key"] not in state.heard:
@@ -850,6 +892,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.news = f"{state.news} {d.get('news', '')}".strip()
         state.running = None
         state.over.append(d["key"])
+        if d.get("broken_off"):
+            state.counted.append(d["key"])
         state.unmasked = []
         for who, where in d.get("leaves", {}).items():
             if who in state.errands:  # they are somewhere else on business of their own
@@ -889,6 +933,8 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.suspects.setdefault(d["person"], []).append({k: d[k] for k in ("key", "of", "by", "say", "from")})
     elif event.type == "aired":
         state.argued.append(f"{cid}|{d['say']}")
+        if d["key"] not in state.heard_against.setdefault(cid, []):
+            state.heard_against[cid].append(d["key"])
         state.aired.setdefault(cid, {})[d["person"]] = {"of": d["of"], "say": d["say"], "key": d["key"]}
     elif event.type == "argued":
         state.argued.append(f"{d['person']}|{d['key']}")

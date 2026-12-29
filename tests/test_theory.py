@@ -132,15 +132,17 @@ async def test_nobody_is_at_their_chores_under_the_lights(tmp_path):
 async def test_whoever_is_caught_out_in_the_night_is_asked_about_that(tmp_path):
     w, c = start(tmp_path, "haruto")
     bring(w, c, "yard", "haruto")
+    move = w.module.moves["night_one_haruto"]
+    move.tells, move.without, move.masked = ["night_haruto"], ["over"], False  # as if their face had been seen, and no coat
     knows(w, c, "night_haruto")
     w.state.meetings.append({"id": "x", "move": "night_one_haruto", "who": "haruto", "at": "yard", "beat": 3, "until": w.state.minute + 20})
     got = await talk.weigh(w, c, "haruto", "say to Haruto Endo: Where's your coat?", MockLLM(default="{}"))
-    assert "couldn't sleep" in got.show and "no breath coming" in got.show
+    assert "wrapped their hands" in got.show and "blue checked tea towel" in got.show
     assert "jacket" not in actions.showing(w, "haruto") and "overalls" in actions.showing(w, "haruto")
     bring(w, c, "yard", "haruto")
     actions.speak(w, c, "haruto", "Where's your coat?", "I couldn't sleep.")
     got = await talk.weigh(w, c, "haruto", "say to Haruto Endo: Right. Night, then.", MockLLM(default="{}"))
-    assert "couldn't sleep" not in got.show  # said once, and not at every line after
+    assert "wrapped their hands" not in got.show  # said once, and not at every line after
 
 
 @pytest.mark.parametrize("extra,pid,known,line", [
@@ -249,13 +251,14 @@ async def test_a_scene_about_who_it_is_says_no_more_once_somebody_is_named(tmp_p
     named(w, c, "haruto")
     stages = [s.text[:40] for s in w.module.happenings[hid].stages[w.state.running["stage"] + 1:]]
     shown = ""
-    for pid in ("bea", "cormac", "winifred", "rosalind", "bea", "cormac"):
+    alive = [p for p in ("bea", "cormac", "winifred", "rosalind") if p not in w.state.gone]
+    for pid in (alive * 2)[:6]:
         assert w.state.things[pid].at == "mess"
         who = w.module.people[pid].name
         llm = MockLLM(default="{\"actions\": [{\"action\": \"talk\", \"target\": \"%s\"}]}" % pid)
         shown += str(await play(w, c, llm, text=f"say to {who}: What do you think we should do with it?"))
     for text in ("Say what you have", "left a mark on something", "glove", *(t for t in stages if "{" not in t)):
         assert text not in shown, text
-    assert "Meanwhile" not in prompt(w, c, "cormac", "say: So?") and not actions.going_on(w, c)
+    assert "Meanwhile" not in prompt(w, c, "rosalind", "say: So?") and not actions.going_on(w, c)
     w.state.running = None
     assert suspicion.act(w, c) is None and suspicion.spread(w, c) == [] and sway.act_due(w) == []

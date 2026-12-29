@@ -535,6 +535,10 @@ def known_as(world: World, cid: str, pid: str) -> str:
     return f"{m.about_player.replace('{name}', c.name)} {tie}".strip()
 
 
+TRY_ON = re.compile(r"(?i)^\W*(?:i )?(?:(?:put on|wear|try on|pull on|try) (?:the |a |an |one of the |my )?(.+?)|(?:put|pull|try) (?:the |a |an |one of the |my )?(.+?) on)"
+                    r"(?: for a (?:minute|bit|while|second))?\W*$")
+
+
 def dress(world: World, cid: str, what: str, verb: str) -> str:
     """Put on or take off something worn, or take something in hand or put it away. One thing to a place."""
     mine, on = CARRIED + cid, outfit(world, CARRIED + cid)
@@ -1734,6 +1738,8 @@ def change(world: World, cid: str, deed: str, using: str = "") -> tuple[dict | N
         return got, c.failed or "It does not work."
     world.commit(Event(type="changed", character=cid, data={"stake": stake, "to": c.to, "news": c.news, "gone": c.gone,
                                                                "shut_in": c.shut_in}))
+    if c.starts:
+        begin(world, cid, c.starts)
     if c.goes and c.goes != here:
         took, _ = route(world, cid, c.goes)
         world.commit(Event(type="moved", character=cid, data={"to": c.goes, "minutes": took}))
@@ -1954,14 +1960,33 @@ def going_on(world: World, cid: str) -> str:
     return told_of(world, run["id"], stage.now or stage.text)
 
 
-def _finish(world: World, cid: str) -> list[str]:
+def begin(world: World, cid: str, hid: str) -> None:
+    """Have a scene start now. Whatever was going on is broken off: nobody goes on to count names in it."""
+    if world.state.running and world.state.running["id"] != hid:
+        _finish(world, cid, broken_off=True)
+    now = world.state.minute
+    world.commit(Event(type="rescheduled", data={"id": hid, "day": now // (24 * 60) + 1, "minute": now % (24 * 60), "news": ""}))
+
+
+def try_on(world: World, cid: str, text: str) -> str:
+    """The item here that they are putting on, if it is one that hangs there for anybody, and is still fit for it; or ""."""
+    if not (said := TRY_ON.match(text)):
+        return ""
+    fit = [t for t in observe(world, cid).items if (spec := world.module.items.get(t.id)) and spec.put_on and t.id not in looks_now(world)]
+    try:
+        return match(said[1] or said[2], fit, "thing").id
+    except ActionError:
+        return ""
+
+
+def _finish(world: World, cid: str, broken_off: bool = False) -> list[str]:
     """End the running scene and settle what it settles. Returns what the player hears of it."""
     run = world.state.running
     h = world.module.happenings[run["id"]]
     present = world.state.characters[cid].place == h.at
     there = [i for i, e in world.state.things.items() if e.kind == "person" and e.at == h.at]
     result, news = _conclude(world, cid, run["id"], there)
-    world.commit(Event(type="finished", data={"key": run["key"], "present": there, **result,
+    world.commit(Event(type="finished", data={"key": run["key"], "present": there, **result, **({"broken_off": True} if broken_off else {}),
                                               "leaves": {k: v for k, v in h.leaves.items() if not h.culprit or k in there}}))
     said = [h.parting] if present and h.parting and h.leaves else []
     return said + [n if present else f"Word reaches you: {n}" for n in news]
@@ -2018,7 +2043,7 @@ def _unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
             return notices, kept["stage"] if fresh and kept["stage"] == 0 else None, hid
         if nxt is None:
             return [], None, hid
-        world.commit(Event(type="staged", data={**kept, "stage": nxt}))
+        world.commit(Event(type="staged", character=cid, data={**kept, "stage": nxt}))
         return [], nxt, hid
     if not (found := due(world)):
         return [], None, ""
@@ -2028,12 +2053,14 @@ def _unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
     stage = _stage_from(world, hid, 0 if present else _by_clock(world, hid, key))
     if stage is None:
         return [], None, hid
-    world.commit(Event(type="staged", data={"id": hid, "key": key, "stage": stage, **({} if present else {"away": True})}))
-    notices = []
+    freed = [p for p, until in s.kept.items() if h.everybody and until > s.minute and p not in s.gone]
+    world.commit(Event(type="staged", character=cid, data={"id": hid, "key": key, "stage": stage, **({"freed": freed} if freed else {}),
+                                                           **({} if present else {"away": True})}))
+    notices = [f"{s.things[p].name} is let out for this." for p in freed]
     if not present:
         if h.call and key not in s.called:
             world.commit(Event(type="called", data={"key": key}))
-            notices = [told_of(world, hid, h.call)]
+            notices.append(told_of(world, hid, h.call))
         return notices, None, hid
     if h.clue and h.clue not in s.characters[cid].clues:
         notices.append(learn(world, cid, h.clue))
@@ -2086,11 +2113,19 @@ def _deadline(world: World) -> int:
     return max([at, *moved])
 
 
+def the_dead(world: World) -> dict[str, bool]:
+    """Whoever has been killed, and whether it is known: the town's common talk says "<name> is dead" once it is."""
+    killed = [p for mv in world.module.moves.values() if mv.kills for p in mv.draws if p in world.state.gone]
+    talk = " ".join(common_talk(world)) if killed else ""
+    return {p: f"{world.state.things[p].name} is dead" in talk for p in killed}
+
+
 def _afterwards(world: World) -> str:
     """A line each for what became of people, chosen from what is on record."""
     s, lines = world.state, {}
+    killed = the_dead(world)
     for a in world.module.aftermath:
-        if a.who not in lines and holds(world, a.when) and a.blamed in ("", s.blamed) \
+        if a.who not in lines and (a.who not in killed or "killed" in a.when) and holds(world, a.when) and a.blamed in ("", s.blamed) \
                 and (not a.met or a.met in s.needs_met) and (not a.did or a.did in s.made):
             lines[a.who] = a.text
     return "\n".join(lines.values())
@@ -2246,6 +2281,7 @@ def _open(world: World, cid: str, source: str) -> list[str]:
     """Clue ids from this source that are not yet known and whose earlier clues are."""
     known = world.state.characters[cid].clues
     seen_only = {k for mv in world.module.moves.values() for k in mv.tells}  # got by being there, never by asking
+    seen_only |= {k for a in world.module.attacks.values() for k in a.tells}
     seen_only |= {t.tells for t in world.module.trades.values()}  # nor is what they want something for
     return [k for k, c in world.module.clues.items()
             if c.source == source and k not in known and k not in seen_only and not c.catches and all(n in known for n in c.needs)

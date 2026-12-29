@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 from orchestrator.llm import LLMClient
 
 from . import actions, creation, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on, phones, onair, talk
-from . import accuse, confront, gather, leverage, suspicion, tasks, theory, word
+from . import accuse, ambush, confront, gather, leverage, suspicion, tasks, theory, word
 from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
@@ -286,6 +286,14 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             verb = {"flame": "set light to", "strikes": "hit", "pries": "lever at", "opens": "open"}.get(
                 direct.get("how"), "finish" if direct["action"] == "use_up" else "use")
             text = f"{verb} the {direct['target']}" + (f" with the {direct['uses']}" if direct.get("uses") else "")
+    if direct is None and (deed := overrides.shouting(world, cid, text)):
+        direct = {"action": "change", "target": deed}
+    if direct is None and (deed := overrides.proposing(world, cid, text)):
+        direct = {"action": "change", "target": deed}
+    elif direct and direct.get("action") == "persuade" and (deed := overrides.proposing(world, cid, str(direct.get("words") or ""), str(direct.get("target") or ""))):
+        direct = {"action": "change", "target": deed}
+    if direct is None and (asker := overrides.answering(world, cid, text)):
+        text = f"say to {world.state.things[asker].name}: {text}"
     if direct is None and re.match(r"(?i)\s*(?:y|yes|n|no)\W*$", text) and not actions.observe(world, cid).people:
         yield {"notice": "Nothing is waiting for a yes or a no."}
         return
@@ -352,6 +360,14 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
     if direct is None and (gone := _absent(world, cid, text)):
         yield {"notice": f"{gone} isn't here."}
         return
+    if direct is None and (iid := actions.try_on(world, cid, text)):
+        run = actions.attending(world, cid)
+        if run and world.module.happenings[run["id"]].uses == iid:
+            direct = {"action": "wait", "minutes": 1}
+        else:
+            actions.wait(world, cid, 1)
+            yield {"t": world.module.items[iid].put_on}
+            return
     if said := _about_self(world, cid, text, direct):
         yield {"notice": said}
         return
@@ -584,6 +600,9 @@ async def scene_turn(world: World, cid: str, speaker: LLMClient,
     for note in notices:
         if note.startswith("Clue:"):
             yield {"notice": note}
+    for k in now.shows:
+        if k not in world.state.characters[cid].clues:
+            yield {"notice": actions.learn(world, cid, k)}
     for said in now.lines:
         who = actions.cast(world.state, world.module.happenings[hid], said.who)
         if world.state.things[who].at != world.module.happenings[hid].at:
@@ -672,6 +691,8 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
                     speaker: LLMClient, teller: LLMClient | None) -> AsyncIterator[dict]:
     """Speaking or acting at a scene: everyone hears it, those it concerns answer, and the scene waits."""
     name = world.state.characters[cid].name
+    if all(step["action"] in ("talk", "other") for step in steps):
+        text = theory.to_whom(world, cid, text)
     actions.record(world, f'{name} said or did, for all to see: "{text}"', turn=True)
     if not world.module.happenings[world.state.running["id"]].final:
         actions.wait(world, cid, 3)  # the evening goes on while you talk; only the last scene stands still
@@ -690,6 +711,9 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
         answering = []
     else:
         answering = _spoken_to(world, cid, steps) or await npc.who_answers(world, cid, f'"{text}"', judge)
+    minds = list(theory.uproar(world, cid))
+    if minds and not answering and text and not now and not any(s["action"] in ("change", "look", "examine", "wait", "move", "follow") for s in steps):
+        answering = minds[:1]  # nothing said in the middle of this goes by in silence
     if world.module.rules.scene_writer and (answering or wronged):
         run = world.state.running
         stage = actions.told_of(world, run["id"], world.module.happenings[run["id"]].stages[run["stage"]].text)
@@ -697,6 +721,14 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
         if theory.quiet(world, cid) and answering and not _spoken_to(world, cid, steps):  # said to nobody in particular: two of them take it up
             others = [p for p in theory.quiet(world, cid) if p not in answering and p in {x.id for x in actions.observe(world, cid).people}]
             room = tuple(others[world.state.minute % len(others):][:1]) if others else None
+        if minds and answering:  # nobody chairs it: whoever was named, or else each in turn, and others break in
+            said, at = f" {actions.norm(text)} ", world.state.minute // 3
+            named = [p for p in minds if f" {actions.norm(world.state.things[p].name.split()[0])} " in said]
+            turns = [*minds[at % len(minds):], *minds[:at % len(minds)]]
+            asks = world.module.happenings[run["id"]].stages[run["stage"]].asks
+            first, *others = dict.fromkeys([*named, *turns])
+            answering = [first]
+            room = tuple(dict.fromkeys([p for p in (*named[1:], asks, *others) if p in minds and p != first]))[:2]
         async for event in writer.scene(world, cid, text, [*facts, *([] if actions.overtaken(world, run["id"]) else [f"Meanwhile: {stage}"])], wronged,
                                         answering[0] if answering else "", speaker, judge, teller, in_scene=True, room=room):
             yield event
@@ -1050,6 +1082,14 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
         for event in shown:
             yield event
         return
+    if world.state.attack:
+        for event in ambush.settle(world, cid, kwargs.get("text") or "", kwargs.get("direct")):
+            yield event
+        return
+    if not kwargs.get("direct") and (after := ambush.chase(world, cid, kwargs.get("text") or "")):
+        for event in after:
+            yield event
+        return
     told: set[str] = set()
     async for event in _told_turn(world, cid, **kwargs):
         if (news := event.get("notice", "")).startswith("Word reaches you:"):
@@ -1079,6 +1119,12 @@ async def _told_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
         spoke.add(event.get("speaker", ""))
         yield event
     arrived_at = world.state.characters[cid].place
+    for event in ambush.glimpse(world, cid):
+        said += event.get("t", "")
+        yield event
+    if line := lying_here(world, cid, said, arrived_at != place):
+        said += "\n\n" + line
+        yield {"t": "\n\n" + line}
     found_there = set(world.state.people_at(arrived_at))  # who the reply itself could show
     word.said(world, cid, spoke, said)
     if burning and said_or_tried:
@@ -1152,11 +1198,42 @@ async def _told_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
             and "sharp_eyes" in world.state.characters[cid].talents \
             and actions.overlooked(world, cid):
         yield {"notice": "Sharp eyes: something here is worth searching for."}
+    for event in ambush.glimpse(world, cid):  # done just now, with them there
+        said += event.get("t", "")
+        yield event
+    if line := lying_here(world, cid, said, False):  # killed in front of them, just now
+        said += "\n\n" + line
+        yield {"t": "\n\n" + line}
     if said:  # kept, so that what was spoken of can be acted on
         place = world.state.characters[cid].place
         world.commit(actions.Event(type="told", character=cid, data={"place": place, "text": said[:1500]}))
     if ending := actions.end_due(world):
         yield {"t": "\n\n" + ending}
+    elif answered and (comes := ambush.comes(world, cid)):
+        yield {"t": "\n\n" + comes}
+        yield {"notice": "What do you do?"}
+
+
+LYING = re.compile(r"(?i)\b(?:body|dead|lying|lies|corpse)\b")
+
+
+def lying_here(world: World, cid: str, said: str, arrived: bool) -> str:
+    """Whoever has been killed is not one more thing in a list: told in full the first time, and in a few words on each return."""
+    here = world.state.characters[cid].place
+    out = []
+    for move in world.module.moves.values():
+        if not move.kills or world.state.things[move.kills].at != here:
+            continue
+        for p in move.draws:
+            name = world.state.things[p].name.split()[0]
+            tells = lambda text: name in text and bool(LYING.search(text))
+            if p not in world.state.gone or tells(said) or any(tells(line) for line in out):
+                continue
+            if not any(e.type == "told" and e.character == cid and e.data["place"] == here and tells(e.data["text"]) for e in world.history()):
+                out += [i.description for i in actions.observe(world, cid).items if i.id == move.kills]
+            elif arrived:
+                out.append(f"{name}'s body is still lying here.")
+    return "\n\n".join(out)
 
 
 def back_again(world: World, cid: str, arrivals: list[actions.Exit]) -> str:

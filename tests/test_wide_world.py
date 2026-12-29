@@ -44,6 +44,6 @@ def test_nobody_in_a_modern_town_is_written_stiffly():
     """The model talks as the written lines do, so three people without a single "don't" made everybody sound like a century ago."""
     import re
     m = load_module(Path(__file__).parents[1] / "packs" / "station_ten")
-    stiff = re.compile(r"(?i)\b(?:(?:do|did|does|will|would|could|was|is|has|have) not|cannot|I am \w)")
+    stiff = re.compile(r"(?i)\b(?:(?:do|did|does|will|would|could|was|is|has|have) not\b|cannot|I am \w)")
     said = [(c.source, c.say) for c in m.clues.values() if c.source in m.people] + [(a.who, a.say) for a in m.answers]
     assert not [x for x in said if stiff.search(x[1] or "")]

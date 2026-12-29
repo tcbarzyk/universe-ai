@@ -18,7 +18,7 @@ from orchestrator.events import EventLog
 from orchestrator.llm import LLMClient
 from orchestrator.meter import Metered
 from orchestrator.router import Router
-from rpg import creation, actions, leverage
+from rpg import creation, actions, leverage, sway, verbs
 from rpg.module import load_module
 from rpg.save import World
 from rpg.turn import play_turn
@@ -66,6 +66,22 @@ PERSONAS = {
                 "in return, threaten, trade, ask favours, get promises. Look at the buttons on your screen and press them. Once you have "
                 "a name you are fairly sure of, get as many people as you can to promise it, get them into one room, and settle it. Then "
                 "wait until the story ends."),
+    "nightowl": ("fixer",
+                 "You do not trust anybody and you hardly sleep. While the others are in bed you creep about: count who is in their bunks, "
+                 "wait in the dark, go outside, follow anybody you see. If something comes at you, stand your ground and use whatever is to hand. "
+                 "In the day, look closely at anything that was touched in the night, and tell people to their faces what you saw."),
+    "careful": ("talker",
+                "You are an ordinary, slightly nervous player. You go to bed at night and get up for breakfast. When something bad has happened you go "
+                "and look at it properly, ask people how they are and where they were, and listen. You say what you honestly feel. You go out alone after "
+                "dark at least once because you forgot something, and if anything frightens you, you run."),
+    "hothead": ("fixer",
+                "You make your mind up fast and get it wrong as often as not. Accuse people, demand that somebody is locked up, shout, swear, and press for "
+                "a decision on the first thing that looks suspicious. When things go badly, say so, and blame somebody. Do not wait to be sure. When there "
+                "is nothing left to argue about, sleep or wait until something happens, and play on until the story ends."),
+    "closer": ("talker",
+               "You want to finish. Put together what you already know, look at whatever is new, talk it over with one person you trust, then name the "
+               "guilty one to whoever is in charge and say what your proof is. Afterwards talk to the one you caught, ask why, and "
+               "decide what to do about them. Then wait until the story ends."),
     "trader": ("talker",
                "You love loot and getting stronger. Search dark and out-of-the-way places, pick up anything that might "
                "be worth money, sell it, buy what you need, pay what is owed, and type \"improve <skill>\" whenever the "
@@ -143,17 +159,22 @@ NEW = ("This game is new and probably buggy, so do not expect things to work. Ke
 
 
 async def play(name: str, turns: int, out: Path, module, models, spent, max_usd: float, god: bool = False,
-               warning: str = "", knows: tuple[str, ...] = ()) -> list[dict]:
+               warning: str = "", knows: tuple[str, ...] = (), begin: int = 0, seed: str | None = None) -> list[dict]:
     """models(role, task) -> a client. Returns one record per turn taken."""
     preset, habits = PERSONAS[name]
-    world = World.create(out / f"{name}.world", module)
+    world = World.create(out / f"{name}.world", module, seed=seed)
     build = {k: v for k, v in creation.PRESETS[preset].items() if k != "label"}
     cid = actions.join(world, "Robin", ["god"] if god and "god" in module.traits else [], build=build)
-    if knows:  # begin once the opening is over, with these found out already
+    if knows or begin:  # begin once the opening is over, with these found out already
         while world.state.running:
             actions.unfold(world, cid)
         for k in knows:
             actions.learn(world, cid, k)
+    while world.state.minute < begin:  # the story goes on without them until then
+        verbs.pass_time(world, cid, min(20, begin - world.state.minute))
+        list(sway.moves_due(world))
+        sway.act_due(world)
+        actions.unfold(world, cid)
     screens, record = [f"{module.intro}\n{screen(world, cid)}"], []
     log = out / f"{name}.txt"
     log.write_text(screens[0] + "\n")
@@ -204,6 +225,8 @@ async def main() -> None:
     p.add_argument("--max-usd", type=float, default=0.20)
     p.add_argument("--lane", default="haiku", help="lane for reading and most speech")
     p.add_argument("--teller", default="sonnet", help="lane for people with an account")
+    p.add_argument("--begin", type=int, default=0, help="minutes from the story's first midnight to start at")
+    p.add_argument("--seed", default=None, help="the game's dice")
     p.add_argument("--knows", default="", help="clues found out already, with commas: starts after the opening scene")
     a = p.parse_args()
     names = a.personas or list(PERSONAS)
@@ -226,7 +249,7 @@ async def main() -> None:
     module = load_module(ROOT / "packs" / a.pack)
     print(f"{len(names)} players, up to {a.turns} turns each, cap ${a.max_usd}: {out}", flush=True)
     records = await asyncio.gather(*(play(n, a.turns, out, module, models, spent, a.max_usd, n in a.god,
-                                     NEW if a.buggy else "", tuple(k for k in a.knows.split(",") if k)) for n in names))
+                                     NEW if a.buggy else "", tuple(k for k in a.knows.split(",") if k), a.begin, a.seed) for n in names))
     lines = []
     for n, record in zip(names, records):
         use = log.spent(f"play:{n}")

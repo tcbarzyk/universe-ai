@@ -34,3 +34,13 @@ who did what.
 - Two people with one surname: it is said which is which.
 
 Not in the engine yet: a written reason for refusing a request. Put it in `knows` so that they can say it.
+
+## If somebody is killed (D-090)
+
+- What happens when the player wakes everybody: a real scene, with people to talk to (`hushed` keeps their small troubles out of it), for the bell and
+  for shouting beside the body (`called` on the deed). Breakfast afterwards must not tell them the news again.
+- Where it leads to go after whoever did it (`chased`, `leads`, `trail`): they get away, but the player gets something for trying.
+- Common talk that says "<full name> is dead" as soon as it is known. The engine goes by those words to tell people so.
+- What each of the others makes of it, and a line for each person as the one who died: common knowledge, the next scene, their afterwards.
+- Every line after it that names somebody who may be dead goes in `{name: ...}`, or is said by nobody in particular.
+- Every ending counts who is left.

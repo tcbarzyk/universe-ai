@@ -109,7 +109,8 @@ Words are written from these records; `lint.py` fails a module that says them on
 | `talk.py` | What a line settles before it is answered, and what the answer binds. Every way of talking goes through it |
 | `writer.py`, `npc.py`, `check.py`, `grounding.py` | What is told and said, and checking it against what is known |
 | `suspicion.py` | Who suspects whom and why, telling each other, accusing, and votes (D-071) |
-| `theory.py` | Thinking the trouble over with somebody, and quiet scenes, in which nobody does (D-088) |
+| `theory.py` | Thinking the trouble over with somebody, quiet scenes, in which nobody does (D-088), and an uproar, in which nobody can think of anything else (D-092) |
+| `ambush.py` | Somebody who cannot be made out comes at the player alone in the dark, settled in one turn (`[attacks]`, D-090) |
 | `sway.py`, `agency.py`, `needs.py`, `favours.py`, `wants.py` | Persuasion, what people then do, what they lack, want and hold against you |
 | `tasks.py`, `orders.py` | Errands of several steps; ordinary things made to order |
 | `phones.py`, `onair.py`, `catching.py`, `blackmail.py` | Telephones, broadcasting, catching someone out, "do this or I tell" |

@@ -13,7 +13,7 @@ from orchestrator.llm import LLMClient
 
 from . import accuse, confront, actions, deeds, grounding, npc, onair, talk
 from . import past as before_now
-from . import telling, theory
+from . import suspicion, telling, theory
 from .save import World
 from .world import clock_text
 
@@ -239,10 +239,14 @@ def _called(name: str) -> list[str]:
     return [name, *(w for w in name.split() if w.lower() not in TITLES)]
 
 
+MISSED = re.compile(r"(?i)\b(?:used to|empty (?:place|chair|seat|bunk|bed)|where \w+(?: \w+)? (?:sat|slept|stood|died|lay|was found))\b")
+
+
 def present(world: World, cid: str, paragraph: str, also: str = "") -> bool:
     """False if somebody who is not here speaks or acts in it. Being talked about, inside quotes, is fine."""
     here = {p.id for p in actions.observe(world, cid).people} | ({also} - {""})
-    telling = " ".join(s for s in re.split(r"(?<=[.!?])\s+", QUOTED.sub(" ", paragraph)) if not s.startswith("You "))
+    telling = " ".join(s for s in re.split(r"(?<=[.!?])\s+", QUOTED.sub(" ", paragraph)) if not s.startswith("You ")
+                       and not MISSED.search(s))  # a look at the chair where somebody used to sit puts nobody in it
     local = {w for pid in here for w in _called(world.state.things[pid].name)}
     return not any(re.search(rf"\b{re.escape(w)}\b(?!['\u2019]s)", telling)
                    for pid, spec in world.module.people.items() if pid not in here
@@ -384,6 +388,8 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
     before = earlier(world, addressed, cid, text) if addressed else ""
     changed = actions.changed_for(world, addressed) if addressed else []  # by the question: old answers outweigh it above
     who, me = world.state.things[addressed].name if addressed else "", world.state.characters[cid].name
+    shut = f"{who} is locked in here, at {scene.place}. {who} does not leave, set off or fetch anything, and nothing kept anywhere else can be seen, " \
+           f"touched or read from here. Asked to come along, they say that they are locked in." if addressed and actions.confined(world, addressed) else ""
     talk_so_far, line = thread(world, cid, addressed), _as_said(me, text)
     if talk_so_far and actions.norm(talk_so_far[-1]) == actions.norm(line):  # a gathering has it already
         talk_so_far.pop()
@@ -425,6 +431,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         "WHAT HAPPENED: " + (actions.briefed(facts) or "Only what was said."),
         untried(world, cid, text, facts),
         not_here(world, cid, text)[0],
+        shut,
         not_moved(world, cid, text),
         "CHANGED HANDS IN THIS VERY MOMENT (it was otherwise until now, so tell it happening): " + "; ".join(moved) + "."
         if moved else "NOTHING CHANGES HANDS in this moment. Whatever is offered or held out stays where CARRIED and "
@@ -447,6 +454,97 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         "proof of it, or talk as they did before it was known. Where anything above does not fit with it, this is right."
         if settled else "",
     ) if part)
+
+
+UPROAR = """HOW TO TELL IT:
+- Two or three of those listed under PEOPLE speak, {who} first, each in a paragraph of their own that starts with speech: one or two short sentences, the way \
+people talk in the middle of this. Half sentences are fine here. They talk to each other as much as to {me}.
+- {who} answers the very thing {me} has just said, in kind: shock with shock, grief with grief, anger with anger, a daft remark with disbelief. Then \
+somebody else breaks in, on {me}, on {who} or on what was said.
+- WHAT IS GOING ON is all that anybody has in their head, and it is what they talk about, and nothing that happened before it. It frightens them, and each \
+of them shows it in their own way. \
+{dead}
+- Nobody goes through the evidence, lectures, sums up or gives orders about jobs.
+- Nobody asks {me} what they saw, where they stood, when, or to say it again. What {me} says of it, people believe or don't, and they say so, and \
+what it does to them.
+- NOTHING IS MADE UP. Of anybody who is dead, people say only what is written under "Going through them now", or cry out with no story to it: no \
+other loan, gift, habit, job or day. Nobody says where anybody was tonight, asleep or awake, or vouches for anybody, but for what is written above about \
+themselves. Nobody says that they saw, heard, touched or moved anything unless it is written above, and nobody owns up. A cry, a curse, a fear or an \
+accusation needs no fact.
+- Begin with somebody else speaking. {me}'s own words are not repeated, and {me} says and does nothing here.
+- It is not news to them any more: they have all just heard who it is, and say what it does to them.
+- Not a line that is in the conversation above is said again."""
+
+
+VOUCHES = re.compile(r"(?i)\bI(?:'ve| have|'d| had)? (?:just |only |never )?(?:saw|seen|heard|watched|found|spotted|noticed)\b|"
+                     r"\b(?:was|were|been) (?:\w+ ){0,2}(?:asleep|sleeping|snoring|awake|in (?:his|her|their|my) (?:bunk|bed)|with (?:me|us))\b|\bsnor(?:ing|ed)\b|\bon (?:the )?(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\bblood(?:stain(?:s|ed)?)?\b")
+
+
+def unvouched(world: World, paragraph: str, given: str) -> str:
+    """In an uproar people blurt out alibis and things they saw, which the player would take for clues. Those sentences go, unless
+    the words were given to them to say."""
+    at = "|".join(re.escape(re.sub(r"(?i)^the ", "", p.name).lower()) for p in world.module.places.values())
+    placed = re.compile(rf"(?i)\b(?:was|were|been|went)\b[^.!?]{{0,25}}\b(?:in|at|to|out|by)\b[^.!?]{{0,12}}\b(?:{at}|workshop|out there)\b")
+    given = set(re.findall(r"[a-z']{4,}", given.lower()))
+
+    def kept(speech: re.Match) -> str:
+        out = []
+        for s in re.split(r"(?<=[.!?])\s+", speech[1]):
+            words = set(re.findall(r"[a-z']{4,}", s.lower()))
+            if not s.endswith("?") and (VOUCHES.search(s) or placed.search(s)) and (not words or len(words & given) < .6 * len(words)):
+                continue
+            out.append(s)
+        return f'"{" ".join(out)}"' if out else ""
+
+    told = re.sub(r'["\u201c]([^"\u201c\u201d]*)["\u201d]', kept, paragraph)
+    return told.strip() if re.search(r'["\u201c]', told) or not re.search(r'["\u201c]', paragraph) else ""
+
+
+def not_echoed(world: World, cid: str, paragraph: str, text: str, addressed: str) -> str:
+    """The player's own line said back, and whatever is said about answering it, are left out: only the answer is kept."""
+    start = re.match(r'(?:[^"\u201c:\n]{1,40}: ?)?["\u201c]([^"\u201d]+)["\u201d]', paragraph)
+    line = re.sub(r"(?i)^\s*say(?: to [^:]{2,40})?:\s*", "", text)
+    if not start or actions.norm(start[1]) != actions.norm(line):
+        return paragraph
+    answer = re.search(r'["\u201c].+', paragraph[start.end():], re.S)
+    return f"{world.state.things[addressed].name}: {answer[0]}" if answer else ""
+
+
+def uproar(world: World, cid: str, text: str, facts: list[str], addressed: str, musts: list[str], room: tuple[str, ...] | None) -> str:
+    """The brief for a scene that has driven out everything else: only that, or people answer with yesterday's business."""
+    minds = theory.uproar(world, cid)
+    run, scene = world.state.running, actions.observe(world, cid)
+    now = actions.told_of(world, run["id"], world.module.happenings[run["id"]].stages[run["stage"]].now)
+    who, me = world.state.things[addressed].name, world.state.characters[cid].name
+    people = []
+    for p in dict.fromkeys([addressed, *(room or ())]):
+        mine, thing, top = npc.sheet(world, cid, p, mood="quiet"), world.state.things[p], suspicion.top(world, p)
+        people.append("\n".join(x for x in (
+            f"### {thing.name}", f"Manner: {mine.temperament} Talks: {mine.voice}", mine.character, npc.ties(world, p),
+            f"Going through them now: {minds.get(p, '')}",
+            f"Would blame, if anybody: {suspicion.name(world, top[0])}." if top else "",
+            "Only if asked where they were or what they know of it, and nothing past this: " + " ".join(
+                x for x in (mine.background, npc.sheet(world, cid, p).account) if x) if p == addressed and ASKING.search(text) else "") if x))
+    talk_so_far, line = thread(world, cid, addressed), _as_said(me, text)
+    if talk_so_far and actions.norm(talk_so_far[-1]) == actions.norm(line):
+        talk_so_far.pop()
+    gone = [world.state.things[p].name for p, known in actions.the_dead(world).items() if known]
+    gone = [g for g in gone if g.split()[0] in now]  # only while it is about them
+    done = [f for f in facts if not f.startswith("Meanwhile:")]
+    if re.match(r"(?i)\s*say to ", text):  # or a "you" is taken for the one who says it
+        line = re.sub(r"(?i)\byou\b(?!r)", lambda m: f"{m[0]} ({who.split()[0]})", line, count=1)
+    return "\n\n".join(x for x in (
+        f"WHERE: {scene.place}. It is {actions.hour(world)}. Everybody here: {', '.join(p.name for p in scene.people)}, and {me}. Nobody else is here, or "
+        f"spoken of as if they were. {actions.known_as(world, cid, addressed) or ''} {me} is \"they\" to anybody who speaks of them.",
+        f"WHAT IS GOING ON, and nobody has a thought for anything else: {now}",
+        npc.elsewhere(world, cid, addressed).strip(),
+        "PEOPLE:\n" + "\n\n".join(people),
+        "THE CONVERSATION SO FAR, in order, latest last (everyone here heard it):\n" + "\n".join(talk_so_far) if talk_so_far else "",
+        "WHAT HAPPENED: " + actions.briefed(done) if done else "",
+        "MUST APPEAR:\n" + "\n".join(f"- {told_to(who, m)}" for m in musts) if musts else "",
+        f"AND NOW {line}",
+        UPROAR.format(who=who, me=me, dead=f"They call {' and '.join(g.split()[0] for g in gone)} by name, and it is somebody they knew and not a puzzle." if gone else ""),
+    ) if x)
 
 
 ANSWERING = """HOW {who} ANSWERS:
@@ -586,18 +684,54 @@ def fresh_start(world: World, cid: str, paragraph: str) -> str:
     return f"{who}: {rest}"
 
 
+def _now(world: World, cid: str, pid: str) -> str:
+    """Whether they are here to be seen, so that nobody agrees that somebody has gone who is lying in front of them."""
+    s, name = world.state, world.state.things[pid].name
+    if pid in (dead := actions.the_dead(world)):
+        return (f" ({name} IS DEAD, killed, and everybody knows it. Whoever answers says so if the player speaks as though {name} were alive.)" if dead[pid] else
+                f" (Nobody has seen {name} for some hours, or knows where they are. Whoever answers has no idea, and does not make one up.)")
+    if pid in s.gone or pid in actions.hidden_away(world):
+        return ""
+    if s.things[pid].at == s.characters[cid].place:
+        block = world.module.block_at(pid, s.minute)
+        asleep = block and block.state == "asleep" and block.place == s.things[pid].at and s.woken.get(pid, 0) <= s.minute
+        return f" (At this moment {name} is here in this room{', asleep' if asleep else ''}, where everybody can see them.)"
+    if actions.confined(world, pid):
+        at = world.module.places.get(s.things[pid].at)
+        return f" (At this moment {name} is locked in{f' at {at.name}' if at else ''} and cannot be anywhere else. Everybody knows it.)"
+    return ""
+
+
+MISSING = r"(?:(?:'s|s) (?:bunk|bed|chair|place|seat) is empty|(?: is|'s) (?:missing|gone|not (?:here|in)\b(?! on))| isn'?t (?:here|in)\b(?! on)|(?:'s| has) (?:disappeared|vanished))"
+
+
+def right_here(world: World, cid: str, addressed: str, text: str) -> list[tuple[str, bool]]:
+    """Whoever the player has just called missing who is in front of them, and whether they are asleep."""
+    out = []
+    said = text.replace("\u2019", "'")
+    for p in actions.observe(world, cid).people:
+        if p.id == addressed or p.id not in world.module.people:
+            continue
+        name = re.escape(p.name.split()[0])
+        if re.search(rf"(?i)\b{name}{MISSING}|\bwhere(?:'s| is) {name}\b", said):
+            out.append((p.name, "asleep" in _now(world, cid, p.id)))
+    return out
+
+
 def named(world: World, cid: str, addressed: str, text: str) -> str:
     """Who the people named are, so that nothing untrue said of them is taken up as though it were news."""
     words = f" {actions.norm(text)} "
-    out = []
+    out, now = [], []
     for pid, spec in world.module.people.items():
         person = world.state.things[pid]
         parts = [n for n in actions.norm(person.name).split() if len(n) > 2 and n not in ("old", "the", "mrs")]
         if pid != addressed and any(f" {n} " in words or f" {n}s " in words for n in parts):
             out.append(f"{person.name}: {spec.known_as or person.description}")
+            now.append(_now(world, cid, pid))
     return ("Who is named, as everyone concerned knows them: " + " ".join(out) + " If what the player says of any of "
             "them does not fit this or anything else known, whoever answers says so and does not build on it: no one "
-            "invents details to go with it.") if out else ""
+            "invents details to go with it."
+            + ("\n\nSO AT THIS MOMENT, and if the player has just said otherwise the player is wrong and is told so:" + "".join(now) if any(now) else "")) if out else ""
 
 
 def unknown(world: World, cid: str, text: str) -> str:
@@ -652,6 +786,9 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         writer = teller
     musts, got = [], None
     if addressed:
+        if seen := right_here(world, cid, addressed, text):  # told so in so many words, a small model still agreed that they had gone
+            yield {"notice": " ".join(f"{name} is right here{', asleep' if asleep else ''}." for name, asleep in seen)}
+            return
         got = await talk.weigh(world, cid, addressed, text, judge)
         for note in got.notices:
             yield {"notice": note}
@@ -667,7 +804,11 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
                              got.clue and npc.clue_note(world, cid, got.clue)) if m]
     clue, pressed = got and not got.again and got.clue, bool(got and got.pressed)
     system = SYSTEM.format(setting=world.module.setting.description, speech=world.module.setting.speech) + npc.outside(world)
-    prompt = brief(world, cid, text, facts, wronged, addressed, musts, room)
+    up = addressed and not wronged and addressed in theory.uproar(world, cid) and not any(m.startswith(OUTCOME) for m in musts)
+    if up and (takes := theory.takes_it(world, cid, addressed, text)):
+        musts = [*musts, f'they take what they have just been told seriously, and say what it means, plainly and to the end, in close to these words: "{takes}"']
+    written = " ".join([text, *musts, *(theory.uproar(world, cid).values() if up else [])])
+    prompt = uproar(world, cid, text, facts, addressed, musts, room) if up else brief(world, cid, text, facts, wronged, addressed, musts, room)
     if addressed and getattr(world, "pressing", None) is not None:
         try:
             manner, said = await voice_result(world, cid, addressed, prompt, writer)
@@ -684,10 +825,16 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
 
         async def passed(paragraph: str) -> str:
             """What of it may be shown."""
+            paragraph = re.sub(r"^\s*Paragraph for ([^:\n]{2,40}):", r"\1:", paragraph)
             paragraph = unpriced(quoted(world, cid, paragraph, addressed or ""), world.module.rules.coin)
             if not paragraph or BRIEFING.search(paragraph) or not present(world, cid, paragraph, addressed or ""):
                 return ""
             paragraph = META.sub("", STAGED.sub("", paragraph)).strip()
+            if up:
+                paragraph = not_echoed(world, cid, paragraph, text, addressed)
+                paragraph = unvouched(world, paragraph, written)
+                if not paragraph:
+                    return ""
             paragraph = elsewhere_told(world, cid, text, fresh_start(world, cid, paragraph))
             return await telling.true_only(world, cid, paragraph, new, judge) if judge is not None else paragraph
 

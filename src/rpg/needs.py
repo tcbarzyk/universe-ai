@@ -91,7 +91,14 @@ def phase(world: World, nid: str) -> int:
 def open_needs(world: World) -> list[tuple[str, object]]:
     days = (world.state.minute - world.module.start_minute) // (24 * 60)
     return [(nid, n) for nid, n in world.module.needs.items()
-            if nid not in world.state.needs_met and n.who not in world.state.gone and days >= n.phases[0].day]
+            if nid not in world.state.needs_met and n.who not in world.state.gone and days >= n.phases[0].day
+            and not _beyond(world, n)]
+
+
+def _beyond(world: World, need) -> bool:
+    """It cannot be filled any more: every way of doing it needs somebody who is gone."""
+    ways = [c.present for stake, to in (need.stake or {}).items() for c in world.module.stakes[stake].changes if c.to == to]
+    return bool(ways) and all(set(w) & set(world.state.gone) for w in ways)
 
 
 def settle(world: World, cid: str, nid: str, how: str = "done", thanks: str = "") -> list[str]:
@@ -203,7 +210,9 @@ def notice(world: World, cid: str) -> list[str]:
     """What plainly shows, here, that has not been remarked before. The rest keeps for the next turn."""
     from . import theory  # it builds on this
     out, here = [], world.state.characters[cid].place
-    for nid, need in ([] if theory.quiet(world, cid) else [x for x in open_needs(world) if not accuse.turned(world, x[1].who)]):  # in a quiet scene they are not at any of it
+    run = actions.attending(world, cid)
+    hushed = theory.quiet(world, cid) or run and world.module.happenings[run["id"]].hushed
+    for nid, need in ([] if hushed else [x for x in open_needs(world) if not accuse.turned(world, x[1].who)]):  # in a quiet scene they are not at any of it
         at = phase(world, nid)
         if world.state.things[need.who].at == here and world.state.noted.get(nid) != at:
             world.commit(Event(type="noted", character=cid, data={"need": nid, "phase": at}))

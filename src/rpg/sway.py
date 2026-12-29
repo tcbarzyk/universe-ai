@@ -872,11 +872,15 @@ def moves_due(world: World) -> list[tuple[str, bool]]:
             continue  # they said that they would come with you, and they do that first
         if move.who in actions.seated(world) or s.ending is not None or s.minute < due or actions.confined(world, move.who) or alone:
             continue
-        done = move.who not in s.gone and actions.holds(world, move.when) and not wants._overtaken(world, move)
+        done = move.who not in s.gone and move.meets not in s.gone and actions.holds(world, move.when) and not wants._overtaken(world, move)
         if done and wants.not_yet(world, key, due):
             continue
+        fell = wants.lot(world, key) if done and move.draws else ""
+        if done and move.kills and not fell:
+            continue  # nobody it can get at yet
         world.commit(Event(type="resolved", data={"move": key, "done": done, "until": s.minute + STAY,
-                                                       **({"drawn": wants.drawn(world, key)} if done and move.draws else {})}))
+                                                       **({"drawn": move.draws.get(fell, {})} if done and move.draws else {}),
+                                                       **({"killed": fell} if move.kills and fell else {})}))
         if done and (nid := move.meets_want):  # they have seen to it themselves: nothing for the player
             if gift := world.module.needs[nid].gift:
                 world.commit(Event(type="npc_took", data={"who": move.who, "item": gift}))

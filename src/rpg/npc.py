@@ -70,11 +70,12 @@ What you remember (oldest first):
 
 def ties(world: World, pid: str) -> str:
     out = []
+    dead = {world.state.things[p].name for p, known in actions.the_dead(world).items() if known}
     for text in world.state.ties(pid):
         other = next((t for t in world.state.statements if t.kind == "link" and t.text == text), None)
         absent = [world.state.things[o].name for o in (other.about if other else []) if o != pid
                   and world.state.things[o].kind == "person" and not world.state.things[o].at]
-        out.append(f"- {text}" + (f" ({', '.join(absent)} is not here and out of reach for now.)" if absent else ""))
+        out.append(f"- {text}" + (f" ({', '.join(absent)} is {'dead' if set(absent) <= dead else 'not here and out of reach for now'}.)" if absent else ""))
     return "\n".join(out) or "- None that matter."
 
 
@@ -600,10 +601,12 @@ def elsewhere(world: World, cid: str, pid: str) -> str:
     hiding = actions.hidden_away(world)
     if pid in hiding:
         return ""
-    away = [f"{world.state.things[i].name} ({world.module.places[at].name})" for i in world.module.people
+    away = [f"{world.state.things[i].name} ({world.module.places[at].name}{', locked in' if actions.confined(world, i) else ''})" for i in world.module.people
             if i not in here and i not in hiding and (at := world.state.things[i].at) in world.module.places]
-    return "\n\nNOT IN THE ROOM, so they cannot see or hear this, and this is where each is: " + ", ".join(away) + "." \
-        if away else ""
+    dead = [world.state.things[p].name for p, known in actions.the_dead(world).items() if known]
+    return ("\n\nNOT IN THE ROOM, so they cannot see or hear this, and this is where each is: " + ", ".join(away) + "." if away else "") \
+        + (f"\n\nDEAD, as everybody knows, whatever else is written of them here: {', '.join(dead)}. Nobody expects to see them, sends anybody "
+           "to them or speaks of them as if they were about." if dead else "")
 
 
 def holding(world: World, pid: str) -> str:

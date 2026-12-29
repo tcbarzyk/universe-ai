@@ -135,6 +135,8 @@ async def find(world: World, cid: str, target: str, judge: LLMClient) -> str | N
             return None
         # the player was told of it, so it is here whatever the model says; it just stays where it is
         word = actions.norm(target).removeprefix("the ")
+        if len(word.split()) > 5:
+            return None  # "chase after someone who has left": what they are doing, and not the name of a thing
         return actions.add_found(world, cid, word, mentioned, portable=False, told=True)
     except actions.ActionError:
         raise

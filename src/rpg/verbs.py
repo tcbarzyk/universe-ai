@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from orchestrator.llm import LLMClient
 
 from . import overrides, actions, agency, craft, deeds as wrongs, improv, needs, resolver, sway, phones, onair
-from . import suspicion, tasks
+from . import ambush, suspicion, tasks
 from .resolve import find, find_person, reach_for
 from .save import World
 from . import use_on
@@ -96,6 +96,8 @@ def pass_time(world: World, cid: str, minutes: int, named: bool = False) -> tupl
             news = [f"Word reaches you: {world.module.moves[k].news}" for k, done in sway.moves_due(world) if done and world.module.moves[k].news
                     and not any(m.get("move") == k for m in s.meetings)]  # that is told when it is heard being done
             notices += news
+            if ambush.glimpsing(world, cid):
+                break  # it is told as the turn ends
             notices += tasks.run(world, cid)
             sway.act_due(world)
             agency.run_against_you(world)

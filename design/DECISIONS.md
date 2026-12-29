@@ -757,3 +757,56 @@ Accepted. Replaces the journal part of D-063.
   - What follows from a naming is so in the same breath (`delay = 0`), so that whoever is spoken to next has seen it.
   - Naming somebody stops whatever was still about who it could be: the rest of a scene that needs nobody named, and people going to
     each other with their suspicions. Those at the table stay there and can be talked to.
+
+## D-090 — A killing in the night, by somebody nobody can make out (2026-12-29)
+- **Status:** accepted
+- **Decision:**
+  - A move can be `masked`: whoever does it is covered up. They are never shown or named, and nobody is told who it was, but they are
+    missing from where they should be until they are back.
+  - A move can kill (`kills`). The dice choose the victim. Nobody locked in, and nobody awake at the player's side, is chosen. The body
+    is a thing that lies there and can be looked at, and what it was done with can be left beside it (`leaves`).
+  - The dead do nothing more. What only they could have helped with is no longer asked for, and nothing is told of their later lives.
+    A town with a killing must be solvable whoever dies, with a test for each pair of culprit and victim.
+  - `[attacks]`: somebody comes at the player, if they are alone in certain places at certain hours. What the player does next settles
+    it: fight, run, shout, or anything else. There is one roll at most, the town has written every way it can end, and nobody dies of it.
+    A good fight gets the player something to go on.
+  - Whoever comes along within five minutes of a masked move still sees them there. Going after them, or after somebody who attacked
+    you, is always a real thing to try: they are never caught, but the town can say where it leads and what is found there (`chased`,
+    `leads`, `trail`).
+  - The body is told of as the player comes to it, in full the first time and in a few words after that, and not only listed.
+- **Why:** The user wanted somebody to be killed in the night in place of a scene playing out, and wanted it done by hand, in a full
+  suit and mask, so that it can be met face to face and still not be known.
+
+## D-091 — The same argument is not gone over again and again (2026-12-29)
+- **Status:** accepted
+- **Decision:**
+  - What the player has heard against somebody, from anybody, is old. Asked about it, people name it in a few words and go on to
+    something else. At the table they give a reason the player has not heard, or say in a line where they stand, or say nothing.
+  - One person having it out with somebody over a thing is enough. Nobody else goes to them over the same thing.
+  - A reason can be `answered` by the clue that explains it. Whoever has heard the explanation argues from what came out, not from
+    the first suspicion.
+  - It all still counts as before with whoever holds it. Only what is said changes.
+- **Why:** The user liked the gossip, and had heard about Winifred's laundry far too many times by the middle of a game. In their
+  games the same few arguments came round three to seven times each, passed from one mouth to the next.
+
+## D-092 — A scene that drives out everything else (2026-12-29)
+- **Status:** accepted
+- **Decision:**
+  - A scene can say what is going through each person (`minds`, each line with a `when`). While it goes on, whoever writes the answers is
+    given that, what has just happened and the talk so far, and nothing else: no clues, jobs, common talk or old business.
+  - Nobody chairs it. Whoever is named answers, or else each in turn, and one or two others break in.
+  - Alibis, sightings and blood that nobody was given are cut out by the game (`writer.unvouched`), since the player would take them for clues.
+  - When everybody shouts names in it, they shout them, with a reason only if it is a new one against that person.
+- **Why:** After the body was found, the written scene was a panic and every answer was a calm hearing held by the leader. The scene's mood never
+  reached the prompt, which was 34,000 characters of the day's affairs with one line saying who was dead.
+
+## D-093 — What a killing leaves behind is worth having (2026-12-29)
+- **Status:** accepted
+- **Decision:**
+  - Going after a masked killer gives the player two names, one of them right (`Move.besides`, drawn by the dice). It counts as evidence with
+    something else beside it, and never alone. Whoever was chased is back in their place before anybody can be counted.
+  - What was found can be turned into a test that everybody has to take: a deed put to people in the player's own words (`Change.words`), which
+    starts there and then in place of whatever was going on (`Change.starts`), lets out whoever the others had locked in (`everybody`), and a scene that gives a clue to whoever is there (`Stage.shows`).
+  - A test that settles who it is can be lost. In Station Ten the killer cuts up the masks if they are left until Wednesday night.
+  - How somebody was killed moves whom people suspect, as their opinion, for and against. It proves nothing.
+- **Why:** The user caught the killer in the act and got nothing for it. The clues from the killing were in the journal and led nowhere.

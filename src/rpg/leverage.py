@@ -498,6 +498,9 @@ READ_SCHEMA = {"type": "object", "properties": {"bargain": {"type": "boolean"}, 
                "required": ["bargain", "offer", "want", "else", "put"]}
 
 
+COMING = re.compile(r"(?i)\b(?:come|walk|step|go)(?: (?:over|out|outside|away|along|somewhere))? with me\b")
+
+
 def offering(world: World, cid: str, text: str) -> str:
     """Whom a line that may be a bargain is said to, or ""."""
     if not on(world) or settled(world) or world.state.running:
@@ -510,6 +513,8 @@ def offering(world: World, cid: str, text: str) -> str:
     pid = called[0] if called else partner if partner in here else here[0] if len(here) == 1 else ""
     if not pid or OFFERING.search(text):
         return pid
+    if COMING.search(text):  # asking somebody to come away is not a bargain, whatever it is about
+        return ""
     if not called and not m and not TO_THEM.search(text):  # "go to the storeroom" is something to do, and not an answer
         return ""
     if world.state.leverage.get(pid, {}).get("deal"):  # they have named a price: what is said next may be an answer

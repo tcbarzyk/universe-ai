@@ -152,6 +152,9 @@ class Change(_Strict):
     gone: list[str] = []  # people who leave for good once it is done
     shut_in: dict[str, str] = {}  # person -> place they are kept in from then on: found there, and going nowhere
     tells: list[str] = []  # clues that doing it gives
+    words: list[list[str]] = []  # `spoken`: a line with one of each of these in it is this deed, however it was meant to be put to them
+    starts: str = ""  # a happening that begins there and then, in place of whatever scene was going on
+    called: bool = False  # shouting for anybody, with nobody there to talk to, does it
     goes: str = ""  # the place it leaves you in, by the ordinary way there
     confirm: str = ""  # it cannot be undone: said, with (y/n), before it is tried
     not_yet: str = ""  # what is seen when it is tried while `when` does not hold
@@ -187,6 +190,7 @@ class Stage(_Strict):
     present: list[str] = []  # people brought here, whatever their schedules say
     asks: str = ""  # who turns to the player: what is next said to nobody by name is said to them
     tells: list[str] = []  # needs its words make plain, which go in the journal
+    shows: list[str] = []  # clues that whoever is there has from it
     lines: list[Line] = []
     # everybody present says whom they suspect; the player is asked for a name; the names are counted (rpg/suspicion.py)
     votes: Literal["", "round", "ask", "count"] = ""
@@ -232,6 +236,14 @@ class After(_Strict):
     did: str = ""  # only if this move was carried out: it came about by their doing, not the player's
 
 
+class Mind(_Strict):
+    """What is going through somebody in the middle of a scene, while `when` is so."""
+
+    text: str
+    when: dict[str, str] = {}
+    faced: bool = False  # in place of the rest, once the scene has turned to them (`Stage.asks`)
+
+
 class Happening(_Strict):
     """Something that takes place at a set time whether or not anyone watches, played a stage per turn to who does."""
 
@@ -258,6 +270,10 @@ class Happening(_Strict):
     parting: str = ""  # said as it breaks up, so nobody leaves without a reason
     masks: dict[str, Mask] = {}  # person -> how they look until the player goes up to them
     leaves: dict[str, str] = {}  # person -> where they go when it is over, so nobody is left standing there
+    uses: str = ""  # an item it is all about: while it goes on, putting that on is taking your turn
+    everybody: bool = False  # it takes all of them: whoever the others had locked in is let out for it
+    hushed: bool = False  # nobody has a thought for their own small affairs while it is on
+    minds: dict[str, list[Mind]] = {}  # person -> what is going through them: a scene in which everything else is forgotten (theory.uproar)
     quiet: dict[str, str] = {}  # person -> what is on their mind: a scene in which nobody works anything out (rpg/theory.py)
 
 
@@ -303,6 +319,34 @@ class Move(_Strict):
     patience: int = Field(default=120, gt=0)
     want: str = ""  # of the things stirred under one want at once, only one is done
     meets_want: str = ""  # doing it fills this need without the player, who gets nothing for it
+    masked: bool = False  # nobody can tell who it is: `seen` must not say, and they are simply missing from where they should be
+    kills: str = ""  # whoever the lot falls on dies, and this item, their body, lies there from then on
+    leaves: str = ""  # an item nobody had seen until then, left where it was done
+    chased: str = ""  # masked: what comes of going after them. They are never caught
+    leads: str = ""  # the place where that ends
+    trail: list[str] = []  # clues to be had there
+    besides: dict[str, str] = {}  # person -> a clue: going after them also gives one of these, drawn by the dice, so that it is not plain who
+
+
+class Attack(_Strict):
+    """Somebody who cannot be made out comes at the player, alone in the wrong place at the wrong time. What the player does next
+    settles it: every way it can end is written here, so nothing about it is made up (rpg/ambush.py, D-090)."""
+
+    who: str
+    when: dict[str, str]
+    begins: int  # minutes from the story's first midnight
+    ends: int
+    places: list[str]
+    comes: str  # what is seen
+    won: str  # they fought and got the better of it
+    marked: str  # they fought and were hurt, but got something from it
+    lost: str  # they fought badly, or did nothing
+    fled: str
+    caught: str  # they ran, not fast enough
+    called: str  # they shouted for help
+    tells: list[str]  # clues from having had hold of it
+    sets: dict[str, str] = {}
+    news: str = ""
 
 
 class Phase(_Strict):
@@ -396,6 +440,7 @@ class Reason(_Strict):
     when: dict[str, str] = {}  # it counts only while the story stands this way
     seen: list[str] = []  # clues or things: whoever is shown one takes it up
     tells: str = ""  # a clue the player has from hearing it said
+    answered: str = ""  # the clue that explains it: whoever has heard that puts forward what came out instead
     loose: bool = False  # it happened in the night: not if they were locked in then
     maybe: list[str] = []  # what else could explain it, said as a guess
 
@@ -540,6 +585,7 @@ class Item(_Strict):
     inside: list[str] = []  # hidden items shown once it is got past
     lose: list[str] = []  # items that burn with it, unless carried off first
     worked: str = ""  # said when it is got past
+    put_on: str = ""  # what comes of putting it on for a minute, for a thing that hangs here for anybody to use
     then: str = ""  # its description once opened, broken or burnt
     # what it rests on, in, under, against or beside: (how, item id). Position relative to another thing is data, never only prose
     lies: tuple[Literal["on", "in", "under", "against", "beside", "behind"], str] | None = None
@@ -718,6 +764,7 @@ class ModuleDef(_Strict):
     clues: dict[str, Clue] = {}
     answers: list[Answer] = []
     turned: list[Turned] = []
+    attacks: dict[str, Attack] = {}
     reasons: dict[str, Reason] = {}
     cunning: dict[str, dict[str, str]] = {}  # who has something to hide, and while what is so: they vote with the crowd
     charges: dict[str, str] = {}  # id -> what is said they did: "killed Captain Garrow"
@@ -894,12 +941,30 @@ class ModuleDef(_Strict):
                     raise ValueError(f"deed {c.deed!r} names an unknown item, place or person")
                 if (c.during and c.during not in self.happenings) or set(c.knows) - set(self.clues):
                     raise ValueError(f"deed {c.deed!r} names an unknown happening or clue")
+        for k, a in self.attacks.items():
+            if a.who not in self.people or set(a.places) - set(self.places) or set(a.tells) - set(self.clues) \
+                    or any(s not in self.stakes for s in (*a.when, *a.sets)):
+                raise ValueError(f"attack {k!r} names an unknown person, place, clue or stake")
+        for k, mv in self.moves.items():
+            if mv.leaves and mv.leaves not in self.items or mv.kills and (mv.kills not in self.items or not mv.draws):
+                raise ValueError(f"move {k!r} needs a body and somebody for the lot to fall on")
+            if (mv.leads and mv.leads not in self.places) or {*mv.trail, *mv.besides.values()} - set(self.clues) or set(mv.besides) - set(self.people):
+                raise ValueError(f"move {k!r} leads to an unknown place or clue")
         for t in self.turned:
             if set(t.who) - set(self.people) or {k for w in t.who.values() for k in w} - set(self.stakes):
                 raise ValueError("somebody turned out to be something else names an unknown person or stake")
+        for k, r in self.reasons.items():
+            if r.answered and r.answered not in self.clues:
+                raise ValueError(f"reason {k!r} is answered by an unknown clue")
         for hid, h in self.happenings.items():
+            if {k for st in h.stages for k in st.shows} - set(self.clues):
+                raise ValueError(f"happening {hid!r} shows an unknown clue")
+            if set(h.minds) - set(self.people):
+                raise ValueError(f"happening {hid!r} has the minds of unknown people: {sorted(set(h.minds) - set(self.people))}")
             if set(h.quiet) - set(self.people):
                 raise ValueError(f"happening {hid!r} is quiet for an unknown person")
+            if h.uses and h.uses not in self.items:
+                raise ValueError(f"happening {hid!r} uses an unknown item")
             if set(h.waits) - set(self.stakes):
                 raise ValueError(f"happening {hid!r} waits for an unknown stake")
             if h.early and (h.early not in self.people or h.closes not in self.stakes):
@@ -950,7 +1015,7 @@ class ModuleDef(_Strict):
             if c.source not in self.people and c.source not in self.items and c.source not in self.happenings:
                 raise ValueError(f"clue {kid!r} comes from unknown {c.source!r}")
             if c.source in self.people and not c.catches and not c.topics and not any(r.tells == kid for r in self.reasons.values()) \
-                    and not any(kid in mv.tells for mv in self.moves.values()) and not any(kid == t.tells for t in self.trades.values()) \
+                    and not any(kid in mv.tells for mv in (*self.moves.values(), *self.attacks.values())) and not any(kid == t.tells for t in self.trades.values()) \
                     and not any(a.tells == kid for a in self.answers) and not self.people[c.source].account:
                 raise ValueError(f"clue {kid!r} comes from a person and needs topics")
             if unknown := [n for n in c.needs + c.needs_any if n not in self.clues]:
@@ -970,7 +1035,7 @@ class ModuleDef(_Strict):
                            if k not in self.clues and k not in self.items]:
                 raise ValueError(f"answer {n} by {a.who!r} names unknown {unknown}")
         for iid, item in self.items.items():
-            if item.place not in self.people:  # held by a person, or lying somewhere
+            if item.place not in self.people and not (item.place == "" and any(iid in (mv.kills, mv.leaves) for mv in self.moves.values())):
                 need(item.place, f"item {iid!r}")
         for pid, person in self.people.items():
             for o in person.offers:
