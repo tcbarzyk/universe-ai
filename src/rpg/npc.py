@@ -134,7 +134,7 @@ def now_lines(world: World, pid: str) -> str:
     block = actions.current_block(world, pid)
     if block is None:
         run = world.state.running
-        if not run or world.state.things[pid].at != world.module.happenings[run["id"]].at:
+        if not run or actions.overtaken(world, run["id"]) or world.state.things[pid].at != world.module.happenings[run["id"]].at:
             return actions.why_here(world, pid)
         happening = world.module.happenings[run["id"]]
         seen = " ".join(stage.text for stage in happening.stages[:run["stage"] + 1])
@@ -238,21 +238,30 @@ class Sheet:
     weighty: list[str]  # of what they heard, what was said when somebody was pressed
 
 
-def sheet(world: World, cid: str, pid: str, skip: set[int] = frozenset(), fresh: set[str] = frozenset()) -> Sheet:
-    """`skip` and `fresh` are memories the prompt already carries some other way."""
+def sheet(world: World, cid: str, pid: str, skip: set[int] = frozenset(), fresh: set[str] = frozenset(), mood: str = "") -> Sheet:
+    """`skip` and `fresh` are memories the prompt already carries some other way. `mood` leaves off whom they suspect when the talk is of
+    something else ("light"), and what they are after and mean to bring up too ("quiet"; rpg/theory.py)."""
     thing, spec = world.state.things[pid], world.module.people.get(pid)
     told, held_back = actions.secrets_open(world, cid, pid)
     kept = [s for s in world.state.held(pid, "memory") if id(s) not in skip and s.text not in fresh and not accuse.over(world, s)]
     remembered = [_dated(world, s) for s in kept]
     weighty = [_dated(world, s) for s in kept if s.note == "weighty"]
+    if quiet := mood == "quiet":  # a few minutes in which none of it is on their mind
+        remembered = weighty = []
+    if new := accuse.turned(world, pid):  # nothing written for whom they passed as is so: what was settled says the rest
+        return Sheet(
+            character=new.persona, temperament=new.temperament, voice=new.voice, samples=list(new.lines), want=new.want, background="",
+            account="", revealed=[], held_back=0, beliefs=[actions.by_name(world, x) for x in new.mind], out="", ties="", deals="", thoughts="", stands=[],
+            trouble="", hurt="", meaning="", memories=remembered[-MEMORY_WINDOW:], weighty=weighty[-WEIGHTY:])
     return Sheet(
         character=spec.persona.strip() if spec else "", temperament=thing.temperament or "ordinary",
-        voice=thing.voice or "plainly", samples=list(thing.lines), want=_still_wants(world, pid), background=thing.background,
-        account=spec.account.strip() if spec else "", revealed=told, held_back=held_back,
-        beliefs=[s.text for s in world.state.held(pid, "belief")],
+        voice=thing.voice or "plainly", samples=list(thing.lines), want="" if quiet else _still_wants(world, pid), background=thing.background,
+        account=spec.account.strip() if spec and not quiet else "", revealed=[] if quiet else told, held_back=held_back,
+        beliefs=[] if quiet else [s.text for s in world.state.held(pid, "belief")],
         out=OUT.format(thing.private) if thing.private and actions.owned_up(world, pid) else "",
-        ties=ties(world, pid), deals=deals(world, pid), thoughts=sway.mind(world, pid), stands=[*actions.stands(world, pid), *suspicion.lines(world, pid)],
-        trouble=(needs.on_their_mind(world, cid, pid) + leverage.on_their_mind(world, cid, pid)).strip(), hurt=_hurt(world, pid),
+        ties=ties(world, pid), deals="" if quiet else deals(world, pid), thoughts="" if quiet else sway.mind(world, pid),
+        stands=[] if quiet else [*actions.stands(world, pid), *([] if mood else suspicion.lines(world, pid))],
+        trouble="" if quiet else (needs.on_their_mind(world, cid, pid) + leverage.on_their_mind(world, cid, pid)).strip(), hurt=_hurt(world, pid),
         meaning=_meaning_to(world, cid, pid), memories=remembered[-MEMORY_WINDOW:], weighty=weighty[-WEIGHTY:])
 
 
@@ -691,6 +700,8 @@ def touches(say: str, asked: str) -> bool:
 async def asked_about(world: World, cid: str, pid: str, said: str, judge: LLMClient | None) -> str | None:
     """Which clue, new or already told, this line is asking for. Code limits the choice; the model only reads the
     question. A word on its own draws nothing out unless there is no model to ask."""
+    if accuse.turned(world, pid):  # nor is what they used to say asked of them again
+        return None
     offered = actions.clues_on_offer(world, cid, pid)
     known = world.state.characters[cid]
     told = [k for k, c in world.module.clues.items() if c.source == pid and k in known.clues and k not in known.caught

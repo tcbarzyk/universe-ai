@@ -11,7 +11,7 @@ import random
 
 from orchestrator.llm import LLMClient
 
-from . import rules, actions, agency, favours, needs, overrides, phones, wants
+from . import rules, accuse, actions, agency, favours, needs, overrides, phones, wants
 from . import tasks, word
 from .save import World
 from .record import TOLD
@@ -1088,6 +1088,9 @@ def act_due(world: World) -> list[dict]:
     for intent in list(world.state.intents):
         s = world.state
         pid, target = intent["person"], intent["target"]
+        if intent.get("key") and accuse.decided(world):  # they suspected somebody, and it is settled who it was
+            world.commit(Event(type="unintended", data={"person": pid}))
+            continue
         if pid in busy or pid in actions.seated(world) or s.minute < intent["due"] or pid in s.gone or target in s.gone or actions.confined(world, pid):
             continue
         if agency.free_at(world, pid, s.minute) != s.minute:

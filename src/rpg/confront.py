@@ -394,6 +394,22 @@ def _answer(world: World, pid: str, key: str):
                  if a.who == pid and key in a.to and actions.holds(world, a.when)), None)
 
 
+def just_seen(world: World, cid: str, pid: str) -> str:
+    """What the player has walked in on, and what the person says for themselves the first time they are spoken to about it; "" if it is not so."""
+    from . import npc
+    from .world import MEETING
+    spoken = max((x.minute for x in npc.recent_exchanges(world, cid, pid, 1)), default=-1)
+    here, c = world.state.characters[cid].place, world.state.characters[cid]
+    for m in world.state.meetings:
+        move = world.module.moves.get(m.get("move") or "")
+        if move and move.who == pid and m["at"] == here and m["until"] > world.state.minute and spoken < m["until"] - MEETING:
+            for key in move.tells:
+                if key in c.clues and (a := _answer(world, pid, key)):
+                    return (f"{a.say} What was seen is so, and nothing they do or say shows otherwise: "
+                            f"\"{world.module.clues[key].text}\" (\"you\" there is the player)")
+    return ""
+
+
 def _spoken(world: World, pid: str, line: str) -> str:
     return f'{world.state.things[pid].name}: "{line}"'
 
@@ -490,7 +506,7 @@ async def react(world: World, cid: str, who: str, truth: str, speaker: LLMClient
     for pid in list(dict.fromkeys([*([first] if first in near else []), *turned, *near]))[:2]:
         if pid in spoke:
             continue
-        must = (f"answers what {name} has just owned up to in front of everybody ({text}), to {name} or to the room: what they make of "
+        must = (f"{writer.OUTCOME}: they answer what {name} has just owned up to in front of everybody ({text}), to {name} or to the room: what they make of "
                 f"it. It is news to them, and matters. They add no facts of their own")
         if now := suspicion.top(world, pid):
             must += (f". It has settled it for them: they now suspect {name} most" if now[0] == who else

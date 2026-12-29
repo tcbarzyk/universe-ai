@@ -100,3 +100,17 @@ admitted to another was noted down on any question to either, unsaid; somebody n
 story; somebody deciding to have it out with a person in the room was not told that it happens at once; an answer already heard was read out
 again; everybody accused complained of it in the same words. **Content (Station Ten):** the one found out did not know that their winter's
 work never happened, so went on claiming it. Not yet tried with a model. Still thin: the first night, about 20 moves with nothing in them.
+
+**Station Ten, lines from the owner's second game said again, 28 December 2026** (Haiku for everything; a check of D-088, not a game).
+Over the last two rounds, about 25 replies: problematic inventions **1**, no repeats (that Haruto had been digging out by the flags in the
+dark). One more reply went against what the player had seen, a cloud of breath from somebody who had none, because the prompt did not hold
+it: an engine fault. With it there, one try in three still has them claim to be breathing. Also found and fixed: under the lights people still had where they had been and what they had not told on their
+sheets, and a remark made to nobody got no quiet note at all. Accused without evidence, Rosalind still asks for the reason.
+Then the evidence against a liar was put to that liar in plain talk, last round of 8 replies: problematic inventions **1** (labels written
+"since June", for February, twice over, so one repeat). Before the fix they mused on it like a bystander, one nearly owned up, and a plain
+remark was read as a promise to keep quiet.
+Then what is said after the naming (D-089), 19 replies in the first round: problematic inventions **1**, the found-out one still claiming its
+boxes of ice. Two people said their view over again when questioned, and "six months" was said of ten days: both the game's own faults.
+The boxes came from an old answer still being handed to it as asked for again: also the game's fault, and fixed.
+Rewritten cold, 18 replies: problematic inventions **1** (it had made people remember seeing it near the storeroom). Two answers were muddled by
+lines of the town's that could be read two ways: both reworded.

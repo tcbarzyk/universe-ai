@@ -99,6 +99,7 @@ class Clue(_Strict):
     over: str = ""  # an item: once it has been moved from where the module put it, this is no longer so
     numbers: list[str] = []  # people whose numbers it gives you
     catches: str = ""  # a lie (another clue of theirs) that this is the truth behind: got only by catching them out
+    maybe: list[str] = []  # guesses at what it means, that somebody talking it over may make: never the truth given away
     breaks: list[str] = []  # clues or things, any one of which disproves that lie
     # ...or one from each of these lists, side by side: either alone can be explained away (see Answer) (D-075)
     together: list[list[str]] = []
@@ -257,10 +258,24 @@ class Happening(_Strict):
     parting: str = ""  # said as it breaks up, so nobody leaves without a reason
     masks: dict[str, Mask] = {}  # person -> how they look until the player goes up to them
     leaves: dict[str, str] = {}  # person -> where they go when it is over, so nobody is left standing there
+    quiet: dict[str, str] = {}  # person -> what is on their mind: a scene in which nobody works anything out (rpg/theory.py)
 
 
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 TRIGGERS = ("missing:", "arrives:", "after:", "state", "suspects:")  # what may stir somebody, besides believing a matter
+
+
+class Turned(_Strict):
+    """Who somebody proves to be once they are found out, in place of everything written for whom they passed as (D-089)."""
+
+    who: dict[str, dict[str, str]]  # person -> the stake states in which it is so of them
+    persona: str
+    temperament: str
+    voice: str
+    want: str
+    doing: str  # after "they are"
+    lines: list[str] = []
+    mind: list[str]  # what they know, and what they think, now that there is nothing to hide
 
 
 class Move(_Strict):
@@ -270,13 +285,14 @@ class Move(_Strict):
     matter: str = ""  # stirred by being convinced or accused of this
     at: str  # where they go to do it
     meets: str = ""  # who it is done to: it waits until they are there
-    delay: int = Field(default=30, gt=0)  # minutes before they act
+    delay: int = Field(default=30, ge=0)  # minutes before they act; 0 is in the same breath
     when: dict[str, str] = {}  # only if this is still so by then
     sets: dict[str, str] = {}
     # person -> what it sets if the lot falls on them. One is drawn by this game's dice, never anybody locked in
     draws: dict[str, dict[str, str]] = {}
     seen: str = ""  # what a player who is there sees
     tells: list[str] = []  # clues a player who is there has from seeing it
+    without: list[str] = []  # what they have left off while they are at it, by where it is worn: "over" is a coat
     news: str = ""  # what everyone knows afterwards; empty if it is done quietly
     pardons: bool = False  # whatever is being done about the player is dropped
     settles: list[str] = []  # matters its news closes (see Change.settles)
@@ -381,6 +397,7 @@ class Reason(_Strict):
     seen: list[str] = []  # clues or things: whoever is shown one takes it up
     tells: str = ""  # a clue the player has from hearing it said
     loose: bool = False  # it happened in the night: not if they were locked in then
+    maybe: list[str] = []  # what else could explain it, said as a guess
 
 
 class Goal(_Strict):
@@ -700,6 +717,7 @@ class ModuleDef(_Strict):
     past: dict[str, list[Was]] = {}  # person id, or "player" -> the hours before the opening (rpg/past.py)
     clues: dict[str, Clue] = {}
     answers: list[Answer] = []
+    turned: list[Turned] = []
     reasons: dict[str, Reason] = {}
     cunning: dict[str, dict[str, str]] = {}  # who has something to hide, and while what is so: they vote with the crowd
     charges: dict[str, str] = {}  # id -> what is said they did: "killed Captain Garrow"
@@ -876,7 +894,12 @@ class ModuleDef(_Strict):
                     raise ValueError(f"deed {c.deed!r} names an unknown item, place or person")
                 if (c.during and c.during not in self.happenings) or set(c.knows) - set(self.clues):
                     raise ValueError(f"deed {c.deed!r} names an unknown happening or clue")
+        for t in self.turned:
+            if set(t.who) - set(self.people) or {k for w in t.who.values() for k in w} - set(self.stakes):
+                raise ValueError("somebody turned out to be something else names an unknown person or stake")
         for hid, h in self.happenings.items():
+            if set(h.quiet) - set(self.people):
+                raise ValueError(f"happening {hid!r} is quiet for an unknown person")
             if set(h.waits) - set(self.stakes):
                 raise ValueError(f"happening {hid!r} waits for an unknown stake")
             if h.early and (h.early not in self.people or h.closes not in self.stakes):

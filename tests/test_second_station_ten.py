@@ -22,7 +22,7 @@ async def test_yes_does_what_was_asked_about_and_not_something_like_it(tmp_path)
     w, c = start(tmp_path, "haruto")
     named(w, c, "haruto")
     bring(w, c, "garage", "haruto")
-    llm = MockLLM(lambda p: "{}")
+    llm = MockLLM(default="{}")
 
     async def say(**k):
         return [e async for e in play_turn(w, c, interpreter=llm, narrator=llm, speaker=llm, **k)]
@@ -36,7 +36,7 @@ async def test_what_was_admitted_elsewhere_is_told_only_when_asked_after(tmp_pat
     w, c = start(tmp_path, "haruto")
     bring(w, c, "mess", "rosalind", "winifred")
     w.commit(Event(type="admitted", data={"person": "winifred", "truth": "owns_winifred", "to": "rosalind"}))
-    judge = MockLLM(lambda p: "{}")
+    judge = MockLLM(default="{}")
     got = await talk.weigh(w, c, "rosalind", "say to Rosalind Achterberg: Who do you think it is?", judge)
     assert "owns_winifred" not in w.state.characters[c].clues and not any("Clue" in n for n in got.notices)
     got = await talk.weigh(w, c, "rosalind", "What did Winifred say to you?", judge)
@@ -47,7 +47,7 @@ async def test_whoever_admitted_it_owns_up_when_asked_about_it(tmp_path):
     w, c = start(tmp_path, "haruto")
     bring(w, c, "mess", "winifred")
     w.commit(Event(type="admitted", data={"person": "winifred", "truth": "owns_winifred", "to": "rosalind"}))
-    judge = MockLLM(lambda p: "{}")
+    judge = MockLLM(default="{}")
     await talk.weigh(w, c, "winifred", "say to Winifred Tate: How are you?", judge)
     assert "owns_winifred" not in w.state.characters[c].clues
     got = await talk.weigh(w, c, "winifred", "Did you hide those tins under the floor?", judge)

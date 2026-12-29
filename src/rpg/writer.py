@@ -13,7 +13,7 @@ from orchestrator.llm import LLMClient
 
 from . import accuse, confront, actions, deeds, grounding, npc, onair, talk
 from . import past as before_now
-from . import telling
+from . import telling, theory
 from .save import World
 from .world import clock_text
 
@@ -160,25 +160,27 @@ def been_shown(world: World, cid: str, pid: str) -> list[str]:
     return list(dict.fromkeys(out))
 
 
-def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] = frozenset()) -> str:
+def _person(world: World, cid: str, pid: str, addressed: bool, fresh: set[str] = frozenset(), mood: str = "") -> str:
     """One person's sheet. Whoever is spoken to gets all of it; an onlooker only how things are with them."""
     thing = world.state.things[pid]
-    mine = npc.sheet(world, cid, pid, _in_thread(world, cid, pid) if addressed else frozenset(), fresh=fresh)
+    mine = npc.sheet(world, cid, pid, _in_thread(world, cid, pid) if addressed else frozenset(), fresh=fresh, mood=mood)
     out = [f"### {thing.name}: {thing.description} {actions.showing(world, pid)} {actions.posture(world, pid)}".rstrip(),
            f'Outside quotation marks, "you" and "your" on this sheet mean {thing.name}, never the player.',
            f"Manner: {mine.temperament} Talks: {mine.voice}"]
     if mine.character:
         out.append(mine.character)
     block = actions.current_block(world, pid)
-    out.append(f"Right now they are {actions.seen_doing(world, pid, block.doing)}." if block else
+    new = accuse.turned(world, pid)
+    out.append(f"Right now they are {new.doing}." if new else f"Right now they are {actions.seen_doing(world, pid, block.doing)}." if block else
                f"Told to them, about themselves: {why}" if (why := actions.why_here(world, pid)) else "")
     player = world.state.characters[cid].name
     out.append(f"Towards {player}: {actions.regard_label(world.state.regard_of(pid, cid))}.")
     if known := actions.known_as(world, cid, pid):
         out.append(f"About {player}: {known}")
-    named_ = any(c.who == pid for c in accuse.decided(world))  # they have more to think of than their everyday troubles
+    named_ = any(c.who == pid for c in accuse.decided(world)) or bool(accuse.choices(world))  # they have more to think of than their everyday troubles
     out += [x for x in ("" if named_ else mine.trouble, mine.hurt, mine.meaning.strip(), npc.holding(world, pid)) if x]
-    out.append((npc.whose(world, pid) + npc.left_word(world, cid, pid) + npc.known_spots(world, pid)).strip())
+    if not new:
+        out.append((npc.whose(world, pid) + npc.left_word(world, cid, pid) + npc.known_spots(world, pid)).strip())
     memories = npc.recalled(mine)
     if not addressed:  # the latest couple, and the last weighty thing they heard
         memories = [m[:KEPT] for m in dict.fromkeys([*mine.weighty[-1:], *mine.memories[-2:]])]
@@ -228,6 +230,9 @@ def _taking_part(world: World, scene, wronged: list[tuple[str, str]], addressed:
     if others and (not concerned or (len(concerned) == 1 and turn % 2)):
         concerned.add(others[turn // 2 % len(others)])
     return concerned
+
+
+OUTCOME = "shows this outcome"  # the game has settled how this goes, and says so
 
 
 def _called(name: str) -> list[str]:
@@ -363,13 +368,15 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         f"- {t.name}{' (changed or picked up only just now)' if t.name in new else ''}: {actions.known(world, t)}"
         for t in things) or "- nothing"
     moved, fresh = just_now(world, cid)
+    decided = any(m.startswith(OUTCOME) for m in musts)
+    mood = theory.mood(world, cid, addressed, text, decided)
     visible = {t.id for t in (*scene.items, *scene.carried)}
     away = [world.state.things[i].name for i, spec in world.module.items.items()
             if i not in visible and world.state.things[i].hidden is None
             and world.state.things[i].at in world.module.places and world.state.things[i].at != scene.place_id]
-    people = "\n\n".join(_person(world, cid, p.id, p.id == addressed, fresh) for p in scene.people if p.id in chosen)
+    people = "\n\n".join(_person(world, cid, p.id, p.id == addressed, fresh, mood) for p in scene.people if p.id in chosen)
     if addressed and addressed not in {p.id for p in scene.people}:
-        people = "\n\n".join(x for x in (people, _person(world, cid, addressed, True, fresh)
+        people = "\n\n".join(x for x in (people, _person(world, cid, addressed, True, fresh, mood)
                                          + "\nThey are on their way out as they answer.") if x)
     must = [f"- {world.state.things[pid].name} {_cue(world, cid, pid, act)}"
             for pid, act in wronged if act != "ignore"]
@@ -397,7 +404,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         f"THINGS HERE:\n{described(scene.items)}\nCARRIED BY THE PLAYER:\n{described(scene.carried)}",
         "FOR SALE: " + ("; ".join(o["item"] for o in scene.offers) or "nothing"),
         "SOMEWHERE ELSE, so nobody here can see, hold or use them: " + ", ".join(away) if away else "",
-        "COMMON TALK: " + " ".join((npc.heard_about(world, addressed) if addressed else actions.common_talk(world))
+        "" if mood == "quiet" else "COMMON TALK: " + " ".join((npc.heard_about(world, addressed) if addressed else actions.common_talk(world))
                                    + [actions.news(world)]).rstrip(),
         npc.elsewhere(world, cid, addressed).strip(),
         f"PEOPLE HERE:\n{people or 'nobody'}",
@@ -410,7 +417,7 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
          "who answers.") if addressed else "",
         f"WHAT HAS CHANGED for {world.state.things[addressed].name}. If it bears on what is said to them they answer from "
         "this, and take back anything they are remembered saying that no longer fits it: " + " ".join(changed)
-        if changed else "",
+        if changed and mood != "quiet" else "",
         unknown(world, cid, text),
         f"ALREADY SAID BETWEEN THEM ON THIS. {world.state.things[addressed].name} remembers it, so what they were told then is not news to "
         f"them now, and they do not ask it again:\n{before}" if before else "",
@@ -423,13 +430,14 @@ def brief(world: World, cid: str, text: str, facts: list[str], wronged: list[tup
         if moved else "NOTHING CHANGES HANDS in this moment. Whatever is offered or held out stays where CARRIED and "
         "THINGS HERE have it: nobody takes, drinks, eats or pockets anything.",
         f"{who} KNOWS THIS AND HAS NOT TOLD {me}. It has not been asked for outright, so they do not bring it up, but nothing they say "
-        f"goes against it:\n{hidden}" if hidden else "",
+        f"goes against it:\n{hidden}" if hidden and mood != "quiet" else "",
         f"{who} HAS SEEN THIS WITH THEIR OWN EYES, because {me} showed it to them, and knows it, whatever the sheet above says they do not "
         "know. They do not ask to see it:\n" + "\n".join(f"- {x}" for x in seen)
         if seen else "",
         "THE CONVERSATION SO FAR, in order, latest last" + (" (everyone here heard it)" if actions.attending(world, cid) else "")
         + ":\n" + "\n".join(talk_so_far) if talk_so_far else "",
-        before_now.brief(world, addressed, text) if addressed else "",
+        before_now.brief(world, addressed, text) if addressed and mood != "quiet" and not accuse.turned(world, addressed) else "",
+        theory.brief(world, cid, addressed, text, decided, chosen),
         f"AND NOW {line}\n\n{UNKNOWN}\n\n" + ANSWERING.format(who=who, me=me)
         + (f"\n- {who} has asked these already, and is done with them. Not one is asked again, in these words or others:\n"
            + "\n".join(f"  * {q}" for q in asked) if asked else "")
@@ -655,7 +663,7 @@ async def scene(world: World, cid: str, text: str, facts: list[str], wronged: li
         if set_line := got.part or got.turns_to:  # left to a model, they repeat whatever they said to it last time
             yield {"t": set_line}
             return
-        musts = [m for m in (got.limit, got.going, got.show and f"shows this outcome: {got.show}",
+        musts = [m for m in (got.limit, got.going, got.show and f"{OUTCOME}: {got.show}",
                              got.clue and npc.clue_note(world, cid, got.clue)) if m]
     clue, pressed = got and not got.again and got.clue, bool(got and got.pressed)
     system = SYSTEM.format(setting=world.module.setting.description, speech=world.module.setting.speech) + npc.outside(world)

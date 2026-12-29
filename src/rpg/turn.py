@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 from orchestrator.llm import LLMClient
 
 from . import actions, creation, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on, phones, onair, talk
-from . import accuse, confront, gather, leverage, suspicion, tasks, word
+from . import accuse, confront, gather, leverage, suspicion, tasks, theory, word
 from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
@@ -447,7 +447,7 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         async for event in in_public(world, cid, steps, text, interpreter, speaker, teller):
             yield event
         return
-    if run and all(step["action"] == "look" or step["action"] == "wait" and (not step.get("until") or actions.vote_ahead(world))
+    if run and all(step["action"] == "look" or step["action"] == "wait" and (not step.get("until") or actions.vote_ahead(world) or theory.quiet(world, cid))
                    and actions.still_to_come(world) for step in steps):
         if any(step["action"] == "look" for step in steps):  # the everyday description of the place would be wrong now
             if not WHERE_AM_I.search(text):
@@ -693,8 +693,12 @@ async def in_public(world: World, cid: str, steps: list[dict], text: str, judge:
     if world.module.rules.scene_writer and (answering or wronged):
         run = world.state.running
         stage = actions.told_of(world, run["id"], world.module.happenings[run["id"]].stages[run["stage"]].text)
-        async for event in writer.scene(world, cid, text, [*facts, f"Meanwhile: {stage}"], wronged,
-                                        answering[0] if answering else "", speaker, judge, teller, in_scene=True):
+        room = None
+        if theory.quiet(world, cid) and answering and not _spoken_to(world, cid, steps):  # said to nobody in particular: two of them take it up
+            others = [p for p in theory.quiet(world, cid) if p not in answering and p in {x.id for x in actions.observe(world, cid).people}]
+            room = tuple(others[world.state.minute % len(others):][:1]) if others else None
+        async for event in writer.scene(world, cid, text, [*facts, *([] if actions.overtaken(world, run["id"]) else [f"Meanwhile: {stage}"])], wronged,
+                                        answering[0] if answering else "", speaker, judge, teller, in_scene=True, room=room):
             yield event
     else:
         if facts:

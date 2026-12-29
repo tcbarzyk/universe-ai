@@ -63,6 +63,11 @@ def outcome(world: World, pid: str) -> str:
     return " ".join([*news, *theirs])
 
 
+def turned(world: World, pid: str):
+    """Who this person has proved to be, if they were passing as somebody they are not; or None."""
+    return next((t for t in world.module.turned if pid in t.who and actions.holds(world, t.who[pid])), None)
+
+
 def choices(world: World) -> list[dict]:
     """What it is now for the player to decide, because of who was named: each way it can go, and where that is done."""
     about, out = {c.stake for c in decided(world)}, []

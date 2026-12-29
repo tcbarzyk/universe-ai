@@ -6,7 +6,7 @@ and in the journal, only once somebody has said it. It worsens slowly where you 
 
 from __future__ import annotations
 
-from . import actions
+from . import accuse, actions
 from .save import World
 from .world import Event
 
@@ -201,8 +201,9 @@ AT_ONCE = 2  # hints given in one turn: a full room is taken in a little at a ti
 
 def notice(world: World, cid: str) -> list[str]:
     """What plainly shows, here, that has not been remarked before. The rest keeps for the next turn."""
+    from . import theory  # it builds on this
     out, here = [], world.state.characters[cid].place
-    for nid, need in open_needs(world):
+    for nid, need in ([] if theory.quiet(world, cid) else [x for x in open_needs(world) if not accuse.turned(world, x[1].who)]):  # in a quiet scene they are not at any of it
         at = phase(world, nid)
         if world.state.things[need.who].at == here and world.state.noted.get(nid) != at:
             world.commit(Event(type="noted", character=cid, data={"need": nid, "phase": at}))

@@ -493,6 +493,9 @@ def outfit(world: World, holder: str) -> dict:
 def showing(world: World, holder: str) -> str:
     """What someone looking at them sees on them. What is under a coat does not show."""
     on = outfit(world, holder)
+    for m in world.state.meetings:  # out in the snow in their shirtsleeves, say
+        if m["who"] == holder and m["until"] > world.state.minute and (move := world.module.moves.get(m.get("move") or "")):
+            on = {s: e for s, e in on.items() if s not in move.without}
     hidden = {"body", "neck"} if "over" in on else set()
     wears = ", ".join(e.name for s, e in on.items() if s not in hidden and not s.startswith("held"))
     holds = ", ".join(e.name for s, e in on.items() if s.startswith("held"))
@@ -1867,7 +1870,15 @@ def due(world: World) -> tuple[str, str] | None:
     return None
 
 
+def overtaken(world: World, happening: str) -> bool:
+    """Was somebody named while this scene, which is about who it could be, was going on? None of the rest of it is said then."""
+    when = world.module.happenings[happening].when
+    return any(c.stake in when for c in accuse.decided(world)) and not holds(world, when)
+
+
 def _stage_from(world: World, happening: str, first: int) -> int | None:
+    if overtaken(world, happening):
+        return None
     stages = world.module.happenings[happening].stages
     return next((i for i in range(first, len(stages)) if holds(world, stages[i].when)), None)
 
@@ -1937,7 +1948,7 @@ def vote_ahead(world: World) -> bool:
 
 def going_on(world: World, cid: str) -> str:
     """What anyone arriving or looking round is told is happening here."""
-    if not (run := attending(world, cid)):
+    if not (run := attending(world, cid)) or overtaken(world, run["id"]):
         return ""
     stage = world.module.happenings[run["id"]].stages[run["stage"]]
     return told_of(world, run["id"], stage.now or stage.text)
@@ -1977,7 +1988,7 @@ def _unfold(world: World, cid: str) -> tuple[list[str], int | None, str]:
     if run := s.running:
         hid, h = run["id"], m.happenings[run["id"]]
         present, over = here == h.at, s.minute >= _span(world, hid, run["key"])[1]
-        over = over or decided(world, h)
+        over = over or decided(world, h) or not present and overtaken(world, hid)
         nxt = _stage_from(world, hid, run["stage"] + 1)
         # watched to its end it is over, unless it is a gathering, which keeps its seats until its time is up
         # (walking out on its last words ends it too, or its people would be kept there for nobody)
@@ -2271,6 +2282,8 @@ def brought_about(world: World, place: str, people: set[str]) -> list[tuple[str,
 
 def clues_on_offer(world: World, cid: str, person: str) -> list[str]:
     """Clues this person would give this player right now, if asked about them. The gates are all here."""
+    if accuse.turned(world, person):  # what they had to tell was told by somebody they were not
+        return []
     if world.state.ending is not None:  # what was worth finding out before is settled now
         return []
     now_, run = current_block(world, person), world.state.running

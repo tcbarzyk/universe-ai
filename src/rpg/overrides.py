@@ -970,3 +970,13 @@ def brings_up(said: str, name: str, matter: str) -> bool:
     """Selling somebody's secret cannot be taken back, so the player has to have named them or it. "I'm not going to sell you
     out" was once read as the sale of another person's."""
     return bool(({*actions.norm(name).split(), *actions.norm(matter).split()} - SMALL) & set(actions.norm(said).split()))
+
+
+HINTING = re.compile(r"(?i)\b(?:you know|if|imagine|wonder\w*|shame|pity|nobody|no one|anyone|anybody|somebody|someone|everybody|everyone|else|tell|telling|told|hear|heard|"
+                     r"say|saying|keep|secrets?|quiet|hush|mum|safe|worry|promise|word|between|cover|help|vote)\b")
+
+
+def only_states_it(said: str) -> bool:
+    """Somebody's secret put to them as a bare fact is no promise to keep it and no threat to tell it. "Your log says the drill
+    dropped into a hollow" was once read as the player giving their word to keep quiet."""
+    return not HINTING.search(said)

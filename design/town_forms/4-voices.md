@@ -11,6 +11,18 @@ Fill every box for every person. An empty box is where the model will make somet
 - **What they will do when asked, what they will not, and why**
 - **What they ask the player for**
 
+## Thinking aloud, and quiet scenes (D-088)
+- `maybe` on a clue or a reason: one to three guesses at what it could mean, at least one of them harmless. Whoever talks it over with
+  the player picks from these. Never the answer, and nothing the player could take for a new fact.
+- One scene in the town with `quiet`: for each person, what is on their mind that has nothing to do with the case (home, what they will
+  miss, what they have never told anybody). Three or four stages, with two people speaking in each at most.
+- A move in which somebody is seen half dressed says so in `without`, or their sheet still has the coat on.
+
+## Once it is over (D-089)
+- `[[turned]]` for anybody who was passing as somebody else: who they are now, what they want, and why they did it, in plain facts.
+- For everybody else, one line in `knows`, for while it is still to be decided: what they think should happen, and the real reason. Make
+  them disagree.
+
 ## What is left open
 Wording, mood, small memories, and backstory that changes nothing. Never a new fact about the case, a place, a thing or
 who did what.

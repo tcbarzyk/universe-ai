@@ -547,6 +547,8 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
     if give.startswith(f"{SELL}:") and not overrides.brings_up(f"{said} {other}", _name(world, about := give.partition(":")[2]),
                                                                world.module.secrets[about].matter):
         give = ASK
+    if give in (QUIET, THREAT) and not OFFERING.search(said) and not world.state.leverage.get(pid, {}).get("deal") and overrides.only_states_it(said):
+        return None
     ids = [x["id"] for x in asked]
     usual = next((x for x in (world.state.leverage.get(pid, {}).get("deal"), TELL) if x in ids), "")  # what was being bargained for already, or what they know
     if not 0 < w <= len(ids) and not usual:  # they have nothing more to tell: it is talk, and they answer it as talk

@@ -727,3 +727,33 @@ Accepted. Replaces the journal part of D-063.
   inside one for everyone, and can report a turn that went wrong. What they type is kept; the page does not say so,
   as the owner tells them it is a playtest.
 - **Why:** To have people other than the owner play, without giving them the owner's saves or an open bill.
+
+## D-088 — People think the trouble over with you, and there are times when nobody does (2026-12-28)
+- **Status:** accepted. Extends D-071.
+- **Decision:**
+  - Asked what they make of it, or brought a find, anybody who is not against the player turns it over with them. They get what both
+    know, what the player is telling them now, what they have against people, and guesses at what might explain it that the town wrote
+    (`maybe` on a clue or a reason). A guess is said as a guess, and never gives the answer away.
+  - They know only what the player has told or shown them, or had from them. A lie the player has seen through is the player's to tell.
+  - Spoken to of something that tells against themselves, they do not muse on it: they keep to their story, put out by it, and own up
+    to nothing. Confront is what catches them out. A fact stated is neither a promise to keep quiet nor a threat.
+  - What the player found out and tells in plain talk counts with whoever hears it, for one less than being shown it.
+  - Talk of something else leaves whom they suspect off their sheet.
+  - A scene can be `quiet`: each person has something of their own on their mind, and the case, their chores and what they meant to
+    bring up are left out. Waiting plays the rest of it. Raising the case, confronting and accusing still work there, and they may say
+    that it is not the time.
+  - Somebody walked in on is asked about that first, and what was seen stays so.
+- **Why:** In a finished game people answered every theory by asking for proof, and talked of the fire under the northern lights. Their
+  instructions held almost nothing but the case. The cure is what they are given to think with, not more rules.
+
+## D-089 — Once somebody is found out, they stop being who they passed as (2026-12-28)
+- **Status:** accepted
+- **Decision:**
+  - A town can say who somebody proves to be (`turned`): their manner, what they want and what is on their mind. It takes the place of
+    everything written for the person they passed as, clues and needs too. Somebody wrongly named stays themselves.
+  - While it is still to be decided what becomes of them, whoever is asked knows what the choices are and has a view of their own.
+- **Why:** Found out and asked what should happen to it, the one in the garage talked of ice boxes and a compass. Its sheet had one
+  paragraph on what it was and about thirty lines on the person it had never been, and nobody had been given a view.
+  - What follows from a naming is so in the same breath (`delay = 0`), so that whoever is spoken to next has seen it.
+  - Naming somebody stops whatever was still about who it could be: the rest of a scene that needs nobody named, and people going to
+    each other with their suspicions. Those at the table stay there and can be talked to.

@@ -204,6 +204,8 @@ def air(world: World, cid: str, pid: str, reason: dict) -> list[str]:
 def spread(world: World, cid: str) -> list[dict]:
     """People standing together tell each other what they think. What is said in front of the player is heard."""
     s, here, out, busy = world.state, world.state.characters[cid].place, [], set(actions.seated(world))
+    if accuse.decided(world):  # nobody is still guessing
+        return out
     for pid in world.module.people:
         if pid in busy or not _awake(world, pid) or s.minute - s.whispered.get(pid, -LAG) < LAG or not (mine := top(world, pid)):
             continue
@@ -226,7 +228,7 @@ def spread(world: World, cid: str) -> list[dict]:
 def act(world: World, cid: str) -> tuple[str, dict] | None:
     """Whoever is sure enough goes and has it out with the one they suspect. Returns (who, reason) if that is the player."""
     s = world.state
-    if s.running or s.ending is not None or s.minute - s.last_pressed < APART:
+    if s.running or s.ending is not None or accuse.decided(world) or s.minute - s.last_pressed < APART:
         return None
     sure = sorted(((t[1], pid, t) for pid in world.module.people if _awake(world, pid) and (t := top(world, pid)) and t[1] >= ACTS), reverse=True)
     for _, pid, (of, _, best) in sure:
@@ -307,7 +309,7 @@ def came_of(world: World, pid: str, of: str, got: dict) -> str:
 
 def _stage(world: World):
     run = world.state.running
-    return world.module.happenings[run["id"]].stages[run["stage"]] if run else None
+    return world.module.happenings[run["id"]].stages[run["stage"]] if run and not actions.overtaken(world, run["id"]) else None
 
 
 def asking(world: World, cid: str) -> bool:
@@ -460,7 +462,7 @@ def lines(world: World, pid: str) -> list[str]:
         rest = [h["say"] for h in held(world, pid) if h["of"] == of and h is not best and h["by"] > 0][-2:]
         out.append(f"The one you suspect {'most' if total >= ACTS else 'a little, more than anybody else'} is {name(world, of)}. "
                    f"Your reason, as you would put it: \"{best['say']}\"" + "".join(f' And: "{r}"' for r in rest)
-                   + " Asked what you think, you say so outright, argue for it, and give no other evidence than this.")
+                   + " Asked what you think, you say so outright and argue for it, and you make up no evidence.")
         if of == PLAYER:
             out.append("So you are guarded with them, watch their hands, and do not want to be alone with them.")
         others = [h for h in held(world, pid) if h["of"] != of and h["by"] > 0][-2:]
