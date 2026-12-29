@@ -89,6 +89,19 @@ def top(world: World, pid: str) -> tuple[str, int, dict] | None:
     return of, total, best
 
 
+RESENTS = ["{} came and accused me to my face. I'd like to know why they are in such a hurry.",
+           "I've had {} in front of me, telling me it was me. People who are sure that fast worry me.",
+           "{} has already made up their mind that it's me. Who does that help, if they're wrong?",
+           "{} pointed at me before anybody had pointed at them. I noticed that."]
+
+
+def resents(world: World, of: str) -> str:
+    """What somebody says of whoever accused them: not in words that another person here is using already."""
+    used = [h["say"] for held in world.state.suspects.values() for h in held if h["key"].startswith("accused:")]
+    counts = [sum(re.fullmatch(re.escape(r).replace(r"\{\}", ".+"), u) is not None for u in used) for r in RESENTS]
+    return RESENTS[counts.index(min(counts))].format(name(world, of))
+
+
 def take_up(world: World, pid: str, key: str, of: str, by: int, say: str, source: str = "") -> bool:
     """Somebody has this against somebody from now on. False if they had it already, or it is about them."""
     if pid == of or pid not in world.module.people or any(h["key"] == key for h in world.state.suspects.get(pid, [])):
@@ -235,7 +248,7 @@ def act(world: World, cid: str) -> tuple[str, dict] | None:
         world.commit(Event(type="intends", data={
             "person": pid, "act": "confront", "target": of, "text": best["say"], "from": name(world, pid), "now": not there, "matter": "",
             "force": 0, "about": of, "hearsay": True, "own": True, "key": best["key"], "due": s.minute + (0 if there else agency.hurry(world, pid, s.things[of].at))}))
-        take_up(world, of, f"accused:{pid}", pid, 1, f"{name(world, pid)} came and accused me to my face. I'd like to know why they are in such a hurry.")
+        take_up(world, of, f"accused:{pid}", pid, 1, resents(world, pid))
         for p in _around(world, s.things[of].at):
             pass_on(world, p, best, pid)
         return None

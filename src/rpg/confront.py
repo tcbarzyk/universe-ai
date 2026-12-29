@@ -295,23 +295,52 @@ def relay(world: World, pid: str, target: str) -> dict | None:
     return {"evidence": key, "truth": "", "say": ""} if key else None  # what you gave them was for something else: they go on their own account
 
 
-def hear(world: World, cid: str, pid: str) -> list[str]:
+def hear(world: World, cid: str, pid: str, only: list[str] | None = None) -> list[str]:
     """What was admitted when you were not there, learned from the one who admitted it or the one who heard it."""
     out = []
     for who, said in world.state.admitted.items():
         for got in said:
             truth = got["truth"]
-            if pid in (who, got["to"]) and truth not in world.state.characters[cid].clues:
+            if pid in (who, got["to"]) and truth not in world.state.characters[cid].clues and (only is None or truth in only):
                 if lie := world.module.clues[truth].catches:
                     world.commit(Event(type="caught_out", character=cid, data={"person": who, "lie": lie}))
                 out.append(actions.learn(world, cid, truth))
     return out
 
 
+def owed(world: World, cid: str, pid: str, asked: str) -> list[tuple[str, str]]:
+    """(who, what) was admitted out of your hearing and is what this line asks after: about whoever admitted it, or about the thing."""
+    from . import npc  # it builds on this
+    said = f" {actions.norm(re.sub(r'(?i)^[ ]*say to [^:]{1,40}:', '', asked))} "
+    out = []
+    for who, admitted in world.state.admitted.items():
+        named = who != pid and any(f" {n} " in said for n in actions.norm(world.state.things[who].name).split())
+        for got in admitted:
+            clue = world.module.clues[got["truth"]]
+            words = f"{clue.say} {clue.text if who == pid else ''}" if clue.say else clue.text
+            for n in world.state.things[who].name.split():  # calling them by name is not asking about it
+                words = words.replace(n, "")
+            if pid in (who, got["to"]) and got["truth"] not in world.state.characters[cid].clues and (
+                    named or any(f" {actions.norm(t)} " in said for t in clue.topics) or npc.touches(words, said)):
+                out.append((who, got["truth"]))
+    return out
+
+
+def _heard_that(world: World, cid: str, meeting: dict, line: str) -> bool:
+    """Has the player had this very answer from them already, before now or earlier in this same turn?"""
+    for e in reversed(world.history()):
+        if e.type == "told" and e.character == cid and line in e.data["text"]:
+            return True
+    return any(m is not meeting and m.get("with") == meeting["with"] and m["at"] == meeting["at"] and m["beat"] >= 3
+               and m.get("settled", {}).get("say") == line for m in world.state.meetings)
+
+
 def witnessed(world: World, cid: str, meeting: dict):
     """One person having it out with another: the game's words if you are there, only that it happened if not."""
     a, b, got = meeting["who"], meeting["with"], meeting["settled"]
     first, other = world.state.things[a].name, world.state.things[b].name
+    answer = ({"notice": f"{other} gives the same answer as before."} if got["say"] and _heard_that(world, cid, meeting, got["say"])
+              else {"t": "\n\n" + _spoken(world, b, got["say"])})
     if got.get("how"):  # over something of their own (D-086)
         came = suspicion.came_of(world, a, b, got)
         if meeting["at"] != world.state.characters[cid].place:
@@ -320,7 +349,7 @@ def witnessed(world: World, cid: str, meeting: dict):
         if not meeting.get("there"):
             yield {"t": f"\n\n{first} comes looking for {other}."}
         yield {"t": "\n\n" + _spoken(world, a, meeting["about"])}
-        yield {"t": "\n\n" + _spoken(world, b, got["say"])}
+        yield answer
         for k in (got["evidence"], got["truth"]):
             if k and k not in world.state.characters[cid].clues:
                 yield {"notice": actions.learn(world, cid, k)}
@@ -336,7 +365,7 @@ def witnessed(world: World, cid: str, meeting: dict):
     if not got["say"]:
         yield {"notice": f"It gets {first} nowhere with {other}."}
         return
-    yield {"t": "\n\n" + _spoken(world, b, got["say"])}
+    yield answer
     if got["truth"]:
         for note in hear(world, cid, b):
             yield {"notice": note}

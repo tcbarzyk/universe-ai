@@ -55,8 +55,6 @@ async def weigh(world: World, cid: str, pid: str, text: str, judge: LLMClient | 
     strict, pressing = world.module.rules.confront, getattr(world, "pressing", None)
     chat = strict and pressing is None  # asking and talking: nothing is weighed (sway.read sees to it)
     name = world.state.things[pid].name
-    if strict and ("?" in text or writer.ASKING.search(text)):
-        got.notices += confront.hear(world, cid, pid)
     nobody = writer.unknown(world, cid, text)  # nothing said about someone who does not exist is weighed
     faced = tried = None
     if judge is not None and not nobody:
@@ -103,6 +101,13 @@ async def weigh(world: World, cid: str, pid: str, text: str, judge: LLMClient | 
     if not got.show and not got.going and word.faced(world, cid, pid):  # they came with something, and this is the answer to it (D-086)
         got.limit = ("They are answering what you have just come to them about. Take that up and nothing else: say whether it is good enough for "
                      "you, and why. Promise nothing and do not set off to do anything.")
+        return got
+    if strict and not got.show and not got.going and ("?" in text or writer.ASKING.search(text)) and (owed := confront.owed(world, cid, pid, text)):
+        clues = world.module.clues  # noted only when it is what was asked after, and then it is what they say
+        got.notices += confront.hear(world, cid, pid, [k for _, k in owed])
+        got.show = " ".join(f"owns up to this, in their own words: {clues[k].say or clues[k].text}" if who == pid else
+                            f"says outright that {world.state.things[who].name} has admitted this to them: {clues[k].text}" for who, k in owed)
+        got.limit = ""
         return got
     if not got.show and not got.going:  # asked what they make of it all, they say (D-071)
         got.airs, got.show = suspicion.asked(world, cid, pid, text)

@@ -280,6 +280,8 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
         direct = world.state.confirm.get(cid)  # "yes, burn it": the thing they were just warned about
         if direct and direct.get("words"):  # they said what they were doing, before being asked if they meant it
             text = direct["words"]
+        elif direct and direct["action"] == "change":  # already named in the town's words: "use the ..." would be read as working something
+            text = direct["target"]
         elif direct:  # "do it" tells a writer nothing: say what is being done
             verb = {"flame": "set light to", "strikes": "hit", "pries": "lever at", "opens": "open"}.get(
                 direct.get("how"), "finish" if direct["action"] == "use_up" else "use")

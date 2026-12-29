@@ -91,3 +91,12 @@ command typed while a price was open was read as an answer to it; the reader gav
 somebody had to tell was tacked on to a question it did not answer, or written down unsaid; people told of a walk nobody had taken; word of a
 secret sold never reached the one it was about, because only those standing together as a turn ended could pass it on. After that, the same
 game was carried on: Bea was told, told the leader, and told Haruto over lunch, and Haruto came to the player to have it out.
+
+**Station Ten, the owner's second game, 28 December 2026** (Haiku, with Sonnet for set tellings; the last 96 turns, to a win on the second
+morning). Problematic inventions by the model: **3 in 96 turns**, no repeats: a false accusation that the player had hauled a sack, a call
+to see evidence already shown, and a false account of where somebody had been. Left as they are: no new rule.
+Faults of the game, all fixed. **Engine:** yes to a warned-of deed was read again as another deed like it, and refused; what one person
+admitted to another was noted down on any question to either, unsaid; somebody named and found out was still told to stand by their old
+story; somebody deciding to have it out with a person in the room was not told that it happens at once; an answer already heard was read out
+again; everybody accused complained of it in the same words. **Content (Station Ten):** the one found out did not know that their winter's
+work never happened, so went on claiming it. Not yet tried with a model. Still thin: the first night, about 20 moves with nothing in them.

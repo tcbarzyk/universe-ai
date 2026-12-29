@@ -765,6 +765,9 @@ def _decide(world: World, cid: str, pid: str, act: str, target: str, claim: str,
             hearsay: bool = False, purpose: str = "", tone: str = "", threatened: str = "",
             words: str = "") -> tuple[list[str], str]:
     decided = f"You have decided to {_plan(world, act, target)}, and you say so."
+    if act == "confront" and world.state.things[target].at == world.state.things[pid].at:  # it is the next thing that happens
+        decided += (f" {world.state.things[target].name} is here, and you are about to do it here and now, in front of whoever is here. "
+                    "Do not say that it will be later, somewhere else or in private.")
     if any(i["person"] == pid and (i["act"], i["target"]) == (act, target) for i in world.state.intents):
         return notices, decided  # already settled: the first, fuller reason and its time stand
     there = world.state.things[target].at

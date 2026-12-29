@@ -1588,6 +1588,11 @@ def stands(world: World, pid: str) -> list[str]:
         mine = [(k, x) for k, x in world.module.clues.items() if x.source == pid and k in c.clues and k not in c.caught]
         # a cover story is held word for word, so that it does not drift; what is true is only named, because what
         # is shown in full every turn gets said every turn
+        if any(case.to == pid for case in accuse.decided(world)):  # named in front of everybody: nobody goes on with a story after that
+            if mine:
+                out.append(f"Before you were named you told {c.name} this. Keep up none of it that does not fit with what is known "
+                           f"of you now, and say so plainly if it comes up: {' '.join(x.say or x.text for _, x in mine)}")
+            mine = []
         out += [f"You have told {c.name} this, and stand by it if it comes up, without bringing it up yourself: "
                 f"{x.say or x.text}" for k, x in mine if k in lies]
         if named := [x.asks or ", ".join(x.topics[:3]) or x.text for k, x in mine if k not in lies]:
