@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 from orchestrator.llm import LLMClient
 
 from . import actions, creation, agency, check, deeds as wrongs, needs, npc, overrides, resolver, sway, writer, craft, fire, use_on, phones, onair, talk
-from . import accuse, ambush, confront, gather, leverage, suspicion, tasks, theory, word
+from . import accuse, ambush, confront, gather, leverage, rounds, suspicion, tasks, theory, word
 from .grounding import Checked
 from .resolve import _detailed, _names, find
 from .save import World
@@ -286,6 +286,10 @@ async def _play_turn(world: World, cid: str, *, interpreter: LLMClient, narrator
             verb = {"flame": "set light to", "strikes": "hit", "pries": "lever at", "opens": "open"}.get(
                 direct.get("how"), "finish" if direct["action"] == "use_up" else "use")
             text = f"{verb} the {direct['target']}" + (f" with the {direct['uses']}" if direct.get("uses") else "")
+    if (took := rounds.take(world, cid, text, direct)) is not None:
+        for event in took:
+            yield event
+        return
     if direct is None and (said_so := overrides.assenting(world, cid, text)):
         for c in world.module.stakes[accuse.case_stake(world, said_so["charge"], said_so["who"])].changes:
             if c.to == said_so["who"] and f"deed:{c.deed}" not in world.state.warned_of:  # they have been asked already
@@ -622,6 +626,8 @@ async def scene_turn(world: World, cid: str, speaker: LLMClient,
         suspicion.shown(world, cid, now.shows, [p.id for p in actions.observe(world, cid).people if p.id in world.module.people])
     if now.puts and not accuse.decided(world):
         yield {"notice": f"To accuse {world.state.things[now.puts.who].name} in front of everybody, say yes. You can talk first."}
+    for event in rounds.what_next(world, cid):
+        yield event
     for said in now.lines:
         who = actions.cast(world.state, world.module.happenings[hid], said.who)
         if world.state.things[who].at != world.module.happenings[hid].at:
@@ -1102,8 +1108,11 @@ async def play_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
             yield event
         return
     if world.state.attack:
-        for event in ambush.settle(world, cid, kwargs.get("text") or "", kwargs.get("direct")):
+        key, there = world.state.attack, set(world.state.people_at(world.state.characters[cid].place))
+        for event in [*ambush.settle(world, cid, kwargs.get("text") or "", kwargs.get("direct")), *rounds.caught(world, cid, key), *_departures(world, cid)]:
             yield event
+        for note in _came_and_went(world, cid, there, there, []):
+            yield {"notice": note}
         return
     if not kwargs.get("direct") and (after := ambush.chase(world, cid, kwargs.get("text") or "")):
         for event in after:
@@ -1189,14 +1198,18 @@ async def _told_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
         did = any(e.character == cid and e.type != "waited" for e in world.history()[happened:])
         lingering = [True]
         spent = actions.time_up(world) or world.state.minute > minute and not did  # they chose to wait
+    if rounds.left(world, cid):  # it waits for them to pick
+        lingering, spent = [True], actions.time_up(world)
+    elif any(e.type == "took_turn" for e in world.history()[happened:]) and not world.state.attack:
+        lingering = []  # that was the one it was all for
     away = world.state.running and not actions.attending(world, cid)  # then it goes by the clock
     settled = actions.scene_settled(world) or any(e.type == "voted" for e in world.history()[happened:])  # the answer a scene was waiting for has been given: it ends now
-    if len(world.history()) > happened and (not lingering or spent or away or settled):  # otherwise waiting or leaving moves a scene on
+    if not world.state.attack and len(world.history()) > happened and (not lingering or spent or away or settled):  # otherwise waiting or leaving moves a scene on
         async for event in scene_turn(world, cid, kwargs["speaker"], kwargs.get("teller")):
             spoke.add(event.get("speaker", ""))
             yield event
     finished = world.module.rules.ends and any(world.module.happenings[k.split("@")[0]].final for k in world.state.over)
-    if not finished:  # once the last scene is done nobody else goes about their business
+    if not finished and not world.state.attack:  # once the last scene is done nobody else goes about their business
         async for event in deeds_of_others(world, cid, kwargs["speaker"], kwargs.get("teller"), answered, happened,
                                            kwargs.get("interpreter")):
             spoke.add(event.get("speaker", ""))  # seen and heard already: they do not "arrive" after that
@@ -1210,7 +1223,7 @@ async def _told_turn(world: World, cid: str, **kwargs) -> AsyncIterator[dict]:
         yield line
     for note in actions.sounds(world, cid, stood):
         yield {"notice": note}
-    if world.state.characters[cid].place == arrived_at:
+    if world.state.characters[cid].place == arrived_at and not world.state.attack:  # nobody has gone anywhere
         for note in _came_and_went(world, cid, before if arrived_at == place else found_there, found_there, left, spoke):
             yield {"notice": note}
     if arrived_at != place and world.state.characters[cid].place == arrived_at \

@@ -167,3 +167,9 @@ and putting on a mask works. "Let's do the test" is understood as well as "every
 **The user at the masks, 2026-12-29** (Station Ten). Eleven turns, and they felt that the game did not understand them. It did not: "Cormac next!" got an
 argument instead of the next mask, "what should we do?" got nonsense about locking up a mask, and nothing said that the test had to be followed by an
 accusation. The same lines on Haiku, three times over, 1.6c: the scene moves on when told to, she says what she wants done, and "lock him up" is enough.
+
+**The masks with the player running them, 2026-12-29** (Station Ten, Haiku, four short rounds with messy lines, 4.3c). Problematic inventions: 1 (shirts
+swapped in place of masks, now settled by the engine); two small made-up memories (Haruto making jokes, Emil chewing his nails). Found and fixed: "why don't you go next then Emil" did nothing; letting somebody off
+brought on the end too soon; "Emil has left" while he had hold of the player; everybody gone afterwards with nothing said. After a lot of talk the scene also moved on by
+itself during the attack. The user then hit it with the crowbar and was told that they had shoved it: an attack now says what was
+swung (`Attack.armed`), and only what is swung makes the roll easier.

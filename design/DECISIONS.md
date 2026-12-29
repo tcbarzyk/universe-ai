@@ -800,6 +800,18 @@ Accepted. Replaces the journal part of D-063.
 - **Why:** After the body was found, the written scene was a panic and every answer was a calm hearing held by the leader. The scene's mood never
   reached the prompt, which was 34,000 characters of the day's affairs with one line saying who was dead.
 
+## D-094 — In a scene that was the player's idea, the player runs it (2026-12-29)
+- **Status:** accepted
+- **Decision:**
+  - A stage can wait while each person there does something in turn (`Stage.rounds`, `rpg/rounds.py`). The player picks who is next, by name and in
+    their own words. What each turn shows is written by the town. Leaving it to the others, or waiting, still gets it done.
+  - One innocent person, drawn by the dice, refuses, with a reason that a sensible person might have. They can be talked round (a roll), made to
+    (they hold it against the player), or let off (everybody suspects them).
+  - Whoever has something to hide is caught out if they are picked early. If they are the only one left, they go for the player instead.
+  - Scenes that happen to the player, such as a body being found, stay as written.
+- **Why:** The user said that the masks ran smoothly but felt railroaded, and that a refusal needs a better reason than not liking masks, which
+  everybody there wears as a matter of course.
+
 ## D-093 — What a killing leaves behind is worth having (2026-12-29)
 - **Status:** accepted
 - **Decision:**

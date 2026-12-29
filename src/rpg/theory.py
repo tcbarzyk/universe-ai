@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from . import accuse, actions, npc, suspicion
+from . import accuse, actions, npc, rounds, suspicion
 from .save import World
 
 # setting-neutral: names of people and what the player has found out are matched beside it
@@ -76,7 +76,7 @@ ONE_YOU = re.compile(r"(?i)\b(?:you|you're|you've|your|yourself)\b(?! (?:all|lot
 def to_whom(world: World, cid: str, text: str) -> str:
     """In an uproar, a line that says "you" and names nobody is to whoever everybody is looking at; then it says so."""
     minds, run = uproar(world, cid), world.state.running
-    who = world.module.happenings[run["id"]].stages[run["stage"]].asks if minds else ""
+    who = (rounds.balking(world, cid) or world.module.happenings[run["id"]].stages[run["stage"]].asks) if minds else ""
     said = f" {actions.norm(text)} "
     if who not in minds or not ONE_YOU.search(re.sub(r"(?i)\ball of you\b", "", text)) or re.match(r"(?i)\s*say to ", text) \
             or any(f" {actions.norm(world.state.things[p].name.split()[0])} " in said for p in minds):
@@ -144,7 +144,7 @@ def brief(world: World, cid: str, pid: str, text: str, settled: bool = False, ta
     if minds:
         there = [p for p in minds if p == pid or p in taking_part]  # the rest keep their thoughts to themselves
         run = world.state.running
-        now = actions.told_of(world, run["id"], world.module.happenings[run["id"]].stages[run["stage"]].now)
+        now = actions.by_name(world, actions.told_of(world, run["id"], world.module.happenings[run["id"]].stages[run["stage"]].now))
         out = (f"A QUIET MOMENT. {now} That is all that anybody here is doing: whatever they were at before is somewhere else, and their hands are "
                f"empty. It is what {me} means by \"it\" or \"they\", if nothing else has just been named. For a few minutes nobody is working anything out. What is on their minds, which they may talk about in their own "
                "words:\n" + "\n".join(f"- {world.state.things[p].name}: {minds[p]}" for p in there))

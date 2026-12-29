@@ -13,7 +13,7 @@ from orchestrator.llm import LLMClient
 
 from . import accuse, confront, actions, deeds, grounding, npc, onair, talk
 from . import past as before_now
-from . import suspicion, telling, theory
+from . import rounds, suspicion, telling, theory
 from .save import World
 from .world import clock_text
 
@@ -514,7 +514,7 @@ def uproar(world: World, cid: str, text: str, facts: list[str], addressed: str, 
     """The brief for a scene that has driven out everything else: only that, or people answer with yesterday's business."""
     minds = theory.uproar(world, cid)
     run, scene = world.state.running, actions.observe(world, cid)
-    now = actions.told_of(world, run["id"], world.module.happenings[run["id"]].stages[run["stage"]].now)
+    now = actions.by_name(world, actions.told_of(world, run["id"], world.module.happenings[run["id"]].stages[run["stage"]].now))
     who, me = world.state.things[addressed].name, world.state.characters[cid].name
     people = []
     for p in dict.fromkeys([addressed, *(room or ())]):
@@ -536,7 +536,7 @@ def uproar(world: World, cid: str, text: str, facts: list[str], addressed: str, 
     return "\n\n".join(x for x in (
         f"WHERE: {scene.place}. It is {actions.hour(world)}. Everybody here: {', '.join(p.name for p in scene.people)}, and {me}. Nobody else is here, or "
         f"spoken of as if they were. {actions.known_as(world, cid, addressed) or ''} {me} is \"they\" to anybody who speaks of them.",
-        f"WHAT IS GOING ON, and nobody has a thought for anything else: {now}",
+        f"WHAT IS GOING ON, and nobody has a thought for anything else: {now} {rounds.standing(world, cid)}".rstrip(),
         npc.elsewhere(world, cid, addressed).strip(),
         "PEOPLE:\n" + "\n\n".join(people),
         "THE CONVERSATION SO FAR, in order, latest last (everyone here heard it):\n" + "\n".join(talk_so_far) if talk_so_far else "",

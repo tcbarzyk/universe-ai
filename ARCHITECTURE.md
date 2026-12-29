@@ -111,6 +111,7 @@ Words are written from these records; `lint.py` fails a module that says them on
 | `suspicion.py` | Who suspects whom and why, telling each other, accusing, and votes (D-071) |
 | `theory.py` | Thinking the trouble over with somebody, quiet scenes, in which nobody does (D-088), and an uproar, in which nobody can think of anything else (D-092) |
 | `ambush.py` | Somebody who cannot be made out comes at the player alone in the dark, settled in one turn (`[attacks]`, D-090) |
+| `rounds.py` | A stage where each person does something in turn, in the order the player picks (D-094) |
 | `sway.py`, `agency.py`, `needs.py`, `favours.py`, `wants.py` | Persuasion, what people then do, what they lack, want and hold against you |
 | `tasks.py`, `orders.py` | Errands of several steps; ordinary things made to order |
 | `phones.py`, `onair.py`, `catching.py`, `blackmail.py` | Telephones, broadcasting, catching someone out, "do this or I tell" |

@@ -199,6 +199,7 @@ class WorldState(BaseModel):
     pledges: dict[str, dict] = {}  # person -> {"of", "how"}: whom they have promised to name, and how that was got
     hinted: list[str] = []  # trades the player has been shown a sign of
     votes: dict[str, dict] = {}  # character -> the name they gave, and at which scene
+    rounds: dict[str, dict[str, str]] = {}  # scene -> who has had their turn in it, and how (rpg/rounds.py)
     counted: list[str] = []  # scenes whose names have been counted
     kept: dict[str, int] = {}  # person -> the minute they are let out again
     kept_last: dict[str, int] = {}  # person -> the last minute they were locked in, whether or not that has passed
@@ -771,6 +772,10 @@ def _apply(state: WorldState, module: ModuleDef, event: Event) -> None:
         state.missed.append(d)
     elif event.type == "noticed":
         state.missed = [x for x in state.missed if (x["person"], x["due"]) != (d["person"], d["due"])]
+    elif event.type == "took_turn":
+        state.rounds.setdefault(d["key"], {})[d["who"]] = d["how"]
+        if d["how"] in ("did", "coaxed", "forced"):  # whatever anybody had against them has been answered
+            state.suspects = {p: [{**h, "by": min(h["by"], 0)} if h["of"] == d["who"] else h for h in had] for p, had in state.suspects.items()}
     elif event.type == "attacked":
         state.attack = d["key"]
         _send(state, module.attacks[d["key"]].who, "", state.minute + 40, "")

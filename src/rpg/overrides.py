@@ -138,7 +138,7 @@ def urges(world: World, cid: str, text: str) -> bool:
     """Telling them to get on with the thing that everybody here is in the middle of doing (`Happening.uses`): it goes on."""
     run = actions.attending(world, cid)
     h = world.module.happenings[run["id"]] if run else None
-    return bool(h and h.uses and not h.stages[run["stage"]].puts and "?" not in text and not NOT_SO.search(text) and URGES.search(text))
+    return bool(h and h.uses and not h.stages[run["stage"]].puts and not h.stages[run["stage"]].rounds and "?" not in text and not NOT_SO.search(text) and URGES.search(text))
 
 
 ACCOUNT = re.compile(r"(?i)^\W*(?:(?:well|look|no|yes|yeah|honestly|okay|ok|listen|so)\W+)*(?:i (?:was|wasn't|couldn't|could|saw|didn't|did|heard|found|had|hadn't|"

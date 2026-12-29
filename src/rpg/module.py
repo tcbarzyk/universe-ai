@@ -193,6 +193,24 @@ class Put(_Strict):
     wants: str = ""  # what `to` says when asked what to do now
 
 
+class Rounds(_Strict):
+    """Something each of them does in turn, in whatever order the player picks (rpg/rounds.py). Whoever a later stage `puts` is the one it shows up."""
+
+    does: dict[str, str]  # person -> their turn, when there is nothing to show
+    done: str  # how somebody who has been is spoken of: "worn a mask, and it came off wet"
+    chosen: str  # said when the player leaves it to the rest: {who} is whoever they pick
+    balks: dict[str, str] = {}  # one of these, drawn by the dice, will not, and says why
+    ability: str = "Charisma"
+    skill: str = "Persuasion"
+    difficulty: str = "routine"
+    coaxed: dict[str, str] = {}
+    unmoved: dict[str, str] = {}
+    forced: dict[str, str] = {}
+    excused: dict[str, str] = {}
+    balked_reason: str = ""  # what everybody has against {who} once they are let off
+    cornered: dict[str, str] = {}  # person -> the attack they make when nobody else is left to go
+
+
 class Stage(_Strict):
     text: str  # what the player sees
     now: str = ""  # what is going on by then, for anyone who arrives or looks round
@@ -203,6 +221,7 @@ class Stage(_Strict):
     shows: list[str] = []  # clues that whoever is there has from it
     # it has shown who did it, and `to` is waiting for the player to say so: "yes" does it, or any plain words for it
     puts: "Put | None" = None
+    rounds: "Rounds | None" = None  # it waits here until everybody has had their turn
     lines: list[Line] = []
     # everybody present says whom they suspect; the player is asked for a name; the names are counted (rpg/suspicion.py)
     votes: Literal["", "round", "ask", "count"] = ""
@@ -353,6 +372,7 @@ class Attack(_Strict):
     won: str  # they fought and got the better of it
     marked: str  # they fought and were hurt, but got something from it
     lost: str  # they fought badly, or did nothing
+    armed: dict[str, str] = {}  # won, marked and lost again, with {weapon} in the player's hand
     fled: str
     caught: str  # they ran, not fast enough
     called: str  # they shouted for help
@@ -954,6 +974,8 @@ class ModuleDef(_Strict):
                 if (c.during and c.during not in self.happenings) or set(c.knows) - set(self.clues):
                     raise ValueError(f"deed {c.deed!r} names an unknown happening or clue")
         for k, a in self.attacks.items():
+            if set(a.armed) - {"won", "marked", "lost"}:
+                raise ValueError(f"attack {k!r} can be met with a weapon only as won, marked or lost")
             if a.who not in self.people or set(a.places) - set(self.places) or set(a.tells) - set(self.clues) \
                     or any(s not in self.stakes for s in (*a.when, *a.sets)):
                 raise ValueError(f"attack {k!r} names an unknown person, place, clue or stake")
@@ -978,6 +1000,11 @@ class ModuleDef(_Strict):
             for p in (st.puts for st in h.stages if st.puts):
                 if {p.to, p.who} - set(self.people) or p.key not in self.clues or not any(c.who == p.who and c.charge == p.charge for c in self.cases):
                     raise ValueError(f"happening {hid!r} puts an accusation that the town cannot judge")
+            for r in (st.rounds for st in h.stages if st.rounds):
+                if {*r.does, *r.balks, *r.cornered} - set(self.people) or set(r.cornered.values()) - set(self.attacks):
+                    raise ValueError(f"happening {hid!r} gives a turn to somebody unknown, or an unknown attack")
+                if any(set(r.balks) - set(x) for x in (r.does, r.coaxed, r.unmoved, r.forced, r.excused)):
+                    raise ValueError(f"happening {hid!r} does not say what comes of somebody's refusing")
             if h.uses and h.uses not in self.items:
                 raise ValueError(f"happening {hid!r} uses an unknown item")
             if set(h.waits) - set(self.stakes):

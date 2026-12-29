@@ -80,10 +80,25 @@ def chase(world: World, cid: str, text: str) -> list[dict]:
     return out
 
 
-def _armed(world: World, cid: str) -> bool:
-    items = world.module.items
-    return any(t.id in items and (getattr(items[t.id], "weapon", False) or "strikes" in items[t.id].abilities)
-               for t in actions.observe(world, cid).carried)
+SWINGS = re.compile(r"(?i)\b(?:hit|swing|fight|stab|whack|smash|strike|attack|bash|kill)\b")
+BARE = re.compile(r"(?i)\b(?:punch|kick|elbow|headbutt|knee|bite|fists?|bare hands)\b")
+
+
+def _strikes(world: World, tid: str) -> bool:
+    spec = world.module.items.get(tid)
+    return bool(spec and (spec.weapon or "strikes" in spec.abilities))
+
+
+def _wields(world: World, cid: str, text: str):
+    """What they meet it with: the thing they name, if it is to hand, or the weapon they carry when they only say that they hit out."""
+    scene, said = actions.observe(world, cid), f" {actions.norm(text)} "
+    named = [t for t in (*scene.carried, *scene.items) if any(f" {actions.norm(n)} " in said for n in (t.name, *t.aliases))]
+    named = [t for t in named if actions.portable(world, t.id)]
+    if named:
+        return max(named, key=lambda t: _strikes(world, t.id))
+    if BARE.search(text) or not SWINGS.search(text):
+        return None
+    return next((t for t in scene.carried if _strikes(world, t.id)), None)
 
 
 def settle(world: World, cid: str, text: str, direct: dict | None) -> list[dict]:
@@ -91,12 +106,15 @@ def settle(world: World, cid: str, text: str, direct: dict | None) -> list[dict]
     s, r = world.state, world.module.rules
     key = s.attack
     a, act = world.module.attacks[key], str((direct or {}).get("action") or "")
+    if direct and act != "move":  # a button, or a step already read, says it in its parts
+        text = " ".join([text, *(str(direct.get(k) or "") for k in ("action", "target", "uses"))])
     way = ("ran" if act == "move" else "fought" if FIGHTS.search(text) else "called" if SHOUTS.search(text)
            else "ran" if RUNS.search(text) else "froze")
     out, hurt, tells, roll = [], 0, [], None
+    held = _wields(world, cid, text) if way == "fought" else None
     if way in ("fought", "ran"):
         skill = next((k for k in (("Fighting",) if way == "fought" else ("Athletics", "Sneaking")) if k in r.skills), "")
-        hard = "routine" if way == "ran" or _armed(world, cid) else "hard"
+        hard = "routine" if way == "ran" or held and _strikes(world, held.id) else "hard"
         roll = actions.attempt(world, cid, "fight it off" if way == "fought" else "get away", "Strength" if way == "fought" else "Dexterity",
                                skill, hard)
         well = roll["tier"] in actions.rules.TIERS[2:]
@@ -104,7 +122,10 @@ def settle(world: World, cid: str, text: str, direct: dict | None) -> list[dict]
         if way == "ran":
             said, hurt = (a.fled, 0) if well else (a.caught, 1)
         else:
-            said, hurt = (a.won, 0) if well else (a.marked, 2) if close else (a.lost, 2)
+            how, hurt = ("won", 0) if well else ("marked", 2) if close else ("lost", 2)
+            said = (a.armed.get(how) if held else "") or getattr(a, how)
+            if held:
+                said = said.replace("{weapon}", held.name if re.match(r"(?i)(?:the|a|an|your)\b|\w+'s\b", held.name) else f"the {held.name}")
             tells = a.tells if well or close else []
     else:
         said, hurt = (a.called, 1) if way == "called" else (a.lost, 2)

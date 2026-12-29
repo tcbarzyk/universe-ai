@@ -1957,7 +1957,11 @@ def going_on(world: World, cid: str) -> str:
     if not (run := attending(world, cid)) or overtaken(world, run["id"]):
         return ""
     stage = world.module.happenings[run["id"]].stages[run["stage"]]
-    return told_of(world, run["id"], stage.now or stage.text)
+    if stage.rounds:
+        from . import rounds  # it builds on what is here
+        if line := rounds.seen(world, cid):
+            return line
+    return by_name(world, told_of(world, run["id"], stage.now or stage.text))
 
 
 def begin(world: World, cid: str, hid: str) -> None:
