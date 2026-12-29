@@ -11,7 +11,7 @@ import re
 
 from orchestrator.llm import LLMClient
 
-from . import accuse, actions, needs, rules, suspicion, sway
+from . import accuse, actions, needs, overrides, rules, suspicion, sway
 from .save import World
 from .world import Event
 
@@ -470,7 +470,6 @@ OFFERING = re.compile(r"(?i)\b(?:in (?:exchange|return)|trade|deal|bargain|swap|
                       r"what(?:'s| is) it worth|your price|(?:not|aren'?t) (?:telling|saying)|what (?:do you know|are you (?:hiding|keeping)|have you (?:seen|noticed|heard))|"
                       r"(?:nobody|no one|everybody|everyone) (?:else )?(?:has to|needs? to|will|'?ll|finds? out|hears?|knows?|gets? to)|what you'?(?:ve| have)? ?(?:seen|noticed|know))\b")
 TELLING = re.compile(r"(?i)\b(?:about|something|news|secrets?|know|tell|gossip|word)\b")
-SMALL = {"the", "to", "that", "was", "off", "in", "under", "a", "of"}
 TO_THEM = re.compile(r"(?i)\b(?:i|i'?ll|i'?m|me|my|we|you|your|you'?ll|deal|fine|okay|ok|yes|no)\b")
 READ = """In a story, the player speaks to {name}. Is the player striking a bargain: offering something, threatening, calling in a \
 favour or asking for a price, to get something from {name}?
@@ -516,7 +515,7 @@ def offering(world: World, cid: str, text: str) -> str:
     if world.state.leverage.get(pid, {}).get("deal"):  # they have named a price: what is said next may be an answer
         return pid
     said = set(actions.norm(text).split())
-    hidden = {x for p, s in world.module.secrets.items() if known(world, cid, p) for x in actions.norm(s.matter).split()} - SMALL
+    hidden = {x for p, s in world.module.secrets.items() if known(world, cid, p) for x in actions.norm(s.matter).split()} - overrides.SMALL
     return pid if said & hidden else ""
 
 
@@ -545,11 +544,9 @@ async def read(world: World, cid: str, pid: str, said: str, judge: LLMClient) ->
         about = set(actions.norm(other).split())
         give = next((o["id"] for o in mine if o["id"].startswith(f"{SELL}:")
                      and about & set(actions.norm(_name(world, o["id"].partition(":")[2])).split())), ASK)
-    if give.startswith(f"{SELL}:"):  # a promise to keep something quiet is not an offer to tell it: they have to have brought it up
-        about = give.partition(":")[2]
-        words = {*actions.norm(_name(world, about)).split(), *actions.norm(world.module.secrets[about].matter).split()} - SMALL
-        if not words & set(actions.norm(f"{said} {other}").split()):
-            give = ASK
+    if give.startswith(f"{SELL}:") and not overrides.brings_up(f"{said} {other}", _name(world, about := give.partition(":")[2]),
+                                                               world.module.secrets[about].matter):
+        give = ASK
     ids = [x["id"] for x in asked]
     usual = next((x for x in (world.state.leverage.get(pid, {}).get("deal"), TELL) if x in ids), "")  # what was being bargained for already, or what they know
     if not 0 < w <= len(ids) and not usual:  # they have nothing more to tell: it is talk, and they answer it as talk

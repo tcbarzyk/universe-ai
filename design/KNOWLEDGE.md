@@ -99,7 +99,29 @@ What happened, oldest first:
 - Published studies show quality falling as input grows, worst with text that is on topic but wrong
   ([Chroma, 2025](https://trychroma.com/research/context-rot)), and as instructions pile up
   ([IFScale, 2025](https://arxiv.org/abs/2507.11538)). Neither measured the models we use at our sizes.
-- Not measured here: where Haiku or Sonnet starts to slip on our prompts.
+- Measured on 28 December 2026, on Haiku: one real reply prompt (Bea, Station Ten), ten questions, three answers each, read by hand.
+  Six questions had the answer in the prompt; four asked for something Bea could not know.
+
+  | Characters | Wrong or made up |
+  |---|---|
+  | 22,500 (own memories and most of the talk cut) | 3 of 30 |
+  | 31,400 (as the game writes it) | 0 of 30 |
+  | 60,000 (padded with earlier talk from the same game) | 3 of 30 |
+  | 79,900 (the same) | 2 of 27 |
+  | 28,500 (as the game writes it, every other rule cut) | 0 of 30 |
+
+  No cliff up to 80,000. Too few answers to tell 0 from 3. Most of what was made up was a sighting of somebody, in answer to a question that took
+  it for granted. With half the rules cut nearly every answer began by reading the question back, which the rules forbid. Only single questions
+  were tried, not a long game or a full room. A false thing Bea had said earlier in the game was repeated as fact.
+- Not measured here: Sonnet, and which rules matter.
+
+## Which reader rules are needed (2026-12-28)
+
+Each of the 40 rules in `overrides.apply` and `use_on` switched off in turn over 265 of Haiku's raw answers to the replay lines. 11 changed a
+reading and 10 of those broke a line when off; 29 never fired. The eleventh, `_cuts_open`, was taken out and put back: Station Nine's
+tests need it. **So a rule that never fires on the replay lines is not shown to be useless: the lines do not cover it.** To remove one, first add a real
+line that it was written for. The readings kept in `playtests/replay/*.json` are saved after the rules have changed them; use the raw
+answers in the `.db` beside them.
 
 ## Trial of the new prompt layout (2026-12-24): worse, do not build step 2 as written
 

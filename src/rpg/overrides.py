@@ -961,3 +961,12 @@ def opens(text: str) -> str:
     """Which of the player's own pages a line asks to see, or ""."""
     line = " ".join(text.lower().split()).strip(" .?!")
     return next((page for page, said in OPENS.items() if said.fullmatch(line)), "")
+
+
+SMALL = {"the", "to", "that", "was", "off", "in", "under", "a", "of"}
+
+
+def brings_up(said: str, name: str, matter: str) -> bool:
+    """Selling somebody's secret cannot be taken back, so the player has to have named them or it. "I'm not going to sell you
+    out" was once read as the sale of another person's."""
+    return bool(({*actions.norm(name).split(), *actions.norm(matter).split()} - SMALL) & set(actions.norm(said).split()))
