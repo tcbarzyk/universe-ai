@@ -800,6 +800,19 @@ Accepted. Replaces the journal part of D-063.
 - **Why:** After the body was found, the written scene was a panic and every answer was a calm hearing held by the leader. The scene's mood never
   reached the prompt, which was 34,000 characters of the day's affairs with one line saying who was dead.
 
+## D-095 — It kills when somebody is getting close, and whoever is closest (2026-12-29)
+- **Status:** accepted
+- **Decision:**
+  - A move can need its doer to feel suspected (`Move.pressed`): somebody has them down as the likeliest and is sure of it, or the player has
+    accused them to their face. It can run out if it is not done in time (`before`).
+  - A killer can choose (`hunts`): whoever is closest to suspecting them, or one time in three the next closest. Nobody locked in, nobody awake at
+    the player's side, and in Station Ten nobody whom it is framing on the second night (`spares`).
+  - Once a death is known, the others say whom the dead one had suspected (`onto`), up to two names. It is an opinion, and proves nothing.
+  - In Station Ten the first night has a killing only under pressure. Otherwise there is one on the second night, unless the killer is locked in or
+    somebody has been named by then. It has its own morning on Thursday, and the masks are cut up on Thursday evening instead of Wednesday.
+- **Why:** The user asked whether it should always kill on the first night. It did, at random, so there was nothing to be read in who died. If it
+  only ever killed when suspected, a quiet player would never see a killing.
+
 ## D-094 — In a scene that was the player's idea, the player runs it (2026-12-29)
 - **Status:** accepted
 - **Decision:**

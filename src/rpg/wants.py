@@ -98,7 +98,17 @@ def lot(world: World, key: str) -> str:
     awake = {p for p in move.draws if not _abed(world, p)}
     able = sorted(p for p in move.draws if p not in world.state.gone and not actions.confined(world, p)
                   and not (world.state.things[p].at in near and p in awake))
-    return _dice(world, f"draw:{key}").choice(able) if able else ""
+    able = [p for p in able if not move.spares or world.state.stakes[move.spares][0] != p]
+    dice = _dice(world, f"draw:{key}")
+    if not able:
+        return ""
+    if move.hunts:
+        from . import suspicion  # it builds on what is here
+        dice.shuffle(able)  # between two who are as close, either
+        close = sorted((p for p in able if suspicion.score(world, p, move.who) > 0), key=lambda p: -suspicion.score(world, p, move.who))
+        if close:
+            return close[1] if len(close) > 1 and dice.random() < 1 / 3 else close[0]
+    return dice.choice(able)
 
 
 def not_yet(world: World, key: str, due: int) -> bool:

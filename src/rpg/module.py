@@ -302,6 +302,7 @@ class Happening(_Strict):
     masks: dict[str, Mask] = {}  # person -> how they look until the player goes up to them
     leaves: dict[str, str] = {}  # person -> where they go when it is over, so nobody is left standing there
     uses: str = ""  # an item it is all about: while it goes on, putting that on is taking your turn
+    once: bool = False  # played out on one of its days, it does not come again on another
     everybody: bool = False  # it takes all of them: whoever the others had locked in is let out for it
     hushed: bool = False  # nobody has a thought for their own small affairs while it is on
     minds: dict[str, list[Mind]] = {}  # person -> what is going through them: a scene in which everything else is forgotten (theory.uproar)
@@ -351,6 +352,11 @@ class Move(_Strict):
     want: str = ""  # of the things stirred under one want at once, only one is done
     meets_want: str = ""  # doing it fills this need without the player, who gets nothing for it
     masked: bool = False  # nobody can tell who it is: `seen` must not say, and they are simply missing from where they should be
+    pressed: bool = False  # only if somebody has begun to suspect whoever does it, or the player has accused them; otherwise it is let go
+    before: int = Field(default=0, ge=0)  # minutes from the start: not done by then, it is let go
+    hunts: bool = False  # the lot falls on whoever is closest to suspecting them, or now and then the next closest
+    spares: str = ""  # a stake: whoever it names is out of the lot
+    onto: str = ""  # `kills`: what the rest say, once it is known, of whoever the dead one suspected: {dead}, {who}
     kills: str = ""  # whoever the lot falls on dies, and this item, their body, lies there from then on
     leaves: str = ""  # an item nobody had seen until then, left where it was done
     chased: str = ""  # masked: what comes of going after them. They are never caught
@@ -980,6 +986,8 @@ class ModuleDef(_Strict):
                     or any(s not in self.stakes for s in (*a.when, *a.sets)):
                 raise ValueError(f"attack {k!r} names an unknown person, place, clue or stake")
         for k, mv in self.moves.items():
+            if (mv.pressed or mv.hunts) and not mv.who or mv.spares and mv.spares not in self.stakes:
+                raise ValueError(f"move {k!r} needs somebody to be suspected, and stakes that exist")
             if mv.leaves and mv.leaves not in self.items or mv.kills and (mv.kills not in self.items or not mv.draws):
                 raise ValueError(f"move {k!r} needs a body and somebody for the lot to fall on")
             if (mv.leads and mv.leads not in self.places) or {*mv.trail, *mv.besides.values()} - set(self.clues) or set(mv.besides) - set(self.people):

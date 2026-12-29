@@ -16,6 +16,7 @@ from .save import World
 from .world import Event
 
 SUSPECTS = 2  # how much it takes to have somebody in mind
+CLOSE = 5  # and for whoever they suspect to feel it
 ACTS = 4  # and to do something about it, or to refuse to be alone with them
 LAG = 30  # minutes between one person's telling somebody and their telling another
 APART = 45  # minutes between one person's going for another and the next
@@ -110,6 +111,31 @@ def top(world: World, pid: str) -> tuple[str, int, dict] | None:
     return of, total, best
 
 
+def pressed(world: World, who: str) -> bool:
+    """Is anybody getting close to them? Somebody has them down as the likeliest, and is sure of it, or the player has accused them to their face."""
+    if any(b.get("harms") and b.get("about") == who for b in world.state.beliefs.get(who, [])):
+        return True
+    return any((mine := top(world, p)) and mine[0] == who and mine[1] >= CLOSE for p in world.module.people if p not in world.state.gone and p != who)
+
+
+def was_onto(world: World) -> None:
+    """Once it is known that somebody was killed, the others think of whom that one had suspected."""
+    for move in world.module.moves.values():
+        if not move.kills or not move.onto:
+            continue
+        for dead in (p for p, known in actions.the_dead(world).items() if known and p in move.draws):
+            sure = {h["of"]: score(world, dead, h["of"]) for h in held(world, dead)}
+            for of in sorted((o for o, n in sure.items() if n > 0), key=lambda o: (-sure[o], o))[:2]:
+                say = move.onto.replace("{dead}", _first(world, dead)).replace("{who}", _first(world, of))
+                for p in world.module.people:
+                    if p not in world.state.gone and _awake(world, p):
+                        take_up(world, p, f"onto:{dead}:{of}", of, 2, say)
+
+
+def _first(world: World, who: str) -> str:
+    return name(world, who).split()[0]
+
+
 RESENTS = ["{} came and accused me to my face. I'd like to know why they are in such a hurry.",
            "I've had {} in front of me, telling me it was me. People who are sure that fast worry me.",
            "{} has already made up their mind that it's me. Who does that help, if they're wrong?",
@@ -153,6 +179,7 @@ def _around(world: World, place: str) -> list[str]:
 
 def come_up(world: World) -> None:
     """What people have noticed for themselves by now."""
+    was_onto(world)
     for key, r in world.module.reasons.items():
         if world.state.minute - world.module.start_minute < r.after or not actions.holds(world, r.when):
             continue

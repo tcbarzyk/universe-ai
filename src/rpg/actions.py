@@ -1871,6 +1871,7 @@ def due(world: World) -> tuple[str, str] | None:
         key = f"{hid}@{day}"
         days, minute = slot(world, hid)
         if (day in days and minute <= clock < minute + h.window and key not in s.over and holds(world, h.when)
+                and not (h.once and any(k.split("@")[0] == hid for k in s.over))
                 and h.unless_met not in s.needs_met and not _heard_already(world, h)):
             return hid, key
     return None

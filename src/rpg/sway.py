@@ -866,6 +866,9 @@ def moves_due(world: World) -> list[tuple[str, bool]]:
     wants.stir_world(world)
     for key, due in sorted(world.state.pending.items(), key=lambda x: (x[1], x[0])):
         s, move = world.state, world.module.moves[key]
+        if move.before and s.minute >= world.module.start_minute + move.before:
+            world.commit(Event(type="resolved", data={"move": key, "done": False, "until": s.minute}))
+            continue
         alone = move.meets and move.meets not in s.gone and s.things[move.meets].at != move.at
         along = s.company.get(move.who)
         if along and s.minute < along["until"] and s.things[move.who].at != move.at:
@@ -873,6 +876,9 @@ def moves_due(world: World) -> list[tuple[str, bool]]:
         if move.who in actions.seated(world) or s.ending is not None or s.minute < due or actions.confined(world, move.who) or alone:
             continue
         done = move.who not in s.gone and move.meets not in s.gone and actions.holds(world, move.when) and not wants._overtaken(world, move)
+        if done and move.pressed:
+            from . import suspicion  # it builds on this
+            done = suspicion.pressed(world, move.who)
         if done and wants.not_yet(world, key, due):
             continue
         fell = wants.lot(world, key) if done and move.draws else ""
